@@ -14,6 +14,7 @@ Commands (sent to the running instance, which is started on demand):
   lenslate reset    remove the overlay and forget the current screen
   lenslate opacity [0.1-1]   card background opacity (saved in config.toml; default 1)
   lenslate preset [nogpu | balanced | fastest]   several settings at once (see config.py PRESETS)
+  lenslate debug-info   version, desktop, PC and main settings as text for a bug report (+ the end of the crash log)
   lenslate setup    the first-launch setup window again (languages, preset with hardware check, downloads)
   lenslate testbench [--presets a,b] [IMAGES]   time every preset on test screens + preview the translations
   lenslate hwcheck  what lenslate found in this PC (processor, graphics, memory) and which presets fit it
@@ -2252,6 +2253,8 @@ def send(cmd):
 
 def main():
     cmd = " ".join(sys.argv[1:]).strip() or "select"
+    import debuginfo
+    debuginfo.install("settings window" if sys.argv[1:2] in (["gui"], ["setup"]) else "overlay")   # crashes go to a local log
     if cmd in ("-h", "--help", "help"):
         print(__doc__); return 0
     if sys.argv[1:2] == ["gui"]:   # settings window + tray icon (a normal window, not an overlay surface)
@@ -2268,6 +2271,8 @@ def main():
     if sys.argv[1:2] == ["testbench"]:   # test screens through every preset: step times + translation previews
         import testbench
         return testbench.cli(sys.argv[2:])
+    if sys.argv[1:2] == ["debug-info"]:   # the text for a bug report (`lenslate debug-info crash-log`: the whole crash log)
+        return debuginfo.cli(sys.argv[2:])
     if cmd in ("version", "--version", "-V"):
         print("lenslate %s" % version.describe()); return 0
     if sys.argv[1:2] == ["hotkeys"]:   # the four commands on keys, per desktop

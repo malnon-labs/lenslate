@@ -6,6 +6,9 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-23
+- **Crash log and debug info:** unexpected errors are written to `~/.cache/lenslate/crash.log` (local, under
+  200 KB, home folder hidden). A **Copy debug info** button on the Advanced page and `lenslate debug-info` give the
+  version, desktop, PC, main settings and the end of the log for a bug report. Still no telemetry.
 - Code and project clean-ups, nothing changes for users: the first-run window's module is `firstrun.py` (packaging
   tools treat a file called setup.py as an install script), `pyproject.toml`, Qt and numpy pinned in one file
   (`requirements-gui.txt`), unused imports removed, ruff and Python 3.14 / 3.15 in CI, GitHub actions pinned by

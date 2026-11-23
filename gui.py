@@ -2584,6 +2584,11 @@ class Window(QWidget):
         self.say(_("Saved %s (%d entries).") % (_("All games") if game == "global" else game, len(lines) - 1))
 
     # ------------------------------------------------------------------------------------------ advanced page
+    def copy_debug_info(self):
+        import debuginfo
+        QApplication.clipboard().setText(debuginfo.text())
+        self.notice(_("Debug info copied. Paste it into your bug report."))
+
     def page_advanced(self):
         f = self.flt
         shown = {"overlay.opacity", "overlay.placeholder", "translator.stream", "ocr.reading", "refresh.interval", "refresh.settle_step", "refresh.settle_max",
@@ -2607,6 +2612,12 @@ class Window(QWidget):
                            "AppImage file where it is now: after moving the file, add it again.", f)
             menu.clicked.connect(self.toggle_app_menu)
             top.addWidget(set_role(menu, "quiet"))
+        dbg_btn = explain(QPushButton(_("Copy debug info")), "Copies the lenslate version, your desktop, the PC's parts, "
+                          "the main settings and the end of lenslate's crash log (a file on this PC, "
+                          "~/.cache/lenslate/crash.log) to the clipboard, for a bug report. Nothing is sent "
+                          "anywhere; it has no game names, no read text and no keys.", f)
+        dbg_btn.clicked.connect(self.copy_debug_info)
+        top.addWidget(set_role(dbg_btn, "quiet"))
         top.addWidget(set_role(cfg, "quiet"))
         out = [top]
         for sec, about in cfgmod.SECTIONS.items():

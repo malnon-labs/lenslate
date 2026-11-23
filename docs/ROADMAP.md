@@ -27,7 +27,8 @@ release is **0.2.0** (an early version). Changes per version are in [CHANGELOG.m
 Done 2026-11-23: the old *.bak copies moved out of the project folder; setup.py renamed to firstrun.py; pyproject.toml;
 the Qt and numpy pins in requirements-gui.txt; ruff, Python 3.14 (and 3.15, allowed to fail) in CI; actions pinned by
 commit; write permission only on the release jobs that attach files; ARCHITECTURE.md and the dev setup in CONTRIBUTING;
-UX-GUIDE.md moved to docs/dev/.
+UX-GUIDE.md moved to docs/dev/; a local crash log and the
+"Copy debug info" button (Advanced page, `lenslate debug-info`).
 Done for 0.2 (2026-11-21): the README says what was tested; every visible text translated, with a test; settings
 lenslate switches by itself said in a notice with Undo; the first-run fixes (the click hint in the overlay, one name
 for the overlay, setup's Next downloading); settings-window screenshots retaken; the Names page's empty-list note.
@@ -52,7 +53,6 @@ Later:
 - A hold-to-peek key (original text while held) and area profiles (dialogue, menu, subtitles).
 - Online translators labelled as unofficial endpoints that may break.
 - gettext catalogs and Weblate before asking native speakers to help.
-- A local crash log and a "Copy debug info" button (still no telemetry).
 
 ### Languages
 - Brazilian Portuguese quality on real English games (OPUS on the processor, Gemma).
