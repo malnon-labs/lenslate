@@ -88,7 +88,7 @@ def collect(lang):
     add(tray.toolTip(), "tray menu")
     win.close()
 
-    import setup
+    import firstrun as setup
     wiz = setup.Setup()
     for pid in wiz.pageIds():
         page = wiz.page(pid)

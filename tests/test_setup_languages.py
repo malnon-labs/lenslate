@@ -40,7 +40,7 @@ class LanguagesPage(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self):
-        import setup
+        import firstrun as setup
         cfgmod.set("translator.llm_model", "gemma-4-e2b")
         self.w = setup.Setup()
         self.p = self.w.page(0)
@@ -88,7 +88,7 @@ class DownloadsNext(unittest.TestCase):
 
     def setUp(self):
         import models
-        import setup
+        import firstrun as setup
         cfgmod.set_many({"translator.sources": "ja", "translator.language": "English",
                          "translator.llm_model": "gemma-4-e2b"})
         self.w = setup.Setup()

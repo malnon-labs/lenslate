@@ -24,6 +24,7 @@ release is **0.2.0** (an early version). Changes per version are in [CHANGELOG.m
 - Setup's "Download and continue" is tested offscreen only, not yet on a real desktop.
 
 ### Clean-ups (from a review of the app against desktop-app practice, 2026-11-20)
+Done 2026-11-23: the old *.bak copies moved out of the project folder; setup.py renamed to firstrun.py.
 Done for 0.2 (2026-11-21): the README says what was tested; every visible text translated, with a test; settings
 lenslate switches by itself said in a notice with Undo; the first-run fixes (the click hint in the overlay, one name
 for the overlay, setup's Next downloading); settings-window screenshots retaken; the Names page's empty-list note.
@@ -37,8 +38,7 @@ Before 1.0:
 - **Packaging:** one VirusTotal scan of the AppImages for 1.0 (not for every version); a final app ID (reverse-DNS)
   with AppStream metadata checked in CI; update information inside the AppImage and an opt-in "check for updates"
   (off by default); AUR / COPR packages for KDE.
-- **Code:** the old *.bak copies out of the project folder; the first-run window renamed from setup.py (packaging tools
-  treat that name as an install script); a package with pyproject.toml; gui.py split per page and lenslate.py into
+- **Code:** a package with pyproject.toml; gui.py split per page and lenslate.py into
   daemon / capture / layout parts; one place for the pinned versions.
 - **CI:** the distro Pythons the window runs on (3.14, 3.15), ruff, a smoke test that opens every page, actions pinned
   by commit, write permission only for the release job, signed provenance for release files.
@@ -70,6 +70,29 @@ Later:
 - The installer's package lists on these desktops are untested.
 
 ### Later
+- **Batch translation of images** (screenshots, UI art, texture dumps from a game), without the live overlay:
+  - *Folder in, folder out:* `lenslate batch <folder>` and a "Translate files…" page in the settings window; pick the
+    languages, get each image back with the translation drawn over the original text (same file name plus the
+    language code, original untouched), subfolders kept, PNG / JPEG / WebP in, same format out.
+  - *Text only:* a side list per image (JSON / CSV with the original line, the translation and its position), so a
+    translator can proofread it, and "apply the corrected list" to redraw the images without reading them again.
+  - *Game UI sets:* skip images that are already done (by file hash), a progress view with a way to stop, resume
+    after a crash, and the names, corrections and translation cache of the chosen game used for the whole batch,
+    so a menu word is translated the same way on every image.
+  - *Tuning:* a reader and translator per batch (batches can afford Careful reading and a bigger model, since
+    nothing is waiting), and a preview of a few images before the whole folder runs.
+  - *Open questions:* inpainting the old text on textured or transparent UI art (a plain card is enough for
+    screenshots, not for button art), fonts for Chinese, Japanese and Korean, and whether game files that hold the
+    UI images (atlases, packed archives) are ever lenslate's job. For now the user extracts the images first.
+- **Report a bad translation:** a button (and a right-click on a card) that saves the screenshot, the original line,
+  the translation, the reader and translator used and the lenslate version into a local folder, ready to attach to
+  an issue or to turn into a correction. Nothing is sent anywhere; lenslate only opens the folder.
+- **Cards you can use:** click a card to copy its translation (or the original) to the clipboard, and a "read it
+  aloud" button using a local text-to-speech voice (speech-dispatcher or Piper), in the target language or, for
+  learners, the original. Off by default; the voice is an optional download with its size and licence shown.
+- **Reading mode for learners:** hover a card to see the original line, its pronunciation (romaji, pinyin, romanized
+  Korean) and a gloss word by word, from a local dictionary (JMdict, CC-CEDICT) so it works offline. Open question:
+  word splitting for Japanese and Chinese without a heavy dependency.
 - **Browser integration** for pictures on web pages (manga, images): an extension that hands the picture to
   lenslate over native messaging and shows the result on the page. To learn from: Easydict (native messaging to
   a desktop OCR app), Budou OCR Scanlator (overlay inside the page), MangoTL (extension + local server). Text on

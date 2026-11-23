@@ -1030,7 +1030,7 @@ class Window(QWidget):
         return False
 
     def run_setup(self):
-        import setup
+        import firstrun as setup
         ok, measure = setup.run(self)
         changed = enforce_steps()     # the setup may have changed the languages
         self.rebuild_pages()

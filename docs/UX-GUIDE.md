@@ -1,6 +1,6 @@
 # lenslate settings UI: readability guide
 
-Spec for making `gui.py` (settings window) and `setup.py` (first-launch wizard) easier to read: colours on buttons,
+Spec for making `gui.py` (settings window) and `firstrun.py` (first-launch wizard) easier to read: colours on buttons,
 clearer hierarchy, calmer layout. It is written to be applied directly. Design rules that still hold:
 
 - keep the UI clean; explanations live on hover (`help` property + bottom help bar), not in walls of text;
@@ -444,7 +444,7 @@ buttons to change.
 
 ## 6. Ready-to-use QSS and helper
 
-Put this in a new small module `theme.py` (imported by `gui.py` and `setup.py`), or at the top of `gui.py`.
+Put this in a new small module `theme.py` (imported by `gui.py` and `firstrun.py`), or at the top of `gui.py`.
 It uses `string.Template` (`$name`) because QSS braces clash with `str.format`.
 
 ```python
@@ -714,15 +714,15 @@ def _style_card(self, name):
 ```
 
 `HelpFilter` must then call `set_help(text, "help")` on Enter and `set_help(DEFAULT_HELP, "idle")` on Leave
-(unless an error is pending). `PageHelp` in `setup.py` does the same for the wizard bars. `setup.run()` works
-without changes when started from the window (the app stylesheet already applies); if `setup.py` is ever run
+(unless an error is pending). `PageHelp` in `firstrun.py` does the same for the wizard bars. `firstrun.run()` works
+without changes when started from the window (the app stylesheet already applies); if `firstrun.py` is ever run
 on its own, call `theme.install(app)` there too.
 
 ### 6.2 Removals (they would fight the QSS)
 - `Window._seg_style` and every `setStyleSheet(self._seg_style(...))`.
 - Inline styles: `helpbar`, `steps`, `pcpanel`, `card`, `modelrow`, `badge`, dots (`#f67400`), `font-size: 11px`,
   `font-size:15px`, `run_dot` colours (`#27ae60` / `#7f8c8d` → `success_text` / `text_muted`), `#da4453`
-  (gui.py and `WARN` in setup.py → `danger_text`/`warning_text` tokens), `color: palette(mid)` in setup.py,
+  (gui.py and `WARN` in firstrun.py → `danger_text`/`warning_text` tokens), `color: palette(mid)` in firstrun.py,
   `font-weight: 600` on setup radios (use the grid layout instead).
 
 ### 6.3 Gotchas
