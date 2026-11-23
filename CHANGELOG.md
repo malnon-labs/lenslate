@@ -3,7 +3,20 @@
 Newest first. The version is in `version.py` (`lenslate --version`). Dates are year-month-day.
 Lines marked *(cache)* make lenslate translate cached lines again: the old ones are kept in `<cache file>.old`.
 
+## Unreleased
+
+### 2026-11-23
+- Code and project clean-ups, nothing changes for users: the first-run window's module is `firstrun.py` (packaging
+  tools treat a file called setup.py as an install script), `pyproject.toml`, Qt and numpy pinned in one file
+  (`requirements-gui.txt`), unused imports removed, ruff and Python 3.14 / 3.15 in CI, GitHub actions pinned by
+  commit, `docs/dev/ARCHITECTURE.md`, the dev setup in CONTRIBUTING.
+
 ## 0.2.0 - 2026-11-21
+
+Highlights: AppImages (a small one and an offline one); notifications on screen no longer read as text; Korean and
+Russian sources with processor translators; lenslate's windows in five more languages; English → Chinese tested
+on real game screens; hotkeys changeable inside lenslate; a fix for the settings window on laptops with the NVIDIA
+card switched off.
 
 ### 2026-11-21
 - **Window language:** picking another language shows, in red, that lenslate must restart to use it (closing the
@@ -87,6 +100,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   Models page lists the processor translators first.
 
 ## 0.1.0 - 2026-11-18
+
+Highlights: reads Japanese, Chinese and English on screen and translates in place;
+local translators first (quickmt, Sugoi, Gemma, PLaMo), online ones opt-in; presets with a hardware check;
+RPG Maker, Ren'Py and Unity hooks; KDE Wayland, X11 and the portal capture.
 
 The first public version: everything built since 2026-11-04. Early and lightly tested - expect rough edges.
 Tested on KDE Plasma 6 (Wayland) and X11 (Cinnamon); other desktops are untested. Scope of the coming 1.0:

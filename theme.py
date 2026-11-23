@@ -1,4 +1,4 @@
-"""lenslate colour tokens + application stylesheet (light/dark aware). Spec: docs/UX-GUIDE.md.
+"""lenslate colour tokens + application stylesheet (light/dark aware). Spec: docs/dev/UX-GUIDE.md.
 
 Only widgets with a `role` property are styled; everything else stays native Breeze."""
 from string import Template

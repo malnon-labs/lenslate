@@ -269,7 +269,7 @@ def save(key, value, on_error):
             pass
 
 
-GAP = 24          # space before a section header (docs/UX-GUIDE.md spacing scale)
+GAP = 24          # space before a section header (docs/dev/UX-GUIDE.md spacing scale)
 LABEL_W = 230     # one label column for every form, so fields start at the same x on a page
 TEXT_W = 640      # explanations: at most ~85 characters a line
 CONTENT_W = 880   # pages with forms keep a readable column instead of stretching across the window
@@ -2681,7 +2681,7 @@ def main(args=()):
     app.setApplicationName("lenslate")
     app.setDesktopFileName("lenslate")
     app.setWindowIcon(app_icon())
-    theme.install(app)        # colours and button roles (docs/UX-GUIDE.md), light and dark
+    theme.install(app)        # colours and button roles (docs/dev/UX-GUIDE.md), light and dark
     app.setQuitOnLastWindowClosed(False)
     win = MainWindow()
     for a in args:   # --page NAME: open on that page (Overlay, Translation, Models, Games, Names, Advanced)

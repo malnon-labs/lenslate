@@ -24,7 +24,10 @@ release is **0.2.0** (an early version). Changes per version are in [CHANGELOG.m
 - Setup's "Download and continue" is tested offscreen only, not yet on a real desktop.
 
 ### Clean-ups (from a review of the app against desktop-app practice, 2026-11-20)
-Done 2026-11-23: the old *.bak copies moved out of the project folder; setup.py renamed to firstrun.py.
+Done 2026-11-23: the old *.bak copies moved out of the project folder; setup.py renamed to firstrun.py; pyproject.toml;
+the Qt and numpy pins in requirements-gui.txt; ruff, Python 3.14 (and 3.15, allowed to fail) in CI; actions pinned by
+commit; write permission only on the release jobs that attach files; ARCHITECTURE.md and the dev setup in CONTRIBUTING;
+UX-GUIDE.md moved to docs/dev/.
 Done for 0.2 (2026-11-21): the README says what was tested; every visible text translated, with a test; settings
 lenslate switches by itself said in a notice with Undo; the first-run fixes (the click hint in the overlay, one name
 for the overlay, setup's Next downloading); settings-window screenshots retaken; the Names page's empty-list note.
@@ -43,7 +46,7 @@ Before 1.0:
 - **CI:** the distro Pythons the window runs on (3.14, 3.15), ruff, a smoke test that opens every page, actions pinned
   by commit, write permission only for the release job, signed provenance for release files.
 - **Contributors:** a short ARCHITECTURE.md and the dev setup (install.sh --dev) in CONTRIBUTING; UX-GUIDE.md moved out
-  of the user docs; a short highlights list per release in the changelog.
+  of the user docs; a short highlights list per release in the changelog (all four done 2026-11-23).
 
 Later:
 - A hold-to-peek key (original text while held) and area profiles (dialogue, menu, subtitles).

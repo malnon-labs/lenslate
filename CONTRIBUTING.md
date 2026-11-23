@@ -30,6 +30,11 @@ Translating lenslate's own windows is planned.
 
 ## Code
 
+- **Dev setup:** clone the repository and run `./install.sh --dev`. It installs the engine environment and the
+  launcher, but runs lenslate from your clone, so edits take effect at the next start. `./install.sh --uninstall`
+  removes it. Lint with `ruff check .` (syntax errors, undefined names, unused imports; style is not enforced).
+- A map of the modules is in [docs/dev/ARCHITECTURE.md](docs/dev/ARCHITECTURE.md), the look of the windows in
+  [docs/dev/UX-GUIDE.md](docs/dev/UX-GUIDE.md).
 - Run the offline tests before a pull request. They need no models, GPU or network:
   `python3 -m unittest discover -s tests -t .`
 - Keep changes small and say what you tested on (desktop, game).

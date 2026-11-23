@@ -1,0 +1,48 @@
+# How lenslate is put together
+
+A short map for contributors. The code is flat (every module is in the top folder, listed in `pyproject.toml`);
+each module starts with a docstring that says what it is for. The other developer document is
+[UX-GUIDE.md](UX-GUIDE.md) (colours, spacing, help text of the windows).
+
+## Processes
+
+| Process | Runs on | What it does |
+|---|---|---|
+| **overlay daemon** (`lenslate.py`, class `Daemon`) | the system Python with the distro's PySide6 (or lenslate's own Qt on distros without one) | captures the picked area, draws the cards (`overlay.qml`, `overlay-x11.qml`), listens for commands (`lenslate start`, `quit`, ...) |
+| **settings window and tray** (`gui.py`, `lenslate gui`) | same | settings pages, presets, downloads, the tray menu |
+| **setup window** (`firstrun.py`) | same | languages, preset with the hardware check, downloads |
+| **OCR helper** (`ocr_server.py`) | the *engine* environment (`requirements-engine.txt`) | RapidOCR + onnxruntime; keeps the models loaded and answers one JSON request per line |
+| **translator helper** (`mt_server.py`) | the engine environment | CTranslate2 + sentencepiece (quickmt, Sugoi) |
+| **language model** (`llm.py`) | llama.cpp's `llama-server` or Ollama | the Gemma / PLaMo translators |
+
+The app and the engine are separate Pythons because the KDE overlay layer only works with the distro's own Qt,
+while the OCR and translation libraries need pinned versions from PyPI.
+
+## What happens on a refresh
+
+`textflow.py` has the whole text path and no Qt widgets, so it is tested offline (its docstring lists the steps):
+
+1. capture (`lenslate.py`: KWin / `spectacle` on KDE Wayland, `x11.py` on X11, `portalcap.py` for the portal),
+2. compare a small grayscale grid with earlier frames; unchanged areas keep their cards,
+3. read only the changed areas (`ocr_server.py`), join fragments into lines and text blocks (`gapsplit.py`,
+   `kanaspace.py`, `textflow.py`),
+4. look each line up in the translation cache; only misses go to a translator (`mt_server.py`, `llm.py`,
+   `online.py`), after the seed packs (`seeds.py`, `seeds/*.tsv`) and the user's names and corrections (`names.py`),
+5. lay the cards out on the text (`layout_cards` in `lenslate.py`) and hand them to the QML overlay.
+
+Game hooks skip steps 1-3: `hooks.py` installs a plugin into the game (`hooks/`, `unityloader.py`) and the game's
+own text arrives at `hookserve.py`, which translates it with the same translators (`rpgm.py` for RPG Maker).
+
+## Settings and files
+
+- `config.py`: every setting, `~/.config/lenslate/config.toml`. Add a new setting there with its default.
+- `models.py`: the catalog of readers and translators, their sizes and licences, and the downloader.
+- `hwcheck.py`, `bench.py`: what the PC has and how fast it is (the "Your PC" panel and preset estimates).
+- `i18n.py` + `i18n/*.json`: the windows' translations, keyed by the English text (a missing entry stays English).
+  `tests/test_i18n_windows.py` opens every window in every language and fails on English left over.
+- `hotkeys.py`, `notifications.py`, `appmenu.py`, `captureinfo.py`: desktop glue.
+
+## Tests
+
+`python3 -m unittest discover -s tests -t .` (offline, no GPU, no models). `tests/scripts/` holds the live checks
+that need a real desktop or game (containers, nested niri, X11, Risk of Rain 2); they are run by hand.
