@@ -104,7 +104,8 @@ class Job(QThread):
 
 # ------------------------------------------------------------------------------------------------- help bar
 class HelpFilter(QObject):
-    """Shows a widget's explanation (property "help") in the help bar while the mouse is over it."""
+    """Shows a widget's explanation (property "help") in the help bar while the mouse is over it or the widget has
+    the keyboard focus (Tab), so the explanations are there without a mouse too."""
 
     def __init__(self, bar):
         super().__init__()
@@ -120,11 +121,11 @@ class HelpFilter(QObject):
         set_role(self.bar, "helpbar", state=state)
 
     def eventFilter(self, obj, ev):
-        if ev.type() == QEvent.Enter:
+        if ev.type() in (QEvent.Enter, QEvent.FocusIn):
             text = obj.property("help")
             if text:
                 self.show(text)
-        elif ev.type() == QEvent.Leave and obj.property("help"):
+        elif ev.type() in (QEvent.Leave, QEvent.FocusOut) and obj.property("help"):
             if self.pending:
                 self.show(self.pending, "error")
             else:
@@ -155,6 +156,7 @@ def explain(widget, text, flt):
     text = _(text)
     widget.setProperty("help", text)
     widget.setToolTip("<p style='max-width:420px'>%s</p>" % text)
+    widget.setAccessibleDescription(text)    # screen readers read the same help text
     widget.installEventFilter(flt)
     return widget
 
@@ -361,6 +363,11 @@ def form(rows):
         lab.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         lab.setWordWrap(True)
         f.addRow(lab, _limit(widget) if isinstance(widget, QWidget) else widget)
+        if isinstance(widget, QWidget):      # the row's label names its control (screen readers, Alt+letter)
+            if not widget.accessibleName():
+                widget.setAccessibleName(lab.text())
+            if widget.focusPolicy() != Qt.NoFocus:
+                lab.setBuddy(widget)
     return f
 
 

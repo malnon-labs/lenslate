@@ -34,9 +34,11 @@ lenslate switches by itself said in a notice with Undo; the first-run fixes (the
 for the overlay, setup's Next downloading); settings-window screenshots retaken; the Names page's empty-list note.
 
 Before 1.0:
-- **Keyboard and screen readers:** help also on keyboard focus, accessible names from the same help text (the folded
-  sidebar keeps its page names), visible one-line descriptions on the important controls and "?" buttons instead of
-  the permanent hover bar; help bars that grow with large fonts. Release check: every control usable without a mouse.
+- **Keyboard and screen readers:** done 2026-11-23: the help bar also shows on keyboard focus, every explained
+  control carries its help as accessible description, form controls are named by their row's label, and a test checks
+  that every control of the settings window can take the focus. Still open: visible one-line descriptions on the
+  important controls and "?" buttons instead of the permanent hover bar, help bars that grow with large fonts, and
+  a try with Orca on a real desktop.
 - **A calmer settings window:** theme icons instead of emoji, radio buttons / dropdowns where KDE uses them, the
   typewriter timings and timing tables under an "Advanced" fold, one way of applying settings on every page.
 - **Packaging:** one VirusTotal scan of the AppImages for 1.0 (not for every version); a final app ID (reverse-DNS)

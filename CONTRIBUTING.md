@@ -8,7 +8,8 @@ useful thing right now.
 [Open an issue](https://github.com/malnon-labs/lenslate/issues/new/choose) and include:
 
 - your Linux distribution and desktop (for example "Fedora 44, KDE Plasma 6, Wayland")
-- the lenslate version (`lenslate --version`) and how you installed it (release download or git)
+- the lenslate version (`lenslate --version`) and how you installed it (release download or git); the output of
+  `lenslate debug-info` (or the **Copy debug info** button on the Advanced page) has this and more
 - the game (or what was on screen), the languages, and the preset or translator you used
 - what you expected and what happened
 
