@@ -4,7 +4,7 @@ import unittest
 
 from tests import SCRATCH  # noqa: F401
 
-import config as cfgmod
+import config as cfgmod  # noqa: F401
 import langs
 import textflow as tf
 

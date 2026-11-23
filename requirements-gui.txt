@@ -1,0 +1,6 @@
+# lenslate's own Qt, used where the distro has no PySide6 package (install.sh) and inside the AppImages
+# (packaging/build-appimage.sh). Where the distro has PySide6, the system's Qt is used instead (the KDE overlay
+# layer only works with it). The pinned versions of the engine are in requirements-engine.txt; this file and that
+# one are the only places versions are pinned (the graphics-card onnxruntime pin is in install.sh).
+PySide6-Essentials==6.12.0
+numpy==2.5.4

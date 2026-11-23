@@ -17,7 +17,6 @@ import re
 import subprocess
 import threading
 import time
-import urllib.request
 
 import numpy as np
 

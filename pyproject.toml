@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lenslate"
+dynamic = ["version"]
+description = "A screen translator for Linux: reads text on screen (games, comics, videos) and translates it in place"
+readme = "README.md"
+license = { text = "GPL-3.0-or-later" }
+requires-python = ">=3.12"
+# The app runs on the system Python with the distro's PySide6; the OCR and translation engine lives in its own
+# environment (requirements-engine.txt). Both are installed by install.sh, so nothing is listed here.
+dependencies = []
+
+[project.urls]
+Source = "https://github.com/malnon-labs/lenslate"
+
+[project.scripts]
+lenslate = "lenslate:main"
+
+[tool.setuptools]
+packages = []
+py-modules = [
+  "appmenu", "bench", "captureinfo", "config", "firstrun", "gapsplit", "gui", "hookserve", "hooks", "hotkeys",
+  "hwcheck", "i18n", "kanaspace", "langs", "lenslate", "llm", "models", "mt_server", "names", "notifications",
+  "ocr_server", "ocrgpu", "online", "portalcap", "rpgm", "seeds", "shortcutsdialog", "testbench", "textflow", "theme",
+  "unityloader", "version", "x11",
+]
+
+[tool.setuptools.dynamic]
+version = { attr = "version.VERSION" }

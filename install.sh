@@ -187,7 +187,7 @@ fi
 if [ "$OWN_QT" = 1 ]; then
   say "this distro has no PySide6 package: installing Qt for lenslate into $DATA/gui (PyPI, about 250 MB)"
   uv venv -q --allow-existing --python 3.12 "$DATA/gui"
-  uv pip install -q --python "$DATA/gui/bin/python" "PySide6-Essentials==6.12.0" "numpy==2.5.4"
+  uv pip install -q --python "$DATA/gui/bin/python" -r "$SRC/requirements-gui.txt"
   PY="$DATA/gui/bin/python"
   # Qt's X11 plugin needs libxcb-cursor (package libxcb-cursor0 / xcb-util-cursor; asked for above)
   QT_QPA_PLATFORM=xcb "$PY" -c 'from PySide6.QtGui import QGuiApplication; QGuiApplication([])' >/dev/null 2>&1 ||
@@ -203,7 +203,7 @@ else
   APPDIR="$APP"
   say "copying the app to $APP"
   rm -rf "$APP.new"; mkdir -p "$APP.new"
-  (cd "$SRC" && cp -r *.py *.qml requirements-engine.txt README.md install.sh "$APP.new"/)
+  (cd "$SRC" && cp -r *.py *.qml requirements-engine.txt requirements-gui.txt README.md install.sh "$APP.new"/)
   [ -d "$SRC/samples" ] && cp -r "$SRC/samples" "$APP.new"/
   [ -d "$SRC/seeds" ] && cp -r "$SRC/seeds" "$APP.new"/
   [ -d "$SRC/i18n" ] && cp -r "$SRC/i18n" "$APP.new"/     # lenslate's windows in other languages

@@ -17,7 +17,6 @@ Game side, BepInEx/config/AutoTranslatorConfig.ini:
                                                       game's name list, see names.py; /translate = global list)
 """
 import json
-import os
 import re
 import signal
 import sys

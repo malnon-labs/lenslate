@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 import psutil
-from PySide6.QtCore import Qt, QTimer, QRectF
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QFrame, QGridLayout,
                                QHBoxLayout, QHeaderView, QLabel, QListWidget, QPushButton, QStackedWidget,

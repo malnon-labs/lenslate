@@ -14,12 +14,10 @@ How a confirmed name is applied:
     mt/sugoi the Japanese name is replaced with the English one before translating (they copy Latin words through)
 The cache key includes the names used, so changing a name re-translates the lines that contain it.
 """
-import json
 import os
 import re
 import threading
 import time
-import urllib.request
 
 NAMES_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "lenslate", "names")
 HEADER = ("# lenslate names for {game}: original<TAB>translation. Lines starting with ? are suggestions (not used yet):\n"

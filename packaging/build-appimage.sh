@@ -35,7 +35,6 @@ PY_SHA="6a79e922e50006b601f29e688407659da1c2b86ebcd4e9c7254cf234be8b89de"
 # 2026-11-18 - a changed file is not used)
 TOOL_URL="https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage"
 TOOL_SHA="ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
-QT_PIN="PySide6-Essentials==6.12.0"      # the same Qt install.sh uses where the distro has none
 
 say() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
 fetch() {   # url sha256 file
@@ -57,12 +56,12 @@ PYB="$DIR/usr/python/bin/python3"
 
 say "Qt and the engine packages"
 "$PYB" -m pip install -q --no-cache-dir --upgrade pip
-"$PYB" -m pip install -q --no-cache-dir "$QT_PIN" -r requirements-engine.txt
+"$PYB" -m pip install -q --no-cache-dir -r requirements-gui.txt -r requirements-engine.txt
 
 say "the app"
 APP="$DIR/usr/share/lenslate/app"
 mkdir -p "$APP"
-cp -r ./*.py ./*.qml requirements-engine.txt README.md install.sh LICENSE NOTICE.md CHANGELOG.md seeds i18n samples hooks packaging "$APP"/
+cp -r ./*.py ./*.qml requirements-engine.txt requirements-gui.txt README.md install.sh LICENSE NOTICE.md CHANGELOG.md seeds i18n samples hooks packaging "$APP"/
 git rev-parse --short=12 HEAD > "$APP/COMMIT" 2>/dev/null || true
 
 say "OCR models (into the image: it is read-only later)"

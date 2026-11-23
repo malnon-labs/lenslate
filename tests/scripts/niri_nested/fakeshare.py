@@ -1,6 +1,6 @@
 """Real lenslate with the portal stream replaced by a fixed picture (nested niri cannot screen-share): everything after
 the capture - reading, translation, the layer-shell cards on niri - is the real code."""
-import os, sys, time
+import os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))))
 PIC = sys.argv[1]                   # fakeshare.py PICTURE lenslate-arguments...
 sys.argv = ["lenslate.py"] + sys.argv[2:]

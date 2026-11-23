@@ -445,7 +445,7 @@ def _read_once(img, ocr, tr, scale=None):
 def run_preset(preset, images, out, progress=print):
     import config as cfgmod
     import textflow as tf
-    import lenslate as ls
+    import lenslate as ls  # noqa: F401
     _apply_env(preset)
     res = {"preset": preset, "label": cfgmod.PRESETS[preset]["label"], "images": {}}
     cache = os.path.join(out, "cache-%s.json" % preset)

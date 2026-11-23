@@ -1,6 +1,6 @@
 # Offline tests on every push and pull request. They need no GPU, no network, no models and no desktop
 # (Qt runs offscreen; the OCR-engine tests skip themselves without the engine environment).
-# Rehearsed locally 2026-11-12 with the same recipe: Python 3.12 + PyPI PySide6-Essentials + numpy, 59 tests.
+# Rehearsed locally 2026-11-12 with the same recipe: Python 3.12 + PyPI PySide6-Essentials + numpy.
 name: tests
 on:
   push:
@@ -13,10 +13,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.12", "3.13"]
+        python: ["3.12", "3.13", "3.14"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: ${{ matrix.python }}
       - name: Qt runtime libraries (offscreen)
@@ -25,10 +25,33 @@ jobs:
       - run: python -m unittest discover -s tests -t . -v
         env:
           QT_QPA_PLATFORM: offscreen
+  # Fedora's Python is already 3.15 and the settings window runs on it: tried as it comes, allowed to fail
+  # (PySide6 wheels for a new Python can come late), so a red mark here is a warning, not a stop.
+  newest:
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.15"
+          allow-prereleases: true
+      - name: Qt runtime libraries (offscreen)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
+      - run: pip install PySide6-Essentials numpy
+      - run: python -m unittest discover -s tests -t .
+        env:
+          QT_QPA_PLATFORM: offscreen
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: pip install ruff
+      - run: ruff check .   # ruff.toml: syntax errors, undefined names, unused imports and variables
   installer:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: syntax
         run: bash -n install.sh && bash -n packaging/build-appimage.sh && bash -n packaging/AppRun
       - name: shellcheck (warnings and errors)

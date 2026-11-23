@@ -1,0 +1,5 @@
+# Lint: real errors only (syntax, undefined names, unused imports / variables). Style is not enforced.
+extend-exclude = ["mt-venv", "ocr-venv", "build", "dist", "squashfs-root"]
+
+[lint]
+select = ["E9", "F63", "F7", "F82", "F401", "F811", "F841"]

@@ -16,7 +16,7 @@ from PySide6.QtCore import QPoint, QRect, QSize, QEvent, QObject, QThread, QTime
 from PySide6.QtGui import QAction, QActionGroup, QColor, QFont, QIcon, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtNetwork import QLocalSocket
 from PySide6.QtWidgets import (QToolButton, QLayout, QBoxLayout, QApplication, QButtonGroup, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog,
-                               QDialog, QFormLayout, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QHeaderView,
+                               QDialog, QFormLayout, QFrame, QGroupBox, QHBoxLayout, QHeaderView,
                                QLabel, QLineEdit,
                                QListWidget, QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
                                QScrollArea, QSlider, QSpinBox, QStackedWidget, QSystemTrayIcon, QTabWidget,
@@ -1856,7 +1856,6 @@ class Window(QWidget):
 
         import models
         self.llm_combo = QComboBox()
-        names = [m.name for m in models.CATALOG if m.kind == "llm"]
         for m in models.CATALOG:
             if m.kind == "llm":
                 self.llm_combo.addItem("%s%s" % (_(short_title(m.title)), "" if m.installed() else _("  (not downloaded)")),
@@ -2029,7 +2028,6 @@ class Window(QWidget):
                 hl.addStretch(1)
                 hl.addWidget(pack, 0, Qt.AlignBottom)
                 rows += [head, self.pack_bar]
-                continue_rows = True
             else:
                 rows.append(section_label(title))
             for m in models.CATALOG:

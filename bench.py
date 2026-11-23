@@ -7,7 +7,6 @@ The result is saved with the hardware it was measured on, so a new CPU or GPU tr
 """
 import json
 import os
-import re
 import subprocess
 import time
 

@@ -138,7 +138,7 @@ def split(text, gray, h=None):
 def stacked_rows(gray, min_h=6):
     """[(y1, y2)] text rows inside one finder box that holds more than one (a box around two menu rows), or []
     when it is one row. A row break is a band of rows without any ink between two rows of text."""
-    import numpy as np
+    import numpy as np  # noqa: F401 - checks that numpy is there
     ink, _, _ = _ink(gray)
     H = ink.shape[0]
     filled = ink.any(axis=1)

@@ -1,0 +1,26 @@
+"""pyproject.toml lists every top-level module (a new .py file must be added there), and the pinned versions live
+in the two requirements files only."""
+import glob
+import os
+import re
+import tomllib
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+class PackagingTests(unittest.TestCase):
+    def test_every_module_is_listed(self):
+        with open(os.path.join(ROOT, "pyproject.toml"), "rb") as f:
+            listed = set(tomllib.load(f)["tool"]["setuptools"]["py-modules"])
+        found = {os.path.basename(p)[:-3] for p in glob.glob(os.path.join(ROOT, "*.py"))}
+        self.assertEqual(found, listed)
+
+    def test_qt_pin_only_in_requirements(self):
+        for name in ("install.sh", os.path.join("packaging", "build-appimage.sh")):
+            with open(os.path.join(ROOT, name), encoding="utf-8") as f:
+                self.assertIsNone(re.search(r"PySide6-Essentials==", f.read()), name)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -36,7 +36,7 @@ def send(obj, req=None):
     _PROTO.flush()
 
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image
 from rapidocr import ModelType, OCRVersion, RapidOCR
 
 MIN_SIDE = 48  # very small crops get a border so the detector has room around the text
