@@ -17,8 +17,8 @@ SWAY = json.dumps({"id": 1, "type": "root", "nodes": [
             {"id": 5, "type": "con", "focused": True, "app_id": None, "name": "Game",
              "window_properties": {"class": "SlayTheSpire2"}, "rect": {"x": 960, "y": 0, "width": 960, "height": 1080}}],
          "floating_nodes": []}]}]})
-NIRI = json.dumps({"id": 12, "title": "Slay the Spire 2", "app_id": "steam_app_2868840", "pid": 4242,
-                   "workspace_id": 1, "is_focused": True, "is_floating": False})
+# a real answer of niri 26.04 (nested in KDE, 2026-11-29)
+NIRI = '{"id":2,"title":"lenslate test game","app_id":"python3","pid":48667,"workspace_id":1,"is_focused":true,"is_floating":false,"is_urgent":false,"layout":{"pos_in_scrolling_layout":[1,1],"tile_size":[616.0,768.0],"window_size":[616,768],"tile_pos_in_workspace_view":null,"window_offset_in_tile":[0.0,0.0]},"focus_timestamp":{"secs":33446,"nanos":62488564}}'
 
 
 class ParserTests(unittest.TestCase):
@@ -49,7 +49,7 @@ class ParserTests(unittest.TestCase):
 
     def test_niri_has_no_box(self):
         w = wf.parse_niri_window(NIRI)
-        self.assertEqual((w["class"], w["title"], w["rect"]), ("steam_app_2868840", "Slay the Spire 2", None))
+        self.assertEqual((w["class"], w["title"], w["rect"], w["size"]), ("python3", "lenslate test game", None, (616, 768)))
         self.assertIsNone(wf.parse_niri_window("null"))
 
 

@@ -7,8 +7,9 @@ X11 its own code (lenslate.py, x11.py). A back end answers `None` for what its c
 mouse-position query, niri does not give a window's place on the screen (tiled layout). The callers must work
 without them (the area picker then asks for a drag, as it does today).
 
-The parsers (`parse_*`) take the compositors' JSON text and are tested offline on sample answers written from their
-documentation; the commands themselves are not tried on a real Hyprland or Sway yet (see the roadmap).
+The parsers (`parse_*`) take the compositors' JSON text and are tested offline on sample answers. niri's answer is a
+real one (niri 26.04, nested in KDE, 2026-11-29); Hyprland's and Sway's are written from their documentation and
+not tried on a real login yet (see the roadmap).
 """
 import json
 import os
@@ -36,10 +37,14 @@ def _json(text):
         return None
 
 
-def _window(wid, cls, title, rect):
-    """The shape every back end returns. rect = (x, y, w, h) in global pixels, or None when unknown."""
+def _window(wid, cls, title, rect, size=None):
+    """The shape every back end returns. rect = (x, y, w, h) in global pixels, or None when unknown; size = (w, h)
+    when only the size is known (niri)."""
+    if rect:
+        size = rect[2:]
     return {"id": str(wid) if wid is not None else None, "class": cls or "", "title": title or "",
-            "rect": tuple(int(v) for v in rect) if rect else None}
+            "rect": tuple(int(v) for v in rect) if rect else None,
+            "size": tuple(int(v) for v in size) if size else None}
 
 
 def parse_hyprland_window(text):
@@ -83,12 +88,13 @@ def parse_sway_window(text):
 
 
 def parse_niri_window(text):
-    """`niri msg --json focused-window`: id, title, app_id. Niri's layout is tiled and scrolling: it gives no place
-    on the screen, so rect is None."""
+    """`niri msg --json focused-window`: id, title, app_id and layout.window_size. Niri's layout is tiled and
+    scrolling: it gives the size but no place on the screen, so rect is None."""
     d = _json(text)
     if not isinstance(d, dict) or "id" not in d:
         return None
-    return _window(d["id"], d.get("app_id"), d.get("title"), None)
+    size = (d.get("layout") or {}).get("window_size")
+    return _window(d["id"], d.get("app_id"), d.get("title"), None, size if isinstance(size, list) and len(size) == 2 else None)
 
 
 def _run(cmd):
@@ -123,6 +129,6 @@ def cli(_args):
         return 1
     w = focused_window()
     print("compositor: %s" % b)
-    print("focused window: %s" % (("%(class)s \"%(title)s\" id %(id)s box %(rect)s" % w) if w else "none"))
+    print("focused window: %s" % (("%(class)s \"%(title)s\" id %(id)s box %(rect)s size %(size)s" % w) if w else "none"))
     print("mouse: %s" % (pointer() or "not available on this desktop"))
     return 0
