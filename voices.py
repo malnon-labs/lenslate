@@ -11,6 +11,7 @@ card (linked below): read it before you use a voice for anything but yourself. `
 for the target language when one is installed and falls back to speech-dispatcher / espeak-ng otherwise.
 """
 import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -32,6 +33,22 @@ VOICES = {   # target language code -> (voice name, path on the hub)
 }
 
 
+# SHA-256 of every file lenslate downloads here, taken from the Piper project's own hub listing (the .onnx files) and
+# from the files as downloaded on 2026-11-29 (Piper's release, the small .json files). A file that does not match is
+# refused and deleted. The hub's listing of the .onnx files agrees with what was downloaded.
+PINS = {
+    PIPER_URL: "a50cb45f355b7af1f6d758c1b360717877ba0a398cc8cbe6d2a7a3a26e225992",
+    HF + "en/en_US/lessac/low/en_US-lessac-low.onnx": "f7d01dde371555732c4c314111ac79672b1a5ce2fc19266ab42178fd8df7f375",
+    HF + "en/en_US/lessac/low/en_US-lessac-low.onnx.json": "45754dfdebb3b8661c3fc564713772deec6e064feeb5b4e9594857dc7305193a",
+    HF + "es/es_ES/davefx/medium/es_ES-davefx-medium.onnx": "d2c9224e122321aac3c33343957fff4d0f465226cb74c66b0f520ca3f8c0dd07",
+    HF + "es/es_ES/davefx/medium/es_ES-davefx-medium.onnx.json": "7d82d069eccca0f87963bd23c33166fe1ef6d24a6b231543931bfe692397f256",
+    HF + "pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx": "75e913eb463db0b6ac7ddf68d3e4c9ac19ace36dc3b710a81039b448352b8ffc",
+    HF + "pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx.json": "6b6801319e5a70aa4d75c63343515f55d1cd671ecd1ac511586bc16216812261",
+    HF + "zh/zh_CN/huayan/medium/zh_CN-huayan-medium.onnx": "9929917bf8cabb26fd528ea44d3a6699c11e87317a14765312420be230be0f3d",
+    HF + "zh/zh_CN/huayan/medium/zh_CN-huayan-medium.onnx.json": "d521dc45504a8ccc99e325822b35946dd701840bfb07e3dbb31a40929ed6a82b",
+}
+
+
 def model_card(code):
     return HF.replace("resolve", "blob") + VOICES[code][1] + "MODEL_CARD"
 
@@ -41,18 +58,47 @@ def piper_path(base=None):
     return p if os.access(p, os.X_OK) else None
 
 
+def make_compatible(config_path):
+    """The standalone Piper release (2023.11.14-2) refuses a voice whose phoneme map has a key of more than one character,
+    and the newer voices (Spanish, Portuguese: made for Piper 1.5) have five of them for diphthongs (aɪ aʊ ɔɪ eɪ oʊ).
+    This Piper's phonemizer never produces those keys: it gives the two sounds one after the other, and both are in the
+    map. So the five keys are dropped. Checked 2026-11-29: es / pt voices abort with the keys, speak without them.
+    Returns the number of keys dropped (0 = nothing to do; the file is then not touched)."""
+    try:
+        with open(config_path, encoding="utf-8") as f:
+            cfg = json.load(f)
+    except (OSError, ValueError):
+        return 0
+    pmap = cfg.get("phoneme_id_map")
+    if not isinstance(pmap, dict):
+        return 0
+    keep = {k: v for k, v in pmap.items() if len(k) == 1}
+    if len(keep) == len(pmap):
+        return 0
+    cfg["phoneme_id_map"] = keep
+    tmp = config_path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, ensure_ascii=False)
+    os.replace(tmp, config_path)
+    return len(pmap) - len(keep)
+
+
 def voice_path(code, base=None):
     if code not in VOICES:
         return None
     p = os.path.join(base or DIR, VOICES[code][0] + ".onnx")
-    return p if os.path.exists(p) and os.path.exists(p + ".json") else None
+    if os.path.exists(p) and os.path.exists(p + ".json"):
+        make_compatible(p + ".json")   # also repairs a voice installed before this was known
+        return p
+    return None
 
 
 def available(code, base=None):
     return bool(piper_path(base) and voice_path(code, base))
 
 
-def _get(url, dest, opener, limit):
+def _get(url, dest, opener, limit, sha256=None):
+    """Download to dest (atomically). With sha256, a file that does not match is refused and not kept."""
     h = hashlib.sha256()
     req = urllib.request.Request(url, headers={"User-Agent": "lenslate"})
     tmp = dest + ".part"
@@ -65,20 +111,40 @@ def _get(url, dest, opener, limit):
                 raise ValueError("download is larger than expected")
             h.update(chunk)
             f.write(chunk)
+    if sha256 and h.hexdigest() != sha256:
+        os.remove(tmp)
+        raise ValueError("%s does not match its known checksum (got %s): refused" % (url.rsplit("/", 1)[-1], h.hexdigest()[:16]))
     os.replace(tmp, dest)
     return h.hexdigest()
 
 
-def install(code, base=None, opener=urllib.request.urlopen, say=print):
+def check_members(tar):
+    """Refuse an archive with anything but plain files, folders and links to a file in the same folder, and with names
+    that are absolute or climb out (Python's own filter is used too, but it has had bypasses: CVE-2025-4517 and later)."""
+    for m in tar.getmembers():
+        parts = m.name.split("/")
+        if m.name.startswith("/") or ".." in parts:
+            raise ValueError("unsafe name in the archive: %r" % m.name)
+        if m.isdir() or m.isreg():
+            continue
+        if m.issym() and "/" not in m.linkname and m.linkname not in ("", ".", ".."):
+            continue
+        raise ValueError("the archive has a %s (%r) that lenslate does not accept" % (
+            "link" if m.issym() or m.islnk() else "special file", m.name))
+
+
+def install(code, base=None, opener=urllib.request.urlopen, say=print, pins=None):
     """Download Piper (once) and the voice. Returns the voice's path."""
     base = base or DIR
+    pins = PINS if pins is None else pins
     if code not in VOICES:
         raise ValueError("no voice for %r (known: %s)" % (code, ", ".join(VOICES)))
     if not piper_path(base):
         say("Downloading Piper (MIT) from %s" % PIPER_URL)
         tgz = os.path.join(tempfile.mkdtemp(), "piper.tar.gz")
-        say("  sha256 %s" % _get(PIPER_URL, tgz, opener, 80 << 20))
+        say("  sha256 %s" % _get(PIPER_URL, tgz, opener, 80 << 20, pins.get(PIPER_URL)))
         with tarfile.open(tgz) as t:
+            check_members(t)
             t.extractall(base, filter="data")   # no absolute paths, no links out of the folder
         os.remove(tgz)
         if not piper_path(base):
@@ -87,7 +153,7 @@ def install(code, base=None, opener=urllib.request.urlopen, say=print):
     for ext in (".onnx", ".onnx.json"):
         url = HF + path + name + ext
         say("Downloading %s%s\n  licence: %s" % (name, ext, model_card(code)))
-        say("  sha256 %s" % _get(url, os.path.join(base, name + ext), opener, 200 << 20))
+        say("  sha256 %s" % _get(url, os.path.join(base, name + ext), opener, 200 << 20, pins.get(url)))
     return voice_path(code, base)
 
 
@@ -102,12 +168,19 @@ def player(which=shutil.which):
     return None
 
 
+_last_dir = None
+
+
 def say(text, code, base=None, which=shutil.which, run=subprocess.run, popen=subprocess.Popen):
     """Speak text with Piper. Returns True when it was started (it plays in the background)."""
     play = player(which)
     if not available(code, base) or play is None:
         return False
-    wav = os.path.join(tempfile.mkdtemp(prefix="lenslate-voice-"), "say.wav")
+    global _last_dir
+    if _last_dir:
+        shutil.rmtree(_last_dir, ignore_errors=True)   # the previous sentence is over (or cut off by this one)
+    _last_dir = tempfile.mkdtemp(prefix="lenslate-voice-")
+    wav = os.path.join(_last_dir, "say.wav")
     r = run(synth_command(code, wav, base), input=text.encode("utf-8"), capture_output=True, timeout=120)
     if r.returncode != 0 or not os.path.exists(wav):
         return False

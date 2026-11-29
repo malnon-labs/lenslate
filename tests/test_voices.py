@@ -55,7 +55,7 @@ class InstallTests(unittest.TestCase):
 
     def install(self, code="en", files=None):
         op = opener(files or FILES)
-        path = voices.install(code, self.base, op, self.lines.append)
+        path = voices.install(code, self.base, op, self.lines.append, pins={})
         return path, op
 
     def test_install_fetches_piper_and_the_voice_and_says_where_the_licence_is(self):
@@ -80,6 +80,41 @@ class InstallTests(unittest.TestCase):
             voices._get("https://x/big", os.path.join(self.base, "big"), opener({"big": b"x" * 2048}), 1024)
         self.assertFalse(os.path.exists(os.path.join(self.base, "big")))
 
+    def test_a_checksum_mismatch_is_refused_and_nothing_is_kept(self):
+        pins = {voices.PIPER_URL: "0" * 64}
+        with self.assertRaises(ValueError) as cm:
+            voices.install("en", self.base, opener(FILES), self.lines.append, pins=pins)
+        self.assertIn("checksum", str(cm.exception))
+        self.assertFalse(voices.piper_path(self.base))
+        self.assertFalse(os.path.exists(os.path.join(self.base, "en_US-lessac-low.onnx")))
+
+    def test_the_known_checksums_cover_every_file_install_fetches(self):
+        for code, (name, path) in voices.VOICES.items():
+            for ext in (".onnx", ".onnx.json"):
+                self.assertIn(voices.HF + path + name + ext, voices.PINS, (code, ext))
+        self.assertIn(voices.PIPER_URL, voices.PINS)
+        self.assertTrue(all(len(h) == 64 for h in voices.PINS.values()))
+
+    def test_member_checks(self):
+        def tar_with(*members):
+            buf = io.BytesIO()
+            with tarfile.open(fileobj=buf, mode="w") as t:
+                for name, kind, link in members:
+                    ti = tarfile.TarInfo(name)
+                    ti.type = kind
+                    ti.linkname = link
+                    t.addfile(ti, io.BytesIO(b"") if kind == tarfile.REGTYPE else None)
+            buf.seek(0)
+            return tarfile.open(fileobj=buf)
+        ok = tar_with(("piper", tarfile.DIRTYPE, ""), ("piper/lib.so.1", tarfile.REGTYPE, ""), ("piper/lib.so", tarfile.SYMTYPE, "lib.so.1"))
+        voices.check_members(ok)
+        for bad in (("/etc/x", tarfile.REGTYPE, ""), ("a/../../x", tarfile.REGTYPE, ""),
+                    ("piper/l", tarfile.SYMTYPE, "/etc/passwd"), ("piper/l", tarfile.SYMTYPE, "../x"),
+                    ("piper/l", tarfile.SYMTYPE, "sub/x"), ("piper/h", tarfile.LNKTYPE, "piper/lib"),
+                    ("piper/dev", tarfile.CHRTYPE, "")):
+            with self.assertRaises(ValueError, msg=bad):
+                voices.check_members(tar_with(bad))
+
     def test_a_tar_that_tries_to_leave_the_folder_is_refused(self):
         evil = fake_piper_tar({"../escape.txt": b"x"})
         with self.assertRaises(Exception):
@@ -96,6 +131,41 @@ class InstallTests(unittest.TestCase):
             self.install("en", dict(FILES, **{"piper_linux_x86_64.tar.gz": buf.getvalue()}))
 
 
+class CompatibleConfigTests(unittest.TestCase):
+    def write(self, keys):
+        import json
+        p = os.path.join(tempfile.mkdtemp(), "v.onnx.json")
+        json.dump({"audio": {"sample_rate": 22050}, "phoneme_id_map": {k: [i] for i, k in enumerate(keys)}}, open(p, "w"))
+        return p
+
+    def test_multi_character_phoneme_keys_are_dropped_and_the_rest_kept(self):
+        import json
+        p = self.write(["_", "a", "ɪ", "aɪ", "aʊ", "ɔɪ", "eɪ", "oʊ"])
+        self.assertEqual(voices.make_compatible(p), 5)
+        cfg = json.load(open(p))
+        self.assertEqual(sorted(cfg["phoneme_id_map"]), ["_", "a", "ɪ"])
+        self.assertEqual(cfg["audio"]["sample_rate"], 22050)
+
+    def test_it_is_idempotent_and_leaves_good_or_broken_files_alone(self):
+        p = self.write(["_", "a"])
+        before = open(p).read()
+        self.assertEqual(voices.make_compatible(p), 0)
+        self.assertEqual(open(p).read(), before)
+        self.assertEqual(voices.make_compatible(os.path.join(tempfile.mkdtemp(), "none.json")), 0)
+        bad = os.path.join(tempfile.mkdtemp(), "bad.json")
+        open(bad, "w").write("not json")
+        self.assertEqual(voices.make_compatible(bad), 0)
+
+    def test_an_installed_voice_is_repaired_when_it_is_looked_up(self):
+        import json
+        base = tempfile.mkdtemp()
+        open(os.path.join(base, "pt_BR-faber-medium.onnx"), "w").write("x")
+        p = os.path.join(base, "pt_BR-faber-medium.onnx.json")
+        json.dump({"phoneme_id_map": {"a": [1], "aɪ": [2]}}, open(p, "w"))
+        self.assertTrue(voices.voice_path("pt", base))
+        self.assertEqual(list(json.load(open(p))["phoneme_id_map"]), ["a"])
+
+
 class SayTests(unittest.TestCase):
     def setUp(self):
         self.base = tempfile.mkdtemp()
@@ -105,6 +175,16 @@ class SayTests(unittest.TestCase):
         os.chmod(p, 0o755)
         for ext in (".onnx", ".onnx.json"):
             open(os.path.join(self.base, "en_US-lessac-low" + ext), "w").write("x")
+
+    def test_the_previous_sentence_s_temp_folder_is_removed(self):
+        def run(cmd, **kw):
+            open(cmd[cmd.index("--output_file") + 1], "wb").write(b"RIFF")
+            return types.SimpleNamespace(returncode=0)
+        played = []
+        for _i in range(2):
+            voices.say("x", "en", self.base, which=lambda t: "/bin/" + t, run=run, popen=lambda c, **k: played.append(c[-1]))
+        self.assertFalse(os.path.exists(os.path.dirname(played[0])), "the first folder is gone")
+        self.assertTrue(os.path.exists(os.path.dirname(played[1])))
 
     def test_say_synthesises_then_plays_in_the_background(self):
         played, ran = [], []
