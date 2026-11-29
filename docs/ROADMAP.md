@@ -236,6 +236,13 @@ menus. ~0.03 s a line on the processor, 0.36 / 0.41 GB.
   area profiles per game; `.po` export / import; folded Advanced groups; hand-fixed lines exempt from the cache cap;
   opt-in automatic CPU / GPU switching; optional hotkey lines for the new commands. Details: CHANGELOG.md.
   Not tried for real: a real game filling the graphics memory, Hyprland / Sway / GNOME logins, Chromium.
+- **QA pass, 2026-11-29 / 30 (also unreleased):** Piper voices installed and spoken in en / es / pt / zh; bugs found with real
+  runs, fuzzing, coverage gaps and web research and fixed: model downloads that failed for ever after a whole `.part`
+  (416), name lists (BOM, entry injection), native-host replies over the browsers' 1 MB limit, a 6 s clipboard hang,
+  `speak stop` not stopping Piper, Spanish / Portuguese voice configs that crashed Piper, batch re-translating other
+  languages' outputs and dropping transparency, dictionaries moved to an SQLite index (-200 MB RAM), clipped buttons at
+  large fonts and in Russian / Japanese, nine inputs without a screen-reader name, stale picture files, unclosed files.
+  392 offline tests, ruff clean. See CHANGELOG.md "QA fixes".
 
 - **0.2.0 (2026-11-21):** desktop notifications inside the area are no longer read (KDE / X11
   notification windows covered before reading and recording; elsewhere their lines are left out by their text);

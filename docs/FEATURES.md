@@ -79,7 +79,10 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
 - **Browser extension** (`browser-extension/`): right-click a picture on a web page to translate it on your PC.
 - **Copy, read aloud, peek:** `lenslate copy [original|both|study]` (tray: Copy translations), `lenslate speak` with the
   voice already on your PC, `lenslate peek` to see the original for a moment.
-- **Pronunciation:** `lenslate romanize` writes kana as romaji and Korean in Latin letters.
+- **Pronunciation and meanings:** `lenslate romanize` (kana as romaji, Korean in Latin letters); with the optional CC-CEDICT and JMdict downloads (`lenslate dict install`), `lenslate gloss` gives pinyin, kana readings and the first meanings word by word.
+- **Voices:** read translations aloud with speech-dispatcher / espeak-ng, or with optional Piper voices in English, Spanish, Portuguese and Chinese (`lenslate voice install`).
+- **Profiles:** `lenslate profile dialogue|menu|subtitles`, and one per game (`lenslate profile game NAME PROFILE`).
+- **Automatic CPU / GPU switching** when a game takes the graphics memory: opt-in (`[ocr] gpu_auto`).
 - **Report a bad translation:** saves the screen and its lines into a local folder (nothing is sent anywhere).
 - **Cache review:** `lenslate cache review` finds junk in the translation cache.
 - **Check for updates** is off by default (`lenslate update-check` asks once).

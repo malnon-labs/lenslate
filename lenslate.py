@@ -45,6 +45,7 @@ Commands (sent to the running instance, which is started on demand):
   lenslate share    (screen-sharing portal only) choose another window or screen to share
   lenslate hotkeys [install | remove | DESKTOP]   the keys for select / now / auto / toggle on this desktop:
                     ready-to-paste lines (Hyprland, Sway, i3, niri, Xfce, MATE); writes them on Cinnamon and GNOME
+  lenslate hotkeys extra [DESKTOP]   paste-ready lines for optional keys for copy / speak / peek (lenslate writes nothing)
   lenslate version  the version of lenslate (also --version)
   lenslate gui      settings window and tray icon
   lenslate quit     stop lenslate

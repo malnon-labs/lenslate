@@ -24,6 +24,69 @@ a thin outline so it stays readable), `lenslate reset` (hide and forget the curr
 `toggle`, because KDE keeps running a hotkey's old command until KWin restarts), `lenslate region X Y W H
 [SCREEN]`, `lenslate status`, `lenslate quit`. `lenslate help` lists everything.
 
+## More commands (added after 0.2.0)
+Everything below also exists in `lenslate help`. Nothing here is on by default and nothing leaves your PC, except
+where it says it downloads something.
+
+**On what is on screen** (the overlay must be running and have translated something):
+
+| Command | What it does |
+| --- | --- |
+| `lenslate copy [original\|both\|study]` | puts the translations (or the originals, or original + reading + translation) on the clipboard, in reading order. Tray: *Copy translations*. Uses wl-copy, xclip or xsel when installed |
+| `lenslate speak [original\|stop]` | reads the translations aloud: a Piper voice if you installed one for the target language, else speech-dispatcher / espeak-ng. `original` reads the source lines; `stop` is silence. Tray: *Read aloud* |
+| `lenslate peek [seconds]` | the cards step aside for 3 s (0.2-30): the original text underneath. Tray: *Peek at the original* |
+| `lenslate report [text]` | saves the screenshot, every line with its translation, the translator and the settings into `~/.local/share/lenslate/reports/<time>/` (`report.md` to paste into an issue) and prints the folder; `text` marks the wrong line. Nothing is sent. The Advanced page has the same as a button; the newest 50 are kept |
+
+Optional hotkeys for the three commands above: `lenslate hotkeys extra [DESKTOP]` prints lines for Ctrl+Alt+B / N / M;
+lenslate writes nothing, and the keys are suggestions.
+
+**Pictures instead of the screen:** `lenslate batch FOLDER` translates every picture (PNG, JPEG, WebP, BMP; subfolders
+too) and writes `name.<lang>.png` with the translation drawn on it plus `name.<lang>.json` (original, translation and box
+of every line) into `FOLDER/lenslate-<lang>/`. Originals are never touched; pictures already done (same file, same
+language) are skipped, so a stopped run resumes. Options: `--out DIR`, `--text-only` (lists only), `--apply` (redraw from
+the lists you corrected, without reading again), `--force`, `--preview [N]` (N pictures spread over the folder into
+`<out>/preview`), `--reading accurate|fast|ultrafast` and `--translator mt|sugoi|llm|online` (for this run only),
+`--game NAME` (that game's name list and corrections), `--inpaint` (fill the old text in from its surroundings: for
+gradient and soft textures; patterned or transparent art keeps the solid card). The settings window's **Files** page
+runs the same with Preview 3 / Translate folder / Stop. Ctrl+C or the Stop button finishes the picture being read.
+
+**For learners:** `lenslate romanize TEXT` writes kana as romaji and Korean as Revised Romanization (written syllables,
+no sound changes). Optional dictionaries (downloads, CC BY-SA, licence shown, SHA-256 printed):
+`lenslate dict install [zh|ja]` gets CC-CEDICT (4 MB) and / or JMdict (10 MB); then `lenslate gloss [--ja] TEXT` prints
+pinyin or kana readings with the first meanings word by word (longest match: no deinflection, a kanji gets the entry's
+first reading), and `lenslate copy study` adds the reading line. Both are indexed on disk (about 1 MB of RAM).
+
+**Voices:** `lenslate voice install en|es|pt|zh` downloads Piper (26 MB, MIT) and a voice (63 MB; its licence is on the
+model card, which the command links) into `~/.local/share/lenslate/voices/`; every file is checked against a pinned
+SHA-256. `lenslate voice` lists them, `lenslate voice remove` deletes them. The Spanish and Portuguese voices are patched
+at install (five diphthong keys this Piper release rejects are dropped).
+
+**Timings per kind of text:** `lenslate profile dialogue|menu|subtitles` sets how often lenslate looks and whether it
+waits for typed-out text; `lenslate profile game NAME PROFILE|none` (or `[general] game_profiles = "hades=menu"`) applies
+one automatically when that game is the picked window. Per sub-area of one window: not done.
+
+**Housekeeping:** `lenslate cache review [FILE|--all] [--tidy] [--delete]` lists junk in a translation cache (not
+translated, web-page leftovers, assistant replies, repeated words, stray characters; never lines you corrected by hand)
+and fixes or removes it only when asked. `lenslate update-check` asks GitHub's public release list once; with
+`[general] check_updates = true` the settings window asks once a day (off by default; no version or setting is sent).
+`lenslate window` prints the focused window and mouse position on Hyprland, Sway and niri (parsers tested on samples;
+niri checked on a real nested niri: size, no position). `python3 popo.py export|import|check` moves the window
+translations to and from gettext `.po` files ([TRANSLATING.md](dev/TRANSLATING.md)).
+
+**Automatic CPU / GPU switching (opt-in):** `[ocr] gpu_auto = true` with reading on the graphics card: every 15 s lenslate
+looks at the free graphics memory; under 300 MB left (a game took it) reading moves to the processor, and it moves back
+when 600 MB more than the card needs is free. Each switch is said in a notice. Not tried with a real game filling the
+card.
+
+**Browser:** `browser-extension/` adds *Translate this picture with lenslate* to the right-click menu of pictures on web
+pages. It talks to lenslate on your PC through `lenslate native-host` (set up with `lenslate native-host install
+[--chrome-id ID]`; Firefox needs no id). Replies are kept under the browsers' 1 MB limit (PNG, else JPEG, else smaller).
+The native-messaging path was checked in a real Firefox 161; the right-click menu itself and Chromium browsers were not
+tried, and no store package exists. Firefox from Flatpak or Snap cannot start the host.
+
+**AppStream:** `packaging/io.github.malnon_labs.lenslate.metainfo.xml` (a proposed app ID) ships in the AppImage and
+is validated in CI.
+
 ## Install and first setup (details)
 `./install.sh` (from the source download) installs the missing system packages (asks for sudo only if something is missing), uv, the engine environment
 (~/.local/share/lenslate/engine: OCR + CPU translators), the `lenslate` command, KDE hotkeys, the window-capture
