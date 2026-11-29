@@ -14,10 +14,21 @@ TOOLS = (("wl-copy", ["wl-copy"]), ("xclip", ["xclip", "-selection", "clipboard"
 
 
 def text_of(cards, which="translation"):
-    """Lines of the cards in reading order. which: "translation", "original" or "both" (original, then " -> ", then
+    """Lines of the cards in reading order. which: "translation", "original", "both" or "study" (original, then " -> ", then
     the translation). Cards without a translation are left out."""
     rows = sorted((c for c in cards if (c.get("tr") or "").strip()),
                   key=lambda c: (c["rect"].y() // max(8, c.get("lh") or 16), c["rect"].x()))
+    if which == "study":   # for learners: the original, how it is read (kana / hangul), and the translation
+        import reading
+        out = []
+        for c in rows:
+            out.append(c["orig"])
+            r = reading.romanize(c["orig"]) if reading.has_reading(c["orig"]) else ""
+            if r and r != c["orig"]:
+                out.append(r)
+            out.append(c["tr"])
+            out.append("")
+        return "\n".join(out).rstrip()
     if which == "original":
         out = [c["orig"] for c in rows]
     elif which == "both":

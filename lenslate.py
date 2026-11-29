@@ -21,6 +21,7 @@ Commands (sent to the running instance, which is started on demand):
   lenslate speak [original|stop]   read the translations (or the originals) aloud with a voice already on the PC
   lenslate peek [seconds]   the cards step aside for a moment (3 s): the original text underneath
   lenslate native-host [install|uninstall]   browser extension support: translate pictures on web pages
+  lenslate romanize TEXT   kana and hangul in Latin letters (`lenslate copy study`: original, reading, translation)
   lenslate window   the focused window and mouse position on Hyprland / Sway / niri
   lenslate report [text]   save the screen and its translations into a local folder to report a bad translation
   lenslate debug-info   version, desktop, PC and main settings as text for a bug report (+ the end of the crash log)
@@ -1862,8 +1863,8 @@ class Daemon(QObject):
         if cmd == "copy" or cmd.startswith("copy "):   # the translations on screen to the clipboard
             import cardtext
             which = cmd[4:].strip() or "translation"
-            if which not in ("translation", "original", "both"):
-                return "usage: copy [translation|original|both]"
+            if which not in ("translation", "original", "both", "study"):
+                return "usage: copy [translation|original|both|study]"
             text = cardtext.text_of(self.raw_cards, which)
             if not text:
                 return "error: nothing is translated on screen yet"
@@ -2342,6 +2343,9 @@ def main():
     if sys.argv[1:3] == ["cache", "review"]:   # find junk in a translation cache (nothing changes without --tidy / --delete)
         import cachereview
         return cachereview.cli(sys.argv[3:])
+    if sys.argv[1:2] == ["romanize"]:   # kana / hangul in Latin letters, for learners
+        import reading
+        return reading.cli(sys.argv[2:])
     if sys.argv[1:2] == ["native-host"]:   # the browser extension's native-messaging host (stdin / stdout)
         import nativehost
         return nativehost.cli(sys.argv[2:])

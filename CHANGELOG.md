@@ -6,6 +6,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **Pronunciation for learners (first part):** `lenslate romanize TEXT` writes kana as Hepburn romaji and Korean as
+  Revised Romanization (the written syllables, without sound changes between them); `lenslate copy study` puts the
+  original, its reading and the translation of every line on the clipboard. Kanji and hanzi stay as they are: reading
+  them (and pinyin, word-by-word glosses) needs a dictionary (JMdict, CC-CEDICT), still open.
 - **Browser integration (first version):** `browser-extension/` (Chrome / Chromium / Edge / Brave / Firefox, manifest v3)
   adds a right-click **Translate this picture with lenslate** on web-page pictures; the picture goes to lenslate on
   this PC through native messaging (`lenslate native-host`, installed with `lenslate native-host install
