@@ -17,6 +17,12 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
     waited 6 s and then reported failure although the text was on the clipboard; now 16 ms and the right answer.
   - *Stop on the Files page:* SIGTERM finishes the picture being read, then ends the reader and translator helpers
     (a second signal stops at once), instead of killing the batch in the middle of a picture.
+  - *Read aloud:* `speak stop` now ends a Piper sentence too (it only stopped the system voices), a new sentence ends the
+    one before instead of speaking over it, and a stop that arrives while the sound is still being made means it is
+    never played (the start and the stop share a lock, so none slips through in between).
+  - *Stale picture files:* a killed run left its 6 MB reader picture in the RAM-backed runtime folder until reboot; lenslate
+    now removes the files of processes that no longer exist when it starts.
+  - Found by running the real daemon (offscreen, fixed picture) and sending it `copy`, `report`, `speak`, `peek`.
   - Unused imports and redefinitions from this session's code (CI's ruff would have failed) cleaned.
   - *Browser replies over 1 MB:* Chrome and Firefox drop a native host that sends more than 1 MB in a message, and a
     translated comic page as PNG is several MB. The host now sends the PNG when it fits, else a JPEG at falling quality,

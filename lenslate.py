@@ -2344,8 +2344,41 @@ def send(cmd):
     return reply
 
 
+_FRAME_FILE = re.compile(r"^lenslate-(?:gate|ocr)-(\d+)\.bmp$")
+
+
+def clean_stale_frames(folder=None):
+    """The pictures handed to the reader live in the RAM-backed runtime folder (6 MB at 1080p) and are deleted after
+    each read; a process that was killed in the middle of one leaves its file behind until the next reboot. Remove the
+    files of processes that no longer exist. Returns the names removed."""
+    folder = folder or RUNTIME
+    gone = []
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return gone
+    for name in names:
+        m = _FRAME_FILE.match(name)
+        if not m:
+            continue
+        try:
+            os.kill(int(m.group(1)), 0)       # signal 0: only asks whether that process exists
+            continue
+        except ProcessLookupError:
+            pass
+        except PermissionError:
+            continue                           # it exists and is somebody else's
+        try:
+            os.unlink(os.path.join(folder, name))
+            gone.append(name)
+        except OSError:
+            pass
+    return gone
+
+
 def main():
     cmd = " ".join(sys.argv[1:]).strip() or "select"
+    clean_stale_frames()
     import debuginfo
     debuginfo.install("settings window" if sys.argv[1:2] in (["gui"], ["setup"]) else "overlay")   # crashes go to a local log
     if cmd in ("-h", "--help", "help"):

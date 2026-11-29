@@ -200,3 +200,22 @@ class MenusAndTabs(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StaleFrameTests(unittest.TestCase):
+    def test_only_files_of_dead_processes_are_removed(self):
+        import os
+        import tempfile
+        d = tempfile.mkdtemp()
+        dead = 4194000                     # above the usual pid range: no such process
+        names = {"lenslate-gate-%d.bmp" % dead: True, "lenslate-ocr-%d.bmp" % dead: True,
+                 "lenslate-ocr-%d.bmp" % os.getpid(): False,      # a live process
+                 "lenslate-ocr-x.bmp": False, "other-%d.bmp" % dead: False, "lenslate-ocr-%d.png" % dead: False}
+        for n in names:
+            open(os.path.join(d, n), "w").close()
+        gone = ls.clean_stale_frames(d)
+        self.assertEqual(sorted(gone), sorted(n for n, dies in names.items() if dies))
+        self.assertEqual(sorted(os.listdir(d)), sorted(n for n, dies in names.items() if not dies))
+
+    def test_a_missing_folder_is_fine(self):
+        self.assertEqual(ls.clean_stale_frames("/nonexistent/folder"), [])

@@ -87,6 +87,8 @@ def _thread(fn):
 
 
 def stop(which=shutil.which, run=subprocess.run):
+    import voices
+    voices.stop()                    # a Piper sentence, being made or played
     if which("spd-say"):
         run(["spd-say", "--cancel"], capture_output=True, timeout=3)
     elif which("pkill"):

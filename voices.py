@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import urllib.request
 
 import config as cfgmod
@@ -169,14 +170,33 @@ def player(which=shutil.which):
 
 
 _last_dir = None
+_playing = None            # the player process of the sentence being spoken
+_generation = 0            # bumped by stop(): a sentence still being made when it changes is not played
+_lock = threading.Lock()   # stop() between "is it still wanted?" and "start the player" must not slip through
+
+
+def stop():
+    """Silence a Piper sentence: one being played is ended, one still being made is dropped."""
+    global _playing, _generation
+    with _lock:
+        _generation += 1
+        p, _playing = _playing, None
+    if p is not None and p.poll() is None:
+        try:
+            p.terminate()
+        except OSError:
+            pass
 
 
 def say(text, code, base=None, which=shutil.which, run=subprocess.run, popen=subprocess.Popen):
-    """Speak text with Piper. Returns True when it was started (it plays in the background)."""
+    """Speak text with Piper. Returns True when it was started (it plays in the background). A new sentence ends the one
+    before it, so two are never heard over each other."""
+    global _last_dir, _playing
     play = player(which)
     if not available(code, base) or play is None:
         return False
-    global _last_dir
+    stop()
+    mine = _generation
     if _last_dir:
         shutil.rmtree(_last_dir, ignore_errors=True)   # the previous sentence is over (or cut off by this one)
     _last_dir = tempfile.mkdtemp(prefix="lenslate-voice-")
@@ -184,7 +204,10 @@ def say(text, code, base=None, which=shutil.which, run=subprocess.run, popen=sub
     r = run(synth_command(code, wav, base), input=text.encode("utf-8"), capture_output=True, timeout=120)
     if r.returncode != 0 or not os.path.exists(wav):
         return False
-    popen(play + [wav], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    with _lock:
+        if mine != _generation:  # stop() (or a newer sentence) came while the sound was being made
+            return True
+        _playing = popen(play + [wav], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return True
 
 

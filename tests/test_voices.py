@@ -167,6 +167,12 @@ class CompatibleConfigTests(unittest.TestCase):
 
 
 class SayTests(unittest.TestCase):
+    def tearDown(self):
+        import shutil
+        if voices._last_dir:                                # the folder a fake sentence made
+            shutil.rmtree(voices._last_dir, ignore_errors=True)
+            voices._last_dir = None
+
     def setUp(self):
         self.base = tempfile.mkdtemp()
         os.makedirs(os.path.join(self.base, "piper"))
@@ -185,6 +191,82 @@ class SayTests(unittest.TestCase):
             voices.say("x", "en", self.base, which=lambda t: "/bin/" + t, run=run, popen=lambda c, **k: played.append(c[-1]))
         self.assertFalse(os.path.exists(os.path.dirname(played[0])), "the first folder is gone")
         self.assertTrue(os.path.exists(os.path.dirname(played[1])))
+
+    def make_run(self, on_run=None):
+        def run(cmd, **kw):
+            open(cmd[cmd.index("--output_file") + 1], "wb").write(b"RIFF")
+            if on_run:
+                on_run()
+            return types.SimpleNamespace(returncode=0)
+        return run
+
+    class Player:
+        def __init__(self):
+            self.ended = False
+
+        def poll(self):
+            return None
+
+        def terminate(self):
+            self.ended = True
+
+    def test_stop_ends_the_sentence_being_played(self):
+        players = []
+
+        def popen(cmd, **kw):
+            players.append(self.Player())
+            return players[-1]
+        voices.say("one", "en", self.base, which=lambda t: "/bin/" + t, run=self.make_run(), popen=popen)
+        voices.stop()
+        self.assertTrue(players[0].ended)
+
+    def test_a_new_sentence_ends_the_one_before(self):
+        players = []
+
+        def popen(cmd, **kw):
+            players.append(self.Player())
+            return players[-1]
+        for _i in range(2):
+            voices.say("x", "en", self.base, which=lambda t: "/bin/" + t, run=self.make_run(), popen=popen)
+        self.assertEqual([p.ended for p in players], [True, False])
+        voices.stop()
+
+    def test_stop_while_the_sound_is_still_being_made_means_it_is_never_played(self):
+        played = []
+        ok = voices.say("x", "en", self.base, which=lambda t: "/bin/" + t, run=self.make_run(on_run=voices.stop),
+                        popen=lambda cmd, **kw: played.append(cmd))
+        self.assertTrue(ok)
+        self.assertEqual(played, [])
+
+    def test_a_stop_racing_the_player_start_cannot_leave_it_playing(self):
+        """The player is started inside the same lock stop() takes, so a stop is either before (nothing plays) or after
+        (the player exists and is ended); never in between."""
+        import threading as th
+        order = []
+        started = th.Event()
+
+        def popen(cmd, **kw):
+            order.append("popen-begin")
+            started.set()
+            th.Event().wait(0.2)                  # a slow start: stop() arrives meanwhile
+            order.append("popen-end")
+            return self.Player()
+        t = th.Thread(target=lambda: voices.say("x", "en", self.base, which=lambda n: "/bin/" + n, run=self.make_run(),
+                                                popen=popen))
+        t.start()
+        started.wait(2)
+        voices.stop()                             # blocks until the player exists, then ends it
+        order.append("stop-done")
+        t.join()
+        self.assertEqual(order, ["popen-begin", "popen-end", "stop-done"])
+
+    def test_speech_stop_also_stops_piper(self):
+        import speech
+        players = []
+        voices.say("x", "en", self.base, which=lambda t: "/bin/" + t, run=self.make_run(),
+                   popen=lambda cmd, **kw: players.append(self.Player()) or players[-1])
+        speech.stop(which=lambda t: None)
+        self.assertTrue(players[0].ended)
 
     def test_say_synthesises_then_plays_in_the_background(self):
         played, ran = [], []
