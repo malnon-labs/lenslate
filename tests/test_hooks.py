@@ -1,7 +1,6 @@
 """Game hooks on fake game folders: RPG Maker MV / MZ and Ren'Py install, remove, detect, and the text they extract."""
 import json
 import os
-import re
 import tempfile
 import unittest
 

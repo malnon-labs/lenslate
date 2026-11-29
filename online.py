@@ -95,7 +95,8 @@ def bing(text, src, dst):
 
 
 def yandex(text, src, dst):
-    data = urllib.parse.urlencode({"text": text, "lang": "%s-%s" % (src, dst)}).encode()
+    lang = dst if src == "auto" else "%s-%s" % (src, dst)    # Yandex detects the source itself when only the target is given
+    data = urllib.parse.urlencode({"text": text, "lang": lang}).encode()
     body = json.loads(_req("https://translate.yandex.net/api/v1/tr.json/translate?id=%s-0-0&srv=android"
                            % uuid.uuid4().hex, data, {"Content-Type": "application/x-www-form-urlencoded"}))
     if body.get("code") != 200:
@@ -109,7 +110,10 @@ def deepl(text, src, dst):
         raise OnlineError("DeepL needs an API key ([translator] deepl_key; free at deepl.com)")
     host = "api-free.deepl.com" if key.endswith(":fx") else "api.deepl.com"   # free keys end in :fx
     dst = {"en": "EN-US", "pt": "PT-BR", "zh": "ZH-HANS"}.get(dst, dst.upper())
-    data = json.dumps({"text": [text], "source_lang": src.upper(), "target_lang": dst}).encode()
+    req = {"text": [text], "target_lang": dst}
+    if src != "auto":                    # without source_lang DeepL detects it ("AUTO" is not a value it accepts)
+        req["source_lang"] = src.upper()
+    data = json.dumps(req).encode()
     body = json.loads(_req("https://%s/v2/translate" % host, data,
                            {"Content-Type": "application/json", "Authorization": "DeepL-Auth-Key " + key}))
     return body["translations"][0]["text"]
