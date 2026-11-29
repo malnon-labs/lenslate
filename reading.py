@@ -131,6 +131,18 @@ def pinyin_of(text):
     return dictionary.pinyin_line(text, d) if d else ""
 
 
+def line_reading(text):
+    """How a line is read, for the study copy: Japanese by JMdict when installed (kanji get readings), else the kana
+    only; Korean romanized; Chinese in pinyin when CC-CEDICT is installed; '' when there is nothing to add."""
+    import dictionary
+    if KANA.search(text):
+        d = dictionary.load_ja()
+        return dictionary.reading_line_ja(text, d) if d else romanize(text)
+    if HANGUL.search(text):
+        return romanize(text)
+    return pinyin_of(text)
+
+
 def has_reading(text):
     return bool(KANA.search(text) or HANGUL.search(text))
 

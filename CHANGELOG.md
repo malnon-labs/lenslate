@@ -9,7 +9,11 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 - **Chinese pinyin and glosses:** `lenslate dict install` downloads CC-CEDICT (about 4 MB, CC BY-SA 4.0, licence shown,
   SHA-256 printed and kept) into `~/.local/share/lenslate/dict/`; `lenslate gloss TEXT` then prints the pinyin and the
   first meanings word by word (longest match), and `lenslate copy study` adds a pinyin line to Chinese lines. Optional:
-  nothing changes without the download. Japanese (JMdict and a word splitter) is still open.
+  nothing changes without the download.
+- **Japanese readings and glosses:** `lenslate dict install ja` downloads JMdict (10 MB, about 20 MB on disk, CC BY-SA 4.0);
+  `lenslate gloss [--ja] TEXT` and `lenslate copy study` then give kanji their kana reading and romaji and the first
+  meanings. Words are found by longest match in their dictionary form: inflected verbs and adjectives are not matched,
+  and a kanji's reading is the entry's first one (降る comes out くだる).
 - **niri checked for real:** the window finder was run on a real niri 26.04 (nested in KDE): it gives the window's size,
   not its place on the screen.
 - The browser extension's script now has a test under node with a mocked extension API.

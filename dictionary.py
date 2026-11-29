@@ -1,12 +1,16 @@
-"""Chinese pinyin and word-by-word glosses from CC-CEDICT (an optional download, CC BY-SA 4.0).
+"""Pinyin, readings and word-by-word glosses from two optional dictionaries: CC-CEDICT (Chinese) and JMdict (Japanese),
+both CC BY-SA, both downloads.
 
-    lenslate dict install            downloads CC-CEDICT (about 4 MB) into ~/.local/share/lenslate/dict/ and shows its
-                                     licence; the file's SHA-256 is printed and kept next to it
-    lenslate gloss 你好世界            每个词: pinyin and the first meanings, found by the longest match
+    lenslate dict install [zh|ja]    downloads CC-CEDICT (about 4 MB) and / or JMdict (10 MB, about 25 MB on disk) into
+                                     ~/.local/share/lenslate/dict/, shows the licence and prints the SHA-256 of the file
+    lenslate gloss 你好世界           word by word: pinyin and the first meanings
+    lenslate gloss 新しい武器         word by word: kana reading, romaji and the first meanings (kana in the text -> Japanese)
+    lenslate gloss --ja 戦闘開始       the same for text with kanji only (it is read as Chinese unless --ja says Japanese)
 
 The text is cut into words by the longest entry that matches (no morphological analyser): good for game and menu text,
-wrong now and then on ambiguous strings. Without the dictionary installed `gloss` says how to get it and lenslate
-works as before. Japanese needs JMdict and a word splitter: still open.
+wrong now and then on ambiguous strings. Japanese words are found in their dictionary form only: an inflected verb or
+adjective (食べた, 新しかった) is not matched. Without a dictionary installed `gloss` says how to get it and lenslate
+works as before.
 """
 import gzip
 import hashlib
@@ -134,6 +138,106 @@ def load(path=None):
     return _cache[path]
 
 
+# ---------------------------------------------------------------------------------------------------- Japanese
+JA_PATH = os.path.join(DIR, "jmdict.tsv")
+JA_URL = "https://www.edrdg.org/pub/Nihongo/JMdict_e.gz"
+JA_LICENCE = "JMdict, (c) the Electronic Dictionary Research and Development Group, CC BY-SA 4.0 (https://www.edrdg.org/edrdg/licence.html)"
+_ENT = re.compile(r"<entry>(.*?)</entry>", re.S)
+_TAG = {"keb": re.compile(r"<keb>(.*?)</keb>"), "reb": re.compile(r"<reb>(.*?)</reb>"),
+        "gloss": re.compile(r"<gloss(?: [^>]*)?>(.*?)</gloss>")}
+
+
+def parse_jmdict(xml):
+    """TSV lines 'word<TAB>reading<TAB>meanings<TAB>common' from JMdict's XML (read with regular expressions: its
+    DOCTYPE defines entities an XML parser would stop on). Only the first sense, up to 3 glosses."""
+    out = []
+    for body in _ENT.findall(xml):
+        kebs, rebs = _TAG["keb"].findall(body), _TAG["reb"].findall(body)
+        senses = body.split("<sense>")[1:]
+        if not rebs or not senses:
+            continue
+        gl = [g for g in _TAG["gloss"].findall(senses[0])][:3]
+        if not gl:
+            continue
+        common = "1" if "_pri>" in body else "0"
+        for w in (kebs or rebs):
+            out.append("\t".join((w, rebs[0], "; ".join(g.replace("\t", " ") for g in gl), common)))
+    return out
+
+
+def parse_ja(text):
+    """{word: (reading, meaning)} from the TSV; a common entry replaces an uncommon one of the same spelling."""
+    d, rank = {}, {}
+    for line in text.splitlines():
+        p = line.split("\t")
+        if len(p) != 4:
+            continue
+        w, rd, g, c = p
+        if w not in d or (c == "1" and rank[w] == "0"):
+            d[w], rank[w] = (rd, g), c
+    return d
+
+
+def segment_ja(text, d):
+    """Like segment(), for the Japanese dictionary: [(chunk, (reading, meaning) or None)]. A lone kana the dictionary
+    knows only as a particle still matches, which is right for text read word by word."""
+    return segment(text, d)
+
+
+def gloss_ja(text, d):
+    import reading
+    rows = []
+    for w, e in segment_ja(text, d):
+        if e:
+            rows.append((w, e[0], reading.romanize_kana(e[0]), e[1]))
+    return rows
+
+
+def reading_line_ja(text, d):
+    """The line in romaji: dictionary words by their reading (so kanji have one), everything else as it is."""
+    import reading
+    parts = []
+    for w, e in segment_ja(text, d):
+        parts.append(reading.romanize_kana(e[0]) if e else w)
+    return reading.romanize("".join(p if i == 0 or not p[:1].isalpha() or not parts[i - 1][-1:].isalpha() else " " + p
+                                   for i, p in enumerate(parts))).strip()
+
+
+_ja_cache = {}
+
+
+def load_ja(path=None):
+    path = path or JA_PATH
+    if path not in _ja_cache:
+        try:
+            with open(path, encoding="utf-8") as f:
+                _ja_cache[path] = parse_ja(f.read())
+        except OSError:
+            _ja_cache[path] = None
+    return _ja_cache[path]
+
+
+def install_ja(opener=urllib.request.urlopen, dest=None):
+    dest = dest or JA_PATH
+    req = urllib.request.Request(JA_URL, headers={"User-Agent": "lenslate"})
+    with opener(req, timeout=120) as r:
+        raw = r.read(60 * 1024 * 1024)
+    digest = hashlib.sha256(raw).hexdigest()
+    xml = (gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw).decode("utf-8")
+    lines = parse_jmdict(xml)
+    if len(lines) < 10:
+        raise ValueError("the download is not a JMdict file")
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    tmp = dest + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    os.replace(tmp, dest)
+    with open(dest + ".sha256", "w", encoding="utf-8") as f:
+        f.write("%s  downloaded file, %s\n" % (digest, JA_URL))
+    _ja_cache.pop(dest, None)
+    return dest, digest
+
+
 def install(opener=urllib.request.urlopen, dest=None):
     """Download the dictionary. Returns (path, sha256 of the downloaded file)."""
     dest = dest or PATH
@@ -164,16 +268,31 @@ def install(opener=urllib.request.urlopen, dest=None):
 
 def cli(args):
     if args[:2] == ["dict", "install"] or args[:1] == ["install"]:
-        print("Downloading CC-CEDICT from %s\nLicence: %s" % (URL, LICENCE))
-        path, digest = install()
-        print("saved %s\nsha256 of the download: %s" % (path, digest))
+        which = [a for a in args if a in ("zh", "ja")] or ["zh", "ja"]
+        for code in which:
+            url, lic, fn = (URL, LICENCE, install) if code == "zh" else (JA_URL, JA_LICENCE, install_ja)
+            print("Downloading %s\nLicence: %s" % (url, lic))
+            path, digest = fn()
+            print("saved %s\nsha256 of the download: %s" % (path, digest))
         return 0
-    d = load()
-    if d is None:
-        print("The Chinese dictionary is not installed. It is an optional download (about 4 MB, %s):\n  lenslate dict install" % LICENCE)
-        return 1
+    import langs
+    force_ja = "--ja" in args
+    args = [a for a in args if a != "--ja"]
     for t in args:
-        print(pinyin_line(t, d))
-        for w, py, g in gloss(t, d):
-            print("  %s  %s  %s" % (w, py, g))
+        if force_ja or langs.KANA.search(t):
+            d = load_ja()
+            if d is None:
+                print("The Japanese dictionary is not installed (optional download, 10 MB, %s):\n  lenslate dict install ja" % JA_LICENCE)
+                return 1
+            print(reading_line_ja(t, d))
+            for w, rd, rj, g in gloss_ja(t, d):
+                print("  %s  %s  %s  %s" % (w, rd, rj, g))
+        else:
+            d = load()
+            if d is None:
+                print("The Chinese dictionary is not installed (optional download, 4 MB, %s):\n  lenslate dict install zh" % LICENCE)
+                return 1
+            print(pinyin_line(t, d))
+            for w, py, g in gloss(t, d):
+                print("  %s  %s  %s" % (w, py, g))
     return 0 if args else 2

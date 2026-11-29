@@ -100,7 +100,7 @@ Later:
   aloud" button using a local text-to-speech voice (speech-dispatcher or Piper; `lenslate speak` with spd-say / espeak-ng done
   2026-11-29, Piper still open), in the target language or, for
   learners, the original. Off by default; the voice is an optional download with its size and licence shown.
-- **Reading mode for learners** (kana romaji, Korean romanization and Chinese pinyin + glosses from CC-CEDICT done 2026-11-29: `lenslate romanize`, `lenslate dict install`, `lenslate gloss`, `lenslate copy study`; Japanese kanji readings and glosses still need JMdict and a word splitter; no hover card yet): hover a card to see the original line, its pronunciation (romaji, pinyin, romanized
+- **Reading mode for learners** (kana romaji, Korean romanization and Chinese pinyin + glosses from CC-CEDICT done 2026-11-29: `lenslate romanize`, `lenslate dict install`, `lenslate gloss`, `lenslate copy study`; Japanese readings and glosses from JMdict done the same day (longest match, dictionary forms only: no deinflection, first reading of a kanji); no hover card yet): hover a card to see the original line, its pronunciation (romaji, pinyin, romanized
   Korean) and a gloss word by word, from a local dictionary (JMdict, CC-CEDICT) so it works offline. Open question:
   word splitting for Japanese and Chinese without a heavy dependency.
 - **Browser integration** (first version written 2026-11-29: `nativehost.py` + `browser-extension/`; the host is tested end to end, the extension's script is tested under node with a mocked API, not yet in a real browser, not packaged for any store) for pictures on web pages (manga, images): an extension that hands the picture to
