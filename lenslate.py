@@ -15,6 +15,7 @@ Commands (sent to the running instance, which is started on demand):
   lenslate opacity [0.1-1]   card background opacity (saved in config.toml; default 1)
   lenslate preset [nogpu | balanced | fastest]   several settings at once (see config.py PRESETS)
   lenslate batch <folder> translate a folder of images: copies with the translation drawn on, plus a text list
+  lenslate report [text]   save the screen and its translations into a local folder to report a bad translation
   lenslate debug-info   version, desktop, PC and main settings as text for a bug report (+ the end of the crash log)
   lenslate setup    the first-launch setup window again (languages, preset with hardware check, downloads)
   lenslate testbench [--presets a,b] [IMAGES]   time every preset on test screens + preview the translations
@@ -1165,7 +1166,7 @@ class OcrPipeline(QThread):
             }, blank_boxes(crop, self.notif_boxes) if self.notif_boxes else crop)
         if self.cancelled:
             return
-        self.done.emit(cards, {"grid": g, "replace": None, "scale": self.scale})
+        self.done.emit(cards, {"grid": g, "replace": None, "scale": self.scale, "shot": crop})
 
     def settle(self, crop, g, rects, lh):
         """Re-capture every settle_step() s until nothing NEW is drawn in the text areas (or settle_max() passes).
@@ -1844,6 +1845,14 @@ class Daemon(QObject):
                                "capture": CAPTURE, "shared": (None if not PORTAL or Shared.stream is None else
                                                               "window" if Shared.is_window() else "screen"),
                                "stale": code_changed_since(STARTED)})
+        if cmd == "report" or cmd.startswith("report "):   # save the screen + lines of a bad translation, locally
+            import report
+            lines = [{"orig": c["orig"], "tr": c["tr"], "rect": [c["rect"].x(), c["rect"].y(), c["rect"].width(),
+                                                                  c["rect"].height()]} for c in self.raw_cards]
+            if not lines:
+                return "error: nothing is translated on screen yet"
+            return "saved: " + report.save(lines, getattr(self, "last_shot", None), self.cache.label(),
+                                           cmd[len("report"):].strip())
         if cmd == "quit":
             self.close_picker()
             QTimer.singleShot(50, QGuiApplication.quit); return "bye"
@@ -2176,6 +2185,8 @@ class Daemon(QObject):
             dbg("dropped stale result")
             return
         if self.engine_name == "ocr":
+            if state.get("shot") is not None:
+                self.last_shot = state["shot"]   # for `lenslate report`
             self.text_scale = state.get("scale")
             rep_i = state["replace"]
             if rep_i is not None and rep_i < len(self.history):

@@ -24,7 +24,7 @@ packages = []
 py-modules = [
   "appmenu", "batch", "bench", "captureinfo", "config", "debuginfo", "firstrun", "gapsplit", "gui", "hookserve", "hooks", "hotkeys",
   "hwcheck", "i18n", "kanaspace", "langs", "lenslate", "llm", "models", "mt_server", "names", "notifications",
-  "ocr_server", "ocrgpu", "online", "portalcap", "rpgm", "seeds", "shortcutsdialog", "testbench", "textflow", "theme",
+  "ocr_server", "ocrgpu", "online", "portalcap", "report", "rpgm", "seeds", "shortcutsdialog", "testbench", "textflow", "theme",
   "unityloader", "version", "x11",
 ]
 

@@ -2596,6 +2596,17 @@ class Window(QWidget):
         QApplication.clipboard().setText(debuginfo.text())
         self.notice(_("Debug info copied. Paste it into your bug report."))
 
+    def report_bad_translation(self):
+        """Ask the overlay to save the screen and its lines into a local folder, then open it."""
+        reply = send("report", 4000)
+        if reply is None:
+            self.error(_("The overlay is not running: start it first."))
+        elif not reply.startswith("saved: "):
+            self.error(_("Nothing is translated on screen yet: translate something first."))
+        else:
+            subprocess.Popen(["xdg-open", reply[len("saved: "):]])
+            self.notice(_("Report saved. The folder is open: attach its files to an issue if you want."))
+
     def page_advanced(self):
         f = self.flt
         shown = {"overlay.opacity", "overlay.placeholder", "translator.stream", "ocr.reading", "refresh.interval", "refresh.settle_step", "refresh.settle_max",
@@ -2625,6 +2636,12 @@ class Window(QWidget):
                           "anywhere; it has no game names, no read text and no keys.", f)
         dbg_btn.clicked.connect(self.copy_debug_info)
         top.addWidget(set_role(dbg_btn, "quiet"))
+        rep_btn = explain(QPushButton(_("Report a bad translation")), "Saves the picture lenslate is reading and every "
+                          "original line with its translation into a folder on this PC "
+                          "(~/.local/share/lenslate/reports), then opens the folder. Nothing is sent anywhere. Look at "
+                          "the files before you attach them to an issue: they hold the text that was on your screen.", f)
+        rep_btn.clicked.connect(self.report_bad_translation)
+        top.addWidget(set_role(rep_btn, "quiet"))
         top.addWidget(set_role(cfg, "quiet"))
         out = [top]
         for sec, about in cfgmod.SECTIONS.items():

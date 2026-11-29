@@ -89,7 +89,7 @@ Later:
   - *Open questions:* inpainting the old text on textured or transparent UI art (a plain card is enough for
     screenshots, not for button art), fonts for Chinese, Japanese and Korean, and whether game files that hold the
     UI images (atlases, packed archives) are ever lenslate's job. For now the user extracts the images first.
-- **Report a bad translation:** a button (and a right-click on a card) that saves the screenshot, the original line,
+- **Report a bad translation** (button and `lenslate report` done 2026-11-29; right-click on a card still open): a button (and a right-click on a card) that saves the screenshot, the original line,
   the translation, the reader and translator used and the lenslate version into a local folder, ready to attach to
   an issue or to turn into a correction. Nothing is sent anywhere; lenslate only opens the folder.
 - **Cards you can use:** click a card to copy its translation (or the original) to the clipboard, and a "read it

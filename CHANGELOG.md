@@ -6,6 +6,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **Report a bad translation:** a button on the Advanced page and `lenslate report [text]` save the picture lenslate
+  is reading, every original line with its translation, the translator and the settings into a folder under
+  `~/.local/share/lenslate/reports/` (a `report.md` ready to paste into an issue, `report.json`, `screenshot.png`)
+  and open it. `text` marks the wrong line. Nothing is sent anywhere; the newest 50 reports are kept.
 - **Batch translation of images:** `lenslate batch <folder>` translates screenshots, UI art or texture dumps without
   the overlay. Each image comes back as `name.<lang>.png` with the translation drawn on the text, plus
   `name.<lang>.json` (original, translation and box of every line) to proofread. The originals are never touched,
