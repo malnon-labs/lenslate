@@ -6,6 +6,9 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **AppStream metadata:** `packaging/io.github.malnon_labs.lenslate.metainfo.xml` (a proposed app ID), shipped inside the
+  AppImage; CI validates it and the AppImage's desktop entry (`appstreamcli`, `desktop-file-validate`), and a test
+  fails when the metainfo does not list the current version.
 - **Window finder (groundwork for Hyprland, Sway, niri):** `windowfinder.py` reads the focused window (class, title,
   box) and the mouse position through `hyprctl`, `swaymsg` or `niri msg`; `lenslate window` prints them. The parsers
   are tested on sample answers; it is not tried on a real Hyprland or Sway login yet, and the overlay does not use it yet.

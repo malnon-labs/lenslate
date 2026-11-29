@@ -107,6 +107,8 @@ Icon=lenslate
 Categories=Utility;Game;
 Terminal=false
 EOF
+mkdir -p "$DIR/usr/share/metainfo"
+cp packaging/io.github.malnon_labs.lenslate.metainfo.xml "$DIR/usr/share/metainfo/"
 find "$DIR" -name __pycache__ -type d -prune -exec rm -rf {} +
 
 if [ "$DIR_ONLY" = 1 ]; then

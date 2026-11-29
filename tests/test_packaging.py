@@ -21,6 +21,17 @@ class PackagingTests(unittest.TestCase):
             with open(os.path.join(ROOT, name), encoding="utf-8") as f:
                 self.assertIsNone(re.search(r"PySide6-Essentials==", f.read()), name)
 
+    def test_metainfo_lists_the_current_release_and_the_appimage_ships_it(self):
+        import xml.etree.ElementTree as ET
+        import version
+        path = os.path.join(ROOT, "packaging", "io.github.malnon_labs.lenslate.metainfo.xml")
+        root = ET.parse(path).getroot()
+        self.assertEqual(root.findtext("id"), os.path.basename(path)[:-len(".metainfo.xml")])
+        newest = root.find("releases/release")
+        self.assertEqual(newest.get("version"), version.VERSION, "add the new release to the metainfo file")
+        with open(os.path.join(ROOT, "packaging", "build-appimage.sh"), encoding="utf-8") as f:
+            self.assertIn(os.path.basename(path), f.read())
+
 
 if __name__ == "__main__":
     unittest.main()

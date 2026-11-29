@@ -58,3 +58,14 @@ jobs:
         run: shellcheck -S warning install.sh packaging/build-appimage.sh packaging/AppRun
       - name: every Python file compiles
         run: python3 -m compileall -q .
+  metadata:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends appstream desktop-file-utils
+      - name: AppStream metadata and the desktop entries
+        run: |
+          appstreamcli validate --no-net packaging/io.github.malnon_labs.lenslate.metainfo.xml
+          # the AppImage's desktop entry is written by the build script: check the same text
+          sed -n '/^\[Desktop Entry\]/,/^EOF/p' packaging/build-appimage.sh | sed '$d' > /tmp/lenslate.desktop
+          desktop-file-validate /tmp/lenslate.desktop

@@ -41,8 +41,8 @@ Before 1.0:
   a try with Orca on a real desktop.
 - **A calmer settings window:** theme icons instead of emoji, radio buttons / dropdowns where KDE uses them, the
   typewriter timings and timing tables under an "Advanced" fold, one way of applying settings on every page.
-- **Packaging:** one VirusTotal scan of the AppImages for 1.0 (not for every version); a final app ID (reverse-DNS)
-  with AppStream metadata checked in CI; update information inside the AppImage and an opt-in "check for updates"
+- **Packaging:** one VirusTotal scan of the AppImages for 1.0 (not for every version); a final app ID (reverse-DNS: `io.github.malnon_labs.lenslate` is proposed and has its AppStream metadata, checked in CI
+  since 2026-11-29; the desktop entry and icon names still have to follow the final ID); update information inside the AppImage and an opt-in "check for updates"
   (off by default); AUR / COPR packages for KDE.
 - **Code:** a package with pyproject.toml; gui.py split per page and lenslate.py into
   daemon / capture / layout parts; one place for the pinned versions.

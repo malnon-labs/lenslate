@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Checked by CI (appstreamcli validate) and shipped inside the AppImage. The id is a proposal for the final app ID
+     (docs/ROADMAP.md, Packaging); changing it means renaming this file too. -->
+<component type="desktop-application">
+  <id>io.github.malnon_labs.lenslate</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>lenslate</name>
+  <developer id="io.github.malnon-labs">
+    <name>malnon-labs</name>
+  </developer>
+  <summary>Translate text anywhere on screen, in place</summary>
+  <description>
+    <p>lenslate reads the text on your screen (games, comics, videos, pictures, documents) and draws the translation
+    right on top of the original text. Reading and translating run on your own computer; online translators are
+    optional and off by default.</p>
+    <p>Pick an area once, and lenslate follows the window and translates what changes. It also translates whole
+    folders of images from the command line.</p>
+  </description>
+  <launchable type="desktop-id">lenslate.desktop</launchable>
+  <url type="homepage">https://github.com/malnon-labs/lenslate</url>
+  <url type="bugtracker">https://github.com/malnon-labs/lenslate/issues</url>
+  <categories>
+    <category>Utility</category>
+    <category>Game</category>
+  </categories>
+  <keywords>
+    <keyword>translate</keyword>
+    <keyword>OCR</keyword>
+    <keyword>overlay</keyword>
+  </keywords>
+  <content_rating type="oars-1.1"/>
+  <provides>
+    <binary>lenslate</binary>
+  </provides>
+  <releases>
+    <release version="0.2.0" date="2026-11-21"/>
+    <release version="0.1.0" date="2026-11-18"/>
+  </releases>
+</component>
