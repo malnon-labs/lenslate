@@ -93,7 +93,8 @@ Later:
 - **Report a bad translation** (button and `lenslate report` done 2026-11-29; right-click on a card still open): a button (and a right-click on a card) that saves the screenshot, the original line,
   the translation, the reader and translator used and the lenslate version into a local folder, ready to attach to
   an issue or to turn into a correction. Nothing is sent anywhere; lenslate only opens the folder.
-- **Cards you can use:** click a card to copy its translation (or the original) to the clipboard, and a "read it
+- **Cards you can use:** copying is done (2026-11-29, `lenslate copy` and the tray menu: the overlay is click-through, so
+  a click on a card is not possible); still open: a hotkey for it, and — originally: click a card to copy its translation (or the original) to the clipboard, and a "read it
   aloud" button using a local text-to-speech voice (speech-dispatcher or Piper), in the target language or, for
   learners, the original. Off by default; the voice is an optional download with its size and licence shown.
 - **Reading mode for learners:** hover a card to see the original line, its pronunciation (romaji, pinyin, romanized

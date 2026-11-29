@@ -111,6 +111,7 @@
  "Compare translation methods": "Сравнить способы перевода",
  "Copies the lenslate version, your desktop, the PC's parts, the main settings and the end of lenslate's crash log (a file on this PC, ~/.cache/lenslate/crash.log) to the clipboard, for a bug report. Nothing is sent anywhere; it has no game names, no read text and no keys.": "Копирует в буфер обмена версию lenslate, ваш рабочий стол, комплектующие ПК, основные настройки и конец журнала сбоев lenslate (файл на этом ПК, ~/.cache/lenslate/crash.log) для отчёта об ошибке. Ничего никуда не отправляется; в нём нет названий игр, прочитанного текста и ключей.",
  "Copy debug info": "Копировать отладочную информацию",
+ "Copy translations": "Копировать переводы",
  "Could not add lenslate to the app menu: %s": "Не удалось добавить lenslate в меню приложений: %s",
  "Could not change the app menu entry: %s": "Не удалось изменить пункт меню приложений: %s",
  "Could not check the keys: %s": "Не удалось проверить клавиши: %s",

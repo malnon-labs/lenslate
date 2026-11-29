@@ -111,6 +111,7 @@
  "Compare translation methods": "번역 방식 비교",
  "Copies the lenslate version, your desktop, the PC's parts, the main settings and the end of lenslate's crash log (a file on this PC, ~/.cache/lenslate/crash.log) to the clipboard, for a bug report. Nothing is sent anywhere; it has no game names, no read text and no keys.": "lenslate 버전, 데스크톱, PC 부품, 주요 설정, lenslate 충돌 로그의 끝부분(이 PC의 파일 ~/.cache/lenslate/crash.log)을 클립보드에 복사합니다. 버그 보고용입니다. 어디에도 전송되지 않으며 게임 이름, 읽은 텍스트, 키는 들어 있지 않습니다.",
  "Copy debug info": "디버그 정보 복사",
+ "Copy translations": "번역 복사",
  "Could not add lenslate to the app menu: %s": "lenslate를 앱 메뉴에 추가하지 못했습니다: %s",
  "Could not change the app menu entry: %s": "앱 메뉴 항목을 바꾸지 못했습니다: %s",
  "Could not check the keys: %s": "키를 확인하지 못했습니다: %s",

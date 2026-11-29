@@ -6,6 +6,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **Copy translations:** `lenslate copy [original|both]` and the tray menu's **Copy translations** put the lines on
+  screen (in reading order) on the clipboard, through wl-copy, xclip or xsel when installed (the click-through
+  overlay cannot own the clipboard on every desktop). `lenslate report` and `lenslate copy` no longer start lenslate
+  when it is not running.
 - **Check for updates (off by default):** `[general] check_updates = true` (Advanced page) asks GitHub's public release
   list once a day and says in a notice when a newer release exists; `lenslate update-check` asks once by hand. One
   plain request: no version, settings or identifier is sent. Nothing is downloaded or installed.

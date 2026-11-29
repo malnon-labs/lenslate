@@ -111,6 +111,7 @@
  "Compare translation methods": "比较翻译方式",
  "Copies the lenslate version, your desktop, the PC's parts, the main settings and the end of lenslate's crash log (a file on this PC, ~/.cache/lenslate/crash.log) to the clipboard, for a bug report. Nothing is sent anywhere; it has no game names, no read text and no keys.": "把 lenslate 的版本、你的桌面环境、电脑的硬件、主要设置以及 lenslate 崩溃日志的末尾(这台电脑上的文件 ~/.cache/lenslate/crash.log)复制到剪贴板,用于报告问题。不会向任何地方发送任何内容;其中没有游戏名称、读取的文字或密钥。",
  "Copy debug info": "复制调试信息",
+ "Copy translations": "复制译文",
  "Could not add lenslate to the app menu: %s": "无法把 lenslate 添加到应用菜单：%s",
  "Could not change the app menu entry: %s": "无法更改应用菜单条目：%s",
  "Could not check the keys: %s": "无法检查按键：%s",

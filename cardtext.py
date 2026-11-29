@@ -1,0 +1,43 @@
+"""Copy what lenslate shows to the clipboard (`lenslate copy [original|both]`, the tray menu's "Copy translations").
+
+The overlay is click-through (the game must keep getting the clicks), so a card cannot be clicked to copy it:
+this is a command and a menu entry instead. The text is every card's line in reading order, one per line.
+The clipboard is set through wl-copy (Wayland), xclip or xsel (X11) when one is installed, because a window that
+never gets the keyboard focus (the overlay) is not allowed to own the clipboard on every desktop; the Qt clipboard
+is the last resort.
+"""
+import shutil
+import subprocess
+
+TOOLS = (("wl-copy", ["wl-copy"]), ("xclip", ["xclip", "-selection", "clipboard"]),
+         ("xsel", ["xsel", "--clipboard", "--input"]))
+
+
+def text_of(cards, which="translation"):
+    """Lines of the cards in reading order. which: "translation", "original" or "both" (original, then " -> ", then
+    the translation). Cards without a translation are left out."""
+    rows = sorted((c for c in cards if (c.get("tr") or "").strip()),
+                  key=lambda c: (c["rect"].y() // max(8, c.get("lh") or 16), c["rect"].x()))
+    if which == "original":
+        out = [c["orig"] for c in rows]
+    elif which == "both":
+        out = ["%s -> %s" % (c["orig"], c["tr"]) for c in rows]
+    else:
+        out = [c["tr"] for c in rows]
+    return "\n".join(out)
+
+
+def to_clipboard(text, which=shutil.which, run=subprocess.run, qt=None):
+    """Put text on the clipboard. Returns the name of what did it, or None."""
+    for name, cmd in TOOLS:
+        if which(name):
+            try:
+                r = run(cmd, input=text.encode("utf-8"), timeout=3, capture_output=True)
+                if r.returncode == 0:
+                    return name
+            except (OSError, subprocess.SubprocessError):
+                continue
+    if qt is not None:
+        qt(text)
+        return "qt"
+    return None
