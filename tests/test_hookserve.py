@@ -1,0 +1,122 @@
+"""The local hook server: who may talk to it (not web pages), what it answers, and that bad input does not stop it."""
+import http.client
+import json
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
+
+from tests import ROOT  # noqa: F401 - sets up the scratch folders first
+import hookserve
+
+
+class FakeService:
+    def __init__(self):
+        self.pending, self.stats, self.logs, self.calls = [], {"hits": 0}, [], []
+        self.tr = type("T", (), {"label": lambda s: "fake"})()
+
+    def log(self, msg):
+        self.logs.append(msg)
+
+    def translate(self, text, game, engine, kind, wait):
+        self.calls.append((text, game, engine, kind, wait))
+        if text == "boom":
+            raise RuntimeError("model crashed")
+        return None if text == "nothing" else "EN:" + text
+
+
+class AllowedTests(unittest.TestCase):
+    def test_games_and_tools_are_allowed(self):
+        for h in ({}, {"Host": "127.0.0.1:8123"}, {"Host": "localhost:8123"}, {"Host": "[::1]:8123"},
+                  {"Origin": "file://"}, {"Origin": "file:///C:/game/index.html"}, {"Origin": "chrome-extension://abc"},
+                  {"Origin": "http://localhost:8000"}, {"Origin": "http://127.0.0.1"}, {"Sec-Fetch-Site": "none"},
+                  {"Sec-Fetch-Dest": "empty", "Sec-Fetch-Site": "same-origin"}):
+            self.assertTrue(hookserve.allowed(h), h)
+
+    def test_web_pages_and_dns_rebinding_are_refused(self):
+        for h in ({"Origin": "https://evil.example"}, {"Origin": "null"}, {"Origin": "http://localhost.evil.example"},
+                  {"Origin": "http://127.0.0.1.evil.example"}, {"Origin": "http://evil.example/localhost"},
+                  {"Host": "evil.example:8123"}, {"Host": "localhost.evil.example"}, {"Host": "127.0.0.1.evil.example:80"},
+                  {"Sec-Fetch-Site": "cross-site"}, {"Sec-Fetch-Dest": "image"}, {"Sec-Fetch-Dest": "script"}):
+            self.assertFalse(hookserve.allowed(h), h)
+
+
+class ServerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.svc = FakeService()
+        cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), hookserve.make_handler(cls.svc))
+        cls.port = cls.srv.server_port
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+        cls.srv.server_close()
+
+    def setUp(self):
+        self.svc.calls.clear()
+        self.svc.logs.clear()
+
+    def req(self, method, path, body=None, headers=None):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        c.request(method, path, body=body, headers=headers or {})
+        r = c.getresponse()
+        data = r.read()
+        c.close()
+        return r.status, data.decode("utf-8", "replace"), r
+
+    def test_get_translates_and_names_the_game_from_the_path(self):
+        st, body, _r = self.req("GET", "/g/Hades.exe/translate?text=%E3%82%B2%E3%83%BC%E3%83%A0&engine=xunity")
+        self.assertEqual((st, body), (200, "EN:ゲーム"))
+        self.assertEqual(self.svc.calls[0][1:], ("hades", "xunity", "message", True))
+
+    def test_missing_text_is_a_400_and_no_translation_is_a_500_so_xunity_retries(self):
+        self.assertEqual(self.req("GET", "/translate")[0], 400)
+        self.assertEqual(self.req("GET", "/translate?text=nothing")[0], 500)
+
+    def test_a_crashing_translator_gives_a_500_and_the_server_keeps_going(self):
+        self.assertEqual(self.req("GET", "/translate?text=boom")[0], 500)
+        self.assertEqual(self.req("GET", "/translate?text=ok")[1], "EN:ok")
+        self.assertTrue(any("error" in m for m in self.svc.logs))
+
+    def test_status_page(self):
+        st, body, _r = self.req("GET", "/status")
+        self.assertEqual(st, 200)
+        self.assertEqual(json.loads(body)["translator"], "fake")
+
+    def test_batch_post(self):
+        body = json.dumps({"items": [{"text": "あ", "kind": "message"}, {"text": "nothing"}], "engine": "rpgm", "wait": True})
+        st, out, _r = self.req("POST", "/g/mygame/batch", body, {"Content-Type": "application/json"})
+        self.assertEqual((st, json.loads(out)), (200, {"out": ["EN:あ", None]}))
+        self.assertEqual(self.svc.calls[0], ("あ", "mygame", "rpgm", "message", True))
+
+    def test_batch_with_bad_json_or_a_wrong_path(self):
+        self.assertEqual(self.req("POST", "/g/x/batch", "{not json")[0], 500)
+        self.assertEqual(self.req("POST", "/g/x/other", "{}")[0], 404)
+
+    def test_a_huge_or_negative_content_length_is_refused_before_reading(self):
+        for size in (str(hookserve.MAX_BODY + 1), "-5", "99999999999"):
+            c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+            c.putrequest("POST", "/g/x/batch")
+            c.putheader("Content-Length", size)
+            c.endheaders()
+            r = c.getresponse()
+            self.assertEqual(r.status, 413, size)
+            c.close()
+        self.assertEqual(self.svc.calls, [])
+
+    def test_a_web_page_gets_a_403_and_nothing_is_translated(self):
+        for method, path in (("GET", "/translate?text=x"), ("POST", "/g/x/batch"), ("OPTIONS", "/translate")):
+            st, _b, _r = self.req(method, path, "{}" if method == "POST" else None, {"Origin": "https://evil.example"})
+            self.assertEqual(st, 403, method)
+        self.assertEqual(self.svc.calls, [])
+        self.assertTrue(any("refused" in m for m in self.svc.logs))
+
+    def test_preflight_from_a_game_page_is_allowed(self):
+        st, _b, r = self.req("OPTIONS", "/g/x/batch", None, {"Origin": "file://"})
+        self.assertEqual(st, 204)
+        self.assertIn("POST", r.getheader("Access-Control-Allow-Methods"))
+
+
+if __name__ == "__main__":
+    unittest.main()

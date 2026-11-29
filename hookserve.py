@@ -155,6 +155,7 @@ def _shown(text, n):
     return "<%d chars>" % len(text)
 
 
+MAX_BODY = 8 * 1024 * 1024      # largest POST body taken (a batch of one game's lines is a few hundred KB at most)
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]")
 # Pages that may use the endpoint: games (RPG Maker MV/MZ in NW.js: chrome-extension:// or file://; a browser game
 # from a local server) send these. XUnity and Ren'Py send no Origin at all. Not "null": any web page can send that
@@ -249,7 +250,10 @@ def make_handler(svc):
             if not u.path.endswith("/batch"):
                 return self._reply(404, "unknown")
             try:
-                req = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+                size = int(self.headers.get("Content-Length") or 0)
+                if not 0 <= size <= MAX_BODY:     # a whole game's menus fit easily; a huge or negative size is not a game
+                    return self._reply(413, json.dumps({"error": "request too large"}), "application/json")
+                req = json.loads(self.rfile.read(size) or b"{}")
                 game, engine, wait = self._game(u.path), req.get("engine"), bool(req.get("wait"))
                 out = [svc.translate(it.get("text", ""), game, engine, it.get("kind", "text"), wait)
                        for it in req.get("items", [])]

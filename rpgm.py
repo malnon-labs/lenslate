@@ -75,15 +75,18 @@ def protect(text, CODE=CODE, KEEP=KEEP):
 
 
 def restore(translation, kept):
-    used = set()
+    used, stray = set(), []
 
     def sub(m):
         i = int(m.group(1))
         if 1 <= i <= len(kept):
             used.add(i)
             return kept[i - 1]
+        stray.append(i)          # a placeholder the translator made up
         return ""
     out = PLACE.sub(sub, translation)
+    if stray:
+        out = re.sub(r" {2,}", " ", out)
     missing = [kept[i - 1] for i in range(1, len(kept) + 1) if i not in used and not kept[i - 1].startswith("\\I")]
     return (out + " " + " ".join(missing)).strip() if missing else out
 

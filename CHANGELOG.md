@@ -23,6 +23,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   - *Stale picture files:* a killed run left its 6 MB reader picture in the RAM-backed runtime folder until reboot; lenslate
     now removes the files of processes that no longer exist when it starts.
   - Found by running the real daemon (offscreen, fixed picture) and sending it `copy`, `report`, `speak`, `peek`.
+  - *Hook server:* a POST with a huge or negative Content-Length is refused with 413 before the body is read (it was
+    read whole). New tests for the game hooks (RPG Maker MV / MZ and Ren'Py install, remove, byte-for-byte restore,
+    BOM, empty plugin list), the RPG Maker text handling (a made-up placeholder left a double space) and the hook
+    server's access rules (web pages and DNS rebinding get 403).
   - Unused imports and redefinitions from this session's code (CI's ruff would have failed) cleaned.
   - *Browser replies over 1 MB:* Chrome and Firefox drop a native host that sends more than 1 MB in a message, and a
     translated comic page as PNG is several MB. The host now sends the PNG when it fits, else a JPEG at falling quality,
