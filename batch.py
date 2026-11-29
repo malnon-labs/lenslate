@@ -7,6 +7,9 @@
     lenslate batch <folder> --reading accurate|fast|ultrafast --translator mt|sugoi|llm|online
                                         a reader and translator for this batch only (config.toml is not changed): nothing
                                         waits on a batch, so `--reading accurate` and `--translator llm` are affordable
+    lenslate batch <folder> --game NAME
+                                        use the name list and corrections of that game (`lenslate names`) for every image,
+                                        so a name or menu word is translated the same way on all of them
     lenslate batch <folder> --preview [N]
                                         only N images (default 3, spread over the folder) into <out>/preview, to judge the
                                         result before the whole folder runs
@@ -154,7 +157,7 @@ def translate_image(img, ocr, tr):
 
 
 def run(paths, out=None, text_only=False, force=False, lang=None, translate=None, progress=print, stop=lambda: False,
-        preview=0):
+        preview=0, game=None):
     """Translate every image. `translate(img) -> entries` is injectable (the tests have no models).
     `preview` = only that many images, spread over the folder, into <out>/preview.
     Returns {"done": n, "skipped": n, "failed": [(name, why)], "stopped": bool}."""
@@ -177,7 +180,7 @@ def run(paths, out=None, text_only=False, force=False, lang=None, translate=None
     manifest = load_manifest(out)
     cleanup = None
     if translate is None:
-        translate, cleanup = _helpers()
+        translate, cleanup = _helpers(game)
     try:
         for n, (src, rel) in enumerate(files, 1):
             if stop():
@@ -246,8 +249,9 @@ def apply_lists(paths, out=None, lang=None, progress=print):
     return {"redrawn": redrawn, "missing": missing, "out": out}
 
 
-def _helpers():
-    """The reader and the translator of the current preset, and the function that stops them."""
+def _helpers(game=None):
+    """The reader and the translator of the current preset, and the function that stops them. `game`: the game whose
+    name list and corrections are used for the whole batch (the name of its program, as `lenslate names` knows it)."""
     import config as cfgmod
     import testbench
     import textflow as tf
@@ -255,6 +259,9 @@ def _helpers():
     cache = cfgmod.cache_path()   # the overlay's own cache: the same line gets the same wording, corrections win
     tr = tf.Translator(testbench.HERE, cache, cfgmod.get("translator.language"), cfgmod.get("translator.llm_model"),
                        cfgmod.get("translator.ollama_url"), cfgmod.get("translator.kind"))
+    if game:
+        import names
+        tr.set_game(names.game_id(game))
     ocr.warm()
     tr.warm()
 
@@ -273,7 +280,7 @@ def _helpers():
 def parse_args(args):
     """(paths, options) of the command line; raises ValueError with a message for a bad option."""
     opts = {"out": None, "apply": False, "text_only": False, "force": False, "preview": 0, "reading": None,
-            "translator": None}
+            "translator": None, "game": None}
     paths, i = [], 0
     choices = {"reading": ("accurate", "fast", "ultrafast"), "translator": ("mt", "sugoi", "llm", "online")}
     while i < len(args):
@@ -286,6 +293,8 @@ def parse_args(args):
             if nxt not in choices[key]:
                 raise ValueError("%s needs one of: %s" % (a, ", ".join(choices[key])))
             opts[key], i = nxt, i + 2
+        elif a == "--game" and nxt:
+            opts["game"], i = nxt, i + 2
         elif a == "--preview":
             if nxt and nxt.isdigit():
                 opts["preview"], i = max(1, int(nxt)), i + 2
@@ -343,7 +352,8 @@ def cli(args):
     import lenslate as ls
     import testbench
     ls.LOG = testbench._Log()
-    s = run(paths, o["out"], o["text_only"], o["force"], stop=lambda: stopped["v"], preview=o["preview"])
+    s = run(paths, o["out"], o["text_only"], o["force"], stop=lambda: stopped["v"], preview=o["preview"],
+          game=o["game"])
     if not s["total"]:
         print("no images found")
         return 1

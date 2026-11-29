@@ -145,6 +145,7 @@ class BatchTests(unittest.TestCase):
         self.assertEqual((paths, o["reading"], o["translator"], o["preview"], o["text_only"]),
                          (["a", "b"], "accurate", "llm", 3, True))
         self.assertEqual(batch.parse_args(["a", "--preview", "5"])[1]["preview"], 5)
+        self.assertEqual(batch.parse_args(["a", "--game", "Hades.exe"])[1]["game"], "Hades.exe")
         for bad in (["a", "--reading", "slow"], ["a", "--translator"], ["a", "--wat"]):
             with self.assertRaises(ValueError):
                 batch.parse_args(bad)
