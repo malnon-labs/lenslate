@@ -102,8 +102,9 @@ Later:
   lenslate over native messaging and shows the result on the page. To learn from: Easydict (native messaging to
   a desktop OCR app), Budou OCR Scanlator (overlay inside the page), MangoTL (extension + local server). Text on
   web pages is out of scope: browsers already translate it.
-- Translation cache tools: corrections kept apart from the size cap (and per game); a review tool that finds junk,
-  fragments and misreads in the cache and suggests fixes for me to accept or reject.
+- Translation cache tools: corrections kept apart from the size cap (and per game). The review tool is done
+  (2026-11-29, `lenslate cache review`: junk and fragments listed, `--tidy` / `--delete` to clean); a window for it
+  (accept or reject each fix) is still open.
 - A text-hooker bridge (LunaHook) for engines without a hook (KiriKiri, WOLF RPG, RPG Maker VX Ace).
 - Automatic CPU / GPU switching, opt-in only.
 - Windows and macOS.

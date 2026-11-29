@@ -240,7 +240,7 @@ def _helpers():
     import testbench
     import textflow as tf
     ocr = tf.OcrClient(testbench.HERE)
-    cache = os.path.join(cfgmod.CACHE_DIR, "batch-cache.json")
+    cache = cfgmod.cache_path()   # the overlay's own cache: the same line gets the same wording, corrections win
     tr = tf.Translator(testbench.HERE, cache, cfgmod.get("translator.language"), cfgmod.get("translator.llm_model"),
                        cfgmod.get("translator.ollama_url"), cfgmod.get("translator.kind"))
     ocr.warm()
@@ -250,6 +250,7 @@ def _helpers():
         return translate_image(img, ocr, tr)
 
     def cleanup():
+        tr.save()
         ocr.stop()
         for u in testbench._ULTRA:
             u.stop()

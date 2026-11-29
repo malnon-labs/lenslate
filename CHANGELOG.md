@@ -6,6 +6,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **Cache review:** `lenslate cache review [--all]` lists junk in a translation cache (answers not translated,
+  web-page leftovers like "Add to Cart", assistant replies, words said again and again, stray characters; never lines
+  corrected by hand); `--tidy` repairs what can be repaired and `--delete` removes the rest so those lines are
+  translated again. Nothing changes without a flag. `lenslate batch` now shares the overlay's translation cache.
 - **Report a bad translation:** a button on the Advanced page and `lenslate report [text]` save the picture lenslate
   is reading, every original line with its translation, the translator and the settings into a folder under
   `~/.local/share/lenslate/reports/` (a `report.md` ready to paste into an issue, `report.json`, `screenshot.png`)
