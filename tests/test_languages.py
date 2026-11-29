@@ -159,6 +159,14 @@ class GameProfileTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.cfg.set_game_profile("x", "loud")
 
+    def test_the_game_is_found_by_the_overlay_s_own_id(self):
+        import names as nm
+        self.cfg.set_game_profile("Hades.exe", "menu")
+        self.assertEqual(self.cfg.game_profiles(), {"hades": "menu"})
+        self.assertEqual(self.cfg.profile_for_game(nm.game_id("/games/Hades.exe")), "menu")
+        self.cfg.set_game_profile("Slay the Spire 2", "dialogue")
+        self.assertEqual(self.cfg.profile_for_game(nm.game_id("Slay the Spire 2.exe")), "dialogue")
+
     def test_malformed_entries_are_ignored(self):
         self.cfg.set_many({"general.game_profiles": "a=menu, b=nonsense,,=menu,c,D=SUBTITLES"})
         self.assertEqual(self.cfg.game_profiles(), {"a": "menu", "d": "subtitles"})

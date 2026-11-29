@@ -485,12 +485,19 @@ PROFILES = {
 }
 
 
+def _game_id(name):
+    """The same id the overlay gives a game (names.game_id): lowercase program name, no .exe, symbols as hyphens."""
+    import re
+    s = re.sub(r"\.exe$", "", os.path.basename(name or "").strip().lower())
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+
+
 def game_profiles():
     """{game: profile} from general.game_profiles; unknown profile names and malformed pairs are ignored."""
     out = {}
     for pair in str(get("general.game_profiles") or "").split(","):
         game, _sep, prof = pair.partition("=")
-        game, prof = game.strip().lower(), prof.strip().lower()
+        game, prof = _game_id(game), prof.strip().lower()
         if game and prof in PROFILES:
             out[game] = prof
     return out
@@ -500,9 +507,9 @@ def set_game_profile(game, profile):
     """Remember a profile for a game (profile None / "none" forgets it)."""
     pairs = game_profiles()
     if profile in (None, "none"):
-        pairs.pop(game.lower(), None)
+        pairs.pop(_game_id(game), None)
     elif profile in PROFILES:
-        pairs[game.lower()] = profile
+        pairs[_game_id(game)] = profile
     else:
         raise ValueError("unknown profile %r" % profile)
     set_many({"general.game_profiles": ",".join("%s=%s" % kv for kv in sorted(pairs.items()))})
@@ -510,7 +517,7 @@ def set_game_profile(game, profile):
 
 def profile_for_game(game):
     """The profile to apply for this game when it is not the one in use already, else None."""
-    want = game_profiles().get((game or "").lower())
+    want = game_profiles().get(_game_id(game))
     return want if want and want != current_profile() else None
 
 
