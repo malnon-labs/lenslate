@@ -98,8 +98,7 @@ Later:
 - **Cards you can use:** copying is done (2026-11-29, `lenslate copy` and the tray menu: the overlay is click-through, so
   a click on a card is not possible); still open: a hotkey for it, and — originally: click a card to copy its translation (or the original) to the clipboard, and a "read it
   aloud" button using a local text-to-speech voice (speech-dispatcher or Piper; `lenslate speak` with spd-say / espeak-ng done
-  2026-11-29; Piper written the same day with `lenslate voice install`, tested with fake downloads only — the real
-  download and a real voice still to be tried), in the target language or, for
+  2026-11-29; Piper voices (`lenslate voice install`) done the same day and run for real in en / es / pt / zh), in the target language or, for
   learners, the original. Off by default; the voice is an optional download with its size and licence shown.
 - **Reading mode for learners** (kana romaji, Korean romanization and Chinese pinyin + glosses from CC-CEDICT done 2026-11-29: `lenslate romanize`, `lenslate dict install`, `lenslate gloss`, `lenslate copy study`; Japanese readings and glosses from JMdict done the same day (longest match, dictionary forms only: no deinflection, first reading of a kanji); no hover card yet): hover a card to see the original line, its pronunciation (romaji, pinyin, romanized
   Korean) and a gloss word by word, from a local dictionary (JMdict, CC-CEDICT) so it works offline. Open question:
@@ -236,7 +235,7 @@ menus. ~0.03 s a line on the processor, 0.36 / 0.41 GB.
   (romaji, Korean, pinyin and glosses from CC-CEDICT, Japanese readings from JMdict, both optional downloads);
   area profiles per game; `.po` export / import; folded Advanced groups; hand-fixed lines exempt from the cache cap;
   opt-in automatic CPU / GPU switching; optional hotkey lines for the new commands. Details: CHANGELOG.md.
-  Not tried for real: Piper, a real game filling the graphics memory, Hyprland / Sway / GNOME logins, Chromium.
+  Not tried for real: a real game filling the graphics memory, Hyprland / Sway / GNOME logins, Chromium.
 
 - **0.2.0 (2026-11-21):** desktop notifications inside the area are no longer read (KDE / X11
   notification windows covered before reading and recording; elsewhere their lines are left out by their text);

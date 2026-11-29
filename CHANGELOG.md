@@ -48,11 +48,11 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   (text and its dark shadow found by colour, then filled by diffusion) and draws the translation without a card, which
   keeps gradient and textured art whole. Checked on the title-menu sample; flat or very detailed art (a patterned
   button) will show smudges, so the solid card stays the default.
-- **Piper voices (optional, written but not run for real):** `lenslate voice install en|es|pt|zh` downloads Piper (26 MB,
+- **Piper voices (optional; run for real in all four languages):** `lenslate voice install en|es|pt|zh` downloads Piper (26 MB,
   MIT) and a voice (63 MB; its licence is on the model card, which the command links) into
   `~/.local/share/lenslate/voices/`, printing the SHA-256 of every file; `lenslate speak` then reads translations with
-  it, and falls back to speech-dispatcher / espeak-ng. The download steps are tested with fake downloads; the real
-  Piper program has not been run here yet.
+  it, and falls back to speech-dispatcher / espeak-ng. Installed and spoken on this PC with the English, Spanish,
+  Portuguese and Chinese voices (see the QA fixes below for what that run found).
 - **Chinese pinyin and glosses:** `lenslate dict install` downloads CC-CEDICT (about 4 MB, CC BY-SA 4.0, licence shown,
   SHA-256 printed and kept) into `~/.local/share/lenslate/dict/`; `lenslate gloss TEXT` then prints the pinyin and the
   first meanings word by word (longest match), and `lenslate copy study` adds a pinyin line to Chinese lines. Optional:
