@@ -13,6 +13,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
     +129 / +206 MB in the overlay, and no 1-2 s wait on first use (the index is made once, at install).
   - *Read aloud:* Piper makes the sound in a thread, so the overlay no longer freezes for a second or more on a long
     line; if Piper fails the system voice reads instead.
+  - *Clipboard:* wl-copy, xclip and xsel fork a background process that kept their output pipes open, so `lenslate copy`
+    waited 6 s and then reported failure although the text was on the clipboard; now 16 ms and the right answer.
+  - *Stop on the Files page:* SIGTERM finishes the picture being read, then ends the reader and translator helpers
+    (a second signal stops at once), instead of killing the batch in the middle of a picture.
   - Unused imports and redefinitions from this session's code (CI's ruff would have failed) cleaned.
   - *Browser replies over 1 MB:* Chrome and Firefox drop a native host that sends more than 1 MB in a message, and a
     translated comic page as PNG is several MB. The host now sends the PNG when it fits, else a JPEG at falling quality,

@@ -440,9 +440,12 @@ def cli(args):
     import signal
 
     def on_int(_s, _f):
+        if stopped["v"]:
+            raise SystemExit(130)   # a second Ctrl+C / SIGTERM: do not wait for the picture being read
         stopped["v"] = True
-        print("stopping after this image ...", flush=True)
+        print("stopping after this image (once more to stop at once) ...", flush=True)
     signal.signal(signal.SIGINT, on_int)
+    signal.signal(signal.SIGTERM, on_int)   # the Files page's Stop button: finish the picture, end the helpers
     os.environ.setdefault("LENSLATE_DEBUG", "0")
     import lenslate as ls
     import testbench
