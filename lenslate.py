@@ -14,6 +14,7 @@ Commands (sent to the running instance, which is started on demand):
   lenslate reset    remove the overlay and forget the current screen
   lenslate opacity [0.1-1]   card background opacity (saved in config.toml; default 1)
   lenslate preset [nogpu | balanced | fastest]   several settings at once (see config.py PRESETS)
+  lenslate batch <folder> translate a folder of images: copies with the translation drawn on, plus a text list
   lenslate debug-info   version, desktop, PC and main settings as text for a bug report (+ the end of the crash log)
   lenslate setup    the first-launch setup window again (languages, preset with hardware check, downloads)
   lenslate testbench [--presets a,b] [IMAGES]   time every preset on test screens + preview the translations
@@ -2271,6 +2272,9 @@ def main():
     if sys.argv[1:2] == ["testbench"]:   # test screens through every preset: step times + translation previews
         import testbench
         return testbench.cli(sys.argv[2:])
+    if sys.argv[1:2] == ["batch"]:   # translate a folder of images, no overlay
+        import batch
+        return batch.cli(sys.argv[2:])
     if sys.argv[1:2] == ["debug-info"]:   # the text for a bug report (`lenslate debug-info crash-log`: the whole crash log)
         return debuginfo.cli(sys.argv[2:])
     if cmd in ("version", "--version", "-V"):

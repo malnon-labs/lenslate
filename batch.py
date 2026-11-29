@@ -1,0 +1,303 @@
+"""`lenslate batch`: translate a folder of images (screenshots, UI art, texture dumps) without the live overlay.
+
+    lenslate batch <folder or files...> [--out DIR] [--text-only] [--force]
+                                        each image comes back as <name>.<lang>.<ext> with the translation drawn over
+                                        the original text, plus <name>.<lang>.json: the original line, the
+                                        translation and its box, for a translator to proofread
+    lenslate batch --apply <folder> [--out DIR]
+                                        redraw the images from the (corrected) .json lists, without reading again
+
+The original files are never touched. Subfolders are kept. Images that are already done (same file hash and same
+language) are skipped, so a stopped run resumes where it ended; --force does everything again. Ctrl+C stops after
+the current image. The reader and the translator are the ones of the current preset (the same code as the overlay).
+
+The pure parts (finding images, the side list, the manifest, drawing from a list) have no models and are tested
+offline (tests/test_batch.py); `translate_image` is the only part that needs the OCR and translator helpers.
+"""
+import hashlib
+import json
+import os
+import sys
+import time
+
+IMG_EXT = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
+MANIFEST = ".lenslate-batch.json"
+
+
+# ------------------------------------------------------------------------------------------------ files
+def collect(paths, out_suffix_langs=()):
+    """[(source file, path relative to its root)] for every image under the given files / folders, sorted.
+    Files lenslate wrote itself (name.<lang>.png) are left out, so a run in the same folder never feeds on its own
+    output."""
+    found = []
+    for p in paths:
+        p = os.path.abspath(p)
+        if os.path.isfile(p):
+            if p.lower().endswith(IMG_EXT) and not _is_output(p, out_suffix_langs):
+                found.append((p, os.path.basename(p)))
+            continue
+        for root, dirs, files in os.walk(p):
+            dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+            for f in sorted(files):
+                full = os.path.join(root, f)
+                if f.lower().endswith(IMG_EXT) and not _is_output(full, out_suffix_langs):
+                    found.append((full, os.path.relpath(full, p)))
+    return found
+
+
+def _is_output(path, langs):
+    stem = os.path.splitext(os.path.basename(path))[0]
+    tag = stem.rsplit(".", 1)[-1] if "." in stem else ""
+    return bool(tag) and tag in set(langs)
+
+
+def output_names(rel, lang):
+    """(image, list) paths relative to the output folder: photo.png -> photo.pt.png, photo.pt.json."""
+    stem, ext = os.path.splitext(rel)
+    return "%s.%s%s" % (stem, lang, ext), "%s.%s.json" % (stem, lang)
+
+
+def file_hash(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def load_manifest(out):
+    try:
+        with open(os.path.join(out, MANIFEST), encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_manifest(out, data):
+    os.makedirs(out, exist_ok=True)
+    tmp = os.path.join(out, MANIFEST + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, os.path.join(out, MANIFEST))   # a crash never leaves half a manifest
+
+
+def is_done(manifest, rel, digest, lang, out):
+    """The image was translated before: same file contents, same language, and its outputs still exist."""
+    e = manifest.get(rel)
+    if not e or e.get("hash") != digest or e.get("lang") != lang:
+        return False
+    img, lst = output_names(rel, lang)
+    return os.path.exists(os.path.join(out, lst)) and (e.get("text_only") or os.path.exists(os.path.join(out, img)))
+
+
+# ------------------------------------------------------------------------------------------------ side list
+def entries_from_cards(cards):
+    """The side list: one entry per card, in reading order (top to bottom, then left to right)."""
+    rows = []
+    for c in cards:
+        r = c["rect"]
+        rows.append({"rect": [r.x(), r.y(), r.width(), r.height()], "orig": c["orig"], "tr": c["tr"] or "",
+                     "lh": int(c.get("lh") or 16), "bg": c["bg"].name(), "fg": c["fg"].name()})
+    rows.sort(key=lambda e: (e["rect"][1], e["rect"][0]))
+    return rows
+
+
+def write_list(path, lang, source, entries):
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({"lenslate_batch": 1, "language": lang, "source": source, "lines": entries},
+                  f, ensure_ascii=False, indent=1)
+
+
+def read_list(path):
+    """(language, source, entries) of a side list. A line whose "tr" was left empty is not drawn."""
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    if not isinstance(data, dict) or "lines" not in data:
+        raise ValueError("%s is not a lenslate batch list" % path)
+    return data.get("language", ""), data.get("source", ""), data["lines"]
+
+
+def cards_from_entries(entries):
+    from PySide6.QtCore import QRect
+    from PySide6.QtGui import QColor
+    cards = []
+    for e in entries:
+        if not (e.get("tr") or "").strip():
+            continue
+        x, y, w, h = e["rect"]
+        cards.append({"rect": QRect(x, y, w, h), "orig": e.get("orig", ""), "tr": e["tr"],
+                      "bg": QColor(e.get("bg", "#000000")), "fg": QColor(e.get("fg", "#ffffff")),
+                      "lh": int(e.get("lh") or 16), "px_scale": 1.0, "score": 1.0})
+    return cards
+
+
+def draw(img, entries, opacity=1.0):
+    """The image with every entry's translation drawn on its text (the overlay's own card layout)."""
+    import testbench
+    return testbench._render(img, cards_from_entries(entries), opacity)
+
+
+# ------------------------------------------------------------------------------------------------ reading
+def translate_image(img, ocr, tr):
+    """One image through the real refresh code: the side list (entries)."""
+    import testbench
+    _rec, cards, _scale = testbench._read_once(img, ocr, tr)
+    return entries_from_cards(cards)
+
+
+def run(paths, out=None, text_only=False, force=False, lang=None, translate=None, progress=print, stop=lambda: False):
+    """Translate every image. `translate(img) -> entries` is injectable (the tests have no models).
+    Returns {"done": n, "skipped": n, "failed": [(name, why)], "stopped": bool}."""
+    from PySide6.QtGui import QImage
+    import config as cfgmod
+    import langs
+    lang = lang or langs.target_code(cfgmod.get("translator.language"))   # file names carry the code: photo.pt.png
+    files = collect(paths, [lang])
+    summary = {"done": 0, "skipped": 0, "failed": [], "stopped": False, "total": len(files)}
+    if not files:
+        return summary
+    if out is None:
+        first = os.path.abspath(paths[0])
+        out = os.path.join(first if os.path.isdir(first) else os.path.dirname(first), "lenslate-" + lang)
+    out = os.path.abspath(out)
+    manifest = load_manifest(out)
+    cleanup = None
+    if translate is None:
+        translate, cleanup = _helpers()
+    try:
+        for n, (src, rel) in enumerate(files, 1):
+            if stop():
+                summary["stopped"] = True
+                break
+            digest = file_hash(src)
+            if not force and is_done(manifest, rel, digest, lang, out):
+                summary["skipped"] += 1
+                progress("[%d/%d] %s: already done" % (n, len(files), rel))
+                continue
+            progress("[%d/%d] %s" % (n, len(files), rel))
+            img = QImage(src)
+            if img.isNull():
+                summary["failed"].append((rel, "not a readable image"))
+                continue
+            img = img.convertToFormat(QImage.Format_RGB32)
+            try:
+                entries = translate(img)
+            except Exception as e:  # noqa: BLE001 - one bad image must not stop the folder
+                summary["failed"].append((rel, str(e)))
+                continue
+            name_img, name_list = output_names(rel, lang)
+            write_list(os.path.join(out, name_list), lang, rel, entries)
+            if not text_only:
+                dst = os.path.join(out, name_img)
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                if not draw(img, entries).save(dst):
+                    summary["failed"].append((rel, "could not save " + dst))
+                    continue
+            manifest[rel] = {"hash": digest, "lang": lang, "text_only": bool(text_only), "lines": len(entries),
+                             "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
+            save_manifest(out, manifest)   # after every image: a stopped or crashed run resumes here
+            summary["done"] += 1
+    finally:
+        if cleanup:
+            cleanup()
+    summary["out"] = out
+    return summary
+
+
+def apply_lists(paths, out=None, lang=None, progress=print):
+    """Redraw the images from their (proofread) side lists, without reading them again: for every input image whose
+    list exists in the output folder, the original is drawn over with the list's current translations."""
+    from PySide6.QtGui import QImage
+    import config as cfgmod
+    import langs
+    lang = lang or langs.target_code(cfgmod.get("translator.language"))   # file names carry the code: photo.pt.png
+    if out is None:
+        first = os.path.abspath(paths[0])
+        out = os.path.join(first if os.path.isdir(first) else os.path.dirname(first), "lenslate-" + lang)
+    out = os.path.abspath(out)
+    redrawn, missing = 0, []
+    for src, rel in collect(paths, [lang]):
+        name_img, name_list = output_names(rel, lang)
+        lst = os.path.join(out, name_list)
+        if not os.path.exists(lst):
+            missing.append(rel)
+            continue
+        img = QImage(src).convertToFormat(QImage.Format_RGB32)
+        _lang, _source, entries = read_list(lst)
+        dst = os.path.join(out, name_img)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        if draw(img, entries).save(dst):
+            redrawn += 1
+            progress("redrawn: " + rel)
+    return {"redrawn": redrawn, "missing": missing, "out": out}
+
+
+def _helpers():
+    """The reader and the translator of the current preset, and the function that stops them."""
+    import config as cfgmod
+    import testbench
+    import textflow as tf
+    ocr = tf.OcrClient(testbench.HERE)
+    cache = os.path.join(cfgmod.CACHE_DIR, "batch-cache.json")
+    tr = tf.Translator(testbench.HERE, cache, cfgmod.get("translator.language"), cfgmod.get("translator.llm_model"),
+                       cfgmod.get("translator.ollama_url"), cfgmod.get("translator.kind"))
+    ocr.warm()
+    tr.warm()
+
+    def translate(img):
+        return translate_image(img, ocr, tr)
+
+    def cleanup():
+        ocr.stop()
+        for u in testbench._ULTRA:
+            u.stop()
+        tr.stop()
+    return translate, cleanup
+
+
+def cli(args):
+    """`lenslate batch`: see the module's docstring."""
+    from PySide6.QtGui import QGuiApplication
+    app = QGuiApplication.instance() or QGuiApplication(sys.argv[:1])  # noqa: F841 - images and fonts need it
+    paths, out, flags, i = [], None, set(), 0
+    while i < len(args):
+        a = args[i]
+        if a == "--out" and i + 1 < len(args):
+            out = args[i + 1]
+            i += 2
+        elif a in ("--text-only", "--force", "--apply"):
+            flags.add(a)
+            i += 1
+        else:
+            paths.append(a)
+            i += 1
+    if not paths:
+        print(__doc__)
+        return 2
+    if "--apply" in flags:
+        r = apply_lists(paths, out)
+        print("%d redrawn from the lists in %s%s" % (r["redrawn"], r["out"], (", no list for: " + ", ".join(r["missing"]))
+                                                    if r["missing"] else ""))
+        return 0 if r["redrawn"] else 1
+    stopped = {"v": False}
+    import signal
+
+    def on_int(_s, _f):
+        stopped["v"] = True
+        print("stopping after this image ...", flush=True)
+    signal.signal(signal.SIGINT, on_int)
+    os.environ.setdefault("LENSLATE_DEBUG", "0")
+    import lenslate as ls
+    import testbench
+    ls.LOG = testbench._Log()
+    s = run(paths, out, "--text-only" in flags, "--force" in flags, stop=lambda: stopped["v"])
+    if not s["total"]:
+        print("no images found")
+        return 1
+    print("%d translated, %d already done, %d failed%s -> %s" % (
+        s["done"], s["skipped"], len(s["failed"]), ", stopped" if s["stopped"] else "", s.get("out", "")))
+    for name, why in s["failed"]:
+        print("  failed: %s (%s)" % (name, why))
+    return 1 if s["failed"] else 0

@@ -5,6 +5,14 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 ## Unreleased
 
+### 2026-11-29
+- **Batch translation of images:** `lenslate batch <folder>` translates screenshots, UI art or texture dumps without
+  the overlay. Each image comes back as `name.<lang>.png` with the translation drawn on the text, plus
+  `name.<lang>.json` (original, translation and box of every line) to proofread. The originals are never touched,
+  subfolders are kept, images already done are skipped (so a stopped run resumes; `--force` redoes all),
+  `--text-only` writes just the lists, and `lenslate batch --apply <folder>` redraws the images from the corrected
+  lists without reading again.
+
 ### 2026-11-23
 - **Crash log and debug info:** unexpected errors are written to `~/.cache/lenslate/crash.log` (local, under
   200 KB, home folder hidden). A **Copy debug info** button on the Advanced page and `lenslate debug-info` give the
