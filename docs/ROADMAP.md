@@ -76,7 +76,7 @@ Later:
 - The installer's package lists on these desktops are untested.
 
 ### Later
-- **Batch translation of images** (first version done 2026-11-29: `lenslate batch`, side lists, `--apply`, resume; still to do: a "Translate files…" page, a preview of a few images, per-batch reader and translator, per-game names in a batch, inpainting art) (screenshots, UI art, texture dumps from a game), without the live overlay:
+- **Batch translation of images** (first version done 2026-11-29: `lenslate batch`, side lists, `--apply`, resume; per-batch `--reading` / `--translator` and `--preview` done the same day; still to do: a "Translate files…" page, per-game names in a batch, inpainting art) (screenshots, UI art, texture dumps from a game), without the live overlay:
   - *Folder in, folder out:* `lenslate batch <folder>` and a "Translate files…" page in the settings window; pick the
     languages, get each image back with the translation drawn over the original text (same file name plus the
     language code, original untouched), subfolders kept, PNG / JPEG / WebP in, same format out.

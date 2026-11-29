@@ -4,6 +4,12 @@
                                         each image comes back as <name>.<lang>.<ext> with the translation drawn over
                                         the original text, plus <name>.<lang>.json: the original line, the
                                         translation and its box, for a translator to proofread
+    lenslate batch <folder> --reading accurate|fast|ultrafast --translator mt|sugoi|llm|online
+                                        a reader and translator for this batch only (config.toml is not changed): nothing
+                                        waits on a batch, so `--reading accurate` and `--translator llm` are affordable
+    lenslate batch <folder> --preview [N]
+                                        only N images (default 3, spread over the folder) into <out>/preview, to judge the
+                                        result before the whole folder runs
     lenslate batch --apply <folder> [--out DIR]
                                         redraw the images from the (corrected) .json lists, without reading again
 
@@ -147,14 +153,18 @@ def translate_image(img, ocr, tr):
     return entries_from_cards(cards)
 
 
-def run(paths, out=None, text_only=False, force=False, lang=None, translate=None, progress=print, stop=lambda: False):
+def run(paths, out=None, text_only=False, force=False, lang=None, translate=None, progress=print, stop=lambda: False,
+        preview=0):
     """Translate every image. `translate(img) -> entries` is injectable (the tests have no models).
+    `preview` = only that many images, spread over the folder, into <out>/preview.
     Returns {"done": n, "skipped": n, "failed": [(name, why)], "stopped": bool}."""
     from PySide6.QtGui import QImage
     import config as cfgmod
     import langs
     lang = lang or langs.target_code(cfgmod.get("translator.language"))   # file names carry the code: photo.pt.png
     files = collect(paths, [lang])
+    if preview:
+        files = spread(files, preview)
     summary = {"done": 0, "skipped": 0, "failed": [], "stopped": False, "total": len(files)}
     if not files:
         return summary
@@ -162,6 +172,8 @@ def run(paths, out=None, text_only=False, force=False, lang=None, translate=None
         first = os.path.abspath(paths[0])
         out = os.path.join(first if os.path.isdir(first) else os.path.dirname(first), "lenslate-" + lang)
     out = os.path.abspath(out)
+    if preview:
+        out = os.path.join(out, "preview")   # judged first; the real run into <out> starts from nothing
     manifest = load_manifest(out)
     cleanup = None
     if translate is None:
@@ -258,27 +270,65 @@ def _helpers():
     return translate, cleanup
 
 
+def parse_args(args):
+    """(paths, options) of the command line; raises ValueError with a message for a bad option."""
+    opts = {"out": None, "apply": False, "text_only": False, "force": False, "preview": 0, "reading": None,
+            "translator": None}
+    paths, i = [], 0
+    choices = {"reading": ("accurate", "fast", "ultrafast"), "translator": ("mt", "sugoi", "llm", "online")}
+    while i < len(args):
+        a = args[i]
+        nxt = args[i + 1] if i + 1 < len(args) else None
+        if a == "--out" and nxt:
+            opts["out"], i = nxt, i + 2
+        elif a in ("--reading", "--translator"):
+            key = a[2:]
+            if nxt not in choices[key]:
+                raise ValueError("%s needs one of: %s" % (a, ", ".join(choices[key])))
+            opts[key], i = nxt, i + 2
+        elif a == "--preview":
+            if nxt and nxt.isdigit():
+                opts["preview"], i = max(1, int(nxt)), i + 2
+            else:
+                opts["preview"], i = 3, i + 1
+        elif a in ("--text-only", "--force", "--apply"):
+            opts[a[2:].replace("-", "_")] = True
+            i += 1
+        elif a.startswith("--"):
+            raise ValueError("unknown option " + a)
+        else:
+            paths.append(a)
+            i += 1
+    return paths, opts
+
+
+def spread(files, n):
+    """n files spread evenly over the list (the first, the last and some in between), in order."""
+    if n >= len(files):
+        return list(files)
+    if n == 1:
+        return [files[0]]
+    return [files[round(k * (len(files) - 1) / (n - 1))] for k in range(n)]
+
+
 def cli(args):
     """`lenslate batch`: see the module's docstring."""
     from PySide6.QtGui import QGuiApplication
     app = QGuiApplication.instance() or QGuiApplication(sys.argv[:1])  # noqa: F841 - images and fonts need it
-    paths, out, flags, i = [], None, set(), 0
-    while i < len(args):
-        a = args[i]
-        if a == "--out" and i + 1 < len(args):
-            out = args[i + 1]
-            i += 2
-        elif a in ("--text-only", "--force", "--apply"):
-            flags.add(a)
-            i += 1
-        else:
-            paths.append(a)
-            i += 1
+    try:
+        paths, o = parse_args(args)
+    except ValueError as e:
+        print("lenslate batch: %s" % e)
+        return 2
     if not paths:
         print(__doc__)
         return 2
-    if "--apply" in flags:
-        r = apply_lists(paths, out)
+    if o["reading"]:
+        os.environ["LENSLATE_READING"] = o["reading"]
+    if o["translator"]:
+        os.environ["LENSLATE_TRANSLATOR"] = o["translator"]
+    if o["apply"]:
+        r = apply_lists(paths, o["out"])
         print("%d redrawn from the lists in %s%s" % (r["redrawn"], r["out"], (", no list for: " + ", ".join(r["missing"]))
                                                     if r["missing"] else ""))
         return 0 if r["redrawn"] else 1
@@ -293,7 +343,7 @@ def cli(args):
     import lenslate as ls
     import testbench
     ls.LOG = testbench._Log()
-    s = run(paths, out, "--text-only" in flags, "--force" in flags, stop=lambda: stopped["v"])
+    s = run(paths, o["out"], o["text_only"], o["force"], stop=lambda: stopped["v"], preview=o["preview"])
     if not s["total"]:
         print("no images found")
         return 1

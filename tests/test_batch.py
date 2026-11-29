@@ -140,6 +140,28 @@ class BatchTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             batch.read_list(p)
 
+    def test_options(self):
+        paths, o = batch.parse_args(["a", "--reading", "accurate", "--translator", "llm", "--preview", "b", "--text-only"])
+        self.assertEqual((paths, o["reading"], o["translator"], o["preview"], o["text_only"]),
+                         (["a", "b"], "accurate", "llm", 3, True))
+        self.assertEqual(batch.parse_args(["a", "--preview", "5"])[1]["preview"], 5)
+        for bad in (["a", "--reading", "slow"], ["a", "--translator"], ["a", "--wat"]):
+            with self.assertRaises(ValueError):
+                batch.parse_args(bad)
+
+    def test_spread_picks_first_last_and_middle(self):
+        self.assertEqual(batch.spread(list(range(10)), 3), [0, 4, 9])   # round(4.5) -> 4
+        self.assertEqual(batch.spread(list(range(10)), 1), [0])
+        self.assertEqual(batch.spread([1, 2], 5), [1, 2])
+
+    def test_preview_goes_to_its_own_folder_and_does_not_count_as_done(self):
+        s, n = self.run_batch(preview=1)
+        self.assertEqual((s["done"], n), (1, 1))
+        self.assertTrue(os.path.isdir(os.path.join(self.out, "preview")))
+        self.assertEqual([f for f in os.listdir(self.out) if f != "preview"], [])
+        s, n = self.run_batch()   # the real run does everything
+        self.assertEqual((s["done"], s["skipped"]), (2, 0))
+
     def test_corrupt_manifest_means_start_over(self):
         os.makedirs(self.out)
         with open(os.path.join(self.out, batch.MANIFEST), "w") as f:

@@ -35,7 +35,9 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   `name.<lang>.json` (original, translation and box of every line) to proofread. The originals are never touched,
   subfolders are kept, images already done are skipped (so a stopped run resumes; `--force` redoes all),
   `--text-only` writes just the lists, and `lenslate batch --apply <folder>` redraws the images from the corrected
-  lists without reading again.
+  lists without reading again. `--reading` and `--translator` choose a reader and translator for one batch (nothing
+  waits on a batch, so Careful reading or a language model are affordable), and `--preview [N]` runs N images spread
+  over the folder into `<out>/preview` first.
 
 ### 2026-11-23
 - **Crash log and debug info:** unexpected errors are written to `~/.cache/lenslate/crash.log` (local, under
