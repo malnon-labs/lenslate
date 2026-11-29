@@ -6,6 +6,9 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **Translations as .po files:** `python3 popo.py export DIR` writes one gettext `.po` per window language (English text
+  as msgid), `popo.py import FILE.po` merges translated entries back into `i18n/<lang>.json` (placeholders must
+  match), `check` shows what would change. For Weblate / Poedit; the app still reads the JSON catalogs.
 - **Area profiles (first version):** `lenslate profile dialogue | menu | subtitles` sets how often lenslate looks and
   whether it waits for typed-out text, for the kind of text in the area (dialogue: 0.6 s + wait for the line to finish;
   menu: 1.5 s; subtitles: 0.5 s, no wait). One profile at a time for the whole area; a profile per picked area, and a
