@@ -26,30 +26,52 @@ class TextTests(unittest.TestCase):
         self.assertEqual(cardtext.text_of([]), "")
 
 
+class FakePopen:
+    """Records what the clipboard tool was given; returncode / wait behaviour set per test."""
+    log = []
+
+    def __init__(self, cmd, stdin=None, stdout=None, stderr=None, rc=0, hang=False):
+        self.cmd, self.rc, self.hang = cmd, rc, hang
+        self.log.append((cmd, stdout, stderr))
+        self.written = b""
+        self.stdin = types.SimpleNamespace(write=lambda b: setattr(self, "written", b), close=lambda: None)
+        FakePopen.last = self
+
+    def wait(self, timeout=None):
+        if self.hang:
+            raise subprocess.TimeoutExpired(self.cmd, timeout)
+        return self.rc
+
+
 class ClipboardTests(unittest.TestCase):
+    def setUp(self):
+        FakePopen.log = []
+
     def test_uses_the_first_tool_found_and_gives_it_the_text_as_utf8(self):
-        seen = []
-
-        def run(cmd, **kw):
-            seen.append((cmd, kw["input"]))
-            return types.SimpleNamespace(returncode=0)
-        got = cardtext.to_clipboard("日本語", which=lambda n: n == "xclip" and "/usr/bin/xclip", run=run)
+        got = cardtext.to_clipboard("日本語", which=lambda n: n == "xclip" and "/usr/bin/xclip", popen=FakePopen)
         self.assertEqual(got, "xclip")
-        self.assertEqual(seen, [(["xclip", "-selection", "clipboard"], "日本語".encode())])
+        self.assertEqual(FakePopen.last.cmd, ["xclip", "-selection", "clipboard"])
+        self.assertEqual(FakePopen.last.written, "日本語".encode())
 
-    def test_a_failing_tool_falls_through_to_the_next_then_qt(self):
-        def run(cmd, **kw):
-            return types.SimpleNamespace(returncode=1 if cmd[0] == "wl-copy" else 0)
-        self.assertEqual(cardtext.to_clipboard("x", which=lambda n: "/bin/" + n, run=run), "xclip")
+    def test_the_tools_output_is_not_piped_so_their_background_process_cannot_block_us(self):
+        cardtext.to_clipboard("x", which=lambda n: "/bin/" + n, popen=FakePopen)
+        _cmd, out, err = FakePopen.log[0]
+        self.assertEqual((out, err), (subprocess.DEVNULL, subprocess.DEVNULL))
+
+    def test_a_failing_or_hanging_tool_falls_through_to_the_next_then_qt(self):
+        def popen(cmd, **kw):
+            return FakePopen(cmd, rc=1 if cmd[0] == "wl-copy" else 0, hang=False, **kw)
+        self.assertEqual(cardtext.to_clipboard("x", which=lambda n: "/bin/" + n, popen=popen), "xclip")
+        hang = lambda cmd, **kw: FakePopen(cmd, hang=True, **kw)  # noqa: E731
         qt = []
-        self.assertEqual(cardtext.to_clipboard("x", which=lambda n: None, qt=qt.append), "qt")
+        self.assertEqual(cardtext.to_clipboard("x", which=lambda n: "/bin/" + n, popen=hang, qt=qt.append), "qt")
         self.assertEqual(qt, ["x"])
         self.assertIsNone(cardtext.to_clipboard("x", which=lambda n: None))
 
     def test_a_missing_binary_does_not_crash(self):
-        def run(cmd, **kw):
-            raise subprocess.TimeoutExpired(cmd, 3)
-        self.assertIsNone(cardtext.to_clipboard("x", which=lambda n: "/bin/" + n, run=run))
+        def popen(cmd, **kw):
+            raise FileNotFoundError(cmd[0])
+        self.assertIsNone(cardtext.to_clipboard("x", which=lambda n: "/bin/" + n, popen=popen))
 
 
 class DaemonCommandTests(unittest.TestCase):

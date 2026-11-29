@@ -38,13 +38,18 @@ def text_of(cards, which="translation"):
     return "\n".join(out)
 
 
-def to_clipboard(text, which=shutil.which, run=subprocess.run, qt=None):
-    """Put text on the clipboard. Returns the name of what did it, or None."""
+def to_clipboard(text, which=shutil.which, popen=subprocess.Popen, qt=None):
+    """Put text on the clipboard. Returns the name of what did it, or None.
+    wl-copy, xclip and xsel fork a background process that keeps serving the clipboard; if their output were captured
+    through pipes, waiting for them to finish would block until the clipboard is taken over by something else (6 s here
+    and a false "failed"). So their output goes to /dev/null and only the parent process is waited for."""
     for name, cmd in TOOLS:
         if which(name):
             try:
-                r = run(cmd, input=text.encode("utf-8"), timeout=3, capture_output=True)
-                if r.returncode == 0:
+                p = popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                p.stdin.write(text.encode("utf-8"))
+                p.stdin.close()
+                if p.wait(timeout=3) == 0:
                     return name
             except (OSError, subprocess.SubprocessError):
                 continue
