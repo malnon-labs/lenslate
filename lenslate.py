@@ -19,6 +19,7 @@ Commands (sent to the running instance, which is started on demand):
   lenslate update-check   ask GitHub once whether a newer release exists (or set check_updates = true)
   lenslate copy [original|both]   put the translations on screen (or the originals) on the clipboard
   lenslate speak [original|stop]   read the translations (or the originals) aloud with a voice already on the PC
+  lenslate peek [seconds]   the cards step aside for a moment (3 s): the original text underneath
   lenslate window   the focused window and mouse position on Hyprland / Sway / niri
   lenslate report [text]   save the screen and its translations into a local folder to report a bad translation
   lenslate debug-info   version, desktop, PC and main settings as text for a bug report (+ the end of the crash log)
@@ -1873,6 +1874,25 @@ class Daemon(QObject):
                 return "error: nothing is translated on screen yet"
             return "reading %d lines (%s)" % (n, tool) if tool else \
                 "error: no voice found: install speech-dispatcher (spd-say) or espeak-ng"
+        if cmd == "peek" or cmd.startswith("peek "):   # the original text for a moment: the cards step aside
+            arg = cmd[4:].strip()
+            try:
+                secs = float(arg) if arg else 3.0
+            except ValueError:
+                return "usage: peek [seconds]"
+            if not 0.2 <= secs <= 30:
+                return "usage: peek [seconds between 0.2 and 30]"
+            if self.hidden:
+                return "hidden already"
+            self.peeking = getattr(self, "peeking", 0) + 1
+            token = self.peeking
+            self.overlay.set("visible", False)
+
+            def back():
+                if getattr(self, "peeking", 0) == token and not self.hidden:   # a newer peek or a hide wins
+                    self.overlay.set("visible", True)
+            QTimer.singleShot(int(secs * 1000), back)
+            return "peeking for %g s" % secs
         if cmd == "report" or cmd.startswith("report "):   # save the screen + lines of a bad translation, locally
             import report
             lines = [{"orig": c["orig"], "tr": c["tr"], "rect": [c["rect"].x(), c["rect"].y(), c["rect"].width(),
@@ -2379,7 +2399,7 @@ def main():
     reply = send(cmd)
     if reply is not None:
         print(reply); return 0
-    if cmd in ("reset", "quit", "status", "report", "copy", "speak") or cmd.startswith(("report ", "copy ", "speak ")):   # never start lenslate
+    if cmd in ("reset", "quit", "status", "report", "copy", "speak", "peek") or cmd.startswith(("report ", "copy ", "speak ", "peek ")):   # never start lenslate
         print("lenslate is not running" if cmd != "status" else "not running"); return 0
     # two hotkey presses before the daemon is up must not start two daemons
     lock = QLockFile(os.path.join(os.environ.get("XDG_RUNTIME_DIR", tempfile.gettempdir()), SOCK + ".lock"))

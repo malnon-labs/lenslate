@@ -52,7 +52,8 @@ Before 1.0:
   of the user docs; a short highlights list per release in the changelog (all four done 2026-11-23).
 
 Later:
-- A hold-to-peek key (original text while held) and area profiles (dialogue, menu, subtitles).
+- Hold-to-peek: `lenslate peek` (the original for 3 s) is done 2026-11-29; a real hold needs key-release events, which
+  global shortcuts do not give. Area profiles (dialogue, menu, subtitles) are still open.
 - Online translators labelled as unofficial endpoints that may break.
 - gettext catalogs and Weblate before asking native speakers to help.
 
@@ -76,7 +77,7 @@ Later:
 - The installer's package lists on these desktops are untested.
 
 ### Later
-- **Batch translation of images** (first version done 2026-11-29: `lenslate batch`, side lists, `--apply`, resume; per-batch `--reading` / `--translator` and `--preview` done the same day; `--game` (names and corrections) done too; still to do: a "Translate files…" page, inpainting art) (screenshots, UI art, texture dumps from a game), without the live overlay:
+- **Batch translation of images** (first version done 2026-11-29: `lenslate batch`, side lists, `--apply`, resume; per-batch `--reading` / `--translator` and `--preview` done the same day; `--game` (names and corrections) done too; the Files page is done too; still to do: inpainting art) (screenshots, UI art, texture dumps from a game), without the live overlay:
   - *Folder in, folder out:* `lenslate batch <folder>` and a "Translate files…" page in the settings window; pick the
     languages, get each image back with the translation drawn over the original text (same file name plus the
     language code, original untouched), subfolders kept, PNG / JPEG / WebP in, same format out.

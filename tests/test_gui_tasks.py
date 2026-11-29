@@ -86,7 +86,19 @@ class Pages(unittest.TestCase):
         win.show_page("Translation")
         self.assertEqual(win.nav.currentRow(), 1)
         win.show_page("names & fixes")
+        self.assertEqual(win.nav.currentRow(), 5)
+        win.close()
+
+    def test_files_page_needs_a_folder(self):
+        win = self.gui.MainWindow()
+        win.show_page("files")
         self.assertEqual(win.nav.currentRow(), 4)
+        errors = []
+        win.error = errors.append
+        go = [b for b in win.pages.currentWidget().findChildren(self.gui.QPushButton) if b.text() == "Translate folder"][0]
+        go.click()
+        self.assertEqual(errors, ["Choose a folder first."])
+        self.assertIsNone(win.files_proc)
         win.close()
 
     def test_no_names_note_only_for_an_empty_list(self):

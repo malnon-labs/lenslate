@@ -804,12 +804,14 @@ class Window(QWidget):
                                                           "them. The panel shows what your choices cost on this PC.")),
                 (N_("Models"), self.page_models, N_("Download or remove translation models.")),
                 (N_("Games"), self.page_games, N_("Translate inside a game (hooks) and prepare its text in advance.")),
+                (N_("Files"), self.page_files, N_("Translate a folder of pictures (screenshots, comics, UI art) "
+                                                  "without the overlay.")),
                 (N_("Names & fixes"), self.page_names, N_("Character names and game terms, so they are translated "
                                                           "the same way every time; and translations that came out "
                                                           "wrong, to correct or delete.")),
                 (N_("Advanced"), self.page_advanced, N_("Everything else, for fine-tuning and troubleshooting.")))
         icons = {"Overlay": "\U0001F50D", "Translation": "\U0001F310", "Models": "\U0001F4E6", "Games": "\U0001F3AE",
-                 "Names & fixes": "\U0001F3F7\uFE0F", "Advanced": "\u2699\uFE0F"}
+                 "Files": "\U0001F5BC\uFE0F", "Names & fixes": "\U0001F3F7\uFE0F", "Advanced": "\u2699\uFE0F"}
         icons = page_icons(icons)
         for name, builder, about in self.page_specs:
             self.nav.addItem(_(name))
@@ -2404,6 +2406,81 @@ class Window(QWidget):
         job.start()
 
     # --------------------------------------------------------------------------------------------- names page
+    # ------------------------------------------------------------------------------------------- files page
+    def page_files(self):
+        """`lenslate batch` in a window: pick a folder, preview a few pictures or translate them all."""
+        from PySide6.QtCore import QProcess
+        f = self.flt
+        self.files_dir = explain(QLineEdit(), "The folder with the pictures (PNG, JPEG, WebP, BMP; subfolders too). The "
+                                 "originals are never changed: every picture comes back as a copy with the "
+                                 "translation drawn on it, next to a text list you can proofread.", f)
+        self.files_dir.setPlaceholderText(_("Folder of pictures"))
+        b_pick = explain(QPushButton(_("Choose folder…")), "Pick the folder with the pictures to translate.", f)
+
+        def pick():
+            d = QFileDialog.getExistingDirectory(self, _("Folder of pictures"), self.files_dir.text() or os.path.expanduser("~"))
+            if d:
+                self.files_dir.setText(d)
+        b_pick.clicked.connect(pick)
+        self.files_log = QPlainTextEdit()
+        self.files_log.setReadOnly(True)
+        self.files_log.setMaximumHeight(160)
+        self.files_log.setAccessibleName(_("Progress"))
+        self.files_proc = None
+        b_prev = explain(QPushButton(_("Preview 3 pictures")), "Translates three pictures from the folder first, into a "
+                         "'preview' folder, to see whether the result is good before the whole folder runs.", f)
+        b_go = explain(QPushButton(_("Translate folder")), "Translates every picture in the folder with your current "
+                       "reader and translator. Pictures that are already done are skipped, so a stopped run goes on "
+                       "where it ended.", f)
+        b_stop = explain(QPushButton(_("Stop")), "Stops the run now. Pictures already finished are kept, and the next run goes on from there.", f)
+        b_open = explain(QPushButton(_("Open result folder")), "Opens the 'lenslate-<language>' folder next to your "
+                         "pictures, with the translated copies and the text lists.", f)
+        b_stop.setEnabled(False)
+
+        def out_dir():
+            return os.path.join(self.files_dir.text().strip(), "lenslate-" + langs.target_code(cfgmod.get("translator.language")))
+
+        def start(preview):
+            folder = self.files_dir.text().strip()
+            if not os.path.isdir(folder):
+                self.error(_("Choose a folder first."))
+                return
+            exe = LENSLATE if os.path.exists(LENSLATE) else sys.executable
+            args = [folder] + (["--preview"] if preview else [])
+            proc = QProcess(self)
+            proc.setProcessChannelMode(QProcess.MergedChannels)
+            if exe == LENSLATE:
+                proc.setProgram(exe)
+                proc.setArguments(["batch"] + args)
+            else:
+                proc.setProgram(exe)
+                proc.setArguments([os.path.join(HERE, "lenslate.py"), "batch"] + args)
+            proc.readyReadStandardOutput.connect(lambda: self.files_log.appendPlainText(
+                bytes(proc.readAllStandardOutput()).decode("utf-8", "replace").rstrip()))
+            proc.finished.connect(lambda *_a: (b_go.setEnabled(True), b_prev.setEnabled(True), b_stop.setEnabled(False),
+                                               self.files_log.appendPlainText(_("Finished."))))
+            self.files_log.clear()
+            for b in (b_go, b_prev):
+                b.setEnabled(False)
+            b_stop.setEnabled(True)
+            self.files_proc = proc
+            proc.start()
+        b_prev.clicked.connect(lambda: start(True))
+        b_go.clicked.connect(lambda: start(False))
+        b_stop.clicked.connect(lambda: self.files_proc and self.files_proc.terminate())   # SIGTERM: stops at once
+        b_open.clicked.connect(lambda: subprocess.Popen(["xdg-open", out_dir() if os.path.isdir(out_dir())
+                                                         else self.files_dir.text().strip() or os.path.expanduser("~")]))
+        top = QHBoxLayout()
+        top.addWidget(self.files_dir, 1)
+        top.addWidget(set_role(b_pick, "secondary"))
+        row = QHBoxLayout()
+        row.addWidget(set_role(b_prev, "secondary"))
+        row.addWidget(set_role(b_go, "primary"))
+        row.addWidget(set_role(b_stop, "quiet"))
+        row.addStretch(1)
+        row.addWidget(set_role(b_open, "quiet"))
+        return page(top, row, self.files_log)
+
     def page_names(self):
         """Two kinds of per-game corrections on one page: names/terms (before translating) and fixed translations
         (after)."""
@@ -2689,6 +2766,7 @@ def make_tray(app, win):
             (N_("Translate now"), lambda: send("now")),
             (N_("Copy translations"), lambda: send("copy")),
             (N_("Read aloud"), lambda: send("speak")),
+            (N_("Peek at the original"), lambda: send("peek")),
             (N_("Automatic on / off"), lambda: send("auto")),
             (N_("Show / hide"), lambda: send("toggle")),
             (None, None)]

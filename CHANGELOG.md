@@ -6,6 +6,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **Files page:** a **Files** page in the settings window runs `lenslate batch` for a chosen folder: Preview 3 pictures,
+  Translate folder, Stop, a progress log and Open result folder. Translated in the five window languages.
+- **Peek at the original:** `lenslate peek [seconds]` and the tray menu's **Peek at the original** move the cards away
+  for 3 s (a global hotkey cannot tell when a key is released, so "hold to peek" became "peek for a moment").
 - **Read aloud:** `lenslate speak [original|stop]` and the tray menu's **Read aloud** read the translations (or the
   original lines, for learners) with speech-dispatcher or espeak-ng, whichever is installed; the voice follows the
   target language, or the script of the original. Nothing is downloaded. A nicer local voice (Piper) is still open.
