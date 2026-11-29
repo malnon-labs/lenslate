@@ -34,6 +34,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
     (resume, server ignoring Range, 416, damaged file, short body, two downloads at once).
   - *Online translators:* tests with a mocked network; DeepL got `source_lang=AUTO` and Yandex `lang=auto-en` for text
     whose language was not detected (neither accepts that); both fixed.
+  - *Name lists (two bugs):* a list saved by Windows Notepad (byte order mark) read its `#` header as a name, and a
+    suggestion containing a tab or newline (text read from the screen, or a language model's answer) could write a line of
+    its own, i.e. add a confirmed name nobody chose. Files are now read as UTF-8 with BOM, and tabs, newlines and `#` are
+    removed from what is written.
   - Unused imports and redefinitions from this session's code (CI's ruff would have failed) cleaned.
   - *Browser replies over 1 MB:* Chrome and Firefox drop a native host that sends more than 1 MB in a message, and a
     translated comic page as PNG is several MB. The host now sends the PNG when it fits, else a JPEG at falling quality,

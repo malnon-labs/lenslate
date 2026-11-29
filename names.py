@@ -78,9 +78,9 @@ def read_file(path):
     """-> {jp: (state, en)} with state in "ok", "?", "-"."""
     out = {}
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8-sig") as f:         # Notepad saves a byte order mark: it is not part of a name
             for line in f:
-                line = line.rstrip("\n")
+                line = line.rstrip("\r\n")
                 if not line.strip() or line.lstrip().startswith("#"):
                     continue
                 state = "ok"
@@ -96,11 +96,19 @@ def read_file(path):
     return out
 
 
+def _field(text):
+    """One field of a line of the file: no tab, newline or '#' may enter it (text read from the screen or written by a
+    language model could otherwise start a new line, i.e. add an entry of its own, or cut the line short)."""
+    return re.sub(r"\s+", " ", re.sub(r"[\t\r\n#]+", " ", str(text))).strip()
+
+
 def append_entries(game, pairs, note=""):
     """Add suggestions/rejections ({jp: en or "-"}) to the game's file, keeping everything already there."""
     os.makedirs(NAMES_DIR, exist_ok=True)
     path = _path(game)
     have = read_file(path)
+    pairs = {_field(jp): (en if en == "-" else _field(en)) for jp, en in pairs.items() if _field(jp)}
+    note = " " + _field(note) if note.strip() else ""   # callers pass " found while playing": keep its space, drop any tab / newline
     new = [(jp, en) for jp, en in pairs.items() if jp not in have]
     if not new:
         return []
@@ -120,7 +128,8 @@ def confirm(game, which):
     """Remove the ? from suggestions (which = list of Japanese names, or ["all"])."""
     path = _path(game)
     try:
-        lines = open(path, encoding="utf-8").read().split("\n")
+        with open(path, encoding="utf-8-sig") as f:
+            lines = f.read().split("\n")
     except OSError:
         return 0
     n = 0
