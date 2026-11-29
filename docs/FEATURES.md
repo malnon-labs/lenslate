@@ -72,6 +72,18 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
 - **Into:** 🇬🇧 English, 🇨🇳 Chinese (Simplified), 🇪🇸 Spanish and 🇧🇷 Portuguese (Brazil). The AI models and online
   translators handle any pair; the processor translators cover 🇯🇵→🇬🇧, 🇨🇳→🇬🇧, 🇬🇧→🇨🇳, 🇬🇧→🇪🇸 and 🇬🇧→🇧🇷.
 
+## Pictures, learners and extras
+- **Translate a folder of pictures** (`lenslate batch <folder>`, or the Files page): each picture comes back as a copy
+  with the translation drawn on it, plus a text list you can proofread and redraw (`--apply`). Originals are never
+  touched; a stopped run resumes.
+- **Browser extension** (`browser-extension/`): right-click a picture on a web page to translate it on your PC.
+- **Copy, read aloud, peek:** `lenslate copy [original|both|study]` (tray: Copy translations), `lenslate speak` with the
+  voice already on your PC, `lenslate peek` to see the original for a moment.
+- **Pronunciation:** `lenslate romanize` writes kana as romaji and Korean in Latin letters.
+- **Report a bad translation:** saves the screen and its lines into a local folder (nothing is sent anywhere).
+- **Cache review:** `lenslate cache review` finds junk in the translation cache.
+- **Check for updates** is off by default (`lenslate update-check` asks once).
+
 ## Names and corrections
 - **Character name lists** per game, filled from the game's files or while you play. New names are suggested
   for you to confirm.
