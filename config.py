@@ -468,6 +468,30 @@ def values_of(preset):
     return PRESETS[preset]["values"]
 
 
+# Area profiles: how often to look, and whether to wait for typed-out text, for the kind of text in the picked area.
+# They change only these settings (not the reader or the translator); `lenslate profile` applies one by hand.
+PROFILES = {
+    "dialogue": {"summary": "Text typed out in a box (visual novels, RPG dialogue): waits until a line is finished.",
+                 "values": {"refresh.interval": 0.6, "refresh.settle_step": 0.2, "refresh.settle_max": 0.8}},
+    "menu": {"summary": "Menus and HUD: text that changes when you press a key; looks less often.",
+             "values": {"refresh.interval": 1.5, "refresh.settle_step": 0.0}},
+    "subtitles": {"summary": "Video subtitles: looks often and never waits.",
+                  "values": {"refresh.interval": 0.5, "refresh.settle_step": 0.0}},
+}
+
+
+def apply_profile(name):
+    set_many(PROFILES[name]["values"])
+
+
+def current_profile():
+    """The profile whose settings all match the current ones, or None."""
+    for n, p in PROFILES.items():
+        if all(get(k) == v for k, v in p["values"].items()):
+            return n
+    return None
+
+
 def apply_preset(name):
     set_many(dict(_preset_values(name), **{"general.preset": name}))
 

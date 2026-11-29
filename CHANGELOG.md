@@ -6,6 +6,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **Area profiles (first version):** `lenslate profile dialogue | menu | subtitles` sets how often lenslate looks and
+  whether it waits for typed-out text, for the kind of text in the area (dialogue: 0.6 s + wait for the line to finish;
+  menu: 1.5 s; subtitles: 0.5 s, no wait). One profile at a time for the whole area; a profile per picked area, and a
+  window for it, are still open.
 - **Pronunciation for learners (first part):** `lenslate romanize TEXT` writes kana as Hepburn romaji and Korean as
   Revised Romanization (the written syllables, without sound changes between them); `lenslate copy study` puts the
   original, its reading and the translation of every line on the clipboard. Kanji and hanzi stay as they are: reading

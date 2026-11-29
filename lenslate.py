@@ -13,6 +13,7 @@ Commands (sent to the running instance, which is started on demand):
   lenslate toggle   hide / show the overlay (hiding pauses auto-refresh); "clear" is the same
   lenslate reset    remove the overlay and forget the current screen
   lenslate opacity [0.1-1]   card background opacity (saved in config.toml; default 1)
+  lenslate profile [dialogue | menu | subtitles]   timings for the kind of text in the area (how often, wait for typing)
   lenslate preset [nogpu | balanced | fastest]   several settings at once (see config.py PRESETS)
   lenslate batch <folder> translate a folder of images: copies with the translation drawn on, plus a text list
   lenslate cache review [--all]   list junk in the translation cache (--tidy / --delete to clean it)
@@ -2383,6 +2384,16 @@ def main():
         import models
         models.adopt_existing()
         return models.cli(sys.argv[2:])
+    if sys.argv[1:2] == ["profile"]:   # how often to look and whether to wait for typed text, per kind of text
+        if len(sys.argv) < 3 or sys.argv[2] not in cfgmod.PROFILES:
+            print("profile: %s" % (cfgmod.current_profile() or "none (your own timings)"))
+            for n, p in cfgmod.PROFILES.items():
+                print("  %-9s %s" % (n, p["summary"]))
+            print("usage: lenslate profile %s" % "|".join(cfgmod.PROFILES))
+            return 0 if len(sys.argv) < 3 else 2
+        cfgmod.apply_profile(sys.argv[2])
+        print("profile %s: %s" % (sys.argv[2], ", ".join("%s = %s" % kv for kv in cfgmod.PROFILES[sys.argv[2]]["values"].items())))
+        return 0
     if sys.argv[1:2] == ["preset"]:   # pick a preset (no daemon needed: the running one follows config.toml)
         names = cfgmod.PRESET_ORDER
         if len(sys.argv) > 2:      # old names still work (light -> nogpu, fast -> balanced)

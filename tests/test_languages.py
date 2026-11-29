@@ -117,3 +117,25 @@ class RussianExclamation(unittest.TestCase):
         self.assertEqual(langs.fix_lookalikes("ВНИМАНИЕI опасно"), "ВНИМАНИЕ! опасно")
         self.assertEqual(langs.fix_lookalikes("ЧАСТЬ II"), "ЧАСТЬ II")
         self.assertEqual(langs.fix_lookalikes("Привет"), "Привет")
+
+
+class ProfileTests(unittest.TestCase):
+    def test_profiles_only_touch_timing_settings_inside_their_limits(self):
+        import config as cfgmod
+        for name, p in cfgmod.PROFILES.items():
+            for key, value in p["values"].items():
+                self.assertTrue(key.startswith("refresh."), (name, key))
+                s = cfgmod.BY_KEY[key]
+                self.assertTrue(s.lo <= value <= s.hi, (name, key))
+
+    def test_apply_and_recognise_a_profile(self):
+        import config as cfgmod
+        cfgmod.apply_profile("dialogue")
+        self.assertEqual((cfgmod.get("refresh.interval"), cfgmod.get("refresh.settle_step")), (0.6, 0.2))
+        self.assertEqual(cfgmod.current_profile(), "dialogue")
+        cfgmod.apply_profile("subtitles")
+        self.assertEqual(cfgmod.current_profile(), "subtitles")
+        cfgmod.set_many({"refresh.interval": 0.77})
+        self.assertIsNone(cfgmod.current_profile())
+        cfgmod.apply_profile("menu")   # leave the shared test config as found
+        cfgmod.set_many({"refresh.interval": 1.0, "refresh.settle_step": 0.0})
