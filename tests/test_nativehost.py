@@ -94,5 +94,14 @@ class InstallTests(unittest.TestCase):
         self.assertIn("nativeMessaging", m["permissions"])
 
 
+class ExtensionScriptTests(unittest.TestCase):
+    @unittest.skipUnless(__import__("shutil").which("node"), "node is not installed")
+    def test_background_script_against_a_mocked_extension_api(self):
+        import subprocess
+        r = subprocess.run(["node", os.path.join(ROOT, "tests", "js", "background_test.js")], capture_output=True, text=True,
+                           timeout=30)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
