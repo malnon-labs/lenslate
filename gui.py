@@ -437,7 +437,10 @@ def small_form(rows):
     f.setVerticalSpacing(6)
     f.setContentsMargins(0, 0, 0, 0)
     for label, widget in rows:
-        f.addRow(QLabel(_(label)), _limit(widget))
+        lab = QLabel(_(label))
+        if not widget.accessibleName():
+            widget.setAccessibleName(lab.text())   # a screen reader says which field it is
+        f.addRow(lab, _limit(widget))
     return f
 
 
@@ -913,6 +916,8 @@ class Window(QWidget):
             it = self.nav.item(i)
             name = it.data(Qt.UserRole) or it.text()
             it.setText(("" if not it.icon().isNull() else name[:1]) if collapsed else name)   # no icon: 1 letter
+            it.setData(Qt.AccessibleTextRole, name)                         # a folded item has no text: a screen reader still needs its name
+            it.setData(Qt.AccessibleDescriptionRole, _(self.page_specs[i][2]))
             about = _(self.page_specs[i][2])
             it.setToolTip(("%s: %s" % (name, about)) if collapsed else about)
         self.nav.setIconSize(QSize(26, 26) if collapsed else QSize(18, 18))
@@ -1194,6 +1199,7 @@ class Window(QWidget):
         op = cfgmod.BY_KEY["overlay.opacity"]
         self.opacity = QSlider(Qt.Horizontal)
         self.opacity.setRange(10, 100)
+        self.opacity.setAccessibleName(_(cfgmod.BY_KEY["overlay.opacity"].label))   # a screen reader says what it is
         self.opacity.setValue(int(round(cfgmod.get("overlay.opacity") * 100)))
         self.opacity_label = QLabel(_("%d%%") % self.opacity.value())
         self.opacity.valueChanged.connect(lambda v: (self.opacity_label.setText(_("%d%%") % v),
@@ -1958,6 +1964,7 @@ class Window(QWidget):
         el.setSpacing(8)
         fb = QCheckBox()
         fb.setObjectName("online_fallback")
+        fb.setAccessibleName(_("If the local translator fails on a line, send that line to an online service"))
         fb_text = QLabel(_("If the local translator fails on a line, send that line to an online service"))
         fb_text.setWordWrap(True)     # (a checkbox's own text cannot wrap and kept the page wide)
         for w_ in (fb, fb_text):
@@ -2224,6 +2231,7 @@ class Window(QWidget):
                                  "games).", f)
         browse = set_role(explain(QPushButton(_("Choose folder…")), "Pick the game's folder.", f), "secondary")
         self.game_path.setPlaceholderText(_("Game folder"))
+        self.game_path.setAccessibleName(_("Game folder"))
         browse.clicked.connect(self.choose_game)
         self.game_path.editingFinished.connect(self.game_changed)
         prow = QHBoxLayout()
@@ -2257,6 +2265,7 @@ class Window(QWidget):
         self.game_bar = QProgressBar()
         self.game_bar.setVisible(False)
         self.game_log = QPlainTextEdit()
+        self.game_log.setAccessibleName(_("Progress"))
         self.game_log.setReadOnly(True)
         self.game_log.setMaximumHeight(160)
         set_role(self.game_log, "log")
@@ -2415,6 +2424,7 @@ class Window(QWidget):
                                  "originals are never changed: every picture comes back as a copy with the "
                                  "translation drawn on it, next to a text list you can proofread.", f)
         self.files_dir.setPlaceholderText(_("Folder of pictures"))
+        self.files_dir.setAccessibleName(_("Folder of pictures"))
         b_pick = explain(QPushButton(_("Choose folder…")), "Pick the folder with the pictures to translate.", f)
 
         def pick():
@@ -2501,6 +2511,7 @@ class Window(QWidget):
                                  "character names' on the Games page.", f)
         self.name_game.currentIndexChanged.connect(lambda _i: self.load_names(self.name_game.currentData()))
         self.name_table = QTableWidget(0, 3)
+        self.name_table.setAccessibleName(_("Names && terms").replace("&&", "&"))
         self.name_table.setHorizontalHeaderLabels([_("Original"), _("Translation"), _("State")])
         self.name_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.name_table.setMinimumHeight(330)
@@ -2540,6 +2551,7 @@ class Window(QWidget):
         self.fix_timer.timeout.connect(self.load_fixes)
         self.fix_file.currentIndexChanged.connect(lambda _i: self.load_fixes())
         self.fix_table = QTableWidget(0, 2)
+        self.fix_table.setAccessibleName(_("Fix translations"))
         self.fix_table.setHorizontalHeaderLabels([_("Original"), _("Translation")])
         self.fix_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.fix_table.setMinimumHeight(330)

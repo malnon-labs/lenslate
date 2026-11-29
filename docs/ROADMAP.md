@@ -38,7 +38,7 @@ Before 1.0:
   control carries its help as accessible description, form controls are named by their row's label, and a test checks
   that every control of the settings window can take the focus. Still open: visible one-line descriptions on the
   important controls and "?" buttons instead of the permanent hover bar, help bars that grow with large fonts, and
-  a try with Orca on a real desktop.
+  a try with Orca on a real desktop (the AT-SPI tree was read on a nested session on 2026-11-29 and nine nameless inputs fixed; Orca itself speaking is still untried).
 - **A calmer settings window:** theme icons instead of emoji, radio buttons / dropdowns where KDE uses them, the
   typewriter timings and timing tables under an "Advanced" fold, one way of applying settings on every page.
 - **Packaging:** one VirusTotal scan of the AppImages for 1.0 (not for every version); a final app ID (reverse-DNS: `io.github.malnon_labs.lenslate` is proposed and has its AppStream metadata, checked in CI

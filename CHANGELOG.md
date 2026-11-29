@@ -6,6 +6,12 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **Screen-reader names (found with a real accessibility tree):** the settings window was run with Qt's accessibility
+  bridge on a nested Wayland session and its AT-SPI tree read (Orca is installed here; Orca itself was not run).
+  Nine inputs had no accessible name and a screen reader would say only "slider" or "text": the card opacity slider,
+  the online-fallback check box, the game folder and the folder-of-pictures fields, the progress logs, the DeepL key
+  field and the two tables of Names & fixes; and the folded sidebar's items, which have no text, now carry their page
+  name and description. A test checks every input of every page has a name.
 - **Optional hotkeys for copy, read aloud and peek:** `lenslate hotkeys extra [DESKTOP]` prints paste-ready lines for
   Ctrl+Alt+B / N / M on Hyprland, Sway, i3, niri, Xfce, MATE, GNOME, Cinnamon and KDE. lenslate writes nothing and the
   default four hotkeys are unchanged; the keys are suggestions (not checked against each desktop's own shortcuts).
