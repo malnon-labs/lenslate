@@ -6,6 +6,13 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **Chinese pinyin and glosses:** `lenslate dict install` downloads CC-CEDICT (about 4 MB, CC BY-SA 4.0, licence shown,
+  SHA-256 printed and kept) into `~/.local/share/lenslate/dict/`; `lenslate gloss TEXT` then prints the pinyin and the
+  first meanings word by word (longest match), and `lenslate copy study` adds a pinyin line to Chinese lines. Optional:
+  nothing changes without the download. Japanese (JMdict and a word splitter) is still open.
+- **niri checked for real:** the window finder was run on a real niri 26.04 (nested in KDE): it gives the window's size,
+  not its place on the screen.
+- The browser extension's script now has a test under node with a mocked extension API.
 - **Translations as .po files:** `python3 popo.py export DIR` writes one gettext `.po` per window language (English text
   as msgid), `popo.py import FILE.po` merges translated entries back into `i18n/<lang>.json` (placeholders must
   match), `check` shows what would change. For Weblate / Poedit; the app still reads the JSON catalogs.

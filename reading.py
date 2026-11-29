@@ -121,6 +121,16 @@ def romanize(text):
     return re.sub(r" {2,}", " ", text).strip()
 
 
+def pinyin_of(text):
+    """Pinyin of a Chinese line when the CC-CEDICT download is installed (`lenslate dict install`), else ''."""
+    import dictionary
+    import langs
+    if not langs.HAN.search(text) or langs.KANA.search(text):
+        return ""
+    d = dictionary.load()
+    return dictionary.pinyin_line(text, d) if d else ""
+
+
 def has_reading(text):
     return bool(KANA.search(text) or HANGUL.search(text))
 

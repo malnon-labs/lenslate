@@ -68,6 +68,7 @@ Sugoi v4 was trained on, as stated by its publisher. "LFM Open License": on the 
 | BepInEx | loader for Unity games | LGPL-2.1 |
 | XUnity.AutoTranslator | text hook for Unity games | MIT |
 | lenslate's own RPG Maker plugin and Ren'Py script (`hooks/`) | text hooks | same as lenslate |
+| CC-CEDICT (MDBG) | Chinese dictionary for pinyin and glosses (`lenslate dict install`, optional) | CC BY-SA 4.0 |
 
 ## Online translators (off by default)
 

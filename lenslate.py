@@ -22,6 +22,7 @@ Commands (sent to the running instance, which is started on demand):
   lenslate speak [original|stop]   read the translations (or the originals) aloud with a voice already on the PC
   lenslate peek [seconds]   the cards step aside for a moment (3 s): the original text underneath
   lenslate native-host [install|uninstall]   browser extension support: translate pictures on web pages
+  lenslate gloss TEXT   Chinese pinyin and meanings word by word (lenslate dict install: the CC-CEDICT download)
   lenslate romanize TEXT   kana and hangul in Latin letters (`lenslate copy study`: original, reading, translation)
   lenslate window   the focused window and mouse position on Hyprland / Sway / niri
   lenslate report [text]   save the screen and its translations into a local folder to report a bad translation
@@ -2344,6 +2345,9 @@ def main():
     if sys.argv[1:3] == ["cache", "review"]:   # find junk in a translation cache (nothing changes without --tidy / --delete)
         import cachereview
         return cachereview.cli(sys.argv[3:])
+    if sys.argv[1:2] in (["gloss"], ["dict"]):   # Chinese pinyin and glosses from CC-CEDICT (optional download)
+        import dictionary
+        return dictionary.cli(sys.argv[2:] if sys.argv[1] == "gloss" else sys.argv[1:])
     if sys.argv[1:2] == ["romanize"]:   # kana / hangul in Latin letters, for learners
         import reading
         return reading.cli(sys.argv[2:])

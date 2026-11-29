@@ -23,7 +23,7 @@ def text_of(cards, which="translation"):
         out = []
         for c in rows:
             out.append(c["orig"])
-            r = reading.romanize(c["orig"]) if reading.has_reading(c["orig"]) else ""
+            r = reading.romanize(c["orig"]) if reading.has_reading(c["orig"]) else reading.pinyin_of(c["orig"])
             if r and r != c["orig"]:
                 out.append(r)
             out.append(c["tr"])
