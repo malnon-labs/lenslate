@@ -13,6 +13,7 @@ import json
 import os
 import shutil
 import time
+import urllib.error
 import urllib.request
 
 import config as cfgmod
@@ -253,26 +254,11 @@ def _download(url, dest, progress, done_before, total, size=0, sha=None):
 def _download_locked(url, dest, progress, done_before, total, size, sha):
     part = dest + ".part"
     have = os.path.getsize(part) if os.path.exists(part) else 0
-    headers = dict(UA)
-    if have:
-        headers["Range"] = "bytes=%d-" % have
-    req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=60) as r:
-        if have and r.status != 206:   # server ignored the range: start over
-            have = 0
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        with open(part, "ab" if have else "wb") as f:
-            last = 0.0
-            while True:
-                chunk = r.read(1 << 20)
-                if not chunk:
-                    break
-                f.write(chunk)
-                have += len(chunk)
-                now = time.time()
-                if now - last > 0.2:
-                    progress(done_before + have, total, os.path.basename(dest))
-                    last = now
+    if size and have > size:           # more than the file can be: not a piece of it, start over
+        os.remove(part)
+        have = 0
+    if not (size and have == size):    # a part that is already whole (the run stopped before the check) is only checked
+        have = _fetch(url, part, have, progress, done_before, total, os.path.basename(dest))
     if size and have != size:
         if have > size:   # not resumable: start over next time
             os.remove(part)
@@ -285,6 +271,42 @@ def _download_locked(url, dest, progress, done_before, total, size, sha):
             raise RuntimeError("%s: the downloaded file is damaged (checksum differs); try again"
                                % os.path.basename(dest))
     os.replace(part, dest)
+    return have
+
+
+def _fetch(url, part, have, progress, done_before, total, name):
+    """Append what the server sends to `part` (from byte `have` with a Range request). A server that ignores the range
+    sends the whole file again (start over); one that says 416 (the range is past the end: the part was not a piece
+    of this file) gets the whole file asked for once more. Returns the size of `part` afterwards."""
+    for attempt in (0, 1):
+        headers = dict(UA)
+        if have:
+            headers["Range"] = "bytes=%d-" % have
+        try:
+            r = urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60)
+            break
+        except urllib.error.HTTPError as e:
+            if e.code == 416 and have and attempt == 0:
+                os.remove(part)
+                have = 0
+                continue
+            raise
+    with r:
+        if have and r.status != 206:   # server ignored the range: start over
+            have = 0
+        os.makedirs(os.path.dirname(part), exist_ok=True)
+        with open(part, "ab" if have else "wb") as f:
+            last = 0.0
+            while True:
+                chunk = r.read(1 << 20)
+                if not chunk:
+                    break
+                f.write(chunk)
+                have += len(chunk)
+                now = time.time()
+                if now - last > 0.2:
+                    progress(done_before + have, total, name)
+                    last = now
     return have
 
 
@@ -328,7 +350,8 @@ def download(name, progress=None):
         size, sha = tree.get(f, (0, None))
         _download(url, dest, progress, done, total, size=size, sha=sha)
         done += sizes.get(f, 0)
-    open(os.path.join(m.path, ".complete"), "w").write(json.dumps({"repo": m.repo, "revision": revision(m.repo), "files": m.files}))
+    with open(os.path.join(m.path, ".complete"), "w") as f:
+        f.write(json.dumps({"repo": m.repo, "revision": revision(m.repo), "files": m.files}))
     progress(total, total, "done")
     return m
 

@@ -27,6 +27,13 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
     read whole). New tests for the game hooks (RPG Maker MV / MZ and Ren'Py install, remove, byte-for-byte restore,
     BOM, empty plugin list), the RPG Maker text handling (a made-up placeholder left a double space) and the hook
     server's access rules (web pages and DNS rebinding get 403).
+  - *Model downloads (a real bug):* a download whose last byte arrived but whose run stopped before the check left a
+    complete `.part` file; every later try sent `Range: bytes=<size>-`, the server answered 416 and the download failed
+    the same way for ever until the file was deleted by hand. A whole part is now only checked, an oversized part is
+    thrown away, and a 416 asks for the whole file once. New tests run the downloader against a real local server
+    (resume, server ignoring Range, 416, damaged file, short body, two downloads at once).
+  - *Online translators:* tests with a mocked network; DeepL got `source_lang=AUTO` and Yandex `lang=auto-en` for text
+    whose language was not detected (neither accepts that); both fixed.
   - Unused imports and redefinitions from this session's code (CI's ruff would have failed) cleaned.
   - *Browser replies over 1 MB:* Chrome and Firefox drop a native host that sends more than 1 MB in a message, and a
     translated comic page as PNG is several MB. The host now sends the PNG when it fits, else a JPEG at falling quality,
