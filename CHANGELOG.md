@@ -6,6 +6,9 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **Window finder (groundwork for Hyprland, Sway, niri):** `windowfinder.py` reads the focused window (class, title,
+  box) and the mouse position through `hyprctl`, `swaymsg` or `niri msg`; `lenslate window` prints them. The parsers
+  are tested on sample answers; it is not tried on a real Hyprland or Sway login yet, and the overlay does not use it yet.
 - **Cache review:** `lenslate cache review [--all]` lists junk in a translation cache (answers not translated,
   web-page leftovers like "Add to Cart", assistant replies, words said again and again, stray characters; never lines
   corrected by hand); `--tidy` repairs what can be repaired and `--delete` removes the rest so those lines are

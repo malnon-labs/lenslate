@@ -69,7 +69,8 @@ Later:
   shares whole outputs only (cards blink, no auto refresh).
 - **Hyprland:** same as niri, plus `hyprctl` gives the focused window and its position, so windowed games could
   work with a shared window. Design: one small "window finder" module with a back end per desktop (kdotool,
-  Xlib, hyprctl, niri msg, swaymsg). Not in Fedora's repositories.
+  Xlib, hyprctl, niri msg, swaymsg). Written 2026-11-29 for Hyprland / Sway / niri (`windowfinder.py`, parsers tested
+  on sample JSON, not yet on a real login and not yet used by the overlay). Not in Fedora's repositories.
 - **GNOME (Wayland):** no layer-shell. Options: the X11 overlay as an XWayland window (does Mutter keep it above a
   fullscreen game?) or a small GNOME Shell extension that draws the cards.
 - The installer's package lists on these desktops are untested.
