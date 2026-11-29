@@ -41,3 +41,6 @@ Translating lenslate's own windows is planned.
 - Keep changes small and say what you tested on (desktop, game).
 - Big changes: open an issue first so we can agree on the approach.
 - lenslate is GPL-3.0-or-later. By sending a pull request you agree your change is shared under the same licence.
+
+**Translating the windows?** See [docs/dev/TRANSLATING.md](docs/dev/TRANSLATING.md): `.po` export and import,
+and the texts that still need a native speaker's look.
