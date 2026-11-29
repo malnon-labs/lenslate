@@ -1,0 +1,197 @@
+"""Browser integration, the lenslate side: a native-messaging host (`lenslate native-host`).
+
+A browser extension (browser-extension/) sends a picture from a web page (manga, comics, an image with text) to this
+program over the browsers' native-messaging protocol (4-byte little-endian length + JSON, on stdin / stdout). lenslate
+reads and translates it with the reader and translator of the current preset, and answers with the picture drawn over
+with the translation, as a PNG data URL. Nothing is sent over the network by lenslate; the picture is whatever the
+browser's own download of that page's image gave the extension.
+
+Messages in:   {"id": 1, "type": "ping"}
+               {"id": 2, "type": "translate", "image": "<base64 of PNG/JPEG/WebP>"}
+Messages out:  {"id": 1, "ok": true, "version": "0.2.0"}
+               {"id": 2, "ok": true, "image": "data:image/png;base64,...", "lines": 7}
+               {"id": 2, "ok": false, "error": "..."}
+
+`lenslate native-host install` writes the host manifest for Chrome / Chromium / Edge / Brave / Firefox (needs the
+extension id for the Chromium family: --chrome-id ID); `uninstall` removes it. Pure parts are tested offline.
+"""
+import base64
+import json
+import os
+import struct
+import sys
+
+import version
+
+HOST_NAME = "net.local.lenslate"
+MAX_MESSAGE = 64 * 1024 * 1024   # a browser never sends more than 64 MiB; so a corrupt length cannot eat memory
+MAX_IMAGE = 40 * 1024 * 1024
+FIREFOX_ID = "lenslate@malnon-labs"
+
+
+def read_message(stream):
+    """The next message, or None at the end of the input. Raises ValueError on a broken length or body."""
+    head = stream.read(4)
+    if not head:
+        return None
+    if len(head) < 4:
+        raise ValueError("short length")
+    (n,) = struct.unpack("<I", head)
+    if n > MAX_MESSAGE:
+        raise ValueError("message too large")
+    body = stream.read(n)
+    if len(body) < n:
+        raise ValueError("short message")
+    return json.loads(body.decode("utf-8"))
+
+
+def write_message(stream, obj):
+    data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+    stream.write(struct.pack("<I", len(data)) + data)
+    stream.flush()
+
+
+def handle(msg, translate):
+    """The answer to one message. `translate(bytes) -> (png_bytes, lines)` is injected (the models are not in tests)."""
+    mid = msg.get("id") if isinstance(msg, dict) else None
+    try:
+        kind = msg.get("type")
+        if kind == "ping":
+            return {"id": mid, "ok": True, "version": version.VERSION}
+        if kind == "translate":
+            raw = base64.b64decode(msg.get("image") or "", validate=True)
+            if not raw or len(raw) > MAX_IMAGE:
+                return {"id": mid, "ok": False, "error": "no picture, or too large"}
+            png, lines = translate(raw)
+            return {"id": mid, "ok": True, "lines": lines,
+                    "image": "data:image/png;base64," + base64.b64encode(png).decode("ascii")}
+        return {"id": mid, "ok": False, "error": "unknown message type"}
+    except Exception as e:  # noqa: BLE001 - the browser must always get an answer
+        return {"id": mid, "ok": False, "error": "%s: %s" % (type(e).__name__, str(e)[:200])}
+
+
+def translate_bytes_factory():
+    """The real translator: (bytes) -> (png bytes, number of lines). Models start on the first picture."""
+    state = {}
+
+    def translate(raw):
+        from PySide6.QtCore import QBuffer, QByteArray, QIODevice
+        from PySide6.QtGui import QImage
+        import batch
+        import testbench
+        if "fn" not in state:
+            import lenslate as ls
+            ls.LOG = testbench._Log()
+            state["fn"], state["stop"] = batch._helpers()
+        img = QImage.fromData(QByteArray(raw))
+        if img.isNull():
+            raise ValueError("not a picture")
+        img = img.convertToFormat(QImage.Format_RGB32)
+        entries = state["fn"](img)
+        out = batch.draw(img, entries)
+        buf = QBuffer()
+        buf.open(QIODevice.WriteOnly)
+        out.save(buf, "PNG")
+        return bytes(buf.data()), len(entries)
+    translate.close = lambda: state.get("stop") and state["stop"]()   # the helper processes end with the session
+    return translate
+
+
+def serve(stdin=None, stdout=None, translate=None):
+    stdin = stdin or sys.stdin.buffer
+    if stdout is None:
+        stdout = sys.stdout.buffer
+        sys.stdout = sys.stderr   # a library's print() must never end up inside the message stream
+    translate = translate or translate_bytes_factory()
+    try:
+        return _loop(stdin, stdout, translate)
+    finally:
+        close = getattr(translate, "close", None)
+        if close:
+            close()
+
+
+def _loop(stdin, stdout, translate):
+    while True:
+        try:
+            msg = read_message(stdin)
+        except ValueError as e:
+            write_message(stdout, {"id": None, "ok": False, "error": str(e)})
+            return 1
+        if msg is None:
+            return 0
+        write_message(stdout, handle(msg, translate))
+
+
+# --------------------------------------------------------------------------------------------- installing
+def manifest_dirs():
+    h = os.path.expanduser("~")
+    return {"chrome": h + "/.config/google-chrome/NativeMessagingHosts",
+            "chromium": h + "/.config/chromium/NativeMessagingHosts",
+            "edge": h + "/.config/microsoft-edge/NativeMessagingHosts",
+            "brave": h + "/.config/BraveSoftware/Brave-Browser/NativeMessagingHosts",
+            "firefox": h + "/.mozilla/native-messaging-hosts"}
+
+
+def manifest(browser, launcher, chrome_id=None):
+    m = {"name": HOST_NAME, "description": "lenslate: translate pictures from web pages", "path": launcher,
+         "type": "stdio"}
+    if browser == "firefox":
+        m["allowed_extensions"] = [FIREFOX_ID]
+    else:
+        m["allowed_origins"] = ["chrome-extension://%s/" % chrome_id] if chrome_id else []
+    return m
+
+
+def launcher_path():
+    """A small executable the browser can start: it runs `lenslate native-host` (browsers pass no arguments)."""
+    path = os.path.expanduser("~/.local/libexec/lenslate/native-host")
+    return path
+
+
+def install(chrome_id=None, dirs=None, launcher=None):
+    """Write the launcher and one manifest per browser whose config folder exists. Returns the files written."""
+    launcher = launcher or launcher_path()
+    os.makedirs(os.path.dirname(launcher), exist_ok=True)
+    with open(launcher, "w", encoding="utf-8") as f:
+        f.write('#!/bin/sh\nexec "%s" native-host\n' % os.path.expanduser("~/.local/bin/lenslate"))
+    os.chmod(launcher, 0o755)
+    written = [launcher]
+    for browser, d in (dirs or manifest_dirs()).items():
+        if browser != "firefox" and not chrome_id:
+            continue   # Chromium browsers only allow a named extension
+        if not os.path.isdir(os.path.dirname(d)):
+            continue   # that browser is not installed
+        os.makedirs(d, exist_ok=True)
+        p = os.path.join(d, HOST_NAME + ".json")
+        with open(p, "w", encoding="utf-8") as f:
+            json.dump(manifest(browser, launcher, chrome_id), f, indent=1)
+        written.append(p)
+    return written
+
+
+def uninstall(dirs=None, launcher=None):
+    gone = []
+    for p in [os.path.join(d, HOST_NAME + ".json") for d in (dirs or manifest_dirs()).values()] + [launcher or launcher_path()]:
+        if os.path.exists(p):
+            os.remove(p)
+            gone.append(p)
+    return gone
+
+
+def cli(args):
+    if args[:1] == ["install"]:
+        cid = args[args.index("--chrome-id") + 1] if "--chrome-id" in args and args.index("--chrome-id") + 1 < len(args) else None
+        for p in install(cid):
+            print("wrote", p)
+        if not cid:
+            print("Chromium-family browsers need the extension's id: lenslate native-host install --chrome-id ID")
+        return 0
+    if args[:1] == ["uninstall"]:
+        for p in uninstall():
+            print("removed", p)
+        return 0
+    from PySide6.QtGui import QGuiApplication
+    app = QGuiApplication.instance() or QGuiApplication(sys.argv[:1])  # noqa: F841 - drawing and fonts need it
+    os.environ.setdefault("LENSLATE_DEBUG", "0")
+    return serve()

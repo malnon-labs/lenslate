@@ -20,6 +20,7 @@ Commands (sent to the running instance, which is started on demand):
   lenslate copy [original|both]   put the translations on screen (or the originals) on the clipboard
   lenslate speak [original|stop]   read the translations (or the originals) aloud with a voice already on the PC
   lenslate peek [seconds]   the cards step aside for a moment (3 s): the original text underneath
+  lenslate native-host [install|uninstall]   browser extension support: translate pictures on web pages
   lenslate window   the focused window and mouse position on Hyprland / Sway / niri
   lenslate report [text]   save the screen and its translations into a local folder to report a bad translation
   lenslate debug-info   version, desktop, PC and main settings as text for a bug report (+ the end of the crash log)
@@ -2341,6 +2342,9 @@ def main():
     if sys.argv[1:3] == ["cache", "review"]:   # find junk in a translation cache (nothing changes without --tidy / --delete)
         import cachereview
         return cachereview.cli(sys.argv[3:])
+    if sys.argv[1:2] == ["native-host"]:   # the browser extension's native-messaging host (stdin / stdout)
+        import nativehost
+        return nativehost.cli(sys.argv[2:])
     if sys.argv[1:2] == ["update-check"]:   # one request to GitHub's public release list
         import updates
         return updates.cli(sys.argv[2:])

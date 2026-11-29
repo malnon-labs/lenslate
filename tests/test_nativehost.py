@@ -1,0 +1,98 @@
+"""Browser integration: the native-messaging protocol, the answers, and the manifests."""
+import base64
+import io
+import json
+import os
+import struct
+import tempfile
+import unittest
+
+from tests import ROOT  # noqa: F401 - sets up the scratch folders first
+import nativehost as nh
+
+
+def frame(obj):
+    b = json.dumps(obj).encode()
+    return struct.pack("<I", len(b)) + b
+
+
+def fake(raw):
+    return b"PNG" + raw[:2], 3
+
+
+class ProtocolTests(unittest.TestCase):
+    def test_roundtrip_with_unicode(self):
+        out = io.BytesIO()
+        nh.write_message(out, {"id": 1, "text": "ニューゲーム"})
+        self.assertEqual(nh.read_message(io.BytesIO(out.getvalue())), {"id": 1, "text": "ニューゲーム"})
+
+    def test_end_of_input_and_broken_input(self):
+        self.assertIsNone(nh.read_message(io.BytesIO(b"")))
+        for bad in (b"\x01\x00", struct.pack("<I", 10) + b"abc", struct.pack("<I", nh.MAX_MESSAGE + 1)):
+            with self.assertRaises(ValueError):
+                nh.read_message(io.BytesIO(bad))
+
+    def test_serve_answers_every_message_in_order(self):
+        img = base64.b64encode(b"abcdef").decode()
+        src = io.BytesIO(frame({"id": 1, "type": "ping"}) + frame({"id": 2, "type": "translate", "image": img}))
+        out = io.BytesIO()
+        self.assertEqual(nh.serve(src, out, fake), 0)
+        answers, stream = [], io.BytesIO(out.getvalue())
+        while (m := nh.read_message(stream)) is not None:
+            answers.append(m)
+        self.assertEqual([a["id"] for a in answers], [1, 2])
+        self.assertTrue(answers[0]["ok"] and "version" in answers[0])
+        self.assertEqual(answers[1]["lines"], 3)
+        self.assertEqual(base64.b64decode(answers[1]["image"].split(",", 1)[1]), b"PNGab")
+
+    def test_bad_requests_get_an_error_not_a_crash(self):
+        for msg in ({"id": 5, "type": "dance"}, {"id": 6, "type": "translate", "image": "!!!"},
+                    {"id": 7, "type": "translate", "image": ""}, "nonsense"):
+            a = nh.handle(msg, fake)
+            self.assertFalse(a["ok"], msg)
+        self.assertEqual(nh.handle({"id": 8, "type": "translate", "image": base64.b64encode(b"x").decode()},
+                                   lambda raw: 1 / 0)["error"][:17], "ZeroDivisionError")
+
+    def test_a_corrupt_stream_ends_the_session_with_an_error_message(self):
+        out = io.BytesIO()
+        self.assertEqual(nh.serve(io.BytesIO(b"\x05\x00\x00\x00ab"), out, fake), 1)
+        self.assertFalse(nh.read_message(io.BytesIO(out.getvalue()))["ok"])
+
+
+class InstallTests(unittest.TestCase):
+    def setUp(self):
+        self.home = tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.home, "chromium"))
+        os.makedirs(os.path.join(self.home, "firefox"))
+        self.dirs = {"chromium": os.path.join(self.home, "chromium", "NMH"), "firefox": os.path.join(self.home, "firefox", "NMH"),
+                     "brave": os.path.join(self.home, "brave-not-installed", "NMH")}
+        self.launcher = os.path.join(self.home, "libexec", "native-host")
+
+    def test_install_writes_manifests_only_for_installed_browsers(self):
+        files = nh.install("abcdefghijklmnop", self.dirs, self.launcher)
+        self.assertEqual(len(files), 3)   # launcher + chromium + firefox
+        c = json.load(open(os.path.join(self.dirs["chromium"], nh.HOST_NAME + ".json")))
+        self.assertEqual(c["allowed_origins"], ["chrome-extension://abcdefghijklmnop/"])
+        self.assertEqual(c["path"], self.launcher)
+        f = json.load(open(os.path.join(self.dirs["firefox"], nh.HOST_NAME + ".json")))
+        self.assertEqual(f["allowed_extensions"], [nh.FIREFOX_ID])
+        self.assertTrue(os.access(self.launcher, os.X_OK))
+
+    def test_without_an_extension_id_only_firefox_gets_a_manifest(self):
+        files = nh.install(None, self.dirs, self.launcher)
+        self.assertEqual(len(files), 2)
+        self.assertFalse(os.path.exists(os.path.join(self.dirs["chromium"], nh.HOST_NAME + ".json")))
+
+    def test_uninstall_removes_what_install_wrote(self):
+        nh.install("abc", self.dirs, self.launcher)
+        self.assertEqual(len(nh.uninstall(self.dirs, self.launcher)), 3)
+        self.assertEqual(nh.uninstall(self.dirs, self.launcher), [])
+
+    def test_the_extension_manifest_is_valid_json_with_the_firefox_id(self):
+        m = json.load(open(os.path.join(ROOT, "browser-extension", "manifest.json")))
+        self.assertEqual(m["browser_specific_settings"]["gecko"]["id"], nh.FIREFOX_ID)
+        self.assertIn("nativeMessaging", m["permissions"])
+
+
+if __name__ == "__main__":
+    unittest.main()

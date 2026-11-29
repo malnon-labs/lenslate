@@ -6,6 +6,11 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **Browser integration (first version):** `browser-extension/` (Chrome / Chromium / Edge / Brave / Firefox, manifest v3)
+  adds a right-click **Translate this picture with lenslate** on web-page pictures; the picture goes to lenslate on
+  this PC through native messaging (`lenslate native-host`, installed with `lenslate native-host install
+  [--chrome-id ID]`) and comes back with the translation drawn on it. lenslate itself uses no network. The host is
+  tested with the real reader and translator; the extension itself is not tried in a real browser yet.
 - **Corrections outlive the cache cap:** when the translation cache is trimmed to its size cap (50,000 lines), lines you
   corrected in Fix translations are never the ones dropped. *(cache)* unchanged otherwise.
 - **A calmer Advanced page:** the Troubleshooting, Hook mode and Files and folders groups are folded until you tick
