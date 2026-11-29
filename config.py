@@ -72,6 +72,11 @@ SCHEMA = [
       "Ask GitHub once a day whether a newer lenslate release exists, and say so when the settings window opens. Off by "
       "default. It sends only a plain request for the public release list: no version, no settings, nothing about you. "
       "Nothing is downloaded or installed. `lenslate update-check` asks once by hand."),
+    S("general.game_profiles", "", "LENSLATE_GAME_PROFILES", "Profile per game",
+      "Which timing profile (dialogue, menu or subtitles) to use for which game, as game=profile pairs separated by "
+      "commas, for example hades=menu,mygame=dialogue. The game is the name of its program without .exe, in lowercase "
+      "(see lenslate profile). When lenslate sees that game in the picked window it applies that profile; games not "
+      "listed keep your timings. Set by hand or with: lenslate profile game NAME PROFILE."),
     S("general.setup_done", False, "LENSLATE_SETUP_DONE", "Setup done",
       "Set when the first-launch setup window was finished or closed, so it does not open again by itself. Set it to "
       "false (or run `lenslate setup`) to see it again."),
@@ -478,6 +483,35 @@ PROFILES = {
     "subtitles": {"summary": "Video subtitles: looks often and never waits.",
                   "values": {"refresh.interval": 0.5, "refresh.settle_step": 0.0}},
 }
+
+
+def game_profiles():
+    """{game: profile} from general.game_profiles; unknown profile names and malformed pairs are ignored."""
+    out = {}
+    for pair in str(get("general.game_profiles") or "").split(","):
+        game, _sep, prof = pair.partition("=")
+        game, prof = game.strip().lower(), prof.strip().lower()
+        if game and prof in PROFILES:
+            out[game] = prof
+    return out
+
+
+def set_game_profile(game, profile):
+    """Remember a profile for a game (profile None / "none" forgets it)."""
+    pairs = game_profiles()
+    if profile in (None, "none"):
+        pairs.pop(game.lower(), None)
+    elif profile in PROFILES:
+        pairs[game.lower()] = profile
+    else:
+        raise ValueError("unknown profile %r" % profile)
+    set_many({"general.game_profiles": ",".join("%s=%s" % kv for kv in sorted(pairs.items()))})
+
+
+def profile_for_game(game):
+    """The profile to apply for this game when it is not the one in use already, else None."""
+    want = game_profiles().get((game or "").lower())
+    return want if want and want != current_profile() else None
 
 
 def apply_profile(name):

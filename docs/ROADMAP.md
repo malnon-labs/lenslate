@@ -53,7 +53,7 @@ Before 1.0:
 
 Later:
 - Hold-to-peek: `lenslate peek` (the original for 3 s) is done 2026-11-29; a real hold needs key-release events, which
-  global shortcuts do not give. Area profiles: `lenslate profile dialogue | menu | subtitles` done 2026-11-29 (timings only, one for the whole area; per-area profiles and a window for them still open).
+  global shortcuts do not give. Area profiles: `lenslate profile dialogue | menu | subtitles` done 2026-11-29 (timings only; one per game since the same day via `lenslate profile game`; a profile per sub-area of one window, and a window for them, still open).
 - Online translators labelled as unofficial endpoints that may break.
 - gettext catalogs and Weblate before asking native speakers to help: `popo.py` exports / imports the catalogs as .po
   files (done 2026-11-29); setting up a Weblate project is still open.

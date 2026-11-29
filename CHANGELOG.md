@@ -6,6 +6,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **Profile per game:** `lenslate profile game NAME dialogue|menu|subtitles|none` (or `general.game_profiles` in the
+  config, also on the Advanced page) makes lenslate apply that timing profile whenever it sees that game in the picked
+  window; games not listed keep your timings. This is the per-game part of area profiles; a profile per sub-area
+  inside one window is still open.
 - **Batch inpainting:** `lenslate batch --inpaint` (also with `--apply`) fills the old text in from its surroundings
   (text and its dark shadow found by colour, then filled by diffusion) and draws the translation without a card, which
   keeps gradient and textured art whole. Checked on the title-menu sample; flat or very detailed art (a patterned

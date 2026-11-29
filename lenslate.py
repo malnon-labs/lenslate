@@ -2086,6 +2086,10 @@ class Daemon(QObject):
             if game != self.cache.names.game:
                 dbg("game for names: %s" % game)
                 self.cache.set_game(game)
+            want = cfgmod.profile_for_game(game)   # the profile the user chose for this game (Profile per game)
+            if want:
+                dbg("profile for %s: %s" % (game, want))
+                cfgmod.apply_profile(want)
             self._start_worker(force, win, gen)
         elif not force:
             # No capturable window for the region. A full-screen capture would have to hide the cards around every
@@ -2393,8 +2397,17 @@ def main():
         models.adopt_existing()
         return models.cli(sys.argv[2:])
     if sys.argv[1:2] == ["profile"]:   # how often to look and whether to wait for typed text, per kind of text
+        if sys.argv[2:3] == ["game"]:   # lenslate profile game NAME dialogue|menu|subtitles|none
+            if len(sys.argv) != 5 or sys.argv[4] not in list(cfgmod.PROFILES) + ["none"]:
+                print("usage: lenslate profile game NAME %s|none" % "|".join(cfgmod.PROFILES))
+                return 2
+            cfgmod.set_game_profile(sys.argv[3], sys.argv[4])
+            print("games with a profile: %s" % (cfgmod.get("general.game_profiles") or "none"))
+            return 0
         if len(sys.argv) < 3 or sys.argv[2] not in cfgmod.PROFILES:
             print("profile: %s" % (cfgmod.current_profile() or "none (your own timings)"))
+            if cfgmod.game_profiles():
+                print("per game: %s" % ", ".join("%s=%s" % kv for kv in cfgmod.game_profiles().items()))
             for n, p in cfgmod.PROFILES.items():
                 print("  %-9s %s" % (n, p["summary"]))
             print("usage: lenslate profile %s" % "|".join(cfgmod.PROFILES))

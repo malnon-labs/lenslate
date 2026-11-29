@@ -139,3 +139,34 @@ class ProfileTests(unittest.TestCase):
         self.assertIsNone(cfgmod.current_profile())
         cfgmod.apply_profile("menu")   # leave the shared test config as found
         cfgmod.set_many({"refresh.interval": 1.0, "refresh.settle_step": 0.0})
+
+
+class GameProfileTests(unittest.TestCase):
+    def setUp(self):
+        import config as cfgmod
+        self.cfg = cfgmod
+        cfgmod.set_many({"general.game_profiles": "", "refresh.interval": 1.0, "refresh.settle_step": 0.0})
+
+    def tearDown(self):
+        self.cfg.set_many({"general.game_profiles": "", "refresh.interval": 1.0, "refresh.settle_step": 0.0})
+
+    def test_set_list_and_forget(self):
+        self.cfg.set_game_profile("Hades", "menu")
+        self.cfg.set_game_profile("mygame", "dialogue")
+        self.assertEqual(self.cfg.game_profiles(), {"hades": "menu", "mygame": "dialogue"})
+        self.cfg.set_game_profile("hades", "none")
+        self.assertEqual(self.cfg.game_profiles(), {"mygame": "dialogue"})
+        with self.assertRaises(ValueError):
+            self.cfg.set_game_profile("x", "loud")
+
+    def test_malformed_entries_are_ignored(self):
+        self.cfg.set_many({"general.game_profiles": "a=menu, b=nonsense,,=menu,c,D=SUBTITLES"})
+        self.assertEqual(self.cfg.game_profiles(), {"a": "menu", "d": "subtitles"})
+
+    def test_a_listed_game_gets_its_profile_once(self):
+        self.cfg.set_game_profile("mygame", "dialogue")
+        self.assertEqual(self.cfg.profile_for_game("MyGame"), "dialogue")
+        self.assertIsNone(self.cfg.profile_for_game("other"))
+        self.assertIsNone(self.cfg.profile_for_game(None))
+        self.cfg.apply_profile("dialogue")
+        self.assertIsNone(self.cfg.profile_for_game("mygame"), "already in use: nothing to apply")
