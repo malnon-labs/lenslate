@@ -6,6 +6,11 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **Automatic CPU / GPU switching (opt-in, off by default):** `[ocr] gpu_auto = true` (Advanced page) with reading on the
+  graphics card: every 15 s lenslate looks at the free graphics memory; when a game has taken almost all of it (under
+  300 MB left) reading moves to the processor, and when 600 MB more than the card needs is free again it moves back,
+  each switch said in a notice. Without the setting nothing changes: the card is checked only when lenslate starts.
+  The decision logic and the client are tested; a real game taking the memory was not tried here.
 - **Profile per game:** `lenslate profile game NAME dialogue|menu|subtitles|none` (or `general.game_profiles` in the
   config, also on the Advanced page) makes lenslate apply that timing profile whenever it sees that game in the picked
   window; games not listed keep your timings. This is the per-game part of area profiles; a profile per sub-area

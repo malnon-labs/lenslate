@@ -1710,6 +1710,9 @@ class Daemon(QObject):
         self.engine_name = ENGINE
         self.ocr = tf.OcrClient(HERE, DEBUG)
         self.ocr.on_notice = notify   # graphics-card reading fell back to the processor (not enough memory free)
+        self._gpu_check = QTimer(self)     # opt-in [ocr] gpu_auto: look at the graphics memory every 15 s
+        self._gpu_check.timeout.connect(self.check_gpu)
+        self._gpu_check.start(15000)
         # the second reader for sparse Japanese areas (started only when first needed; see tf.ultrafast_wanted)
         self.ocr_ultra = tf.OcrClient(HERE, DEBUG, env={"LENSLATE_OCR_READER": "meiki"})
         # self.cache: translation cache + the model that fills it (llm or mt; `lenslate translator`)
@@ -1917,6 +1920,20 @@ class Daemon(QObject):
             self.close_picker()
             QTimer.singleShot(50, QGuiApplication.quit); return "bye"
         return "unknown command"
+
+    def check_gpu(self):
+        """gpu_auto: ask nvidia-smi in a thread (it can take a second) and let the OCR client decide."""
+        if not cfgmod.get("ocr.gpu_auto") or cfgmod.get("ocr.gpu") == "off" or getattr(self, "_gpu_busy", False):
+            return
+        import threading
+        self._gpu_busy = True
+
+        def work():
+            try:
+                self.ocr.check_device()
+            finally:
+                self._gpu_busy = False
+        threading.Thread(target=work, daemon=True).start()
 
     def hide_overlay(self):
         self.hidden = True

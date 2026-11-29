@@ -173,6 +173,11 @@ SCHEMA = [
       "ocr = a text-recognition model on the processor reads the screen, then the translator translates "
       "(recommended). vlm = an image-understanding model reads and translates screenshots in one step (slow, "
       "needs a lot of GPU memory).", choices=("ocr", "vlm")),
+    S("ocr.gpu_auto", False, "LENSLATE_OCR_GPU_AUTO", "Switch reading between graphics card and processor",
+      "Off by default. Only for Read text on the graphics card (reader or all): when a game takes almost all of the "
+      "graphics memory, lenslate reads on the processor instead, and goes back to the graphics card when memory is free "
+      "again. Each switch is said in a notice. Without this, the graphics card is only checked when lenslate starts "
+      "(and never switched back by itself)."),
     S("ocr.threads", 6, "LENSLATE_OCR_THREADS", "OCR threads",
       "Processor threads used for reading text from the screen. 6 was as fast as 12 in tests.", lo=1, hi=64),
     S("ocr.reading", "fast", "LENSLATE_READING", "Reading",

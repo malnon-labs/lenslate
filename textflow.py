@@ -251,29 +251,82 @@ def gpu_free_mb():
         return None
 
 
+LOW_FREE_MB = 300       # graphics memory left (with our own share already in use) below which a game is starving
+BACK_MARGIN_MB = 600    # extra room wanted before going back to the graphics card (so it does not flip back and forth)
+
+
+def device_switch(on_gpu, free_mb, need_mb):
+    """The opt-in automatic switch (`[ocr] gpu_auto`): "cpu" = move reading to the processor, "gpu" = back to the
+    graphics card, None = stay. on_gpu: reading on the graphics card now; free_mb: graphics memory free now (with our own
+    share already taken out when on the card); need_mb: what reading on the card needs."""
+    if free_mb is None:
+        return None
+    if on_gpu:
+        return "cpu" if free_mb < LOW_FREE_MB else None
+    return "gpu" if free_mb >= need_mb + BACK_MARGIN_MB else None
+
+
 class OcrClient(HelperClient):
     """The OCR helper. Reading on the graphics card ([ocr] gpu) is used only when enough GPU memory is free at the
     moment the helper starts (rule since 2026-11-10); otherwise the processor reads and on_notice says why. It is
     checked again whenever the helper starts again (lenslate restart, or a change of the setting)."""
     on_notice = None
+    auto_cpu = False   # the automatic switch (gpu_auto) moved reading to the processor; check_device() decides when back
+
+    def _need_mb(self, want):
+        need = OCR_GPU_NEED_MB.get(want, 1600) + 300
+        if cfgmod.get("translator.kind") == "llm" and not _llm_loaded():
+            need += LLM_NEED_MB   # leave room for the language model that starts next
+        return need
+
+    def check_device(self, free=None):
+        """Called every few seconds by the overlay while [ocr] gpu_auto is on: move reading to the processor when a game
+        has taken the graphics memory, and back when it is free again. Returns the notice text when it switched, else
+        None. Never blocks on a busy helper (it asks again next time)."""
+        want = cfgmod.get("ocr.gpu")
+        if not cfgmod.get("ocr.gpu_auto") or want == "off":
+            self.auto_cpu = False
+            return None
+        if not self.lock.acquire(blocking=False):
+            return None
+        try:
+            on_gpu = not self.auto_cpu and not getattr(self, "gpu_note", None)
+            move = device_switch(on_gpu, gpu_free_mb() if free is None else free, self._need_mb(want))
+            if move is None:
+                return None
+            self.auto_cpu = move == "cpu"
+            self.stop()   # the next read starts the helper again on the other device
+        finally:
+            self.lock.release()
+        note = ("The graphics memory is almost all taken (by a game, probably): lenslate reads on the processor for now and "
+                "goes back to the graphics card by itself when memory is free."
+                if self.auto_cpu else "Graphics memory is free again: lenslate reads on the graphics card again.")
+        if self.on_notice:
+            self.on_notice(note)
+        return note
 
     def _launch_env(self, env):
         want = env.get("LENSLATE_OCR_GPU", "off")
         self.gpu_note = None
         if want == "off":
             return env
+        if self.auto_cpu:
+            self.gpu_note = "auto"   # on the processor by the automatic switch (its notice was already given)
+            return dict(env, LENSLATE_OCR_GPU="off")
         free = gpu_free_mb()
         if free is None:
             self.gpu_note = ("Reading on the graphics card needs an NVIDIA card (nvidia-smi was not found); "
                              "the processor reads instead.")
         else:
-            need = OCR_GPU_NEED_MB.get(want, 1600) + 300
-            if cfgmod.get("translator.kind") == "llm" and not _llm_loaded():
-                need += LLM_NEED_MB   # leave room for the language model that starts next
+            need = self._need_mb(want)
             if free < need:
                 self.gpu_note = ("Only %.1f GB of graphics memory is free (reading on the graphics card needs about "
                                  "%.1f GB here), so the processor reads for now. It tries the graphics card again "
                                  "the next time lenslate starts." % (free / 1024, need / 1024))
+            if free < need and cfgmod.get("ocr.gpu_auto"):
+                self.auto_cpu = True   # with the automatic switch it also goes back by itself when memory is free
+                self.gpu_note = self.gpu_note.replace("It tries the graphics card again the next time lenslate starts.",
+                                                      "It goes back to the graphics card by itself when memory is free.")
         if self.gpu_note is None:
             return env
         if self.on_notice:

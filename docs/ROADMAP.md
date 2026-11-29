@@ -112,7 +112,8 @@ Later:
   (2026-11-29, `lenslate cache review`: junk and fragments listed, `--tidy` / `--delete` to clean); a window for it
   (accept or reject each fix) is still open.
 - A text-hooker bridge (LunaHook) for engines without a hook (KiriKiri, WOLF RPG, RPG Maker VX Ace).
-- Automatic CPU / GPU switching, opt-in only.
+- Automatic CPU / GPU switching, opt-in only: written 2026-11-29 (`[ocr] gpu_auto`, off by default; decision logic tested,
+  not yet watched with a real game filling the graphics memory).
 - Windows and macOS.
 
 ### Still to test on real hardware

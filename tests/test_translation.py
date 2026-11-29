@@ -1,6 +1,7 @@
 """Translator routing (no silent switch to the GPU model), reply cleanup, acceptance checks, sentence splitting."""
 import os
 import re
+import threading
 import unittest
 
 from tests import ROOT
@@ -303,3 +304,71 @@ class LiveRiskOfRain2(unittest.TestCase):
         self.assertEqual(seeds.lookup("발견함:1536", "ko", "en"), "Found: 1536")
         self.assertEqual(seeds.lookup("Найдено: 1536", "ru", "en"), "Found: 1536")
         self.assertEqual(seeds.lookup("Предметы и снаряжение", "ru", "en"), "Items & Equipment")
+
+
+class GpuAutoSwitchTests(unittest.TestCase):
+    def test_decision_has_hysteresis(self):
+        d = tf.device_switch
+        self.assertEqual(d(True, 100, 2000), "cpu")           # a game took the memory
+        self.assertIsNone(d(True, 1500, 2000))                # some room left: stay
+        self.assertIsNone(d(False, 2100, 2000))               # enough for the card, but not with the margin
+        self.assertEqual(d(False, 2700, 2000), "gpu")         # clearly free again
+        self.assertIsNone(d(True, None, 2000))                # nvidia-smi gave nothing: do nothing
+        self.assertIsNone(d(False, None, 2000))
+
+    def make(self, gpu="all", auto=True):
+        import config as cfgmod
+        cfgmod.set_many({"ocr.gpu": gpu, "ocr.gpu_auto": auto, "translator.kind": "mt"})
+        c = tf.OcrClient.__new__(tf.OcrClient)
+        c.lock, c.proc, c.notices = threading.Lock(), None, []
+        c.on_notice = c.notices.append
+        c.stopped = 0
+        c.stop = lambda *a, **k: setattr(c, "stopped", c.stopped + 1)
+        return c
+
+    def tearDown(self):
+        import config as cfgmod
+        cfgmod.set_many({"ocr.gpu": "off", "ocr.gpu_auto": False})
+
+    def test_off_by_default_and_for_processor_reading(self):
+        import config as cfgmod
+        self.assertIs(cfgmod.BY_KEY["ocr.gpu_auto"].default, False)
+        for gpu, auto in (("off", True), ("all", False)):
+            c = self.make(gpu, auto)
+            self.assertIsNone(c.check_device(free=0))
+            self.assertEqual((c.stopped, c.notices), (0, []))
+
+    def test_game_takes_the_memory_then_gives_it_back(self):
+        c = self.make()
+        self.assertIn("almost all taken", c.check_device(free=100))
+        self.assertTrue(c.auto_cpu and c.stopped == 1)
+        self.assertIsNone(c.check_device(free=1000), "not clearly free yet: stays on the processor")
+        self.assertIn("free again", c.check_device(free=9000))
+        self.assertFalse(c.auto_cpu)
+        self.assertEqual((c.stopped, len(c.notices)), (2, 2))
+
+    def test_while_on_the_processor_the_helper_starts_without_the_card(self):
+        c = self.make()
+        c.auto_cpu = True
+        self.assertEqual(c._launch_env({"LENSLATE_OCR_GPU": "all"})["LENSLATE_OCR_GPU"], "off")
+        self.assertEqual(c.notices, [], "its notice was given when it switched")
+
+    def test_a_busy_helper_is_not_waited_for(self):
+        c = self.make()
+        c.lock.acquire()
+        self.assertIsNone(c.check_device(free=0))
+        c.lock.release()
+        self.assertEqual(c.stopped, 0)
+
+    def test_low_memory_at_start_with_auto_goes_back_by_itself_later(self):
+        saved = tf.gpu_free_mb
+        tf.gpu_free_mb = lambda: 200
+        try:
+            c = self.make()
+            env = c._launch_env({"LENSLATE_OCR_GPU": "all"})
+        finally:
+            tf.gpu_free_mb = saved
+        self.assertEqual(env["LENSLATE_OCR_GPU"], "off")
+        self.assertTrue(c.auto_cpu)
+        self.assertIn("goes back to the graphics card by itself", c.notices[0])
+        self.assertIn("free again", c.check_device(free=9000))
