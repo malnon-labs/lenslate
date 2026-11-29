@@ -87,3 +87,26 @@ class ReviewTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CapTests(unittest.TestCase):
+    def test_hand_fixed_lines_survive_the_size_cap(self):
+        path = os.path.join(tempfile.mkdtemp(), "translations-english-mt.json")
+        with open(path + ".fixed", "w", encoding="utf-8") as f:
+            f.write('"oldest"\n')
+        c = tf.TextCache(path, cap=5)
+        c.put("oldest", "my fix")
+        for i in range(20):
+            c.put("line %d" % i, "tr %d" % i)
+        self.assertEqual(c.get("oldest"), "my fix")
+        self.assertLessEqual(len(c.data), 5)
+        c.save()
+        lock = c._locked()   # the journal is folded into the snapshot (what happens when it grows)
+        try:
+            c._fold()
+        finally:
+            lock.close()
+        self.assertEqual(c.get("line 19"), "tr 19")
+        self.assertIsNone(c.get("line 0"))
+        again = tf.TextCache(path, cap=5)
+        self.assertEqual(again.get("oldest"), "my fix")

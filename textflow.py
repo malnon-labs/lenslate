@@ -904,8 +904,7 @@ class TextCache:
             self._apply(self.data, [(k, translation)])
             self.ops.append((k, translation))
             self.local[k] = translation
-            while len(self.data) > self.cap:
-                self.data.pop(next(iter(self.data)))
+            self._trim(self.data)
             self.dirty = True
 
     def delete(self, text):
@@ -946,11 +945,19 @@ class TextCache:
         ops, self.log_pos = self._journal(self.log_pos)
         self._apply(self.data, ops)
 
+    def _trim(self, data):
+        """Drop the oldest entries beyond the cap, but never a line corrected by hand: corrections are kept apart
+        from the size cap (a long game must not push out what the user fixed)."""
+        self._load_fixed()
+        if len(data) <= self.cap:
+            return
+        for k in [k for k in data if k not in self.fixed][:len(data) - self.cap]:
+            del data[k]
+
     def _fold(self):
         """(holding the file lock) snapshot + journal -> new snapshot, empty journal."""
         data, _m, _p = self._read_all()
-        while len(data) > self.cap:
-            data.pop(next(iter(data)))
+        self._trim(data)
         tmp = self.path + ".tmp.%d" % os.getpid()
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"version": 1, "entries": data}, f, ensure_ascii=False, indent=0)

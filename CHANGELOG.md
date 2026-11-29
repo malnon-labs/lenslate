@@ -6,6 +6,8 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **Corrections outlive the cache cap:** when the translation cache is trimmed to its size cap (50,000 lines), lines you
+  corrected in Fix translations are never the ones dropped. *(cache)* unchanged otherwise.
 - **A calmer Advanced page:** the Troubleshooting, Hook mode and Files and folders groups are folded until you tick
   them.
 - **Files page:** a **Files** page in the settings window runs `lenslate batch` for a chosen folder: Preview 3 pictures,
