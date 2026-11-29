@@ -149,3 +149,23 @@ class ChangeKeys(unittest.TestCase):
         finally:
             hk.APPS = old
         self.assertEqual(hk.current("kde", bus=bus)["now"], "Ctrl+Alt+X")
+
+
+class ExtraHotkeyTests(unittest.TestCase):
+    def test_extra_lines_for_every_desktop_name_the_three_commands(self):
+        import hotkeys
+        for desk in ("hyprland", "sway", "i3", "niri", "xfce", "mate", "gnome", "cinnamon", "kde", "other"):
+            text = "\n".join(l for _h, body in hotkeys.extra_lines(desk, "lenslate") for l in body)
+            for cmd in ("copy", "speak", "peek"):
+                self.assertIn(cmd, text, (desk, cmd))
+            self.assertNotIn("select", text, desk)
+
+    def test_the_four_default_commands_are_unchanged(self):
+        import hotkeys
+        self.assertEqual([a for a, _w in hotkeys.ACTIONS], ["select", "now", "auto", "toggle"])
+        text = "\n".join(l for _h, body in hotkeys.lines("sway", "lenslate") for l in body)
+        self.assertNotIn("peek", text)
+
+    def test_extra_keys_do_not_clash_with_the_default_four(self):
+        import hotkeys
+        self.assertFalse(set(hotkeys.EXTRA_KEYS) & set(hotkeys.KEYS))

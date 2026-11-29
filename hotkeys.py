@@ -8,6 +8,7 @@ and on Cinnamon and GNOME (which keep custom shortcuts in gsettings) it can writ
   lenslate hotkeys DESKTOP         the same for another one: kde, gnome, cinnamon, xfce, mate, hyprland, sway, i3, niri
   lenslate hotkeys install         Cinnamon / GNOME: add the four shortcuts (keys that are free; never replaces one)
   lenslate hotkeys remove          Cinnamon / GNOME: take lenslate's shortcuts out again
+  lenslate hotkeys extra [DESKTOP]   paste-ready lines for the optional copy / speak / peek keys (never written by lenslate)
   lenslate hotkeys set select=Ctrl+Alt+Z ...   KDE / Cinnamon / GNOME: change the keys (checked for clashes first;
                                    also the "Keyboard shortcuts" button in the settings window)
 
@@ -25,6 +26,12 @@ ACTIONS = [("select", "pick the area to translate"),
            ("now", "translate the area again"),
            ("auto", "auto refresh on / off"),
            ("toggle", "hide / show the translations")]
+# Optional extra commands (never installed by default and never written by `install` / `set`): `lenslate hotkeys extra`
+# prints the lines for them. Their suggested keys are not checked against the desktop's own shortcuts.
+EXTRA_ACTIONS = [("copy", "copy the translations to the clipboard"),
+                 ("speak", "read the translations aloud"),
+                 ("peek", "show the original text for a moment")]
+EXTRA_KEYS = ["B", "N", "M"]
 KEYS = ["Z", "X", "C", "V"]                       # same order as ACTIONS: the keys the KDE installer uses
 # Key sets tried in order (modifiers, keys). The first one whose four keys are all free is used. Ctrl+Alt+Z/X/C/V
 # are free in the default shortcuts of KDE, GNOME, Cinnamon, Xfce, MATE, Hyprland, Sway, niri and i3 (checked
@@ -94,23 +101,24 @@ def _same_key(a, b):
     return norm(a) == norm(b)
 
 
-def _pairs(keys):
+def _pairs(keys, actions=None):
     """[(action, what, mods, key)] from a key set (mods, [key per action]) or a {action: "Ctrl+Alt+Z"} map."""
+    actions = actions or ACTIONS
     if isinstance(keys, dict):
         out = []
-        for a, what in ACTIONS:
+        for a, what in actions:
             if keys.get(a):
                 mods, key = parse(keys[a])
                 out.append((a, what, mods, key))
         return out
     mods, names = keys
-    return [(a, what, tuple(mods), k) for (a, what), k in zip(ACTIONS, names)]
+    return [(a, what, tuple(mods), k) for (a, what), k in zip(actions, names)]
 
 
-def lines(desk, cmd=None, keys=None):
+def lines(desk, cmd=None, keys=None, actions=None):
     """Ready-to-paste text for a desktop: [(heading, [line, ...])]. keys: a key set or a {action: combo} map."""
     cmd = cmd or command()
-    pairs = _pairs(keys or KEY_SETS[0])
+    pairs = _pairs(keys or KEY_SETS[0], actions)
     if desk == "hyprland":
         return [("Add to ~/.config/hypr/hyprland.conf (applies when saved):",
                  ["bind = %s, %s, exec, %s %s    # %s" % (" ".join(x.upper() for x in mods), k, cmd, a, what)
@@ -577,8 +585,26 @@ def apply(desk, keys, gs=_gs, bus=_bus, cmd=None):
     return "saved in %s" % spec["where"]
 
 
+def extra_lines(desk, cmd=None):
+    """Paste-ready lines for the optional copy / speak / peek commands (nothing is written by lenslate)."""
+    return lines(desk, cmd, (("Ctrl", "Alt"), EXTRA_KEYS), EXTRA_ACTIONS)
+
+
 def cli(args):
     desk = desktop()
+    if args and args[0] == "extra":
+        if len(args) > 1:
+            if args[1].lower() not in NAMES:
+                print("unknown desktop %r; one of: %s" % (args[1], ", ".join(k for k in NAMES if k != "other")))
+                return 1
+            desk = args[1].lower()
+        print("Optional extra hotkeys for lenslate on %s (not installed by lenslate; the keys are suggestions, "
+              "check they are free on your desktop)" % NAMES[desk])
+        for head, body in extra_lines(desk):
+            print("\n" + head)
+            for ln in body:
+                print("  " + ln)
+        return 0
     if args and args[0] == "set":
         # lenslate hotkeys set select=Ctrl+Alt+Z now=Ctrl+Alt+X ...  (an empty value removes that key)
         keys = {}

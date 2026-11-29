@@ -6,6 +6,9 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **Optional hotkeys for copy, read aloud and peek:** `lenslate hotkeys extra [DESKTOP]` prints paste-ready lines for
+  Ctrl+Alt+B / N / M on Hyprland, Sway, i3, niri, Xfce, MATE, GNOME, Cinnamon and KDE. lenslate writes nothing and the
+  default four hotkeys are unchanged; the keys are suggestions (not checked against each desktop's own shortcuts).
 - **Automatic CPU / GPU switching (opt-in, off by default):** `[ocr] gpu_auto = true` (Advanced page) with reading on the
   graphics card: every 15 s lenslate looks at the free graphics memory; when a game has taken almost all of it (under
   300 MB left) reading moves to the processor, and when 600 MB more than the card needs is free again it moves back,
