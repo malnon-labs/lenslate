@@ -17,7 +17,8 @@ import hashlib
 import io
 import os
 import re
-import sys
+import sqlite3
+import threading
 import urllib.request
 import zipfile
 
@@ -122,19 +123,78 @@ def pinyin_line(text, d):
     return " ".join(pinyin(e[0]) if e else w.strip() for w, e in segment(text, d) if (e or w.strip()))
 
 
+class SqlDict:
+    """Read-only word -> entry mapping on an SQLite index: the same `in` and `[]` as the dict parse() returns, but the
+    dictionary stays on disk (JMdict as a Python dict took about 200 MB of the overlay's memory and 2 s to read)."""
+
+    def __init__(self, path, kind):
+        self.kind = kind          # "zh": (pinyin, [meanings]); "ja": (reading, meaning)
+        self.db = sqlite3.connect("file:%s?mode=ro" % path, uri=True, check_same_thread=False)
+        self.lock = threading.Lock()
+        self.memo = {}
+
+    def get(self, word, default=None):
+        if word in self.memo:
+            e = self.memo[word]
+        else:
+            with self.lock:
+                row = self.db.execute("SELECT a, b FROM d WHERE k = ?", (word,)).fetchone()
+            e = None if row is None else ((row[0], row[1].split("\t")) if self.kind == "zh" else (row[0], row[1]))
+            if len(self.memo) > 5000:
+                self.memo.clear()
+            self.memo[word] = e
+        return default if e is None else e
+
+    def __contains__(self, word):
+        return self.get(word) is not None
+
+    def __getitem__(self, word):
+        e = self.get(word)
+        if e is None:
+            raise KeyError(word)
+        return e
+
+    def __len__(self):
+        with self.lock:
+            return self.db.execute("SELECT COUNT(*) FROM d").fetchone()[0]
+
+
+def build_index(entries, path, kind):
+    """Write {word: entry} (as parse() / parse_ja() return it) to an SQLite index, atomically."""
+    tmp = path + ".tmp"
+    if os.path.exists(tmp):
+        os.remove(tmp)
+    db = sqlite3.connect(tmp)
+    db.execute("CREATE TABLE d (k TEXT PRIMARY KEY, a TEXT, b TEXT) WITHOUT ROWID")
+    db.executemany("INSERT INTO d VALUES (?, ?, ?)",
+                   ((w, e[0], "\t".join(e[1]) if kind == "zh" else e[1]) for w, e in entries.items()))
+    db.commit()
+    db.close()
+    os.replace(tmp, path)
+
+
+def _indexed(path, kind, parser):
+    """The index of a dictionary text file, made when missing or older than the text. None when there is no text."""
+    if not os.path.exists(path):
+        return None
+    idx = path + ".sqlite"
+    if not os.path.exists(idx) or os.path.getmtime(idx) < os.path.getmtime(path):
+        with open(path, encoding="utf-8") as f:
+            build_index(parser(f.read()), idx, kind)
+    return SqlDict(idx, kind)
+
+
 _cache = {}
 
 
 def load(path=None):
-    """The dictionary, read once (about 120k entries, ~0.5 s), or None when it is not installed."""
+    """The Chinese dictionary (an on-disk index, opened at once), or None when it is not installed."""
     path = path or PATH
-    if path in _cache:
-        return _cache[path]
-    try:
-        with open(path, encoding="utf-8") as f:
-            _cache[path] = parse(f.read())
-    except OSError:
-        _cache[path] = None
+    if path not in _cache:
+        try:
+            _cache[path] = _indexed(path, "zh", parse)
+        except (OSError, sqlite3.Error):
+            _cache[path] = None
     return _cache[path]
 
 
@@ -210,9 +270,8 @@ def load_ja(path=None):
     path = path or JA_PATH
     if path not in _ja_cache:
         try:
-            with open(path, encoding="utf-8") as f:
-                _ja_cache[path] = parse_ja(f.read())
-        except OSError:
+            _ja_cache[path] = _indexed(path, "ja", parse_ja)
+        except (OSError, sqlite3.Error):
             _ja_cache[path] = None
     return _ja_cache[path]
 
@@ -235,6 +294,7 @@ def install_ja(opener=urllib.request.urlopen, dest=None):
     with open(dest + ".sha256", "w", encoding="utf-8") as f:
         f.write("%s  downloaded file, %s\n" % (digest, JA_URL))
     _ja_cache.pop(dest, None)
+    load_ja(dest)   # builds the index now, not on the first lookup
     return dest, digest
 
 
@@ -263,6 +323,7 @@ def install(opener=urllib.request.urlopen, dest=None):
     with open(dest + ".sha256", "w", encoding="utf-8") as f:
         f.write("%s  downloaded file, %s\n" % (digest, URL))
     _cache.pop(dest, None)
+    load(dest)
     return dest, digest
 
 

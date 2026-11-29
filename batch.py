@@ -49,7 +49,10 @@ def collect(paths, out_suffix_langs=()):
                 found.append((p, os.path.basename(p)))
             continue
         for root, dirs, files in os.walk(p):
-            dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+            # lenslate's own output folders (lenslate-<lang>, or a --out folder: it holds the manifest) are not input:
+            # after an English run, a Portuguese run must not translate the English pictures again
+            dirs[:] = sorted(d for d in dirs if not d.startswith(".") and not d.startswith("lenslate-")
+                             and not os.path.exists(os.path.join(root, d, MANIFEST)))
             for f in sorted(files):
                 full = os.path.join(root, f)
                 if f.lower().endswith(IMG_EXT) and not _is_output(full, out_suffix_langs):
@@ -58,9 +61,11 @@ def collect(paths, out_suffix_langs=()):
 
 
 def _is_output(path, langs):
+    """name.<code>.png written by a run for this or any other target language."""
+    import langs as langmod
     stem = os.path.splitext(os.path.basename(path))[0]
     tag = stem.rsplit(".", 1)[-1] if "." in stem else ""
-    return bool(tag) and tag in set(langs)
+    return bool(tag) and tag in (set(langs) | set(langmod.TARGETS))
 
 
 def output_names(rel, lang):
@@ -276,11 +281,13 @@ def run(paths, out=None, text_only=False, force=False, lang=None, translate=None
                 progress("[%d/%d] %s: already done" % (n, len(files), rel))
                 continue
             progress("[%d/%d] %s" % (n, len(files), rel))
-            img = QImage(src)
-            if img.isNull():
+            orig = QImage(src)
+            if orig.isNull():
                 summary["failed"].append((rel, "not a readable image"))
                 continue
-            img = img.convertToFormat(QImage.Format_RGB32)
+            img = orig.convertToFormat(QImage.Format_RGB32)   # what is read
+            # a picture with transparency keeps it: the translation is drawn on the original, not on the opaque copy
+            canvas = orig.convertToFormat(QImage.Format_ARGB32) if orig.hasAlphaChannel() else img
             try:
                 entries = translate(img)
             except Exception as e:  # noqa: BLE001 - one bad image must not stop the folder
@@ -291,7 +298,7 @@ def run(paths, out=None, text_only=False, force=False, lang=None, translate=None
             if not text_only:
                 dst = os.path.join(out, name_img)
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
-                if not draw(img, entries, inpaint=inpaint).save(dst):
+                if not draw(canvas, entries, inpaint=inpaint and canvas is img).save(dst):
                     summary["failed"].append((rel, "could not save " + dst))
                     continue
             manifest[rel] = {"hash": digest, "lang": lang, "text_only": bool(text_only), "lines": len(entries),
@@ -323,11 +330,15 @@ def apply_lists(paths, out=None, lang=None, progress=print, inpaint=False):
         if not os.path.exists(lst):
             missing.append(rel)
             continue
-        img = QImage(src).convertToFormat(QImage.Format_RGB32)
+        orig = QImage(src)
+        if orig.isNull():
+            continue
+        alpha = orig.hasAlphaChannel()
+        img = orig.convertToFormat(QImage.Format_ARGB32 if alpha else QImage.Format_RGB32)
         _lang, _source, entries = read_list(lst)
         dst = os.path.join(out, name_img)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        if draw(img, entries, inpaint=inpaint).save(dst):
+        if draw(img, entries, inpaint=inpaint and not alpha).save(dst):
             redrawn += 1
             progress("redrawn: " + rel)
     return {"redrawn": redrawn, "missing": missing, "out": out}

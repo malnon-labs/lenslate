@@ -121,7 +121,6 @@ class RussianExclamation(unittest.TestCase):
 
 class ProfileTests(unittest.TestCase):
     def test_profiles_only_touch_timing_settings_inside_their_limits(self):
-        import config as cfgmod
         for name, p in cfgmod.PROFILES.items():
             for key, value in p["values"].items():
                 self.assertTrue(key.startswith("refresh."), (name, key))
@@ -129,7 +128,6 @@ class ProfileTests(unittest.TestCase):
                 self.assertTrue(s.lo <= value <= s.hi, (name, key))
 
     def test_apply_and_recognise_a_profile(self):
-        import config as cfgmod
         cfgmod.apply_profile("dialogue")
         self.assertEqual((cfgmod.get("refresh.interval"), cfgmod.get("refresh.settle_step")), (0.6, 0.2))
         self.assertEqual(cfgmod.current_profile(), "dialogue")
@@ -143,7 +141,6 @@ class ProfileTests(unittest.TestCase):
 
 class GameProfileTests(unittest.TestCase):
     def setUp(self):
-        import config as cfgmod
         self.cfg = cfgmod
         cfgmod.set_many({"general.game_profiles": "", "refresh.interval": 1.0, "refresh.settle_step": 0.0})
 

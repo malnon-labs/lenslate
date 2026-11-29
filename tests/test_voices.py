@@ -213,10 +213,12 @@ class SpeechUsesPiperTests(unittest.TestCase):
         import speech
         cards = [{"rect": QRect(0, 0, 9, 9), "orig": "ゲーム", "tr": "Game", "lh": 16}]
         said = []
-        self.assertEqual(speech.speak(cards, language="Spanish", piper=lambda t, c: said.append((t, c)) or True), (1, "piper"))
+        self.assertEqual(speech.speak(cards, language="Spanish", piper=lambda t, c: said.append((t, c)) or True,
+                                      spawn=lambda fn: fn()), (1, "piper"))
         self.assertEqual(said, [("Game", "es")])
         said.clear()
-        speech.speak(cards, original=True, which=lambda t: None, piper=lambda t, c: said.append(1) or True)
+        speech.speak(cards, original=True, which=lambda t: None, piper=lambda t, c: said.append(1) or True,
+                     spawn=lambda fn: fn())
         self.assertEqual(said, [])
 
 

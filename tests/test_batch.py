@@ -53,6 +53,32 @@ class BatchTests(unittest.TestCase):
                  {"rect": QRect(300, 5, 10, 10), "orig": "a", "tr": None, "bg": QColor("#000"), "fg": QColor("#fff"), "lh": 9}]
         self.assertEqual([e["orig"] for e in batch.entries_from_cards(cards)], ["a", "b", "c"])
 
+    def test_a_run_for_another_language_does_not_translate_the_first_run_s_pictures(self):
+        make_png(os.path.join(self.inp, "lenslate-en", "a.en.png"))
+        make_png(os.path.join(self.inp, "elsewhere", "b.es.png"))                    # tagged with another target code
+        make_png(os.path.join(self.inp, "custom-out", "c.png"))
+        with open(os.path.join(self.inp, "custom-out", batch.MANIFEST), "w") as f:     # a --out folder inside the input
+            f.write("{}")
+        rels = [r for _p, r in batch.collect([self.inp], ["pt"])]
+        self.assertEqual(rels, ["a.png", os.path.join("sub", "b.png")])
+
+    def test_a_transparent_picture_stays_transparent_where_nothing_is_drawn(self):
+        inp = os.path.join(self.tmp, "alpha")
+        os.makedirs(inp)
+        img = QImage(120, 40, QImage.Format_ARGB32)
+        img.fill(QColor(0, 0, 0, 0))
+        img.save(os.path.join(inp, "t.png"))
+        ent = lambda im: [{"rect": [5, 5, 60, 20], "orig": "x", "tr": "Hello", "lh": 16, "bg": "#000000", "fg": "#ffffff"}]  # noqa: E731
+        out = os.path.join(self.tmp, "alpha-out")
+        s = batch.run([inp], out, lang="en", translate=ent, progress=lambda *_: None, inpaint=True)   # inpaint is skipped
+        self.assertEqual(s["done"], 1)
+        o = QImage(os.path.join(out, "t.en.png"))
+        self.assertTrue(o.hasAlphaChannel())
+        self.assertEqual(o.pixelColor(115, 35).alpha(), 0)          # far from the text: still see-through
+        self.assertGreater(o.pixelColor(10, 15).alpha(), 0)         # the card is drawn
+        batch.apply_lists([inp], out, "en", progress=lambda *_: None)
+        self.assertEqual(QImage(os.path.join(out, "t.en.png")).pixelColor(115, 35).alpha(), 0)
+
     def test_output_names(self):
         self.assertEqual(batch.output_names(os.path.join("sub", "b.png"), "es"),
                          (os.path.join("sub", "b.es.png"), os.path.join("sub", "b.es.json")))

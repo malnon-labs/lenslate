@@ -15,7 +15,6 @@ Without --tidy / --delete nothing is changed.
 import glob
 import os
 import re
-import sys
 
 import config as cfgmod
 import langs

@@ -25,8 +25,10 @@ class SpeechTests(unittest.TestCase):
 
     def test_speak_reads_reading_order_in_the_right_voice(self):
         started = []
-        n, tool = speech.speak(CARDS, language="Spanish", which=lambda t: t == "espeak-ng" and "/x/" + t,
-                               popen=lambda cmd, **kw: started.append(cmd))
+        from unittest import mock
+        with mock.patch("voices.available", lambda code, base=None: False):    # no Piper voice: the system voice
+            n, tool = speech.speak(CARDS, language="Spanish", which=lambda t: t == "espeak-ng" and "/x/" + t,
+                                   popen=lambda cmd, **kw: started.append(cmd))
         self.assertEqual((n, tool), (2, "espeak-ng"))
         self.assertEqual(started[0][-1], "Title\nNew Game")
         self.assertIn("es", started[0])
@@ -36,6 +38,20 @@ class SpeechTests(unittest.TestCase):
         speech.speak(CARDS, original=True, which=lambda t: t == "espeak-ng" and "/x/" + t,
                      popen=lambda cmd, **kw: started.append(cmd))
         self.assertEqual(started[0][2], "ja")
+
+    def test_piper_runs_in_the_background_and_the_system_voice_is_the_fallback(self):
+        started, jobs = [], []
+        r = speech.speak(CARDS, piper=lambda t, c: False, which=lambda t: t == "espeak-ng" and "/x/" + t,
+                         popen=lambda cmd, **kw: started.append(cmd), spawn=jobs.append)
+        self.assertEqual(r, (2, "piper"))
+        self.assertEqual((len(jobs), started), (1, []), "nothing ran yet: it is the thread's job")
+        jobs[0]()                                    # the thread: Piper failed, so espeak-ng reads
+        self.assertEqual(started[0][0], "espeak-ng")
+
+    def test_a_crashing_voice_does_not_escape_the_thread(self):
+        jobs = []
+        speech.speak(CARDS, piper=lambda t, c: 1 / 0, which=lambda t: None, spawn=jobs.append)
+        jobs[0]()          # no exception
 
     def test_no_tool_is_reported_not_raised(self):
         self.assertEqual(speech.speak(CARDS, which=lambda t: None, popen=lambda *a, **k: 1 / 0), (2, None))

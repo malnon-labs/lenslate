@@ -7,6 +7,13 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 ### 2026-11-29
 - **QA fixes found with web research and real runs:**
+  - *Batch:* a run for another language no longer translates the first run's output pictures (lenslate-<lang> folders,
+    `--out` folders and files tagged with any target code are skipped), and a picture with transparency keeps it.
+  - *Dictionaries on disk:* CC-CEDICT and JMdict are an SQLite index now, queried per word: +1 MB of memory instead of
+    +129 / +206 MB in the overlay, and no 1-2 s wait on first use (the index is made once, at install).
+  - *Read aloud:* Piper makes the sound in a thread, so the overlay no longer freezes for a second or more on a long
+    line; if Piper fails the system voice reads instead.
+  - Unused imports and redefinitions from this session's code (CI's ruff would have failed) cleaned.
   - *Browser replies over 1 MB:* Chrome and Firefox drop a native host that sends more than 1 MB in a message, and a
     translated comic page as PNG is several MB. The host now sends the PNG when it fits, else a JPEG at falling quality,
     else a smaller picture (a 1920 px comic page came back as 735 KB).

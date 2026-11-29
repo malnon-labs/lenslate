@@ -41,26 +41,49 @@ def command(text, voice, which=shutil.which):
     return None
 
 
-def speak(cards, original=False, language="English", which=shutil.which, popen=subprocess.Popen, piper=None):
+def speak(cards, original=False, language="English", which=shutil.which, popen=subprocess.Popen, piper=None,
+          spawn=None):
     """Start reading the cards (reading order). Returns (number of lines, tool name) or (0, None).
     `piper(text, code) -> bool` speaks with an installed Piper voice (see voices.py); tried first for the target language
-    (the originals use the system voices: Piper has no Japanese or Korean voice here)."""
+    (the originals use the system voices: Piper has no Japanese or Korean voice here). Piper makes the sound first and
+    that takes a second or more for a screenful, so it runs in a thread (`spawn(fn)`, a daemon thread by default) and
+    the overlay keeps answering; if Piper fails, the system voice reads instead."""
     which_text = "original" if original else "translation"
     lines = cardtext.text_of(cards, which_text).splitlines()
     if not lines:
         return 0, None
-    if piper is None:
+    text = "\n".join(lines)
+
+    def system_voice():
+        voice = source_voice(lines[0]) if original else voice_for(language)
+        cmd = command(text, voice, which)
+        if cmd is not None:
+            stop(which)
+            popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return cmd
+
+    if not original:
         import voices
-        piper = voices.say
-    if not original and piper("\n".join(lines), voice_for(language).split("-")[0]):
-        return len(lines), "piper"
-    voice = source_voice(lines[0]) if original else voice_for(language)
-    cmd = command("\n".join(lines), voice, which)
-    if cmd is None:
-        return len(lines), None
-    stop(which)
-    popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    return len(lines), cmd[0]
+        code = voice_for(language).split("-")[0]
+        if piper is not None or voices.available(code):
+            say = piper or voices.say
+
+            def work():
+                try:
+                    ok = say(text, code)
+                except Exception:  # noqa: BLE001 - a failing voice must not end the overlay's thread
+                    ok = False
+                if not ok:
+                    system_voice()
+            (spawn or _thread)(work)
+            return len(lines), "piper"
+    cmd = system_voice()
+    return (len(lines), cmd[0]) if cmd is not None else (len(lines), None)
+
+
+def _thread(fn):
+    import threading
+    threading.Thread(target=fn, daemon=True).start()
 
 
 def stop(which=shutil.which, run=subprocess.run):

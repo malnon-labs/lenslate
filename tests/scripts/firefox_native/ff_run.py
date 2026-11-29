@@ -1,4 +1,4 @@
-import os, sys, time, uuid, threading, http.server, re, shutil
+import os, time, threading, http.server, shutil
 from selenium import webdriver
 from selenium.webdriver.firefox.options import Options
 S = os.getcwd()
