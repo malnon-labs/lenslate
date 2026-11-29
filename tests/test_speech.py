@@ -1,0 +1,64 @@
+"""Read aloud: which voice tool and language, what is read, and that missing tools are said, not crashed on."""
+import types
+import unittest
+
+from tests import ROOT  # noqa: F401 - sets up the scratch folders first
+from PySide6.QtCore import QRect
+import speech
+
+CARDS = [{"rect": QRect(10, 50, 50, 20), "orig": "ニューゲーム", "tr": "New Game", "lh": 20},
+         {"rect": QRect(10, 10, 50, 20), "orig": "タイトル", "tr": "Title", "lh": 20}]
+
+
+class SpeechTests(unittest.TestCase):
+    def test_tool_choice(self):
+        self.assertEqual(speech.command("hi", "pt-br", lambda n: n == "spd-say"),
+                         ["spd-say", "--wait", "-l", "pt", "--", "hi"])
+        self.assertEqual(speech.command("hi", "pt-br", lambda n: n == "espeak-ng"), ["espeak-ng", "-v", "pt-br", "--", "hi"])
+        self.assertIsNone(speech.command("hi", "en", lambda n: None))
+
+    def test_voice_follows_the_target_or_the_script(self):
+        self.assertEqual(speech.voice_for("Portuguese (Brazil)"), "pt-br")
+        self.assertEqual(speech.voice_for("anything else"), "en")
+        self.assertEqual([speech.source_voice(t) for t in ("ニューゲーム", "설정", "Настройки", "设置", "Options")],
+                         ["ja", "ko", "ru", "zh", "en"])
+
+    def test_speak_reads_reading_order_in_the_right_voice(self):
+        started = []
+        n, tool = speech.speak(CARDS, language="Spanish", which=lambda t: t == "espeak-ng" and "/x/" + t,
+                               popen=lambda cmd, **kw: started.append(cmd))
+        self.assertEqual((n, tool), (2, "espeak-ng"))
+        self.assertEqual(started[0][-1], "Title\nNew Game")
+        self.assertIn("es", started[0])
+
+    def test_originals_use_the_voice_of_their_language(self):
+        started = []
+        speech.speak(CARDS, original=True, which=lambda t: t == "espeak-ng" and "/x/" + t,
+                     popen=lambda cmd, **kw: started.append(cmd))
+        self.assertEqual(started[0][2], "ja")
+
+    def test_no_tool_is_reported_not_raised(self):
+        self.assertEqual(speech.speak(CARDS, which=lambda t: None, popen=lambda *a, **k: 1 / 0), (2, None))
+        self.assertEqual(speech.speak([], which=lambda t: "x"), (0, None))
+
+
+class DaemonCommandTests(unittest.TestCase):
+    def handle(self, cmd, cards, tool="spd-say"):
+        import lenslate as ls
+        d = types.SimpleNamespace(raw_cards=cards)
+        orig = speech.speak
+        speech.speak = lambda cards, original=False, language="English": (len(cards), tool)
+        try:
+            return ls.Daemon.handle(d, cmd)
+        finally:
+            speech.speak = orig
+
+    def test_commands(self):
+        self.assertEqual(self.handle("speak", CARDS), "reading 2 lines (spd-say)")
+        self.assertTrue(self.handle("speak loudly", CARDS).startswith("usage"))
+        self.assertTrue(self.handle("speak", []).startswith("error"))
+        self.assertIn("no voice found", self.handle("speak", CARDS, tool=None))
+
+
+if __name__ == "__main__":
+    unittest.main()

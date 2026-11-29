@@ -326,6 +326,7 @@
  "Quick": "빠름",
  "Qwen3-VL 4B (language + image model)": "Qwen3-VL 4B (언어 + 이미지 모델)",
  "Qwen3.5 4B uncensored (language model)": "Qwen3.5 4B uncensored (언어 모델)",
+ "Read aloud": "소리 내어 읽기",
  "Read every line of the game from its files and translate it ahead of time, so everything appears instantly while you play (RPG Maker MV/MZ; Ren'Py games do this by themselves when they start).": "게임 파일에서 모든 대사를 읽어 미리 번역해 두어, 플레이 중에 바로 보이게 합니다(RPG Maker MV/MZ; Ren'Py 게임은 시작할 때 스스로 합니다).",
  "Read text on the graphics card": "그래픽 카드로 글자 읽기",
  "Read the whole chosen area again and translate it. Lines translated before come from the cache instantly.": "고른 영역 전체를 다시 읽고 번역합니다. 이미 번역된 줄은 캐시에서 바로 나옵니다.",

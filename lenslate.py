@@ -18,6 +18,7 @@ Commands (sent to the running instance, which is started on demand):
   lenslate cache review [--all]   list junk in the translation cache (--tidy / --delete to clean it)
   lenslate update-check   ask GitHub once whether a newer release exists (or set check_updates = true)
   lenslate copy [original|both]   put the translations on screen (or the originals) on the clipboard
+  lenslate speak [original|stop]   read the translations (or the originals) aloud with a voice already on the PC
   lenslate window   the focused window and mouse position on Hyprland / Sway / niri
   lenslate report [text]   save the screen and its translations into a local folder to report a bad translation
   lenslate debug-info   version, desktop, PC and main settings as text for a bug report (+ the end of the crash log)
@@ -1859,6 +1860,19 @@ class Daemon(QObject):
                 return "error: nothing is translated on screen yet"
             how = cardtext.to_clipboard(text, qt=QGuiApplication.clipboard().setText)
             return "copied %d lines (%s)" % (text.count("\n") + 1, how or "no clipboard tool")
+        if cmd == "speak" or cmd.startswith("speak "):   # read the cards aloud with a voice already on the PC
+            import speech
+            arg = cmd[5:].strip()
+            if arg == "stop":
+                speech.stop()
+                return "stopped"
+            if arg not in ("", "original"):
+                return "usage: speak [original|stop]"
+            n, tool = speech.speak(self.raw_cards, arg == "original", cfgmod.get("translator.language"))
+            if not n:
+                return "error: nothing is translated on screen yet"
+            return "reading %d lines (%s)" % (n, tool) if tool else \
+                "error: no voice found: install speech-dispatcher (spd-say) or espeak-ng"
         if cmd == "report" or cmd.startswith("report "):   # save the screen + lines of a bad translation, locally
             import report
             lines = [{"orig": c["orig"], "tr": c["tr"], "rect": [c["rect"].x(), c["rect"].y(), c["rect"].width(),
@@ -2365,7 +2379,7 @@ def main():
     reply = send(cmd)
     if reply is not None:
         print(reply); return 0
-    if cmd in ("reset", "quit", "status", "report", "copy") or cmd.startswith(("report ", "copy ")):   # never start lenslate
+    if cmd in ("reset", "quit", "status", "report", "copy", "speak") or cmd.startswith(("report ", "copy ", "speak ")):   # never start lenslate
         print("lenslate is not running" if cmd != "status" else "not running"); return 0
     # two hotkey presses before the daemon is up must not start two daemons
     lock = QLockFile(os.path.join(os.environ.get("XDG_RUNTIME_DIR", tempfile.gettempdir()), SOCK + ".lock"))

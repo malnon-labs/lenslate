@@ -2688,6 +2688,7 @@ def make_tray(app, win):
             (N_("Pick area…"), lambda: send("select") or run_lenslate("select")),
             (N_("Translate now"), lambda: send("now")),
             (N_("Copy translations"), lambda: send("copy")),
+            (N_("Read aloud"), lambda: send("speak")),
             (N_("Automatic on / off"), lambda: send("auto")),
             (N_("Show / hide"), lambda: send("toggle")),
             (None, None)]

@@ -6,6 +6,9 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **Read aloud:** `lenslate speak [original|stop]` and the tray menu's **Read aloud** read the translations (or the
+  original lines, for learners) with speech-dispatcher or espeak-ng, whichever is installed; the voice follows the
+  target language, or the script of the original. Nothing is downloaded. A nicer local voice (Piper) is still open.
 - **Copy translations:** `lenslate copy [original|both]` and the tray menu's **Copy translations** put the lines on
   screen (in reading order) on the clipboard, through wl-copy, xclip or xsel when installed (the click-through
   overlay cannot own the clipboard on every desktop). `lenslate report` and `lenslate copy` no longer start lenslate

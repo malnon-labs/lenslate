@@ -95,7 +95,8 @@ Later:
   an issue or to turn into a correction. Nothing is sent anywhere; lenslate only opens the folder.
 - **Cards you can use:** copying is done (2026-11-29, `lenslate copy` and the tray menu: the overlay is click-through, so
   a click on a card is not possible); still open: a hotkey for it, and — originally: click a card to copy its translation (or the original) to the clipboard, and a "read it
-  aloud" button using a local text-to-speech voice (speech-dispatcher or Piper), in the target language or, for
+  aloud" button using a local text-to-speech voice (speech-dispatcher or Piper; `lenslate speak` with spd-say / espeak-ng done
+  2026-11-29, Piper still open), in the target language or, for
   learners, the original. Off by default; the voice is an optional download with its size and licence shown.
 - **Reading mode for learners:** hover a card to see the original line, its pronunciation (romaji, pinyin, romanized
   Korean) and a gloss word by word, from a local dictionary (JMdict, CC-CEDICT) so it works offline. Open question:
