@@ -7,6 +7,9 @@
     lenslate batch <folder> --reading accurate|fast|ultrafast --translator mt|sugoi|llm|online
                                         a reader and translator for this batch only (config.toml is not changed): nothing
                                         waits on a batch, so `--reading accurate` and `--translator llm` are affordable
+    lenslate batch <folder> --inpaint
+                                        fill the old text in from its surroundings and draw the translation without a
+                                        card: for textured or gradient art (button graphics, banners)
     lenslate batch <folder> --game NAME
                                         use the name list and corrections of that game (`lenslate names`) for every image,
                                         so a name or menu word is translated the same way on all of them
@@ -142,10 +145,91 @@ def cards_from_entries(entries):
     return cards
 
 
-def draw(img, entries, opacity=1.0):
-    """The image with every entry's translation drawn on its text (the overlay's own card layout)."""
+def draw(img, entries, opacity=1.0, inpaint=False):
+    """The image with every entry's translation drawn on its text (the overlay's own card layout). inpaint: the old
+    text is first filled in from its surroundings and the translation is drawn without a card, which keeps textured
+    or gradient art (button graphics, banners) looking whole; the default solid card is better on plain backgrounds."""
     import testbench
+    if inpaint:
+        img = inpaint_text(img, entries)
+        opacity = 0.0
     return testbench._render(img, cards_from_entries(entries), opacity)
+
+
+def _bits(img):
+    """(H, W, 3) uint8 copy of a QImage (RGB32)."""
+    import numpy as np
+    from PySide6.QtGui import QImage
+    img = img.convertToFormat(QImage.Format_RGB32)
+    w, h, bpl = img.width(), img.height(), img.bytesPerLine()
+    arr = np.frombuffer(bytes(img.constBits()), np.uint8).reshape(h, bpl // 4, 4)[:, :w, :3]
+    return arr[:, :, ::-1].copy()   # BGRA in memory -> RGB
+
+
+def _from_array(arr):
+    from PySide6.QtGui import QImage
+    h, w, _ = arr.shape
+    rgba = __import__("numpy").dstack([arr[:, :, ::-1], __import__("numpy").full((h, w), 255, "uint8")])
+    return QImage(rgba.tobytes(), w, h, w * 4, QImage.Format_RGB32).copy()
+
+
+def text_mask(region, bg, fg, grow=3):
+    """Pixels of the region that belong to the text: closer to the text colour than to the background colour, or far from
+    the background colour (the dark shadow and glow games put around letters), grown a little to cover the soft edge.
+    region (h, w, 3) uint8; bg, fg (r, g, b)."""
+    import numpy as np
+    px = region.astype(np.int32)
+    d_fg = ((px - np.array(fg)) ** 2).sum(axis=2)
+    d_bg = ((px - np.array(bg)) ** 2).sum(axis=2)
+    m = (d_fg < d_bg) | (d_bg > 30 ** 2)
+    for _ in range(grow):   # dilate by one pixel, grow times
+        g = m.copy()
+        g[1:] |= m[:-1]
+        g[:-1] |= m[1:]
+        g[:, 1:] |= m[:, :-1]
+        g[:, :-1] |= m[:, 1:]
+        m = g
+    return m
+
+
+def diffuse(region, mask, iterations=200):
+    """Fill the masked pixels of the region from the unmasked ones around them: each masked pixel takes the mean of its
+    four neighbours again and again (the heat equation), so the fill follows gradients smoothly."""
+    import numpy as np
+    out = region.astype(np.float32)
+    known = ~mask
+    if not known.any():
+        return region
+    out[mask] = out[known].mean(axis=0)   # a starting value; the iterations replace it
+    for _ in range(iterations):
+        p = np.pad(out, ((1, 1), (1, 1), (0, 0)), mode="edge")
+        avg = (p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]) / 4.0
+        out[mask] = avg[mask]
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+def inpaint_text(img, entries, pad=4):
+    """A copy of the image with the text of every entry filled in from its surroundings."""
+    import numpy as np
+    from PySide6.QtGui import QColor
+    arr = _bits(img)
+    H, W = arr.shape[:2]
+    for e in entries:
+        if not (e.get("tr") or "").strip():
+            continue
+        x, y, w, h = e["rect"]
+        x0, y0, x1, y1 = max(0, x - pad), max(0, y - pad), min(W, x + w + pad), min(H, y + h + pad)
+        if x1 <= x0 or y1 <= y0:
+            continue
+        region = arr[y0:y1, x0:x1]
+        bg, fg = QColor(e.get("bg", "#000000")), QColor(e.get("fg", "#ffffff"))
+        mask = text_mask(region, (bg.red(), bg.green(), bg.blue()), (fg.red(), fg.green(), fg.blue()))
+        inner = np.zeros_like(mask)
+        inner[y - y0:y - y0 + h, x - x0:x - x0 + w] = True
+        mask &= inner                      # only inside the text's own box; the padding supplies the surroundings
+        if mask.any():
+            arr[y0:y1, x0:x1] = diffuse(region, mask)
+    return _from_array(arr)
 
 
 # ------------------------------------------------------------------------------------------------ reading
@@ -157,7 +241,7 @@ def translate_image(img, ocr, tr):
 
 
 def run(paths, out=None, text_only=False, force=False, lang=None, translate=None, progress=print, stop=lambda: False,
-        preview=0, game=None):
+        preview=0, game=None, inpaint=False):
     """Translate every image. `translate(img) -> entries` is injectable (the tests have no models).
     `preview` = only that many images, spread over the folder, into <out>/preview.
     Returns {"done": n, "skipped": n, "failed": [(name, why)], "stopped": bool}."""
@@ -207,7 +291,7 @@ def run(paths, out=None, text_only=False, force=False, lang=None, translate=None
             if not text_only:
                 dst = os.path.join(out, name_img)
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
-                if not draw(img, entries).save(dst):
+                if not draw(img, entries, inpaint=inpaint).save(dst):
                     summary["failed"].append((rel, "could not save " + dst))
                     continue
             manifest[rel] = {"hash": digest, "lang": lang, "text_only": bool(text_only), "lines": len(entries),
@@ -221,7 +305,7 @@ def run(paths, out=None, text_only=False, force=False, lang=None, translate=None
     return summary
 
 
-def apply_lists(paths, out=None, lang=None, progress=print):
+def apply_lists(paths, out=None, lang=None, progress=print, inpaint=False):
     """Redraw the images from their (proofread) side lists, without reading them again: for every input image whose
     list exists in the output folder, the original is drawn over with the list's current translations."""
     from PySide6.QtGui import QImage
@@ -243,7 +327,7 @@ def apply_lists(paths, out=None, lang=None, progress=print):
         _lang, _source, entries = read_list(lst)
         dst = os.path.join(out, name_img)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        if draw(img, entries).save(dst):
+        if draw(img, entries, inpaint=inpaint).save(dst):
             redrawn += 1
             progress("redrawn: " + rel)
     return {"redrawn": redrawn, "missing": missing, "out": out}
@@ -280,7 +364,7 @@ def _helpers(game=None):
 def parse_args(args):
     """(paths, options) of the command line; raises ValueError with a message for a bad option."""
     opts = {"out": None, "apply": False, "text_only": False, "force": False, "preview": 0, "reading": None,
-            "translator": None, "game": None}
+            "translator": None, "game": None, "inpaint": False}
     paths, i = [], 0
     choices = {"reading": ("accurate", "fast", "ultrafast"), "translator": ("mt", "sugoi", "llm", "online")}
     while i < len(args):
@@ -300,7 +384,7 @@ def parse_args(args):
                 opts["preview"], i = max(1, int(nxt)), i + 2
             else:
                 opts["preview"], i = 3, i + 1
-        elif a in ("--text-only", "--force", "--apply"):
+        elif a in ("--text-only", "--force", "--apply", "--inpaint"):
             opts[a[2:].replace("-", "_")] = True
             i += 1
         elif a.startswith("--"):
@@ -337,7 +421,7 @@ def cli(args):
     if o["translator"]:
         os.environ["LENSLATE_TRANSLATOR"] = o["translator"]
     if o["apply"]:
-        r = apply_lists(paths, o["out"])
+        r = apply_lists(paths, o["out"], inpaint=o["inpaint"])
         print("%d redrawn from the lists in %s%s" % (r["redrawn"], r["out"], (", no list for: " + ", ".join(r["missing"]))
                                                     if r["missing"] else ""))
         return 0 if r["redrawn"] else 1
@@ -353,7 +437,7 @@ def cli(args):
     import testbench
     ls.LOG = testbench._Log()
     s = run(paths, o["out"], o["text_only"], o["force"], stop=lambda: stopped["v"], preview=o["preview"],
-          game=o["game"])
+          game=o["game"], inpaint=o["inpaint"])
     if not s["total"]:
         print("no images found")
         return 1

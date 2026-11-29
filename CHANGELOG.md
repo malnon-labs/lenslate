@@ -6,6 +6,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **Batch inpainting:** `lenslate batch --inpaint` (also with `--apply`) fills the old text in from its surroundings
+  (text and its dark shadow found by colour, then filled by diffusion) and draws the translation without a card, which
+  keeps gradient and textured art whole. Checked on the title-menu sample; flat or very detailed art (a patterned
+  button) will show smudges, so the solid card stays the default.
 - **Piper voices (optional, written but not run for real):** `lenslate voice install en|es|pt|zh` downloads Piper (26 MB,
   MIT) and a voice (63 MB; its licence is on the model card, which the command links) into
   `~/.local/share/lenslate/voices/`, printing the SHA-256 of every file; `lenslate speak` then reads translations with

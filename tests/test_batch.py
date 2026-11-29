@@ -173,3 +173,52 @@ class BatchTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class InpaintTests(unittest.TestCase):
+    def gradient_with_text(self):
+        """A horizontal gradient (40..200) with white 'letters' (vertical strokes) in a box."""
+        import numpy as np
+        arr = np.zeros((60, 200, 3), np.uint8)
+        arr[:] = np.linspace(40, 200, 200).astype(np.uint8)[None, :, None]
+        clean = arr.copy()
+        for x in range(60, 130, 6):
+            arr[20:40, x:x + 2] = 255
+        return arr, clean
+
+    def entry(self):
+        return {"rect": [55, 15, 80, 30], "orig": "x", "tr": "Hello", "lh": 16, "bg": "#7d7d7d", "fg": "#ffffff"}
+
+    def test_the_text_is_filled_in_from_the_gradient_around_it(self):
+        import numpy as np
+        arr, clean = self.gradient_with_text()
+        out = batch._bits(batch.inpaint_text(batch._from_array(arr), [self.entry()]))
+        inside = (slice(20, 40), slice(58, 132))
+        err = np.abs(out[inside].astype(int) - clean[inside].astype(int)).mean()
+        before = np.abs(arr[inside].astype(int) - clean[inside].astype(int)).mean()
+        self.assertLess(err, 8, "the strokes are gone and the gradient is back")
+        self.assertLess(err, before / 4)
+        self.assertTrue((out[:, :50] == arr[:, :50]).all())       # nothing outside the text's box is touched
+        self.assertTrue((out[:, 140:] == arr[:, 140:]).all())
+
+    def test_entries_without_a_translation_are_left_alone(self):
+        arr, _clean = self.gradient_with_text()
+        e = dict(self.entry(), tr="  ")
+        out = batch._bits(batch.inpaint_text(batch._from_array(arr), [e]))
+        self.assertTrue((out == arr).all())
+
+    def test_roundtrip_of_the_array_helpers(self):
+        arr, _c = self.gradient_with_text()
+        self.assertTrue((batch._bits(batch._from_array(arr)) == arr).all())
+
+    def test_a_box_at_the_edge_of_the_picture_does_not_crash(self):
+        arr, _c = self.gradient_with_text()
+        e = dict(self.entry(), rect=[-10, -10, 40, 30])
+        batch.inpaint_text(batch._from_array(arr), [e])
+
+    def test_flag_draws_without_a_card_and_is_parsed(self):
+        self.assertTrue(batch.parse_args(["a", "--inpaint"])[1]["inpaint"])
+        img = batch._from_array(self.gradient_with_text()[0])
+        plain, filled = batch.draw(img, [self.entry()]), batch.draw(img, [self.entry()], inpaint=True)
+        self.assertEqual((plain.width(), filled.width()), (200, 200))
+        self.assertNotEqual(plain, filled)
