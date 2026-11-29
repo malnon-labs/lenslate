@@ -38,6 +38,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
     suggestion containing a tab or newline (text read from the screen, or a language model's answer) could write a line of
     its own, i.e. add a confirmed name nobody chose. Files are now read as UTF-8 with BOM, and tabs, newlines and `#` are
     removed from what is written.
+  - *Clipped text at large fonts and in long languages:* every page was measured at 2x font, in Russian and in Japanese.
+    Three buttons had a fixed 220 px width, and the Advanced and Files pages put their buttons in rows that could not
+    wrap; they were squeezed ("Report a bad translation" showed 222 of 285 px). Widths follow the text now, those rows
+    wrap, and a test measures all pages in three font / language cases.
   - Unused imports and redefinitions from this session's code (CI's ruff would have failed) cleaned.
   - *Browser replies over 1 MB:* Chrome and Firefox drop a native host that sends more than 1 MB in a message, and a
     translated comic page as PNG is several MB. The host now sends the PNG when it fits, else a JPEG at falling quality,

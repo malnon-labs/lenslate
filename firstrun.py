@@ -625,7 +625,7 @@ class DonePage(QWizardPage):
         keys = set_role(QPushButton(_("Keyboard shortcuts…")), "secondary")
         wiz.explain(keys, "See and change the four hotkeys. lenslate checks that a key is free before it uses it.")
         keys.clicked.connect(lambda: (shortcutsdialog.ShortcutsDialog(self).exec(), self.initializePage()))
-        keys.setMaximumWidth(220)
+        keys.setMaximumWidth(max(220, keys.sizeHint().width()))
         self.lay.addWidget(keys)
         self.lay.addStretch(1)
         self.lay.addWidget(help_bar(self))

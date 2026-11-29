@@ -1267,7 +1267,7 @@ class Window(QWidget):
             explain(b, "Ask your desktop again which window or screen lenslate may see (same as `lenslate "
                     "share`). lenslate must be running.", self.flt)
             b.clicked.connect(lambda: self.say(send("share") or _("The overlay is not running: start it first.")))
-            b.setMaximumWidth(220)
+            b.setMaximumWidth(max(220, b.sizeHint().width()))   # a fixed 220 clipped longer words and large fonts
             out.append(b)
         return out
 
@@ -2047,7 +2047,7 @@ class Window(QWidget):
                        "Install processor translators from an offline pack file (lenslate-pack-*.tar from the "
                        "release page, or one made with `lenslate models pack`) - for a PC without internet. Every "
                        "file is checked before it is used.", f)
-        pack.setMaximumWidth(220)
+        pack.setMaximumWidth(max(220, pack.sizeHint().width()))
         pack.clicked.connect(self._load_pack)
         self.pack_bar = QProgressBar()
         self.pack_bar.setVisible(False)
@@ -2483,11 +2483,10 @@ class Window(QWidget):
         top = QHBoxLayout()
         top.addWidget(self.files_dir, 1)
         top.addWidget(set_role(b_pick, "secondary"))
-        row = QHBoxLayout()
+        row = FlowLayout(hspacing=8, vspacing=8)
         row.addWidget(set_role(b_prev, "secondary"))
         row.addWidget(set_role(b_go, "primary"))
         row.addWidget(set_role(b_stop, "quiet"))
-        row.addStretch(1)
         row.addWidget(set_role(b_open, "quiet"))
         return page(top, row, self.files_log)
 
@@ -2724,12 +2723,11 @@ class Window(QWidget):
         cfg = explain(QPushButton(_("Open config.toml")), "Open the settings file in your text editor. Every "
                       "setting is explained in it; changes apply while lenslate runs.", f)
         cfg.clicked.connect(lambda: subprocess.Popen(["xdg-open", cfgmod.CONFIG_PATH]))
-        top = QHBoxLayout()
+        top = FlowLayout(hspacing=8, vspacing=8)    # wraps: five items in one fixed row were squeezed at large fonts
         ver = explain(QLabel(_("lenslate %s") % version.describe()), "The version of lenslate that is installed (and "
                       "the commit it was made from). Give it when you report a problem.", f)
         ver.setTextInteractionFlags(Qt.TextSelectableByMouse)
         top.addWidget(set_role(ver, "hint"))
-        top.addStretch(1)
         import appmenu
         if appmenu.appimage() and appmenu.state() != "installed":   # the AppImage: its own app menu entry
             has = appmenu.state() == "ours"
