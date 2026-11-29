@@ -1,0 +1,1 @@
+{"manifest_version": 2, "name": "lenslate host test", "version": "1.0", "permissions": ["nativeMessaging", "http://127.0.0.1/*"], "background": {"scripts": ["bg.js"]}, "web_accessible_resources": ["page.html", "sample.png"], "browser_specific_settings": {"gecko": {"id": "lenslate@malnon-labs"}}}

@@ -103,7 +103,7 @@ Later:
 - **Reading mode for learners** (kana romaji, Korean romanization and Chinese pinyin + glosses from CC-CEDICT done 2026-11-29: `lenslate romanize`, `lenslate dict install`, `lenslate gloss`, `lenslate copy study`; Japanese readings and glosses from JMdict done the same day (longest match, dictionary forms only: no deinflection, first reading of a kanji); no hover card yet): hover a card to see the original line, its pronunciation (romaji, pinyin, romanized
   Korean) and a gloss word by word, from a local dictionary (JMdict, CC-CEDICT) so it works offline. Open question:
   word splitting for Japanese and Chinese without a heavy dependency.
-- **Browser integration** (first version written 2026-11-29: `nativehost.py` + `browser-extension/`; the host is tested end to end, the extension's script is tested under node with a mocked API, not yet in a real browser, not packaged for any store) for pictures on web pages (manga, images): an extension that hands the picture to
+- **Browser integration** (first version written 2026-11-29: `nativehost.py` + `browser-extension/`; the host is tested end to end, the extension's script is tested under node with a mocked API and the native-messaging path in a real Firefox 161 (the right-click menu and Chromium browsers not yet), not packaged for any store) for pictures on web pages (manga, images): an extension that hands the picture to
   lenslate over native messaging and shows the result on the page. To learn from: Easydict (native messaging to
   a desktop OCR app), Budou OCR Scanlator (overlay inside the page), MangoTL (extension + local server). Text on
   web pages is out of scope: browsers already translate it.
