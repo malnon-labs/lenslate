@@ -228,6 +228,16 @@ menus. ~0.03 s a line on the processor, 0.36 / 0.41 GB.
 
 ## Done
 
+- **Unreleased, 2026-11-29 (after 0.2.0):** `lenslate batch` (folders of pictures: side lists to proofread, `--apply`,
+  resume, `--preview`, `--reading` / `--translator` / `--game`, `--inpaint`) and a Files page; report a bad translation;
+  `lenslate cache review`; copy, read aloud (spd-say / espeak-ng, optional Piper voices written but not run) and peek;
+  opt-in update check; AppStream metadata checked in CI; window finder for Hyprland / Sway / niri (niri checked on a real
+  nested niri); browser extension + native-messaging host (native messaging checked in a real Firefox); learner readings
+  (romaji, Korean, pinyin and glosses from CC-CEDICT, Japanese readings from JMdict, both optional downloads);
+  area profiles per game; `.po` export / import; folded Advanced groups; hand-fixed lines exempt from the cache cap;
+  opt-in automatic CPU / GPU switching; optional hotkey lines for the new commands. Details: CHANGELOG.md.
+  Not tried for real: Piper, a real game filling the graphics memory, Hyprland / Sway / GNOME logins, Chromium.
+
 - **0.2.0 (2026-11-21):** desktop notifications inside the area are no longer read (KDE / X11
   notification windows covered before reading and recording; elsewhere their lines are left out by their text);
   the launcher copies KDE's private Python again after a distro Python upgrade (3.14 → 3.15 had stopped lenslate
