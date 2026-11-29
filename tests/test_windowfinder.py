@@ -86,3 +86,22 @@ class BackendTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MouseScreenTests(unittest.TestCase):
+    def test_hyprland_pointer_picks_the_screen_it_is_on(self):
+        from PySide6.QtCore import QRect
+        from PySide6.QtGui import QGuiApplication
+        import lenslate as ls
+
+        class Scr:
+            def __init__(self, r):
+                self.r = r
+
+            def geometry(self):
+                return self.r
+        a, b = Scr(QRect(0, 0, 1920, 1080)), Scr(QRect(1920, 0, 1920, 1080))
+        with mock.patch.object(wf, "pointer", lambda: (2500, 300)), \
+                mock.patch.object(QGuiApplication, "screens", staticmethod(lambda: [a, b])), \
+                mock.patch.object(ls, "X11", False):
+            self.assertIs(ls.mouse_screen(), b)

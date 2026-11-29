@@ -1556,6 +1556,13 @@ def mouse_screen():
                 if s.geometry().contains(q):
                     return s
         return QGuiApplication.primaryScreen()
+    import windowfinder   # Hyprland answers the mouse position through hyprctl (Sway and niri cannot)
+    p = windowfinder.pointer()
+    if p is not None:
+        for s in QGuiApplication.screens():
+            if s.geometry().contains(*p):
+                return s
+        return QGuiApplication.primaryScreen()
     try:
         out = subprocess.run(["kdotool", "getmouselocation"], capture_output=True, text=True, timeout=2).stdout
         x, y = [int(v) for v in re.findall(r"[xy]:(-?\d+)", out)[:2]]
