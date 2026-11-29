@@ -6,6 +6,9 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **Check for updates (off by default):** `[general] check_updates = true` (Advanced page) asks GitHub's public release
+  list once a day and says in a notice when a newer release exists; `lenslate update-check` asks once by hand. One
+  plain request: no version, settings or identifier is sent. Nothing is downloaded or installed.
 - **AppStream metadata:** `packaging/io.github.malnon_labs.lenslate.metainfo.xml` (a proposed app ID), shipped inside the
   AppImage; CI validates it and the AppImage's desktop entry (`appstreamcli`, `desktop-file-validate`), and a test
   fails when the metainfo does not list the current version.

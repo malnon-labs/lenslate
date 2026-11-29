@@ -858,6 +858,25 @@ class Window(QWidget):
         self.timer.timeout.connect(self.refresh_status)
         self.timer.start(2000)
         self.refresh_status()
+        QTimer.singleShot(1500, self.check_for_updates)
+
+    def check_for_updates(self):
+        """Only with Check for updates on (off by default) and at most once a day: one request, in a thread."""
+        import updates
+        if not updates.due():
+            return
+        import threading
+        box = {}
+        t = threading.Thread(target=lambda: box.update(updates.check()), daemon=True)
+        t.start()
+
+        def done():
+            if t.is_alive():
+                QTimer.singleShot(500, done)
+            elif box.get("newer"):
+                self.notice(_("lenslate %s is available (you have %s). It is on the GitHub releases page.")
+                            % (box["latest"], box["current"]))
+        QTimer.singleShot(500, done)
 
     def toggle_app_menu(self):
         import appmenu

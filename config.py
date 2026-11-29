@@ -68,6 +68,10 @@ SCHEMA = [
       "ru = Russian. Takes effect after lenslate is restarted: close it from the tray menu (Close this window and "
       "tray icon) and start it again. Texts not translated yet stay in English.",
       choices=("auto", "en", "pt", "zh", "ja", "ko", "ru")),
+    S("general.check_updates", False, "LENSLATE_CHECK_UPDATES", "Check for updates",
+      "Ask GitHub once a day whether a newer lenslate release exists, and say so when the settings window opens. Off by "
+      "default. It sends only a plain request for the public release list: no version, no settings, nothing about you. "
+      "Nothing is downloaded or installed. `lenslate update-check` asks once by hand."),
     S("general.setup_done", False, "LENSLATE_SETUP_DONE", "Setup done",
       "Set when the first-launch setup window was finished or closed, so it does not open again by itself. Set it to "
       "false (or run `lenslate setup`) to see it again."),
