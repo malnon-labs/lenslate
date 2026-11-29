@@ -59,6 +59,43 @@ class ProtocolTests(unittest.TestCase):
         self.assertFalse(nh.read_message(io.BytesIO(out.getvalue()))["ok"])
 
 
+class BrowserLimitTests(unittest.TestCase):
+    def noisy(self, w, h):
+        import random
+        from PySide6.QtGui import QImage
+        random.seed(1)
+        img = QImage(w, h, QImage.Format_RGB32)
+        for y in range(h):
+            for x in range(w):
+                img.setPixel(x, y, random.getrandbits(24))
+        return img
+
+    def test_a_small_picture_stays_png(self):
+        from PySide6.QtGui import QColor, QImage
+        img = QImage(200, 100, QImage.Format_RGB32)
+        img.fill(QColor("#336699"))
+        data, mime = nh.encode_for_browser(img)
+        self.assertEqual(mime, "image/png")
+        self.assertTrue(data.startswith(b"\x89PNG"))
+
+    def test_a_picture_that_would_break_the_limit_is_made_smaller(self):
+        img = self.noisy(700, 700)          # noise: a PNG of it is ~1.4 MB
+        data, mime = nh.encode_for_browser(img)
+        self.assertEqual(mime, "image/jpeg")
+        reply = nh.handle({"id": 1, "type": "translate", "image": base64.b64encode(b"x").decode()},
+                          lambda raw: (data, 3, mime))
+        self.assertLess(len(json.dumps(reply).encode()), nh.MAX_REPLY)
+        self.assertTrue(reply["image"].startswith("data:image/jpeg;base64,"))
+
+    def test_an_impossible_limit_is_an_error_not_a_hang(self):
+        with self.assertRaises(ValueError):
+            nh.encode_for_browser(self.noisy(64, 64), limit=10)
+
+    def test_translate_functions_may_still_return_two_values(self):
+        a = nh.handle({"id": 1, "type": "translate", "image": base64.b64encode(b"x").decode()}, lambda raw: (b"PNG", 1))
+        self.assertTrue(a["image"].startswith("data:image/png;base64,"))
+
+
 class InstallTests(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.mkdtemp()

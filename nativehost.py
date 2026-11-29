@@ -9,7 +9,8 @@ browser's own download of that page's image gave the extension.
 Messages in:   {"id": 1, "type": "ping"}
                {"id": 2, "type": "translate", "image": "<base64 of PNG/JPEG/WebP>"}
 Messages out:  {"id": 1, "ok": true, "version": "0.2.0"}
-               {"id": 2, "ok": true, "image": "data:image/png;base64,...", "lines": 7}
+               {"id": 2, "ok": true, "image": "data:image/png;base64,...", "lines": 7}   (JPEG, and smaller, when a PNG
+               would make the reply bigger than the 1 MB a browser accepts from a native host)
                {"id": 2, "ok": false, "error": "..."}
 
 `lenslate native-host install` writes the host manifest for Chrome / Chromium / Edge / Brave / Firefox (needs the
@@ -26,6 +27,8 @@ import version
 HOST_NAME = "net.local.lenslate"
 MAX_MESSAGE = 64 * 1024 * 1024   # a browser never sends more than 64 MiB; so a corrupt length cannot eat memory
 MAX_IMAGE = 40 * 1024 * 1024
+MAX_REPLY = 1024 * 1024   # Chrome and Firefox both drop a native host that sends more than 1 MB in one message
+REPLY_ROOM = 4096         # the rest of the reply (ids, counts, the data URL's prefix)
 FIREFOX_ID = "lenslate@malnon-labs"
 
 
@@ -52,7 +55,7 @@ def write_message(stream, obj):
 
 
 def handle(msg, translate):
-    """The answer to one message. `translate(bytes) -> (png_bytes, lines)` is injected (the models are not in tests)."""
+    """The answer to one message. `translate(bytes) -> (image bytes, lines[, mime])` is injected (the models are not in tests)."""
     mid = msg.get("id") if isinstance(msg, dict) else None
     try:
         kind = msg.get("type")
@@ -62,12 +65,41 @@ def handle(msg, translate):
             raw = base64.b64decode(msg.get("image") or "", validate=True)
             if not raw or len(raw) > MAX_IMAGE:
                 return {"id": mid, "ok": False, "error": "no picture, or too large"}
-            png, lines = translate(raw)
+            got = translate(raw)
+            data, lines = got[0], got[1]
+            mime = got[2] if len(got) > 2 else "image/png"
             return {"id": mid, "ok": True, "lines": lines,
-                    "image": "data:image/png;base64," + base64.b64encode(png).decode("ascii")}
+                    "image": "data:%s;base64,%s" % (mime, base64.b64encode(data).decode("ascii"))}
         return {"id": mid, "ok": False, "error": "unknown message type"}
     except Exception as e:  # noqa: BLE001 - the browser must always get an answer
         return {"id": mid, "ok": False, "error": "%s: %s" % (type(e).__name__, str(e)[:200])}
+
+
+def encode_for_browser(img, limit=MAX_REPLY - REPLY_ROOM):
+    """(bytes, mime) of a picture that fits in one reply once base64'd: PNG when it fits, else JPEG at falling quality,
+    else the picture made smaller step by step. The browser would close the connection on a bigger message."""
+    from PySide6.QtCore import QBuffer, QIODevice, Qt
+
+    def enc(image, fmt, quality=-1):
+        buf = QBuffer()
+        buf.open(QIODevice.WriteOnly)
+        image.save(buf, fmt, quality)
+        return bytes(buf.data())
+
+    def fits(data):
+        return (len(data) + 2) // 3 * 4 <= limit
+    data = enc(img, "PNG")
+    if fits(data):
+        return data, "image/png"
+    cur = img
+    for _step in range(12):
+        for q in (92, 80, 68, 55):
+            data = enc(cur, "JPEG", q)
+            if fits(data):
+                return data, "image/jpeg"
+        cur = cur.scaled(max(1, int(cur.width() * 0.8)), max(1, int(cur.height() * 0.8)), Qt.KeepAspectRatio,
+                         Qt.SmoothTransformation)
+    raise ValueError("the translated picture is too large to send to the browser")
 
 
 def translate_bytes_factory():
@@ -75,7 +107,7 @@ def translate_bytes_factory():
     state = {}
 
     def translate(raw):
-        from PySide6.QtCore import QBuffer, QByteArray, QIODevice
+        from PySide6.QtCore import QByteArray
         from PySide6.QtGui import QImage
         import batch
         import testbench
@@ -88,11 +120,8 @@ def translate_bytes_factory():
             raise ValueError("not a picture")
         img = img.convertToFormat(QImage.Format_RGB32)
         entries = state["fn"](img)
-        out = batch.draw(img, entries)
-        buf = QBuffer()
-        buf.open(QIODevice.WriteOnly)
-        out.save(buf, "PNG")
-        return bytes(buf.data()), len(entries)
+        data, mime = encode_for_browser(batch.draw(img, entries))
+        return data, len(entries), mime
     translate.close = lambda: state.get("stop") and state["stop"]()   # the helper processes end with the session
     return translate
 

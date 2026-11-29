@@ -6,6 +6,15 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **QA fixes found with web research and real runs:**
+  - *Browser replies over 1 MB:* Chrome and Firefox drop a native host that sends more than 1 MB in a message, and a
+    translated comic page as PNG is several MB. The host now sends the PNG when it fits, else a JPEG at falling quality,
+    else a smaller picture (a 1920 px comic page came back as 735 KB).
+  - *Piper voices:* every download is checked against a pinned SHA-256 (a mismatch is refused and not kept); the archive
+    is inspected before extraction (Python's tar filter has had bypasses in 2025-2026), only plain files, folders and
+    same-folder links are accepted; the Spanish and Portuguese voices (made for a newer Piper) crashed the standalone
+    release on every sentence, so their five diphthong keys, which this Piper never uses, are dropped; the temp folder of
+    each spoken sentence is removed. The English voice and the Portuguese voice were installed and spoken for real.
 - **Screen-reader names (found with a real accessibility tree):** the settings window was run with Qt's accessibility
   bridge on a nested Wayland session and its AT-SPI tree read (Orca is installed here; Orca itself was not run).
   Nine inputs had no accessible name and a screen reader would say only "slider" or "text": the card opacity slider,
