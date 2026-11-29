@@ -1,7 +1,7 @@
 """Read the cards aloud with a voice that is already on the PC (`lenslate speak [original]`).
 
 Uses speech-dispatcher (`spd-say`) or espeak-ng, whichever is installed; nothing is downloaded and nothing leaves the
-PC. A better local voice (Piper) is still on the roadmap: it would be an optional download with its size and licence.
+PC. With a Piper voice installed (`lenslate voice install en|es|pt|zh`, optional) the translations are read with it.
 `lenslate speak` reads the translations, `lenslate speak original` the original lines (for learners), `lenslate speak
 stop` silences it. Off the keyboard until a hotkey exists: it is a command and a tray menu entry.
 """
@@ -41,12 +41,19 @@ def command(text, voice, which=shutil.which):
     return None
 
 
-def speak(cards, original=False, language="English", which=shutil.which, popen=subprocess.Popen):
-    """Start reading the cards (reading order). Returns (number of lines, tool name) or (0, None)."""
+def speak(cards, original=False, language="English", which=shutil.which, popen=subprocess.Popen, piper=None):
+    """Start reading the cards (reading order). Returns (number of lines, tool name) or (0, None).
+    `piper(text, code) -> bool` speaks with an installed Piper voice (see voices.py); tried first for the target language
+    (the originals use the system voices: Piper has no Japanese or Korean voice here)."""
     which_text = "original" if original else "translation"
     lines = cardtext.text_of(cards, which_text).splitlines()
     if not lines:
         return 0, None
+    if piper is None:
+        import voices
+        piper = voices.say
+    if not original and piper("\n".join(lines), voice_for(language).split("-")[0]):
+        return len(lines), "piper"
     voice = source_voice(lines[0]) if original else voice_for(language)
     cmd = command("\n".join(lines), voice, which)
     if cmd is None:

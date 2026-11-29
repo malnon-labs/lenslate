@@ -19,6 +19,7 @@ Commands (sent to the running instance, which is started on demand):
   lenslate cache review [--all]   list junk in the translation cache (--tidy / --delete to clean it)
   lenslate update-check   ask GitHub once whether a newer release exists (or set check_updates = true)
   lenslate copy [original|both]   put the translations on screen (or the originals) on the clipboard
+  lenslate voice [list | install en|es|pt|zh | remove]   optional Piper voices for `speak`
   lenslate speak [original|stop]   read the translations (or the originals) aloud with a voice already on the PC
   lenslate peek [seconds]   the cards step aside for a moment (3 s): the original text underneath
   lenslate native-host [install|uninstall]   browser extension support: translate pictures on web pages
@@ -2345,6 +2346,9 @@ def main():
     if sys.argv[1:3] == ["cache", "review"]:   # find junk in a translation cache (nothing changes without --tidy / --delete)
         import cachereview
         return cachereview.cli(sys.argv[3:])
+    if sys.argv[1:2] == ["voice"]:   # optional Piper voices for `lenslate speak`
+        import voices
+        return voices.cli(sys.argv[2:])
     if sys.argv[1:2] in (["gloss"], ["dict"]):   # Chinese pinyin and glosses from CC-CEDICT (optional download)
         import dictionary
         return dictionary.cli(sys.argv[2:] if sys.argv[1] == "gloss" else sys.argv[1:])

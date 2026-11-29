@@ -6,6 +6,11 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 ### 2026-11-29
+- **Piper voices (optional, written but not run for real):** `lenslate voice install en|es|pt|zh` downloads Piper (26 MB,
+  MIT) and a voice (63 MB; its licence is on the model card, which the command links) into
+  `~/.local/share/lenslate/voices/`, printing the SHA-256 of every file; `lenslate speak` then reads translations with
+  it, and falls back to speech-dispatcher / espeak-ng. The download steps are tested with fake downloads; the real
+  Piper program has not been run here yet.
 - **Chinese pinyin and glosses:** `lenslate dict install` downloads CC-CEDICT (about 4 MB, CC BY-SA 4.0, licence shown,
   SHA-256 printed and kept) into `~/.local/share/lenslate/dict/`; `lenslate gloss TEXT` then prints the pinyin and the
   first meanings word by word (longest match), and `lenslate copy study` adds a pinyin line to Chinese lines. Optional:
