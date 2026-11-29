@@ -451,6 +451,7 @@
  "The processor and graphics card lenslate found. Live graphics-card usage below needs an NVIDIA card (nvidia-smi).": "lenslate가 찾은 프로세서와 그래픽 카드. 아래의 그래픽 카드 실시간 사용량은 NVIDIA 카드(nvidia-smi)가 있어야 보입니다.",
  "The version of lenslate that is installed (and the commit it was made from). Give it when you report a problem.": "설치된 lenslate 버전(과 그 커밋). 문제를 알릴 때 함께 적어 주세요.",
  "These settings": "이 설정",
+ "Tick to show these settings.": "선택하면 이 설정이 표시됩니다.",
  "Tiny English/Japanese translation model (~0.3 s a line on the processor). Made things up in tests. (Experimental: still being tested.)": "아주 작은 영어/일본어 번역 모델 (프로세서에서 줄당 약 0.3초). 테스트에서 내용을 지어냈습니다. (실험적: 아직 테스트 중.)",
  "Translate a folder of pictures (screenshots, comics, UI art) without the overlay.": "오버레이 없이 그림 폴더(스크린샷, 만화, UI 이미지)를 번역합니다.",
  "Translate all text now": "모든 텍스트 지금 번역",

@@ -451,6 +451,7 @@
  "The processor and graphics card lenslate found. Live graphics-card usage below needs an NVIDIA card (nvidia-smi).": "O processador e a placa de vídeo que o lenslate encontrou. O uso da placa de vídeo ao vivo abaixo precisa de uma placa NVIDIA (nvidia-smi).",
  "The version of lenslate that is installed (and the commit it was made from). Give it when you report a problem.": "A versão do lenslate instalada (e o commit de onde veio). Informe-a ao relatar um problema.",
  "These settings": "Estas configurações",
+ "Tick to show these settings.": "Marque para mostrar estas configurações.",
  "Tiny English/Japanese translation model (~0.3 s a line on the processor). Made things up in tests. (Experimental: still being tested.)": "Minúsculo modelo de tradução inglês/japonês (~0,3 s por linha no processador). Inventou coisas nos testes. (Experimental: ainda em teste.)",
  "Translate a folder of pictures (screenshots, comics, UI art) without the overlay.": "Traduza uma pasta de imagens (capturas de tela, quadrinhos, arte de interface) sem a sobreposição.",
  "Translate all text now": "Traduzir todo o texto agora",

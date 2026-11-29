@@ -200,3 +200,20 @@ class LanguagePicker(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AdvancedFold(unittest.TestCase):
+    def test_troubleshooting_settings_are_folded_until_ticked(self):
+        import gui
+        from PySide6.QtWidgets import QGroupBox
+        win = gui.MainWindow()
+        win.show_page("advanced")
+        boxes = {b.title(): b for b in win.pages.currentWidget().findChildren(QGroupBox)}
+        box = boxes["Troubleshooting"]
+        inner = [w for w in box.children() if w.__class__.__name__ == "QWidget"][0]
+        self.assertTrue(box.isCheckable() and not box.isChecked())
+        self.assertTrue(inner.isHidden())
+        box.setChecked(True)
+        self.assertFalse(inner.isHidden())
+        self.assertFalse(boxes["General"].isCheckable())
+        win.close()

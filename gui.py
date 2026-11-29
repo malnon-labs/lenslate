@@ -2747,7 +2747,19 @@ class Window(QWidget):
             g = QGroupBox(_({"general": "General", "translator": "Translator", "ocr": "Screen reading (OCR)",
                            "hook": "Hook mode", "paths": "Files and folders", "debug": "Troubleshooting",
                            "overlay": "Overlay", "refresh": "Refreshing"}.get(sec, sec.capitalize())))
-            g.setLayout(form([(_(cfgmod.BY_KEY[k].label), setting_widget(k, f, self.error)) for k in keys]))
+            inner = form([(_(cfgmod.BY_KEY[k].label), setting_widget(k, f, self.error)) for k in keys])
+            if sec in FOLDED:   # timings and troubleshooting: out of the way until wanted
+                holder = QWidget()
+                holder.setLayout(inner)
+                outer = QVBoxLayout(g)
+                outer.addWidget(holder)
+                g.setCheckable(True)
+                g.setChecked(False)
+                holder.setVisible(False)
+                g.toggled.connect(holder.setVisible)
+                g.setAccessibleDescription(_("Tick to show these settings."))
+            else:
+                g.setLayout(inner)
             explain(g, about, f)
             out.append(g)
         return page(*out)
@@ -2796,6 +2808,9 @@ def make_tray(app, win):
     tray.activated.connect(lambda r: r == QSystemTrayIcon.Trigger and (win.showNormal(), win.activateWindow()))
     tray.show()
     return tray
+
+
+FOLDED = ("debug", "hook", "paths")   # sections the Advanced page folds until ticked
 
 
 class MainWindow(Window):
