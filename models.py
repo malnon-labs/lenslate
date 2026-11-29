@@ -438,8 +438,9 @@ def import_pack(path, progress=None, only_missing=True):
                     os.remove(part)
                     raise RuntimeError("the pack's %s/%s is damaged (checksum differs)" % (n, f))
                 os.replace(part, dest)
-            open(os.path.join(m.path, ".complete"), "w").write(json.dumps(
-                {"repo": m.repo, "revision": revision(m.repo), "files": m.files, "from_pack": os.path.basename(path)}))
+            with open(os.path.join(m.path, ".complete"), "w") as f:
+                f.write(json.dumps({"repo": m.repo, "revision": revision(m.repo), "files": m.files,
+                                    "from_pack": os.path.basename(path)}))
             installed.append(n)
     progress(total, total, "done")
     return installed, skipped

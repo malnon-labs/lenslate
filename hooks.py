@@ -129,9 +129,11 @@ def _remove_rpgm(folder):
     jd = rpgm.js_dir(folder)
     pj = os.path.join(jd, "plugins.js")
     if not _restore(pj) and os.path.exists(pj):
-        text = open(pj, encoding="utf-8-sig").read()
+        with open(pj, encoding="utf-8-sig") as f:
+            text = f.read()
         text = re.sub(r",?\s*\{\"name\":\"Lenslate\"[^\n]*\}\s*(?=\n)", "", text)
-        open(pj, "w", encoding="utf-8").write(text)
+        with open(pj, "w", encoding="utf-8") as f:
+            f.write(text)
     p = os.path.join(jd, "plugins", "Lenslate.js")
     if os.path.exists(p):
         os.remove(p)

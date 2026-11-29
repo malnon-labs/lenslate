@@ -163,7 +163,8 @@ def install(folder, progress=print):
     zips = [_fetch(n, progress) for n in names]       # all downloaded and checked before anything is copied
     mark = os.path.join(folder, LOADER_MARK)
     try:
-        data = json.load(open(mark))
+        with open(mark) as f:
+            data = json.load(f)
     except (OSError, ValueError):
         data = {"packages": [], "files": []}
     for n, z in zip(names, zips):
