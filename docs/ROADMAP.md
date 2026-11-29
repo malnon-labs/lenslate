@@ -229,7 +229,7 @@ menus. ~0.03 s a line on the processor, 0.36 / 0.41 GB.
 
 - **Unreleased, 2026-11-29 (after 0.2.0):** `lenslate batch` (folders of pictures: side lists to proofread, `--apply`,
   resume, `--preview`, `--reading` / `--translator` / `--game`, `--inpaint`) and a Files page; report a bad translation;
-  `lenslate cache review`; copy, read aloud (spd-say / espeak-ng, optional Piper voices written but not run) and peek;
+  `lenslate cache review`; copy, read aloud (spd-say / espeak-ng, optional Piper voices run for real) and peek;
   opt-in update check; AppStream metadata checked in CI; window finder for Hyprland / Sway / niri (niri checked on a real
   nested niri); browser extension + native-messaging host (native messaging checked in a real Firefox); learner readings
   (romaji, Korean, pinyin and glosses from CC-CEDICT, Japanese readings from JMdict, both optional downloads);
