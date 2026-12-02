@@ -17,7 +17,7 @@ if ROOT not in sys.path:
 
 SCRATCH = tempfile.mkdtemp(prefix="lenslate-tests-")
 atexit.register(shutil.rmtree, SCRATCH, True)
-for var in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"):
+for var in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"):
     os.environ[var] = os.path.join(SCRATCH, var.lower())
     os.makedirs(os.environ[var], exist_ok=True)
 os.environ["LENSLATE_UI_LANGUAGE"] = "en"   # the windows in English, whatever the system language

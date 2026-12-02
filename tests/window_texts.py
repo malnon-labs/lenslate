@@ -46,8 +46,8 @@ def collect(lang):
                 add(w.text(), where)
             if isinstance(w, QAbstractButton):
                 add(w.text(), where)
-            if isinstance(w, QComboBox):
-                for i in range(w.count()):
+            if isinstance(w, QComboBox):   # a list of proper names (fonts): only its own first entry is text
+                for i in range(1 if w.property("proper_names") else w.count()):
                     add(w.itemText(i), where)
             if isinstance(w, QGroupBox):
                 add(w.title(), where)

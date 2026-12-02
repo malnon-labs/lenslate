@@ -18,6 +18,11 @@ release is **0.3.0** (an early version). Changes per version are in [CHANGELOG.m
 
 ## Next
 
+### After 0.3 (owner's notes, 2026-12-02)
+All three done 2026-12-02 (see the changelog): a **Stop reading** button (Home, tray, `hotkeys extra`); **Peek at the
+original removed**; **Remember the area** on the next launch (off by default; not used when the monitors changed;
+read at once only when the same game is in front). Still to try on a real desktop: the restore with a real game.
+
 ### Still open after 0.2
 - A native speaker's look at the windows in Portuguese, Chinese, Japanese, Korean and Russian (none has been
   checked by a native speaker yet).
@@ -52,8 +57,7 @@ Before 1.0:
   of the user docs; a short highlights list per release in the changelog (all four done 2026-11-23).
 
 Later:
-- Hold-to-peek: `lenslate peek` (the original for 3 s) is done 2026-11-29; a real hold needs key-release events, which
-  global shortcuts do not give. Area profiles: `lenslate profile dialogue | menu | subtitles` done 2026-11-29 (timings only; one per game since the same day via `lenslate profile game`; a profile per sub-area of one window, and a window for them, still open).
+- Hold-to-peek: dropped (2026-12-02: `lenslate peek` removed again, Show / hide does the same). Area profiles: `lenslate profile dialogue | menu | subtitles` done 2026-11-29 (timings only; one per game since the same day via `lenslate profile game`; a profile per sub-area of one window, and a window for them, still open).
 - Online translators labelled as unofficial endpoints that may break.
 - gettext catalogs and Weblate before asking native speakers to help: `popo.py` exports / imports the catalogs as .po
   files (done 2026-11-29); setting up a Weblate project is still open.

@@ -22,12 +22,15 @@ Window {
     property string badge: ""
     property real regionX: 0
     property real regionY: 0
+    property real regionW: 0
+    property real regionH: 0
     property string family: "sans-serif"
     property alias badgeRect: view.badgeRect
 
     Cards {
         id: view
         cards: win.cards; showCards: win.showCards; badge: win.badge
-        regionX: win.regionX; regionY: win.regionY; family: win.family
+        regionX: win.regionX; regionY: win.regionY; regionW: win.regionW; regionH: win.regionH
+        family: win.family
     }
 }

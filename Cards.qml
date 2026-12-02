@@ -4,11 +4,13 @@ import QtQuick
 Item {
     id: win
     anchors.fill: parent
-    property var cards: []          // [{x,y,w,h,text,bg,fg,px}] in screen-local px
+    property var cards: []          // [{x,y,w,h,text,bg,fg,px,...}] in screen-local px (lenslate.py card_model)
     property bool showCards: true
     property string badge: ""
     property real regionX: 0
     property real regionY: 0
+    property real regionW: 0        // the area's size: the erase style's picture covers it
+    property real regionH: 0
     property string family: "sans-serif"
     // where the badge is drawn (the X11 window is cut to the cards and the badge)
     property rect badgeRect: badgeBox.visible ? Qt.rect(badgeBox.x, badgeBox.y, badgeBox.width, badgeBox.height) : Qt.rect(0, 0, 0, 0)
@@ -19,6 +21,18 @@ Item {
             x: modelData.x; y: modelData.y; width: modelData.w; height: modelData.h
             radius: 3
             color: modelData.bg
+            clip: !!modelData.patch
+            // [overlay] fade: a new translation fades in (a tenth of a second); cards seen before do not
+            NumberAnimation on opacity { from: 0; to: 1; duration: 120; running: modelData.fresh === true }
+            // [overlay] style = erase: this card's part of the area with the original text filled in, under the
+            // translation (the picture is the whole area, moved so the card shows its own part)
+            Image {
+                visible: !!modelData.patch
+                source: modelData.patch || ""
+                x: win.regionX - modelData.x; y: win.regionY - modelData.y
+                width: win.regionW; height: win.regionH
+                smooth: true; cache: false
+            }
             Text {
                 anchors.fill: parent
                 // margins must match layout_card() in lenslate.py, which measured the text with them
@@ -29,11 +43,12 @@ Item {
                 color: modelData.fg
                 font.pixelSize: modelData.px
                 font.family: win.family
-                wrapMode: Text.WordWrap
+                // a word too long for the card even at the smallest size is broken (layout_card measured it so)
+                wrapMode: modelData.anywhere ? Text.WrapAtWordBoundaryOrAnywhere : Text.WordWrap
                 verticalAlignment: Text.AlignVCenter
                 horizontalAlignment: modelData.align === "left" ? Text.AlignLeft : Text.AlignHCenter
-                // see-through cards: a thin outline in the card colour keeps the text readable over the
-                // original text showing through
+                // see-through cards and the erase style: a thin outline in the card colour keeps the text readable
+                // over what shows through
                 style: modelData.outline ? Text.Outline : Text.Normal
                 styleColor: modelData.bgs
             }

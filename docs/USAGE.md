@@ -33,11 +33,10 @@ where it says it downloads something.
 | Command | What it does |
 | --- | --- |
 | `lenslate copy [original\|both\|study]` | puts the translations (or the originals, or original + reading + translation) on the clipboard, in reading order. Tray: *Copy translations*. Uses wl-copy, xclip or xsel when installed |
-| `lenslate speak [original\|stop]` | reads the translations aloud: a Piper voice if you installed one for the target language, else speech-dispatcher / espeak-ng. `original` reads the source lines; `stop` is silence. Tray: *Read aloud* |
-| `lenslate peek [seconds]` | the cards step aside for 3 s (0.2-30): the original text underneath. Tray: *Peek at the original* |
+| `lenslate speak [original\|stop]` | reads the translations aloud: a Piper voice if you installed one for the target language, else speech-dispatcher / espeak-ng. `original` reads the source lines; `stop` stops it mid-line. Tray: *Read aloud* and *Stop reading aloud*; Home: *Read aloud* and *Stop reading* |
 | `lenslate report [text]` | saves the screenshot, every line with its translation, the translator and the settings into `~/.local/share/lenslate/reports/<time>/` (`report.md` to paste into an issue) and prints the folder; `text` marks the wrong line. Nothing is sent. The Home page has the same as a button; the newest 50 are kept |
 
-Optional hotkeys for the three commands above: `lenslate hotkeys extra [DESKTOP]` prints lines for Ctrl+Alt+B / N / M;
+Optional hotkeys for copy, read aloud and `speak stop`: `lenslate hotkeys extra [DESKTOP]` prints lines for Ctrl+Alt+B / N / M;
 lenslate writes nothing, and the keys are suggestions.
 
 **Pictures instead of the screen:** `lenslate batch FOLDER` translates every picture (PNG, JPEG, WebP, BMP; subfolders
@@ -113,12 +112,12 @@ rarely used settings are folded ("▸ More overlay settings") inside the page th
 
 | Page | What is on it |
 | --- | --- |
-| Home (`home`) | start / stop, pick an area, translate now, automatic, Copy, Read aloud, Peek, Report a bad translation |
+| Home (`home`) | start / stop, pick an area, translate now, automatic, remember the area, Copy, Read aloud, Stop reading, Report a bad translation |
 | Games (`games`) | hooks, translate a game's text in advance, find character names, the Names & terms list; folded: hook port, profile per game |
 | Pictures (`pictures`) | translate a folder of pictures; set up the Firefox add-on |
 | Translation (`translation`) | languages, presets, the reading and translating steps, the "Your PC" panel; folded: model and reading fine-tuning |
 | Models (`models`, from Translation > Manage models…) | download and remove models, offline packs |
-| Overlay (`overlay`) | card opacity, timing, keyboard shortcuts, how lenslate sees the screen; folded: reading tip, capture method, notifications |
+| Overlay (`overlay`) | card style (over / replace / above the text), colours, text size, opacity, which cards to show, timing, keyboard shortcuts, how lenslate sees the screen; folded: card font, fade-in, reading tip, capture method, notifications |
 | Voices & study (`extras`) | Piper voices for Read aloud, the Chinese and Japanese dictionaries |
 | Fixes (`fixes`) | every remembered translation: correct or delete |
 | Help & about (`about`) | version and updates, window language, debug info, reports folder, config.toml, setup; folded: debug log, files and folders |
@@ -225,7 +224,12 @@ tests -t .` from the project folder.
 - Areas that keep changing but hold nothing to translate (an animated sprite next to pixel-art signs) are ignored
   for 30 s. Big changes use the fast detector at full resolution (never a full OCR pass over the frame).
 - Typewriter wait: experimental, off by default ([refresh] settle_step).
-- Optional: [overlay] placeholder ("…" card at once), [translator] stream (language-model text fills the card as
+- Card looks ([overlay]): style = cover | erase (paint the original text over and draw the translation there; ~0.1-0.5 s
+  of processor time per read) | above (smaller translation above, below or beside the original, for learners);
+  colors = game | dark | light | contrast; text_size 0.8-1.5; font (any installed font); show = all | pointer (only
+  the card under the mouse pointer: KDE, X11, Hyprland); fade (new cards fade in, on by default).
+- Optional: [overlay] remember_area (start with the area picked last time; not when the monitors changed, and read
+  at once only when the same game is in front again, moved along with its window), [overlay] placeholder ("…" card at once), [translator] stream (language-model text fills the card as
   it is written), [ocr] gpu (`lenslate ocr-gpu install`, 3.4 GB, NVIDIA): `reader` = line reading on the card
   (+0.4 GB GPU memory); `all` = finding and reading on the card (~1.6 GB): the processor stays almost idle
   (0.07 s of processor work per dialogue box instead of 3.5 s). The **Fastest** preset uses `all`.

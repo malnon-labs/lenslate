@@ -8,7 +8,7 @@ and on Cinnamon and GNOME (which keep custom shortcuts in gsettings) it can writ
   lenslate hotkeys DESKTOP         the same for another one: kde, gnome, cinnamon, xfce, mate, hyprland, sway, i3, niri
   lenslate hotkeys install         Cinnamon / GNOME: add the four shortcuts (keys that are free; never replaces one)
   lenslate hotkeys remove          Cinnamon / GNOME: take lenslate's shortcuts out again
-  lenslate hotkeys extra [DESKTOP]   paste-ready lines for the optional copy / speak / peek keys (never written by lenslate)
+  lenslate hotkeys extra [DESKTOP]   paste-ready lines for the optional copy / read aloud / stop reading keys (never written by lenslate)
   lenslate hotkeys set select=Ctrl+Alt+Z ...   KDE / Cinnamon / GNOME: change the keys (checked for clashes first;
                                    also the "Keyboard shortcuts" button in the settings window)
 
@@ -30,7 +30,7 @@ ACTIONS = [("select", "pick the area to translate"),
 # prints the lines for them. Their suggested keys are not checked against the desktop's own shortcuts.
 EXTRA_ACTIONS = [("copy", "copy the translations to the clipboard"),
                  ("speak", "read the translations aloud"),
-                 ("peek", "show the original text for a moment")]
+                 ("speak stop", "stop reading aloud")]
 EXTRA_KEYS = ["B", "N", "M"]
 KEYS = ["Z", "X", "C", "V"]                       # same order as ACTIONS: the keys the KDE installer uses
 # Key sets tried in order (modifiers, keys). The first one whose four keys are all free is used. Ctrl+Alt+Z/X/C/V
@@ -131,8 +131,9 @@ def lines(desk, cmd=None, keys=None, actions=None):
                      k.lower() if len(k) == 1 else k, cmd, a, what) for a, what, mods, k in pairs])]
     if desk == "niri":
         return [("Add inside the  binds { ... }  block of ~/.config/niri/config.kdl (applies when saved):",
-                 ['%s+%s { spawn "%s" "%s"; }    // %s' % ("+".join({"Super": "Mod"}.get(x, x) for x in mods), k, cmd, a,
-                                                        what) for a, what, mods, k in pairs])]
+                 ['%s+%s { spawn %s; }    // %s' % ("+".join({"Super": "Mod"}.get(x, x) for x in mods), k,
+                                                   " ".join('"%s"' % w for w in [cmd] + a.split()), what)
+                  for a, what, mods, k in pairs])]
     if desk == "xfce":
         return [("Run these (or use Settings > Keyboard > Application Shortcuts):",
                  ['xfconf-query -c xfce4-keyboard-shortcuts -n -t string -p "/commands/custom/%s" -s "%s %s"'
@@ -586,7 +587,7 @@ def apply(desk, keys, gs=_gs, bus=_bus, cmd=None):
 
 
 def extra_lines(desk, cmd=None):
-    """Paste-ready lines for the optional copy / speak / peek commands (nothing is written by lenslate)."""
+    """Paste-ready lines for the optional copy / speak / speak stop commands (nothing is written by lenslate)."""
     return lines(desk, cmd, (("Ctrl", "Alt"), EXTRA_KEYS), EXTRA_ACTIONS)
 
 

@@ -155,6 +155,34 @@ SCHEMA = [
     S("overlay.placeholder", False, "LENSLATE_PLACEHOLDER", "Placeholder cards",
       "Show a card with … on new text the moment it is read, before its translation is ready, so you see at once "
       "that lenslate is working on it. Off by default."),
+    S("overlay.style", "cover", "LENSLATE_STYLE", "Card style",
+      "cover: a card with the translation sits on the original text (the default). erase: the original text is "
+      "painted over with the colours around it and the translation is drawn on that, without a card - it looks part "
+      "of the game on plain or gradient backgrounds, costs about 0.1-0.5 s of processor time per read, and is shown "
+      "after the whole area is read. above: the translation in smaller text just above the original (or below or "
+      "beside it), which stays readable - for learning the language; where there is no room next to a line, its "
+      "card covers the original as usual.", choices=("cover", "erase", "above")),
+    S("overlay.colors", "game", "LENSLATE_COLORS", "Card colours",
+      "game: each card takes the colour around its text, with dark or light text to match. dark: dark cards with "
+      "light text. light: light cards with dark text. contrast: black cards with white text, always solid (the "
+      "highest contrast, for low vision).", choices=("game", "dark", "light", "contrast")),
+    S("overlay.text_size", 1.0, "LENSLATE_TEXT_SIZE", "Card text size",
+      "How big the translations are drawn, compared with the original text: 1 = about the same size. Bigger text "
+      "makes cards take more room; it still shrinks where a card is crowded.", lo=0.8, hi=1.5),
+    S("overlay.font", "", "LENSLATE_FONT", "Card font",
+      "The font of the translations. Empty: the system font (for Chinese, a Simplified Chinese font). A font that "
+      "is not installed is ignored."),
+    S("overlay.show", "all", "LENSLATE_SHOW", "Show cards",
+      "all: every translation in the area. pointer: only the translation under the mouse pointer, the rest of the "
+      "screen stays as the game drew it (works on KDE, X11 desktops and Hyprland; elsewhere all cards are shown).",
+      choices=("all", "pointer")),
+    S("overlay.fade", True, "LENSLATE_FADE", "Fade in new cards",
+      "New translations fade in over a tenth of a second instead of appearing at once. Turn it off to have no "
+      "motion at all."),
+    S("overlay.remember_area", False, "", "Remember the area",
+      "Start with the area picked last time instead of asking again (Pick area still chooses a new one). Not used "
+      "when the monitors changed since; when the game it was on is not in front, lenslate waits until you click "
+      "it. Off by default."),
     S("refresh.interval", 1.0, "LENSLATE_INTERVAL", "Auto-refresh interval (s)",
       "In auto mode, how often lenslate checks the screen for new text. Only changed areas are read again, so "
       "short intervals cost little while nothing changes.", lo=0.2, hi=30.0),

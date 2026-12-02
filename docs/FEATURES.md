@@ -49,7 +49,13 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
 - **Typewriter text.** Dialogue that types out letter by letter keeps its card with "…" until the line is done.
 - **Hide / show** with one key. Hiding also pauses auto refresh.
 - **Card look:** solid or see-through background. Text that doesn't fit is wrapped or made smaller, and cards
-  never cover each other.
+  never cover each other. Colours from the game, dark, light or high contrast; bigger or smaller text; any font;
+  new cards fade in (can be turned off).
+- **Three card styles:** a card over the text; *replace the text* (the original is painted over with the colours
+  around it and the translation drawn in its place, no card); or *above the text*, a smaller translation next to
+  the original for learning the language.
+- **Only under the mouse pointer** (optional): the game stays untouched until you point at a text (KDE, X11,
+  Hyprland).
 - **Multiple monitors and display scales** (100 %, 125 %, 200 %…), on the same or different monitors.
 
 ## Reading text (OCR)
@@ -77,8 +83,9 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
   with the translation drawn on it, plus a text list you can proofread and redraw (`--apply`). Originals are never
   touched; a stopped run resumes.
 - **Browser extension** (`browser-extension/`): right-click a picture on a web page to translate it on your PC.
-- **Copy, read aloud, peek:** `lenslate copy [original|both|study]` (tray: Copy translations), `lenslate speak` with the
-  voice already on your PC, `lenslate peek` to see the original for a moment.
+- **Copy and read aloud:** `lenslate copy [original|both|study]` (tray: Copy translations), `lenslate speak` with the
+  voice already on your PC, and a Stop button (`lenslate speak stop`).
+- **Remember the area** (an option, off by default): lenslate starts with the area picked last time.
 - **Pronunciation and meanings:** `lenslate romanize` (kana as romaji, Korean in Latin letters); with the optional CC-CEDICT and JMdict downloads (`lenslate dict install`), `lenslate gloss` gives pinyin, kana readings and the first meanings word by word.
 - **Voices:** read translations aloud with speech-dispatcher / espeak-ng, or with optional Piper voices in English, Spanish, Portuguese and Chinese (`lenslate voice install`).
 - **Profiles:** `lenslate profile dialogue|menu|subtitles`, and one per game (`lenslate profile game NAME PROFILE`).

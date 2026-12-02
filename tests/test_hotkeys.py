@@ -154,11 +154,18 @@ class ChangeKeys(unittest.TestCase):
 class ExtraHotkeyTests(unittest.TestCase):
     def test_extra_lines_for_every_desktop_name_the_three_commands(self):
         import hotkeys
-        for desk in ("hyprland", "sway", "i3", "niri", "xfce", "mate", "gnome", "cinnamon", "kde", "other"):
+        for desk in ("hyprland", "sway", "i3", "xfce", "mate", "gnome", "cinnamon", "kde", "other"):
             text = "\n".join(l for _h, body in hotkeys.extra_lines(desk, "lenslate") for l in body)
-            for cmd in ("copy", "speak", "peek"):
+            for cmd in ("lenslate copy", "lenslate speak", "lenslate speak stop"):
                 self.assertIn(cmd, text, (desk, cmd))
             self.assertNotIn("select", text, desk)
+            self.assertNotIn("peek", text, desk)
+
+    def test_niri_spawns_each_word_apart(self):
+        import hotkeys
+        text = "\n".join(l for _h, body in hotkeys.extra_lines("niri", "lenslate") for l in body)
+        self.assertIn('spawn "lenslate" "speak" "stop";', text)
+        self.assertIn('spawn "lenslate" "copy";', text)
 
     def test_the_four_default_commands_are_unchanged(self):
         import hotkeys

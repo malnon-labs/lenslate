@@ -176,6 +176,11 @@ CHOICE_LABELS = {
     "ocr.gpu": {"off": N_("Processor"), "reader": N_("Reader on the graphics card"), "all": N_("Graphics card")},
     "ocr.big_text": {"normal": N_("Normal"), "half": N_("Half size")},
     "capture.backend": {"auto": N_("Automatic"), "portal": N_("Screen sharing (portal)")},
+    "overlay.style": {"cover": N_("Card over the text"), "erase": N_("Replace the text"),
+                      "above": N_("Above the text (learning)")},
+    "overlay.colors": {"game": N_("Game colours"), "dark": N_("Dark"), "light": N_("Light"),
+                       "contrast": N_("High contrast")},
+    "overlay.show": {"all": N_("All"), "pointer": N_("Under the mouse pointer")},
 }
 OWN_NAMES = {"general.ui_language"}   # languages listed in their own language: never translated
 
@@ -190,6 +195,18 @@ def setting_widget(key, flt, on_error):
         for c in s.choices:
             label = names.get(c, str(c))
             w.addItem(label if key in OWN_NAMES and c != "auto" else _(label), str(c))
+        w.setCurrentIndex(max(0, w.findData(str(val))))
+        w.currentIndexChanged.connect(lambda _i: save(key, w.currentData(), on_error))
+    elif key == "overlay.font":   # the installed fonts, the system font first
+        from PySide6.QtGui import QFontDatabase
+        w = QComboBox()
+        w.addItem(_("System font"), "")
+        for fam in sorted(set(QFontDatabase.families())):
+            w.addItem(fam, fam)
+        w.setProperty("proper_names", True)   # font names are not translated (tests/window_texts.py)
+        # as wide as its row, not as the longest font name (that made the page scroll sideways in a thin window)
+        w.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        w.setMinimumContentsLength(12)
         w.setCurrentIndex(max(0, w.findData(str(val))))
         w.currentIndexChanged.connect(lambda _i: save(key, w.currentData(), on_error))
     elif s.type is bool:
@@ -1375,6 +1392,7 @@ class Window(QWidget):
             row2.addWidget(set_role(b, "secondary"))
             b.setMinimumWidth(120)
         self.area_hint = hint(_("Pick an area to use the other buttons."))
+        remember = form([("Remember the area", setting_widget("overlay.remember_area", f, self.error))])
 
         sec = section_label("Translate what is on screen")
         explain(sec, "Works on anything on screen: games, browsers, video players, PDF and image viewers, the "
@@ -1419,9 +1437,9 @@ class Window(QWidget):
                         "voice from Voices & study if one is installed, otherwise with your system's speech "
                         "(speech-dispatcher or espeak-ng).", f)
         speak.clicked.connect(lambda: self._overlay_cmd("speak"))
-        peek = explain(set_role(QPushButton(_("Peek at the original")), "secondary"), "The cards step aside for 3 "
-                       "seconds, so you can see the original text under them.", f)
-        peek.clicked.connect(lambda: self._overlay_cmd("peek"))
+        stop_speak = explain(set_role(QPushButton(_("Stop reading")), "secondary"), "Stop reading aloud, in the "
+                             "middle of a line.", f)
+        stop_speak.clicked.connect(lambda: self._overlay_cmd("speak stop"))
         rep_btn = explain(set_role(QPushButton(_("Report a bad translation…")), "quiet"), "Saves the picture lenslate "
                           "is reading and every original line with its translation into a folder on this PC "
                           "(~/.local/share/lenslate/reports), then opens the folder. Nothing is sent anywhere. Look at "
@@ -1429,7 +1447,7 @@ class Window(QWidget):
                           f)
         rep_btn.clicked.connect(self.report_bad_translation)
         lines = FlowLayout(hspacing=8, vspacing=8)
-        for b in (copy, speak, peek, rep_btn):
+        for b in (copy, speak, stop_speak, rep_btn):
             lines.addWidget(b)
         keys_line = QHBoxLayout()
         keys_line.setSpacing(4)
@@ -1438,7 +1456,7 @@ class Window(QWidget):
                 ("select", N_("pick")), ("now", N_("now")), ("auto", N_("automatic")), ("toggle", N_("show / hide")))))
         keys_line.addWidget(self.keys_hint, 1)
         keys_line.addWidget(b_keys, 0, Qt.AlignTop)
-        return page(self.status_card, self.read_tip, sec_row, row2, self.area_hint, self.auto_box,
+        return page(self.status_card, self.read_tip, sec_row, row2, self.area_hint, self.auto_box, remember,
                     section_label("On screen now"), self._wrap(lines), self._wrap(keys_line))
 
     def fold(self, title, keys, summary=None):
@@ -1449,7 +1467,7 @@ class Window(QWidget):
         return Expander(_(title), summary or ", ".join(_(cfgmod.BY_KEY[k].label) for k in keys), body)
 
     def _overlay_cmd(self, cmd):
-        """A command to the running overlay (copy, speak, peek); its answer in the help bar."""
+        """A command to the running overlay (copy, speak, speak stop); its answer in the help bar."""
         r = send(cmd, 3000)
         if r is None:
             self.error(_("The overlay is not running: start it first."))
@@ -1499,14 +1517,18 @@ class Window(QWidget):
         b_change = explain(set_role(QPushButton(_("Change…")), "secondary"), "See and change the hotkeys. lenslate "
                            "checks that a key is free before it uses it, and writes it to KDE, GNOME or Cinnamon.", f)
         b_change.clicked.connect(self.edit_shortcuts)
-        look = form([("Card opacity", self._wrap(orow)),
+        look = form([("Card style", setting_widget("overlay.style", f, self.error)),
+                     ("Card colours", setting_widget("overlay.colors", f, self.error)),
+                     ("Card text size", setting_widget("overlay.text_size", f, self.error)),
+                     ("Card opacity", self._wrap(orow)),
+                     ("Show cards", setting_widget("overlay.show", f, self.error)),
                      ("Placeholder cards", setting_widget("overlay.placeholder", f, self.error))])
         return page(section_label("Cards"), look,
                     section_label("When to look again"), refresh,
                     section_label("Keyboard shortcuts"), self._wrap(grid), b_change,
                     *self._capture_section(),
-                    self.fold(N_("More overlay settings"), ("overlay.reading_tip", "capture.backend",
-                                                             "capture.ignore_notifications")))
+                    self.fold(N_("More overlay settings"), ("overlay.font", "overlay.fade", "overlay.reading_tip",
+                                                             "capture.backend", "capture.ignore_notifications")))
 
     def _capture_section(self):
         """How lenslate sees the screen on this desktop, with the advice that goes with it (captureinfo.py)."""
@@ -3210,7 +3232,7 @@ def make_tray(app, win):
             (N_("Translate now"), lambda: send("now")),
             (N_("Copy translations"), lambda: send("copy")),
             (N_("Read aloud"), lambda: send("speak")),
-            (N_("Peek at the original"), lambda: send("peek")),
+            (N_("Stop reading aloud"), lambda: send("speak stop")),
             (N_("Automatic on / off"), lambda: send("auto")),
             (N_("Show / hide"), lambda: send("toggle")),
             (None, None)]

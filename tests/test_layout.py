@@ -148,7 +148,8 @@ class CardsWhenCovered(unittest.TestCase):
             overlay=types.SimpleNamespace(place=lambda s: None, set=lambda k, v: sets.append((k, v))),
             badge=lambda *a: None, clear_badge=lambda: None,
             cache=types.SimpleNamespace(names=types.SimpleNamespace(game="g"), set_game=lambda g: None),
-            _start_worker=lambda force, win, gen: started.append(win.uuid), follow=lambda cur: None)
+            _start_worker=lambda force, win, gen: started.append(win.uuid), follow=lambda cur: None,
+            remember=lambda win, game: None)
         saved = (ls.active_window, ls.X11, ls.PORTAL, ls.window_game, ls.KWIN_DIRECT[0])
         try:
             ls.X11, ls.PORTAL, ls.KWIN_DIRECT[0] = False, False, False

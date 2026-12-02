@@ -399,7 +399,8 @@ def _render(img, cards, opacity):
         f.setPixelSize(px)
         p.setFont(f)
         r = card.adjusted(mx, my, -mx, -my)
-        flags = Qt.TextWordWrap | Qt.AlignVCenter | (Qt.AlignLeft if align == "left" else Qt.AlignHCenter)
+        flags = (Qt.TextWrapAnywhere if c.get("anywhere") else Qt.TextWordWrap) | Qt.AlignVCenter | \
+            (Qt.AlignLeft if align == "left" else Qt.AlignHCenter)
         if opacity < 0.95:   # the overlay's thin outline in the card colour
             p.setPen(QColor(c["bg"]))
             for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):

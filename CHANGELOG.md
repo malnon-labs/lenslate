@@ -3,6 +3,70 @@
 Newest first. The version is in `version.py` (`lenslate --version`). Dates are year-month-day.
 Lines marked *(cache)* make lenslate translate cached lines again: the old ones are kept in `<cache file>.old`.
 
+## Unreleased
+
+### 2026-12-02 (after 0.3.0)
+- **Stop reading aloud:** a *Stop reading* button on the Home page and *Stop reading aloud* in the tray menu (the
+  overlay already understood `lenslate speak stop`; nothing sent it). `lenslate hotkeys extra` now offers a key for
+  it in place of peek; on niri each word of the command is its own `spawn` argument.
+- **Peek at the original removed** (button, tray entry, hotkey line and the `peek` command): it was nearly the same as
+  Show / hide.
+- **Remember the area** (Home page, `[overlay] remember_area`, off by default): start with the area picked last time
+  instead of asking again. Kept in `~/.local/state/lenslate/last-area.json` (the monitor, the area, and the game
+  window it was on); *Forget area* deletes it. Not used when the monitors changed (another name or size); read at
+  once only when the same game is in front and still covers it, moved along if its window moved; otherwise the
+  overlay says to click the game. An explicit *Pick area* (`lenslate select`) always asks for a new one.
+
+- **Cards that fit their text** (the overlay's card layout, rewritten and measured on the real `Cards.qml`):
+  - a card widens into the free room up to its neighbour, not "all or nothing" (the first line of a list with text
+    beside it came out at less than half the size of the lines under it);
+  - the room between two texts is shared: the first label laid out no longer takes all of it;
+  - a card that needs more room keeps a readable size and grows taller into free space above / below (only as tall as
+    it needs), then wider over the picture, and only as the very last resort over another text;
+  - a word too long for its card even at the smallest size (German compounds, URLs) is broken instead of spilling
+    out of the card on both sides;
+  - wrapped lines are balanced (no lone word on the last line), and the text is measured the way QML draws it
+    (QTextLayout), with 2 px to spare: a line could come out 1 px wider than measured.
+  - texts of the same original size are drawn at about the same size (a help page had one-line cards at the game's
+    size next to merged blocks a third bigger); a one-line card may take a full line's height when there is room;
+  - a sentence keeps its original width and takes a line more when there is room below, instead of running past
+    the frame of a visual novel's text box (short labels still widen);
+  - a line the reader split into two blocks that overlap sideways gets two cards side by side (one covered the
+    other);
+  - `tests/test_card_fit.py` renders the cards offscreen over thousands of sizes, gaps and lengths (labels, menus,
+    dialogue, stat lists, Chinese, Russian, newlines) and checks that no text leaves its card and no card covers
+    another text when there is room; on the developer's PC it also lays out again every card set of the recorded
+    game sessions (1,060 screens, 8,570 cards: the old layout gave 836 overlapping cards, 37 tiny ones and 1 cut
+    word; now 2 overlaps, both texts the reader boxed on top of each other). Laying out 15 cards takes ~8 ms.
+- **No more doubled cards:** a text read again kept its old card under the new one (for example "ファイル(E)…" and a
+  new reading "フイル(E)…"), frame after frame; the card underneath showed as stray letters at the edges. Found in
+  recordings from 2026-11-05 to 2026-11-25 (up to half the frames of a session). The newest reading now replaces
+  a card it covers by more than half.
+
+### 2026-12-03 - new card styles and looks (Overlay page > Cards)
+- **Card style** ([overlay] style):
+  - *Card over the text* (`cover`, as before).
+  - *Replace the text* (`erase`): the original text is painted over with the colours around it and the translation
+    is drawn there without a card, so it looks like part of the game on plain and gradient backgrounds. The fill
+    runs on the reading thread (30 passes from a straight-line start: 0.24 s for a screen of seven menu lines, was
+    1.2 s with the old 200 passes, which `lenslate batch --inpaint` now also starts from). Texts read after the
+    picture was made stay plain cards until the next read.
+  - *Above the text (learning)* (`above`): the translation in smaller text above the original, or below or beside it;
+    the original is never covered. One side is used for the whole screen (the one most lines have room on: a
+    packed menu is translated beside every line, not above the first and beside the rest). A line with no free
+    room anywhere gets a covering card.
+- **Card colours** ([overlay] colors): game colours (as before), dark, light, or high contrast (white on black, always
+  solid, no outline). Dark and light pass a 4.5:1 contrast ratio, high contrast 7:1 (checked by a test).
+- **Card text size** ([overlay] text_size, 0.8-1.5): bigger or smaller translations; crowded cards still shrink.
+- **Card font** ([overlay] font, folded under "More overlay settings"): any installed font; empty = the system font
+  (Simplified Chinese font for Chinese, as before).
+- **Show cards under the mouse pointer only** ([overlay] show = pointer): the rest of the screen stays as the game
+  drew it; move the pointer over a text (or its card) to see its translation. Works on KDE, X11 and Hyprland; where
+  the desktop does not say where the pointer is (Sway, niri, GNOME), every card is shown and a badge says why.
+- **New cards fade in** over 0.12 s ([overlay] fade, on; cards already shown do not fade again).
+- Not done: hiding the cards from screen recordings. No Linux desktop offers that to applications; KDE Plasma 6.6+
+  has a per-window "Hide from screencast" in the window menu, set by hand (not known to work for overlay layers).
+
 ## 0.3.0 - 2026-12-02
 
 A new settings window that fits any width, and everything since 0.2.0: translating folders of pictures,

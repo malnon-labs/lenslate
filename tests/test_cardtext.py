@@ -97,27 +97,3 @@ class DaemonCommandTests(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
-
-class PeekTests(unittest.TestCase):
-    def run_peek(self, cmd, hidden=False):
-        import lenslate as ls
-        sets = []
-        d = types.SimpleNamespace(hidden=hidden, overlay=types.SimpleNamespace(set=lambda k, v: sets.append((k, v))))
-        return ls.Daemon.handle(d, cmd), sets, d
-
-    def test_peek_hides_the_cards_then_brings_them_back(self):
-        from PySide6.QtCore import QCoreApplication, QElapsedTimer
-        reply, sets, d = self.run_peek("peek 0.3")
-        self.assertEqual(reply, "peeking for 0.3 s")
-        self.assertEqual(sets, [("visible", False)])
-        t = QElapsedTimer()
-        t.start()
-        while t.elapsed() < 600:
-            QCoreApplication.processEvents()
-        self.assertEqual(sets[-1], ("visible", True))
-
-    def test_bad_seconds_and_hidden_overlay(self):
-        self.assertTrue(self.run_peek("peek soon")[0].startswith("usage"))
-        self.assertTrue(self.run_peek("peek 99")[0].startswith("usage"))
-        reply, sets, _d = self.run_peek("peek", hidden=True)
-        self.assertEqual((reply, sets), ("hidden already", []))

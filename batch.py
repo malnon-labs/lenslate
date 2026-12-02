@@ -197,15 +197,36 @@ def text_mask(region, bg, fg, grow=3):
     return m
 
 
+def _line_fill(out, known):
+    """Each unknown pixel from a straight line between the known pixels left and right of it in its row (in place)."""
+    import numpy as np
+    idx = np.arange(out.shape[1])
+    for y in range(out.shape[0]):
+        k = known[y]
+        if k.all() or not k.any():
+            continue
+        for ch in range(out.shape[2]):
+            out[y, ~k, ch] = np.interp(idx[~k], idx[k], out[y, k, ch])
+
+
 def diffuse(region, mask, iterations=200):
     """Fill the masked pixels of the region from the unmasked ones around them: each masked pixel takes the mean of its
-    four neighbours again and again (the heat equation), so the fill follows gradients smoothly."""
+    four neighbours again and again (the heat equation), so the fill follows gradients smoothly. It starts from the
+    mean of a row-wise and a column-wise straight-line fill, so a few dozen passes are enough (the live overlay's
+    erase style uses 30: 200 passes from a flat start took over a second for one screen)."""
     import numpy as np
     out = region.astype(np.float32)
     known = ~mask
     if not known.any():
         return region
-    out[mask] = out[known].mean(axis=0)   # a starting value; the iterations replace it
+    rows, cols = out.copy(), out.transpose(1, 0, 2).copy()
+    _line_fill(rows, known)
+    _line_fill(cols, known.T)
+    rows_ok, cols_ok = known.any(axis=1)[:, None], known.any(axis=0)[None, :]
+    both = (rows + cols.transpose(1, 0, 2)) / 2.0
+    start = np.where((rows_ok & cols_ok)[..., None], both,
+                     np.where(rows_ok[..., None], rows, cols.transpose(1, 0, 2)))
+    out[mask] = start[mask]
     for _ in range(iterations):
         p = np.pad(out, ((1, 1), (1, 1), (0, 0)), mode="edge")
         avg = (p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]) / 4.0
@@ -213,7 +234,7 @@ def diffuse(region, mask, iterations=200):
     return np.clip(out, 0, 255).astype(np.uint8)
 
 
-def inpaint_text(img, entries, pad=4):
+def inpaint_text(img, entries, pad=4, iterations=200):
     """A copy of the image with the text of every entry filled in from its surroundings."""
     import numpy as np
     from PySide6.QtGui import QColor
@@ -233,7 +254,7 @@ def inpaint_text(img, entries, pad=4):
         inner[y - y0:y - y0 + h, x - x0:x - x0 + w] = True
         mask &= inner                      # only inside the text's own box; the padding supplies the surroundings
         if mask.any():
-            arr[y0:y1, x0:x1] = diffuse(region, mask)
+            arr[y0:y1, x0:x1] = diffuse(region, mask, iterations)
     return _from_array(arr)
 
 

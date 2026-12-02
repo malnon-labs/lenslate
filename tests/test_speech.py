@@ -76,5 +76,26 @@ class DaemonCommandTests(unittest.TestCase):
         self.assertIn("no voice found", self.handle("speak", CARDS, tool=None))
 
 
+
+class StopCommandTests(unittest.TestCase):
+    def test_speak_stop_reaches_speech_stop(self):
+        import types
+        import lenslate as ls
+        import speech
+        calls = []
+        orig = speech.stop
+        speech.stop = lambda: calls.append(1)
+        try:
+            self.assertEqual(ls.Daemon.handle(types.SimpleNamespace(raw_cards=[]), "speak stop"), "stopped")
+        finally:
+            speech.stop = orig
+        self.assertEqual(calls, [1])
+
+    def test_peek_is_gone(self):
+        import types
+        import lenslate as ls
+        self.assertEqual(ls.Daemon.handle(types.SimpleNamespace(raw_cards=[]), "peek"), "unknown command")
+
+
 if __name__ == "__main__":
     unittest.main()

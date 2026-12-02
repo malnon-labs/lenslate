@@ -21,7 +21,6 @@ Commands (sent to the running instance, which is started on demand):
   lenslate copy [original|both]   put the translations on screen (or the originals) on the clipboard
   lenslate voice [list | install en|es|pt|zh | remove]   optional Piper voices for `speak`
   lenslate speak [original|stop]   read the translations (or the originals) aloud with a voice already on the PC
-  lenslate peek [seconds]   the cards step aside for a moment (3 s): the original text underneath
   lenslate native-host [install|uninstall]   browser extension support: translate pictures on web pages
   lenslate gloss TEXT   Chinese pinyin and meanings word by word (lenslate dict install: the CC-CEDICT download)
   lenslate romanize TEXT   kana and hangul in Latin letters (`lenslate copy study`: original, reading, translation)
@@ -45,7 +44,7 @@ Commands (sent to the running instance, which is started on demand):
   lenslate share    (screen-sharing portal only) choose another window or screen to share
   lenslate hotkeys [install | remove | DESKTOP]   the keys for select / now / auto / toggle on this desktop:
                     ready-to-paste lines (Hyprland, Sway, i3, niri, Xfce, MATE); writes them on Cinnamon and GNOME
-  lenslate hotkeys extra [DESKTOP]   paste-ready lines for optional keys for copy / speak / peek (lenslate writes nothing)
+  lenslate hotkeys extra [DESKTOP]   paste-ready lines for optional keys for copy / read aloud / stop reading (lenslate writes nothing)
   lenslate version  the version of lenslate (also --version)
   lenslate gui      settings window and tray icon
   lenslate quit     stop lenslate
@@ -67,7 +66,7 @@ import urllib.request
 
 import numpy as np
 from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QLockFile, QObject, QPoint, QRect, QThread, QTimer, QUrl, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QGuiApplication, QImage, QPainter
+from PySide6.QtGui import QColor, QFont, QGuiApplication, QImage, QPainter
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtQml import QQmlApplicationEngine
 
@@ -370,6 +369,28 @@ def moved_region(region, old, new):
     fx, fy = new.width() / old.width(), new.height() / old.height()
     return QRect(round(new.x() + (region.x() - old.x()) * fx), round(new.y() + (region.y() - old.y()) * fy),
                  max(1, round(region.width() * fx)), max(1, round(region.height() * fy)))
+
+
+def newest_cards(cards, share=0.5):
+    """Cards without the older duplicates: a card that more than share of the smaller box shares with a later card
+    (cards are kept first, new readings after) is the same text read again, so the newer reading wins. A kept
+    "ファイル(E)…" card and its new reading "フイル(E)…" were drawn on top of each other, frame after frame, and the
+    edges of the card underneath showed as stray letters (recorded sessions, 2026-11-05 to 2026-11-25)."""
+    out = []
+    for c in reversed(cards):
+        r = c["rect"]
+        dup = False
+        for o in out:
+            q = o["rect"]
+            inter = r.intersected(q)
+            small = min(r.width() * r.height(), q.width() * q.height())
+            if not inter.isEmpty() and small > 0 and inter.width() * inter.height() > share * small:
+                dup = True
+                break
+        if not dup:
+            out.append(c)
+    out.reverse()
+    return out
 
 
 def vanished_cards(cards, mask, known, width, height, share=0.8):
@@ -929,7 +950,7 @@ class OcrPipeline(QThread):
             if LOG is not None:
                 LOG.record({"kind": "gated", "base": base_i, "changed_cells": int(mask.sum()), "gate_s": round(gate_s, 3),
                             "dropped": dropped, "capture_s": round(t_cap, 3), "total_s": round(time.time() - t0, 3)})
-            self.done.emit(kept, {"grid": g, "replace": None, "scale": self.scale})
+            self.done.emit(newest_cards(kept), {"grid": g, "replace": None, "scale": self.scale})
             return
 
         # Typewriter / word-by-word text: wait until the text being drawn stops growing, so a half-shown line is
@@ -1160,6 +1181,8 @@ class OcrPipeline(QThread):
         t_ocr_done = t_read_end   # "translate_s" in the debug record = waiting for translations after the reading
         if misses:
             self.cache.save()
+        cards = newest_cards(cards)
+        patch = erase_patch(crop, cards) if cfgmod.get("overlay.style") == "erase" and not self.cancelled else None
         if LOG is not None:
             kept_ids = {id(c) for c in kept}
             LOG.record({
@@ -1178,7 +1201,7 @@ class OcrPipeline(QThread):
             }, blank_boxes(crop, self.notif_boxes) if self.notif_boxes else crop)
         if self.cancelled:
             return
-        self.done.emit(cards, {"grid": g, "replace": None, "scale": self.scale, "shot": crop})
+        self.done.emit(cards, {"grid": g, "replace": None, "scale": self.scale, "shot": crop, "patch": patch})
 
     def settle(self, crop, g, rects, lh):
         """Re-capture every settle_step() s until nothing NEW is drawn in the text areas (or settle_max() passes).
@@ -1354,46 +1377,206 @@ def sample_colors(crop, rect):
 
 
 # ------------------------------------------------------------------------------- layout
-def layout_card(rect, text, region, line_h, widen=True, family=None):
-    """Place a translation over its original text block. rect is region-local; the result is screen-local.
-    - The card keeps the original block's height, so it never spills onto neighbouring lines.
-    - Font starts at ~80% of the original line height (11-48 px); the card may grow to the right by up to
-      ~30% + 2 line heights (English needs more room than Japanese), then the text wraps, then the font shrinks.
-    - Only if even the smallest font does not fit does the card grow taller.
-    - Short labels/buttons are centred on the original; longer lines and paragraphs are left-aligned."""
+MIN_PX = 10            # the smallest card text
+SLACK = 2              # px kept free beside the text: QML draws a line up to ~1.2 px wider than QTextLayout measures it
+
+
+def measure_text(text, font, width, anywhere=False):
+    """(widest line, height, lines) of text wrapped at width, laid out the way the overlay's QML Text does it
+    (QTextLayout, the engine under QML Text; plain-text line breaks become line separators as in QML)."""
+    from PySide6.QtCore import QPointF
+    from PySide6.QtGui import QTextLayout, QTextOption
+    lay = QTextLayout(text.replace("\r\n", "\n").replace("\n", "\u2028"), font)
+    opt = QTextOption()
+    opt.setWrapMode(QTextOption.WrapAtWordBoundaryOrAnywhere if anywhere else QTextOption.WordWrap)
+    lay.setTextOption(opt)
+    lay.beginLayout()
+    w = h = 0.0
+    n = 0
+    while True:
+        line = lay.createLine()
+        if not line.isValid():
+            break
+        line.setLineWidth(max(1.0, width))
+        line.setPosition(QPointF(0, h))
+        h += line.height()
+        w = max(w, line.naturalTextWidth())
+        n += 1
+    lay.endLayout()
+    return w, h, n
+
+
+def free_room(box, obstacles, region, near=0):
+    """How far a card on box may reach before it meets another text or card: (left, right, top, bottom) limits
+    in the same coordinates. Obstacles over or under the box limit it up / down; the others limit it sideways
+    when they are beside it (or within near px above / below). An obstacle is a QRect, or (QRect, shared): a
+    shared one is another text whose card is not placed yet, so the gap to it is split in half (the first card
+    laid out must not take all the room its neighbour needs too)."""
+    left, right, top, bottom = region.left(), region.right(), region.top(), region.bottom()
+    inner = box.adjusted(2, 2, -2, -2) if box.width() > 4 and box.height() > 4 else box
+    for o in obstacles:
+        o, shared = o if isinstance(o, tuple) else (o, False)
+        if o.intersects(inner):   # already over this text (touching by a margin's pixel or two does not count)
+            continue
+        if o.left() <= inner.right() and o.right() >= inner.left():          # above or below it
+            if o.top() > inner.bottom():
+                bottom = min(bottom, (box.bottom() + o.top()) // 2 if shared else o.top() - 1)
+            elif o.bottom() < inner.top():
+                top = max(top, (box.top() + o.bottom()) // 2 + 1 if shared else o.bottom() + 1)
+        elif o.top() <= inner.bottom() + near and o.bottom() >= inner.top() - near:   # beside it
+            if o.left() > inner.right():
+                right = min(right, (box.right() + o.left()) // 2 - 1 if shared else o.left() - 2)
+            elif o.right() < inner.left():
+                left = max(left, (box.left() + o.right()) // 2 + 2 if shared else o.right() + 2)
+    return left, right, top, bottom
+
+
+def fit_card(rect, text, region, line_h, widen=True, family=None, obstacles=(), max_px=None, text_size=1.0):
+    """Place a translation over its original text block. rect is region-local; the result (screen-local) is
+    {"card", "px", "align", "mx", "my", "anywhere"}. In order of preference:
+    - the card covers the original block, its font ~80% of the original line height (11-48 px);
+    - it may grow to the right (short labels: both ways) by up to ~30% + 2 line heights, but only into free room:
+      never over another text or card (obstacles, screen-local);
+    - the text wraps, then the font shrinks down to ~60% of the original;
+    - then the card grows taller into the free room above and below, keeping that size;
+    - then the card may grow wider than the 30% into all the free room (over the game's picture, which is better
+      than over another translation), first at that size, then with the font down to MIN_PX;
+    - a word still too wide for the card is broken (anywhere = True);
+    - only then does the card grow taller than the free room (it covers a neighbour: nothing else is left).
+    Wrapped lines are balanced: the card is as narrow as it can be without adding a line. max_px caps the font
+    (layout_cards() evens out the sizes of cards whose originals were the same size); text_size scales the font the
+    card starts from ([overlay] text_size: 0.8-1.5, the smallest size stays MIN_PX)."""
     mx, my = max(2, line_h // 6), 1
-    box = rect.translated(region.x(), region.y()).adjusted(-mx, -my, mx, my)
+    core = rect.translated(region.x(), region.y())
     short = rect.width() < 8 * line_h
-    max_w = max(box.width(), min(region.width() - 4, int(box.width() * 1.3 + 2 * line_h))) if widen else box.width()
+    # the room is measured from the text itself; the card's margins then stop at a neighbour that touches it
+    left, right, top, bottom = free_room(core, obstacles, region)
+    box = core.adjusted(-mx, -my, mx, my)
+    box.setLeft(max(box.left(), min(core.left(), left)))
+    box.setRight(min(box.right(), max(core.right(), right)))
+    box.setTop(max(box.top(), min(core.top(), top)))
+    box.setBottom(min(box.bottom(), max(core.bottom(), bottom)))
+    cap = max(box.width(), min(region.width() - 4, int(box.width() * 1.3 + 2 * line_h))) if widen else box.width()
+
+    def reach(limit):
+        if short:     # centred, or moved off the centre when one side has less room (the region's edge)
+            return max(box.width(), min(limit, right - left + 1))
+        return max(box.width(), min(limit, right - box.left() + 1))
+    max_w = reach(cap)
+    wide_w = reach(region.width() - 4) if widen else max_w
+    box_h = box.height()
+    tall_h = max(box_h, bottom - top + 1)   # the most a card can be without covering a neighbour
     base = QGuiApplication.font()
     if family:   # measure with the font the overlay draws the card in (overlay.qml: win.family)
         base = QFont(base)
         base.setFamily(family)
-    size = int(max(11, min(48, line_h * 0.8)))   # (was capped at 30 px: half-size text over big 4K lines)
-    while True:
+    ts = max(0.5, min(2.0, float(text_size or 1.0)))
+    start = int(max(11, min(48 * ts, line_h * 0.8 * ts)))   # (was capped at 30 px: half-size text over big 4K lines)
+    if max_px:
+        start = max(MIN_PX, min(start, int(max_px)))
+    comfy = max(MIN_PX, min(start, int(round(line_h * 0.6 * ts))))
+
+    def fits(size, height, anywhere=False):
         f = QFont(base); f.setPixelSize(size)
-        fm = QFontMetrics(f)
-        width = min(max(box.width(), fm.horizontalAdvance(text) + 2 * mx + 2), max_w)
-        br = fm.boundingRect(QRect(0, 0, width - 2 * mx, 4000), Qt.TextWordWrap, text)
-        # a word longer than the card cannot wrap: Qt reports it at full width and the card would cut it off at
-        # both sides ("Settings" over 設定 drawn as "etting", seen in Slay the Spire 2) - shrink instead
-        too_wide = br.width() > width - 2 * mx
-        if (br.height() + 2 * my <= box.height() and not too_wide) or size <= 10:
-            break
-        size -= 1
-    card = QRect(0, 0, width, max(box.height(), br.height() + 2 * my))
+        tw, th, _n = measure_text(text, f, max_w - 2 * mx - SLACK, anywhere)
+        # at the original box's height the 1 px margins may go (lines with no gap); a taller card keeps them
+        return tw <= max_w - 2 * mx - SLACK + 0.01 and th <= height - (2 * my if height > box_h or my == 0 else 0)
+
+    def biggest(lo, hi, height):
+        """The largest size in lo..hi that fits (sizes are tried from the top; wrapping is not strictly monotonic,
+        so a binary search finds the range and a short walk checks the sizes above it)."""
+        if lo > hi or not fits(lo, height):
+            return None
+        a, b = lo, hi
+        while a < b:
+            m = (a + b + 1) // 2
+            if fits(m, height):
+                a = m
+            else:
+                b = m - 1
+        for up in range(min(hi, a + 2), a, -1):
+            if fits(up, height):
+                return up
+        return a
+
+    def need(size):
+        """The height the text takes at size in the current width (its margins included)."""
+        f = QFont(base); f.setPixelSize(size)
+        return int(measure_text(text, f, max_w - 2 * mx - SLACK)[1] + 2 * my + 0.999)
+
+    # the reader's box hugs the letters (a 27 px line came with a 23 px box): when there is room, a card may be as
+    # tall as one line of text at the starting size, so a short line is not drawn smaller than the lines around it
+    line_box = max(box_h, min(tall_h, int(line_h * 1.1) + 2 * my))
+    anywhere = False
+    size = None
+    for w, h, lo, hi in ((max_w, line_box, comfy, start), (max_w, tall_h, comfy, start),
+                         (wide_w, tall_h, comfy, start), (max_w, tall_h, MIN_PX, comfy - 1),
+                         (wide_w, tall_h, MIN_PX, comfy - 1)):
+        if size is None and (h > line_box or w > max_w or lo < comfy or (w, h) == (max_w, line_box)):
+            max_w = w
+            if h > box_h and fits(lo, h):
+                # a card that must grow: only as tall as its smallest size here needs, then the biggest font
+                # that fits that height (a big font must not make the card far taller than the original)
+                h = max(box_h, min(h, need(lo)))
+            size = biggest(lo, hi, h)
+    if size is None:
+        size = MIN_PX
+        f = QFont(base); f.setPixelSize(size)
+        anywhere = measure_text(text, f, max_w - 2 * mx - SLACK)[0] > max_w - 2 * mx - SLACK + 0.01
+    elif not short and max_w > box.width():
+        # a sentence that fits the original width at the same size by taking more lines (free room below or above)
+        # stays in that width: a widened line ran past the frame of a visual novel's text box while the box had
+        # room under it. Short labels still widen (a label on two lines looks broken).
+        f = QFont(base); f.setPixelSize(size)
+        nw, nh, _n = measure_text(text, f, box.width() - 2 * mx - SLACK)
+        if nw <= box.width() - 2 * mx - SLACK + 0.01 and nh + 2 * my <= tall_h:
+            max_w = box.width()
+    f = QFont(base); f.setPixelSize(size)
+    tw, th, lines = measure_text(text, f, max_w - 2 * mx - SLACK, anywhere)
+    width = int(min(max_w, max(box.width(), tw + 2 * mx + SLACK + 1)))
+    if lines > 1 and width > box.width():
+        # balance: the narrowest width (not below the original box) that keeps the same number of lines
+        lo, hi = box.width(), width
+        while lo < hi:
+            m = (lo + hi) // 2
+            bw, _bh, bn = measure_text(text, f, m - 2 * mx - SLACK, anywhere)
+            if bn <= lines and bw <= m - 2 * mx - SLACK + 0.01:
+                hi = m
+            else:
+                lo = m + 1
+        width = lo
+        tw, th, lines = measure_text(text, f, width - 2 * mx - SLACK, anywhere)
+    if th + 2 * my > tall_h and th <= tall_h:
+        my = 0    # lines with no gap at all: the text fits only without its 1 px margins
+    height = max(box_h, int(th + 2 * my + 0.999))
+    card = QRect(0, 0, width, height)
     if short:
         card.moveCenter(box.center())
     else:
         card.moveTopLeft(box.topLeft())
         card.moveTop(box.top() + (box.height() - card.height()) // 2)
+    # stay inside the free room when the card fits in it (taller cards grow away from the nearer neighbour)
+    lo_x, hi_x = (left, right) if short else (box.left(), right)
+    if card.width() <= hi_x - lo_x + 1:
+        card.moveRight(min(card.right(), hi_x))
+        card.moveLeft(max(card.left(), lo_x))
+    if card.height() <= bottom - top + 1:
+        card.moveBottom(min(card.bottom(), bottom))
+        card.moveTop(max(card.top(), top))
     if card.right() > region.right():
         card.moveRight(region.right())
     if card.bottom() > region.bottom():
         card.moveBottom(region.bottom())
     card.moveLeft(max(card.left(), region.left()))
     card.moveTop(max(card.top(), region.top()))
-    return card, size, ("center" if short else "left"), mx, my
+    return {"card": card, "px": size, "align": "center" if short else "left", "mx": mx, "my": my,
+            "anywhere": anywhere}
+
+
+def layout_card(rect, text, region, line_h, widen=True, family=None, obstacles=()):
+    """fit_card() as (card, px, align, mx, my)."""
+    r = fit_card(rect, text, region, line_h, widen, family, obstacles)
+    return r["card"], r["px"], r["align"], r["mx"], r["my"]
 
 
 class SessionLog:
@@ -1474,11 +1657,55 @@ class SessionLog:
 LOG = None   # created by the daemon only (the short-lived client never logs)
 
 
-def layout_cards(cards, region):
-    """Lay out all cards, then stop them from covering each other: a card that widened over another text's
-    original box is laid out again at its own width (it wraps / shrinks instead). Cards whose original boxes
-    overlap anyway are drawn smallest last, so the small one stays readable."""
-    cards = [to_logical(c) for c in cards]   # captured pixels -> the overlay's logical pixels (display scale)
+# Cards whose originals were the same size are drawn at about the same size: at most this much bigger than the lower
+# quarter of their sizes. Not the median: the reader merges a few lines into one block and reports a bigger line
+# height for it, so those cards came out bigger than the game's text (a help page with 22 px lines: one-line cards
+# at 15 px, which is the game's size, merged blocks at 20-21 px)
+HARMONY = 1.15
+
+
+STYLES = ("cover", "erase", "above")
+
+
+def above_place(rect, lh, others, region, prefer=None):
+    """Where a card goes in the "above" style (the original stays readable, the translation in smaller text next to
+    it): a strip just above the original, else just below it, else beside it (right, then left: menus whose lines
+    are packed close have room at their sides); None when none of these is free of other texts (that card covers
+    its original as usual). prefer: the side to try first (0-3, layout_cards picks the one most texts can use, so
+    a menu is translated all on one side). Region-local rects; returns (rect or None, line height to fit the text to,
+    the side used or None); prefer="all" returns the list of free sides instead."""
+    small = max(8, int(lh * 0.6))
+    band = int(small * 1.15) + 2
+    gap = max(4, small // 2)
+    side = max(rect.width(), 6 * small)
+    spots = [QRect(rect.x(), rect.y() - band - 1, rect.width(), band),
+             QRect(rect.x(), rect.bottom() + 2, rect.width(), band),
+             QRect(rect.right() + gap, rect.y(), side, rect.height()),
+             QRect(rect.x() - gap - side, rect.y(), side, rect.height())]
+    area = QRect(0, 0, region.width(), region.height())
+    free = []
+    for k, r in enumerate(spots):
+        r = r.intersected(area)       # the side strips: what fits inside the area
+        if r.width() >= 3 * small and r.height() >= band - 2 and not any(r.intersects(o) for o in others):
+            free.append((k, r))
+    if prefer == "all":
+        return [k for k, _r in free]
+    for k, r in sorted(free, key=lambda f: f[0] != prefer):
+        return r, small, k
+    return None, lh, None
+
+
+def layout_cards(cards, region, style=None, text_size=None):
+    """Lay out all cards (fit_card: each one into the room the others leave it), then even out the sizes: texts of
+    the same original size (line heights within 30%) are drawn at about the same size, as in the game, instead of
+    one big card next to a crowded small one. Cards whose original boxes overlap anyway are drawn smallest last,
+    so the small one stays readable.
+    style ([overlay] style): cover / erase put the card on the original text; above puts it in smaller text just
+    above the original (or below, or beside it), never over any original text. text_size: [overlay] text_size."""
+    style = style or cfgmod.get("overlay.style")
+    ts = text_size if text_size is not None else cfgmod.get("overlay.text_size")
+    # captured pixels -> the overlay's logical pixels (display scale); src_rect: the card's own rect, as read
+    cards = [dict(to_logical(c), src_rect=QRect(c["rect"])) for c in cards]
     # neighbouring blocks whose boxes overlap a little (the short last line of one sentence right above the next
     # one in a dialogue box): split the shared strip between them so neither card covers the other
     for a in cards:
@@ -1492,23 +1719,82 @@ def layout_cards(cards, region):
                 mid = rb.top() + ov // 2
                 ra.setBottom(mid - 1)
                 rb.setTop(mid)
+    # the same on one row: a line the reader split into two blocks whose boxes overlap a little side by side
+    # (す、すまない。 | 私にもよくわ, 16 px shared, seen in a recorded session): the "I'm sorry." card covered the next
+    for a in cards:
+        for b in cards:
+            ra, rb = a["rect"], b["rect"]
+            if a is b or ra.left() > rb.left():
+                continue
+            ov = ra.right() - rb.left() + 1
+            vov = min(ra.bottom(), rb.bottom()) - max(ra.top(), rb.top()) + 1
+            if ov > 0 and vov > 0.5 * min(ra.height(), rb.height()) and ov < 0.5 * min(ra.width(), rb.width()):
+                mid = rb.left() + ov // 2
+                ra.setRight(mid - 1)
+                rb.setLeft(mid)
     origs = [c["rect"].translated(region.x(), region.y()) for c in cards]
     fam = card_family() if cards else None
     out, placed = [], []
-
-    def collides(i, r):
-        """r covers another text's original box, or a card already placed (cards that grew taller, centred labels
-        and cards pushed in by the region's edges are not where their original box is)."""
-        return any(j != i and r.intersects(o) and not origs[i].intersects(o) for j, o in enumerate(origs)) or \
-            any(r.intersects(p) and not origs[i].intersects(origs[j]) for j, p in placed)
+    side = None
+    if style == "above":   # the side most texts have room on: the whole screen is translated on that side
+        counts = [0, 0, 0, 0]
+        for c in cards:
+            for k in above_place(c["rect"], c["lh"], [o["rect"] for o in cards if o is not c], region, "all"):
+                counts[k] += 1
+        side = counts.index(max(counts))
     for i, c in enumerate(cards):
-        lay = layout_card(c["rect"], c["tr"], region, max(8, c["lh"]), family=fam)
-        if collides(i, lay[0]):
-            lay = layout_card(c["rect"], c["tr"], region, max(8, c["lh"]), widen=False, family=fam)
-        placed.append((i, lay[0]))
-        out.append(dict(c, layout=lay))
+        c["place"], c["fit_lh"] = c["rect"], max(8, c["lh"])
+        if style == "above":
+            spot, small, _k = above_place(c["rect"], c["lh"], [o["rect"] for o in cards if o is not c], region, side)
+            if spot is not None:
+                c["place"], c["fit_lh"] = spot, small
+
+    for i, c in enumerate(cards):
+        # the other texts' original boxes and the cards already placed (cards that grew taller, centred labels and
+        # cards pushed in by the region's edges are not where their original box is) are not covered when there
+        # is any other way; texts whose boxes overlap this one's anyway do not count. A card above its original
+        # never covers any original, its own included.
+        aside = c["place"] is not c["rect"]
+        done = {j for j, _p in placed}
+        obstacles = [(o, not aside) for j, o in enumerate(origs) if j != i and j not in done
+                     and not origs[i].intersects(o)] + [p for j, p in placed if not origs[i].intersects(origs[j])]
+        if aside:
+            obstacles += [o for j, o in enumerate(origs) if j in done and not origs[i].intersects(o)] + [origs[i]]
+        r = fit_card(c["place"], c["tr"], region, c["fit_lh"], family=fam, obstacles=obstacles, text_size=ts)
+        placed.append((i, r["card"]))
+        out.append(dict(c, layout=(r["card"], r["px"], r["align"], r["mx"], r["my"]), anywhere=r["anywhere"]))
+    for group in same_size_groups(out):
+        sizes = sorted(out[i]["layout"][1] for i in group)
+        cap = max(MIN_PX, int(round(sizes[len(sizes) // 4] * HARMONY)))
+        for i in group:
+            c = out[i]
+            if c["layout"][1] > cap:   # smaller only; every other card is placed by now and stays where it is
+                mine = c["rect"].translated(region.x(), region.y())
+                others = [o for k, o in enumerate(out) if k != i]
+                obstacles = [o["rect"].translated(region.x(), region.y()) for o in others] + \
+                    [o["layout"][0] for o in others]
+                obstacles = [o for o in obstacles if not mine.intersects(o)]
+                if c["place"] is not c["rect"]:
+                    obstacles.append(mine)
+                r = fit_card(c["place"], c["tr"], region, c["fit_lh"], family=fam, obstacles=obstacles,
+                             max_px=cap, text_size=ts)
+                out[i] = dict(c, layout=(r["card"], r["px"], r["align"], r["mx"], r["my"]), anywhere=r["anywhere"])
     out.sort(key=lambda c: -(c["layout"][0].width() * c["layout"][0].height()))
     return out
+
+
+def same_size_groups(cards, ratio=1.3):
+    """Indexes of cards whose original line heights are within ratio of each other (two or more per group)."""
+    order = sorted(range(len(cards)), key=lambda i: cards[i]["lh"])
+    groups, cur = [], []
+    for i in order:
+        if cur and cards[i]["lh"] > ratio * cards[cur[0]]["lh"]:
+            groups.append(cur)
+            cur = []
+        cur.append(i)
+    if cur:
+        groups.append(cur)
+    return [g for g in groups if len(g) > 1]
 
 
 def dbg(*a):
@@ -1520,7 +1806,13 @@ def dbg(*a):
 
 def card_family(language=None):
     """Font of the translation cards. Chinese: a Simplified Chinese font, so shared characters are drawn the way
-    Chinese readers expect (the default fallback can pick the Japanese forms of 直, 骨, 写 ...)."""
+    Chinese readers expect (the default fallback can pick the Japanese forms of 直, 骨, 写 ...).
+    [overlay] font: the user's own choice, when it is installed."""
+    want = (cfgmod.get("overlay.font") or "").strip()
+    if want:
+        from PySide6.QtGui import QFontDatabase
+        if want in set(QFontDatabase.families()):
+            return want
     if tf.langs.target_code(language or cfgmod.get("translator.language")) == "zh":
         from PySide6.QtGui import QFontDatabase
         fams = set(QFontDatabase.families())
@@ -1551,6 +1843,61 @@ def see_through():
 def notify(msg):
     subprocess.Popen(["notify-send", "-a", "lenslate", "-t", "4000", "lenslate", msg],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def erase_patch(crop, cards):
+    """[overlay] style = erase: (picture, keys) - the captured area with the text of every card filled in from its
+    surroundings (batch.inpaint_text, 30 passes: ~0.25 s for a screen of menus), and which cards it was made for
+    (orig + rect). The overlay shows a card's part of the picture under its translation, so the original text
+    seems replaced. Runs on the reading thread."""
+    import batch
+    ents = [{"rect": [c["rect"].x(), c["rect"].y(), c["rect"].width(), c["rect"].height()], "tr": c.get("tr") or "",
+             "bg": c["bg"].name(), "fg": c["fg"].name()} for c in cards if c.get("tr")]
+    if not ents:
+        return None
+    try:
+        img = batch.inpaint_text(crop, ents, iterations=30)
+    except Exception as e:  # noqa: BLE001 - a failed fill leaves the cards as plain cards
+        dbg("erase: %s" % e)
+        return None
+    return img, {patch_key(c) for c in cards if c.get("tr")}
+
+
+def patch_key(c):
+    r = c["rect"]
+    return c["orig"], r.x(), r.y(), r.width(), r.height()
+
+
+# [overlay] colors: (background, text) for every card instead of the colours sampled around its text
+CARD_COLORS = {"dark": ("#1f1f23", "#f2f2f2"), "light": ("#f4f4f0", "#1b1b1b"), "contrast": ("#000000", "#ffffff")}
+
+
+def pointer_pos():
+    """The mouse pointer in global logical coordinates, or None where the desktop does not say (Sway, niri, GNOME)."""
+    if X11:
+        p = xb.pointer()
+        return x_to_logical(p[0], p[1]) if p is not None else None
+    import windowfinder   # Hyprland answers through hyprctl
+    p = windowfinder.pointer()
+    if p is not None:
+        return QPoint(*p)
+    try:
+        out = subprocess.run(["kdotool", "getmouselocation"], capture_output=True, text=True, timeout=1).stdout
+        x, y = [int(v) for v in re.findall(r"[xy]:(-?\d+)", out)[:2]]
+        return QPoint(x, y)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def under_pointer(model, p, slack=6):
+    """The cards (overlay model entries, screen-local) under the point p: over the card or over its original text."""
+    out = []
+    for m in model:
+        card = QRect(m["x"], m["y"], m["w"], m["h"]).adjusted(-slack, -slack, slack, slack)
+        orig = QRect(m["ox"], m["oy"], m["ow"], m["oh"]).adjusted(-slack, -slack, slack, slack)
+        if card.contains(p) or orig.contains(p):
+            out.append(m)
+    return out
 
 
 def mouse_screen():
@@ -1681,6 +2028,27 @@ class Daemon(QObject):
     def __init__(self):
         super().__init__()
         self.engine = QQmlApplicationEngine()
+        from PySide6.QtQuick import QQuickImageProvider
+
+        class Patches(QQuickImageProvider):
+            """The erase style's picture for Cards.qml (image://lenslate/patch-N), kept in memory."""
+            def __init__(self):
+                super().__init__(QQuickImageProvider.ImageType.Image)
+                self.img = QImage()
+
+            def requestImage(self, _id, size, _requested):
+                if size is not None:
+                    size.setWidth(self.img.width()); size.setHeight(self.img.height())
+                return self.img
+        self.patches = Patches()
+        self.engine.addImageProvider("lenslate", self.patches)
+        self.patch = None          # (picture, keys) of the erase style
+        self.patch_n = 0
+        self.ptr_timer = QTimer(self)
+        self.ptr_timer.setInterval(200)
+        self.ptr_timer.timeout.connect(self.follow_pointer)
+        self._ptr_shown = None
+        self._ptr_told = False
         self.overlay = QmlWindow(self.engine, "overlay.qml", cut=True)
         self.selwin = QmlWindow(self.engine, "selector.qml", keys=True)
         self.selwin.set("hint", _("Drag a box around the text to translate  ·  Esc or right-click to cancel"))
@@ -1851,6 +2219,9 @@ class Daemon(QObject):
             self.overlay.set("badge", "")
             self.auto.stop(); self.cards = []; self.history = []; self.junk = []; self.mem = {}; self.last_sig = None
             self.hidden, self.auto_was = True, False
+            import lastarea
+            lastarea.forget()   # "Forget area" also means: not on the next launch
+            self.patch = None
             self.overlay.set("cards", []); self.overlay.set("visible", False); return "reset"
         if cmd == "share":    # portal capture: forget the remembered window/screen and ask the desktop again
             if not PORTAL:
@@ -1892,25 +2263,6 @@ class Daemon(QObject):
                 return "error: nothing is translated on screen yet"
             return "reading %d lines (%s)" % (n, tool) if tool else \
                 "error: no voice found: install speech-dispatcher (spd-say) or espeak-ng"
-        if cmd == "peek" or cmd.startswith("peek "):   # the original text for a moment: the cards step aside
-            arg = cmd[4:].strip()
-            try:
-                secs = float(arg) if arg else 3.0
-            except ValueError:
-                return "usage: peek [seconds]"
-            if not 0.2 <= secs <= 30:
-                return "usage: peek [seconds between 0.2 and 30]"
-            if self.hidden:
-                return "hidden already"
-            self.peeking = getattr(self, "peeking", 0) + 1
-            token = self.peeking
-            self.overlay.set("visible", False)
-
-            def back():
-                if getattr(self, "peeking", 0) == token and not self.hidden:   # a newer peek or a hide wins
-                    self.overlay.set("visible", True)
-            QTimer.singleShot(int(secs * 1000), back)
-            return "peeking for %g s" % secs
         if cmd == "report" or cmd.startswith("report "):   # save the screen + lines of a bad translation, locally
             import report
             lines = [{"orig": c["orig"], "tr": c["tr"], "rect": [c["rect"].x(), c["rect"].y(), c["rect"].width(),
@@ -2039,7 +2391,7 @@ class Daemon(QObject):
         if self.worker is not None:
             self.worker.cancelled = True
 
-    def on_chosen(self, rect):
+    def on_chosen(self, rect, read=True, restored=False):
         self.region = rect
         self.gen += 1
         self.cancel_worker()
@@ -2052,12 +2404,59 @@ class Daemon(QObject):
         self._told_focus = False      # a new area: say again what it needs
         self._parked = False
         self.hidden = False
+        self.patch = None
         self.cards = []
         self.overlay.set("cards", [])
         self.overlay.set("regionX", rect.x()); self.overlay.set("regionY", rect.y())
+        self.overlay.set("regionW", rect.width()); self.overlay.set("regionH", rect.height())
         self.overlay.set("showCards", True)
         self.overlay.place(self.screen)
-        QTimer.singleShot(400, lambda: self.run(force=True))
+        self._remembered = None
+        if not restored:   # a restored area keeps its saved window until lenslate sees the game again
+            self.remember()
+        if read:
+            QTimer.singleShot(400, lambda: self.run(force=True))
+
+    def remember(self, win=None, game=None):
+        """[overlay] remember_area: keep the area, and the window it is on once known, for the next launch."""
+        if not cfgmod.get("overlay.remember_area") or self.region.isEmpty() or self.screen is None:
+            return
+        import lastarea
+        e = {"screen": self.screen.name(), "screen_rect": list(self.screen.geometry().getRect()),
+             "rect": list(self.region.getRect()), "game": game if win is not None else None,
+             "window": list(win.rect.getRect()) if win is not None else None}
+        if e != getattr(self, "_remembered", None):
+            self._remembered = e
+            lastarea.save(e)
+
+    def restore_area(self):
+        """At launch, with [overlay] remember_area on: use the area picked last time. True when it is used.
+        Not when the monitors changed (another name or size). The area is read at once only when the same game's
+        window is in front and still covers it (moved along if the window moved); otherwise it waits for a click
+        on the game, like a fresh area does."""
+        if not cfgmod.get("overlay.remember_area"):
+            return False
+        import lastarea
+        e = lastarea.load()
+        if e is None:
+            return False
+        sc = next((s for s in QGuiApplication.screens() if s.name() == e["screen"]), None)
+        if sc is None or list(sc.geometry().getRect()) != e["screen_rect"]:
+            dbg("last area not used: the monitors changed")
+            notify(_("The monitors changed since last time: pick the area again."))
+            return False
+        self.screen = sc
+        rect, read = QRect(*e["rect"]), False
+        act = active_window() if e.get("game") and e.get("window") else None
+        if act is not None and window_game(act.uuid) == e["game"]:
+            glob = moved_region(rect.translated(sc.geometry().topLeft()), QRect(*e["window"]), act.rect)
+            if sc.geometry().contains(glob) and covers(act.rect, glob):
+                rect, read = glob.translated(-sc.geometry().topLeft()), True
+        dbg("last area restored: %s on %s (read now: %s)" % (rect.getRect(), sc.name(), read))
+        self.on_chosen(rect, read=read, restored=True)
+        if not read:
+            self.badge(_("The area from last time: click the game to read it, or pick a new area"), 8000)
+        return True
 
     # -- translate the chosen region
     def run(self, force):
@@ -2106,6 +2505,7 @@ class Daemon(QObject):
             if game != self.cache.names.game:
                 dbg("game for names: %s" % game)
                 self.cache.set_game(game)
+            self.remember(win, game)
             want = cfgmod.profile_for_game(game)   # the profile the user chose for this game (Profile per game)
             if want:
                 dbg("profile for %s: %s" % (game, want))
@@ -2152,6 +2552,7 @@ class Daemon(QObject):
         self.screen = screen
         self.region = glob.translated(-screen.geometry().topLeft())
         self.overlay.set("regionX", self.region.x()); self.overlay.set("regionY", self.region.y())
+        self.overlay.set("regionW", self.region.width()); self.overlay.set("regionH", self.region.height())
         if resized:
             self.gen += 1
             self.last_sig, self.history, self.junk[:], self.text_scale = None, [], [], None
@@ -2187,15 +2588,59 @@ class Daemon(QObject):
 
     def show_cards(self, cards):
         self.raw_cards = list(cards)
+        self.cards = self.card_model(cards)
+        self._ptr_shown = None
+        if cfgmod.get("overlay.show") == "pointer":
+            if not self.ptr_timer.isActive():
+                self.ptr_timer.start()
+            self.follow_pointer()
+            return
+        self.ptr_timer.stop()
+        self.overlay.set("cards", self.cards)
+
+    def card_model(self, cards):
+        """The overlay's card list (Cards.qml) for cards: layout, the [overlay] colors and style, which cards are
+        new (they fade in) and, in the erase style, where each card's part of the filled-in picture is."""
+        style, scheme = cfgmod.get("overlay.style"), cfgmod.get("overlay.colors")
+        fade = cfgmod.get("overlay.fade")
+        before = {m["text"] for m in (getattr(self, "cards", None) or [])}
+        patch_url = ""
+        keys = set()
+        if style == "erase" and self.patch is not None:
+            keys = self.patch[1]
+            patch_url = "image://lenslate/patch-%d" % self.patch_n
         out = []
-        for c in layout_cards(cards, self.region):
+        for c in layout_cards(cards, self.region, style=style):
             card, px, align, mx, my = c["layout"]
+            bg, fg = CARD_COLORS.get(scheme, (c["bg"].name(), c["fg"].name()))
+            solid = scheme == "contrast"
+            erased = bool(patch_url) and patch_key(dict(c, rect=c["src_rect"])) in keys
+            o = c["rect"].translated(self.region.x(), self.region.y())
             out.append({"x": card.x(), "y": card.y(), "w": card.width(), "h": card.height(),
-                        "text": c["tr"], "bg": self.card_bg(c["bg"]), "bgs": c["bg"].name(), "fg": c["fg"].name(),
-                        "outline": self.opacity < 0.95, "px": px,
-                        "align": align, "mx": mx, "my": my})
-        self.cards = out
-        self.overlay.set("cards", out)
+                        "ox": o.x(), "oy": o.y(), "ow": o.width(), "oh": o.height(),
+                        "text": c["tr"], "bg": "#00000000" if erased else (bg if solid else self.card_bg(bg)),
+                        "bgs": bg, "fg": fg, "outline": erased or (not solid and self.opacity < 0.95),
+                        "px": px, "anywhere": c.get("anywhere", False), "align": align, "mx": mx, "my": my,
+                        "patch": patch_url if erased else "", "fresh": bool(fade) and c["tr"] not in before})
+        return out
+
+    def follow_pointer(self):
+        """[overlay] show = pointer: only the card under the mouse pointer is up."""
+        if cfgmod.get("overlay.show") != "pointer" or self.screen is None:
+            self.ptr_timer.stop()
+            return
+        p = pointer_pos()
+        if p is None:     # this desktop does not say where the pointer is: every card, and say so once
+            if not self._ptr_told:
+                self._ptr_told = True
+                self.badge(_("This desktop does not tell where the mouse pointer is: all cards are shown"), 5000)
+            shown = self.cards
+        else:
+            shown = under_pointer(self.cards, p - self.screen.geometry().topLeft())
+        ids = [id(m) for m in shown]
+        if ids != self._ptr_shown:
+            self._ptr_shown = ids
+            self.overlay.set("cards", [dict(m, fresh=False) if p is None else m for m in shown])
 
     @staticmethod
     def _config_mtime():
@@ -2241,10 +2686,14 @@ class Daemon(QObject):
         if iv != self.auto.interval():   # setInterval restarts the timer: only when it really changed
             self.auto.setInterval(iv)
         new = cfgmod.get("overlay.opacity")
-        if abs(new - self.opacity) > 1e-6:
-            dbg("config changed: opacity %.2f -> %.2f" % (self.opacity, new))
+        look = tuple(cfgmod.get(k) for k in ("overlay.style", "overlay.colors", "overlay.text_size", "overlay.font",
+                                               "overlay.show", "overlay.fade"))
+        if abs(new - self.opacity) > 1e-6 or look != getattr(self, "_look", look):
+            dbg("config changed: card look %s, opacity %.2f -> %.2f" % (look, self.opacity, new))
             self.opacity = new
+            self.overlay.set("family", card_family())
             self.show_cards(self.raw_cards)
+        self._look = look
         if applied:
             self._cfg_mtime = m
 
@@ -2271,6 +2720,10 @@ class Daemon(QObject):
         if self.engine_name == "ocr":
             if state.get("shot") is not None:
                 self.last_shot = state["shot"]   # for `lenslate report`
+            if state.get("patch") is not None:   # the erase style's filled-in picture of this read
+                self.patch = state["patch"]
+                self.patch_n += 1
+                self.patches.img = self.patch[0]
             self.text_scale = state.get("scale")
             rep_i = state["replace"]
             if rep_i is not None and rep_i < len(self.history):
@@ -2499,7 +2952,7 @@ def main():
     reply = send(cmd)
     if reply is not None:
         print(reply); return 0
-    if cmd in ("reset", "quit", "status", "report", "copy", "speak", "peek") or cmd.startswith(("report ", "copy ", "speak ", "peek ")):   # never start lenslate
+    if cmd in ("reset", "quit", "status", "report", "copy", "speak") or cmd.startswith(("report ", "copy ", "speak ")):   # never start lenslate
         print("lenslate is not running" if cmd != "status" else "not running"); return 0
     # two hotkey presses before the daemon is up must not start two daemons
     lock = QLockFile(os.path.join(os.environ.get("XDG_RUNTIME_DIR", tempfile.gettempdir()), SOCK + ".lock"))
@@ -2519,7 +2972,11 @@ def main():
                     "desktop": os.environ.get("XDG_CURRENT_DESKTOP", ""), "preset": cfgmod.current_preset(),
                     "translator": "%s %s" % wanted_translator()})
     d = Daemon()
-    d.handle(cmd)
+    # the area from last time ([overlay] remember_area): on a plain launch and the commands that need an area, never
+    # for an explicit `lenslate select` (Pick area asks for a new one)
+    restored = (not sys.argv[1:] or cmd in ("translator", "auto", "now", "toggle")) and d.restore_area()
+    if not (restored and cmd in ("select", "toggle")):   # toggle would hide the area it just restored
+        d.handle(cmd)
     rc = app.exec()
     lock.unlock()
     d.ocr.stop()
