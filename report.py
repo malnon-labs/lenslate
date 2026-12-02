@@ -1,6 +1,6 @@
 """Report a bad translation: save what is needed to understand it into a local folder (nothing is sent anywhere).
 
-`lenslate report [text]` (also a button on the Advanced page) writes ~/.local/share/lenslate/reports/<time>/ with
+`lenslate report [text]` (also a button on the Home page) writes ~/.local/share/lenslate/reports/<time>/ with
   screenshot.png   the picture lenslate was reading (what the user saw underneath the cards)
   report.md        the lines as text, the reader and translator used, the lenslate version: ready to paste into an issue
   report.json      the same as data, to turn into a correction later
@@ -32,7 +32,7 @@ def settings_used():
     out = {}
     for k in keys:
         try:
-            out[k] = cfgmod.get(k)
+            out[k] = cfgmod.current_preset() if k == "general.preset" else cfgmod.get(k)
         except Exception:  # noqa: BLE001
             pass
     return out

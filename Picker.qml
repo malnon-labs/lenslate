@@ -6,6 +6,7 @@ Item {
     anchors.fill: parent
     property url frame: ""
     property string family: "sans-serif"
+    property string hint: "Drag a box around the text to translate  ·  Esc or right-click to cancel"
     signal chosen(int x, int y, int w, int h)
     signal cancelled()
 
@@ -33,7 +34,7 @@ Item {
 
         Text {
             x: 20; y: 16; color: "white"; font.pixelSize: 16; font.family: win.family
-            text: "Drag a box around the text to translate  ·  Esc or right-click to cancel"
+            text: win.hint
             style: Text.Outline; styleColor: "black"
         }
 

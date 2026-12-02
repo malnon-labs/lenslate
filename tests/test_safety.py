@@ -55,6 +55,12 @@ class ConfigRobustness(unittest.TestCase):
         self.assertEqual(cfgmod.get("translator.kind"), cfgmod.BY_KEY["translator.kind"].default)
         os.remove(cfgmod.CONFIG_PATH)
 
+    def test_every_setting_has_a_section(self):
+        # [capture] had none: its two settings were missing from the Advanced page and unexplained in config.toml
+        import config as cfgmod
+        for s in cfgmod.SCHEMA:
+            self.assertIn(s.key.split(".")[0], cfgmod.SECTIONS, s.key)
+
     def test_config_is_private(self):
         cfgmod.set("overlay.opacity", 0.9)
         self.assertEqual(os.stat(cfgmod.CONFIG_PATH).st_mode & 0o777, 0o600)

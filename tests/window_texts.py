@@ -75,13 +75,17 @@ def collect(lang):
 
     import gui
     win = gui.MainWindow()
-    for i in range(win.nav.count()):
-        win.nav.setCurrentRow(i)
+    from adaptive import Expander
+    for e in win.findChildren(Expander):   # folded settings: their texts count too
+        e.btn.setChecked(True)
+    for _i, _name, _page in win.each_page():
+        walk(win, "settings window")
+    for width in (1200, 800, 500):        # names, icons only, the ☰ menu
+        win.resize(width, 700)
         app.processEvents()
         walk(win, "settings window")
-    for folded in (True, False):          # the sidebar's fold button says the other state
-        win.set_nav_collapsed(folded)
-        walk(win, "settings window")
+    for a in win.menu_btn.menu().actions():
+        add(a.text(), "settings window")
     QSystemTrayIcon.isSystemTrayAvailable = staticmethod(lambda: True)
     tray = gui.make_tray(app, win)
     menu(tray.contextMenu(), "tray menu")

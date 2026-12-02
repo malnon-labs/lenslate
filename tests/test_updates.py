@@ -48,9 +48,14 @@ class UpdateTests(unittest.TestCase):
         self.assertIsNone(updates.newest({"message": "rate limited"}))
 
     def test_check_reports_newer_and_saves_the_time(self):
-        r = updates.check(opener_for(RELEASES[1:]), now=1000.0)
-        self.assertEqual((r["latest"], r["newer"], r["url"]), ("0.2.1", True, "u-021"))
+        import version
+        major, minor, _patch = (int(x) for x in version.VERSION.split(".")[:3])
+        later = "%d.%d.0" % (major, minor + 1)           # newer than whatever version this is
+        r = updates.check(opener_for([{"tag_name": "v" + later, "html_url": "u-new"}] + RELEASES[1:]), now=1000.0)
+        self.assertEqual((r["latest"], r["newer"], r["url"]), (later, True, "u-new"))
         self.assertEqual(updates._load()["time"], 1000.0)
+        r = updates.check(opener_for([{"tag_name": "v" + version.VERSION, "html_url": "u-same"}]), now=1001.0)
+        self.assertFalse(r["newer"])                     # the version in use is not "newer"
 
     def test_offline_is_quiet_and_not_retried_every_start(self):
         def offline(req, timeout=0):

@@ -16,10 +16,7 @@ CASES = [("en", 2.0, 1000), ("ru", 1.5, 800), ("ja", 1.5, 900)]
 
 def clipped(win, app):
     out = []
-    for i in range(win.nav.count()):
-        win.nav.setCurrentRow(i)
-        app.processEvents()
-        page = win.pages.widget(i)
+    for i, _name, page in win.each_page():
         for w in page.findChildren(QPushButton) + page.findChildren(QCheckBox) + page.findChildren(QRadioButton):
             if not w.isVisible() or not w.text():
                 continue

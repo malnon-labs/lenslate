@@ -1,4 +1,4 @@
-"""A local crash log and a "debug info" text to paste into a bug report (`lenslate debug-info`, the Advanced page).
+"""A local crash log and a "debug info" text to paste into a bug report (`lenslate debug-info`, the Help & about page).
 
 Nothing is sent anywhere. The crash log is a plain file, ~/.cache/lenslate/crash.log (kept below 200 KB); the debug
 info holds the version, the desktop, the PC's parts, the main settings and the end of the crash log. It leaves out
@@ -120,7 +120,9 @@ def text():
     out.append("settings:")
     for k in SETTINGS:
         try:
-            out.append("  %s = %s" % (k, cfgmod.get(k)))
+            # the preset whose steps match the settings in use; the stored value is only the last one picked
+            val = cfgmod.current_preset() if k == "general.preset" else cfgmod.get(k)
+            out.append("  %s = %s" % (k, val))
         except Exception:  # noqa: BLE001
             pass
     tail = crash_tail()

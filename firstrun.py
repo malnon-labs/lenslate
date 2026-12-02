@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFrame, QGrid
                                QMessageBox, QProgressBar, QPushButton, QRadioButton, QVBoxLayout, QWizard, QWizardPage)
 
 import config as cfgmod
-from i18n import N_, _
+from i18n import N_, _, ngettext
 import hwcheck
 import langs
 import shortcutsdialog
@@ -73,6 +73,7 @@ class Setup(QWizard):
         self.addPage(DownloadsPage(self))
         self.addPage(DonePage(self))
         self.setButtonText(QWizard.FinishButton, _("Finish"))
+        theme.guard_wheel(self)
         for b in (QWizard.NextButton, QWizard.FinishButton):
             set_role(self.button(b), "primary")
 
@@ -326,8 +327,9 @@ class PresetPage(QWizardPage):
                                                       if g["used_mb"] is not None else "")
                if g and g["dedicated"] else (_("integrated %s graphics (no memory of its own)") % g["vendor"]) if g
                else _("no graphics card found"))
-        self.pc.setText(_("<b>Your PC</b><br>Processor: %s (%d threads)<br>Graphics: %s<br>Memory: %.0f GB · "
-                        "Free disk space: %s") % (i["cpu"], i["threads"], gpu, i["ram_gb"],
+        threads = ngettext("%d thread", "%d threads", i["threads"]) % i["threads"]
+        self.pc.setText(_("<b>Your PC</b><br>Processor: %s (%s)<br>Graphics: %s<br>Memory: %.0f GB · "
+                        "Free disk space: %s") % (i["cpu"], threads, gpu, i["ram_gb"],
                                                  "%.0f GB" % i["disk_free_gb"] if i["disk_free_gb"] is not None else "?"))
         self.recommended, why = hwcheck.recommend(i, self.wiz.sources(), self.wiz.target(), llm=self.wiz.llm())
         self.rec.setText(_("Recommended: <b>%s</b> (%s).") % (_(cfgmod.PRESETS[self.recommended]["label"]), _(why)))
@@ -620,7 +622,7 @@ class DonePage(QWizardPage):
         self.menu.setChecked(True)
         self.menu.setVisible(bool(appmenu.appimage()) and appmenu.state() is None)
         wiz.explain(self.menu, "Puts lenslate in your desktop's app menu, with its icon. The entry starts this "
-                    "AppImage file where it is now: after moving the file, add it again (Advanced page).")
+                    "AppImage file where it is now: after moving the file, add it again (Help & about page).")
         self.lay.addWidget(self.menu)
         keys = set_role(QPushButton(_("Keyboard shortcuts…")), "secondary")
         wiz.explain(keys, "See and change the four hotkeys. lenslate checks that a key is free before it uses it.")

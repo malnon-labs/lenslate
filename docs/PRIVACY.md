@@ -14,7 +14,7 @@ you turn on an online translator yourself.
 - **Your settings, name lists and corrections** (`~/.config/lenslate/`).
 - **A crash log**, `~/.cache/lenslate/crash.log` (under 200 KB): when lenslate hits an unexpected error, the error
   and where it happened are appended there, with your home folder written as `~`. It is never sent anywhere.
-  The **Copy debug info** button (Advanced page) and `lenslate debug-info` put the version, desktop, PC parts,
+  The **Copy debug info** button (Help & about page) and `lenslate debug-info` put the version, desktop, PC parts,
   main settings and the end of this log on the clipboard / screen so you can paste them into a bug report; they
   hold no game names, read text or keys.
 - **The game hooks.** `lenslate serve` answers only programs on your own PC (127.0.0.1), and it turns away

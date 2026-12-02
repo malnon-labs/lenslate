@@ -1,7 +1,7 @@
 # lenslate roadmap
 
 Where lenslate is going, what I've decided along the way, and the numbers behind those decisions. The newest
-release is **0.2.0** (an early version). Changes per version are in [CHANGELOG.md](../CHANGELOG.md).
+release is **0.3.0** (an early version). Changes per version are in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Goals
 
@@ -227,7 +227,8 @@ menus. ~0.03 s a line on the processor, 0.36 / 0.41 GB.
 
 ## Done
 
-- **Unreleased, 2026-11-29 (after 0.2.0):** `lenslate batch` (folders of pictures: side lists to proofread, `--apply`,
+- **0.3.0 (2026-12-02):** a new settings window (pages grouped by task, no Advanced page, fits any width down to
+  a thin strip beside a game), gettext window catalogs, and a bug hunt. Before that, 2026-11-29: `lenslate batch` (folders of pictures: side lists to proofread, `--apply`,
   resume, `--preview`, `--reading` / `--translator` / `--game`, `--inpaint`) and a Files page; report a bad translation;
   `lenslate cache review`; copy, read aloud (spd-say / espeak-ng, optional Piper voices run for real) and peek;
   opt-in update check; AppStream metadata checked in CI; window finder for Hyprland / Sway / niri (niri checked on a real

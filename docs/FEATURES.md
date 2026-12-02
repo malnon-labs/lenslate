@@ -73,7 +73,7 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
   translators handle any pair; the processor translators cover 🇯🇵→🇬🇧, 🇨🇳→🇬🇧, 🇬🇧→🇨🇳, 🇬🇧→🇪🇸 and 🇬🇧→🇧🇷.
 
 ## Pictures, learners and extras
-- **Translate a folder of pictures** (`lenslate batch <folder>`, or the Files page): each picture comes back as a copy
+- **Translate a folder of pictures** (`lenslate batch <folder>`, or the Pictures page): each picture comes back as a copy
   with the translation drawn on it, plus a text list you can proofread and redraw (`--apply`). Originals are never
   touched; a stopped run resumes.
 - **Browser extension** (`browser-extension/`): right-click a picture on a web page to translate it on your PC.

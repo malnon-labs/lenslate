@@ -110,3 +110,18 @@ class CapTests(unittest.TestCase):
         self.assertIsNone(c.get("line 0"))
         again = tf.TextCache(path, cap=5)
         self.assertEqual(again.get("oldest"), "my fix")
+
+
+class FindingCaches(unittest.TestCase):
+    def test_a_cache_with_only_its_journal_is_found(self):
+        # a snapshot appears only after 256 KB of journal: --all and the Fix translations tab missed young caches
+        d = tempfile.mkdtemp()
+        young = tf.TextCache(os.path.join(d, "translations-english-mt.json"))
+        young.put("宿屋", "Inn")
+        young.save()
+        old = os.path.join(d, "translations-english.json")
+        open(old, "w").write('{"version": 2, "entries": {}}')
+        open(os.path.join(d, "translations-english.json.old"), "w").write("{}")     # a retired generation
+        open(os.path.join(d, "notes.json"), "w").write("{}")
+        self.assertEqual(tf.cache_files(d, "translations-"),
+                         [os.path.join(d, "translations-english-mt.json"), old])

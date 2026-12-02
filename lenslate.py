@@ -237,7 +237,7 @@ class Shared:
         def work():
             import portalcap
             if not portalcap._load_token():      # the desktop is about to ask: say what to pick
-                notify("Your desktop now asks what lenslate may see. " + captureinfo.PORTAL_CHOICE)
+                notify(_("Your desktop now asks what lenslate may see. %s") % _(captureinfo.PORTAL_CHOICE))
             try:
                 gone = portalcap.missing()
                 if gone:
@@ -512,9 +512,9 @@ def capture_window(target, global_region):
         shape = img.width() / max(1, img.height())
         if abs(shape - target.rect.width() / max(1, target.rect.height())) > 0.03 and not Shared.told:
             Shared.told = True
-            notify("The shared window does not fill the screen. Your desktop does not tell lenslate where a window "
-                   "is, so make the game fullscreen or borderless - or run `lenslate share` and share the whole "
-                   "screen (the cards then blink while lenslate reads).")
+            notify(_("The shared window does not fill the screen. Your desktop does not tell lenslate where a "
+                     "window is, so make the game fullscreen or borderless - or run `lenslate share` and share the "
+                     "whole screen (the cards then blink while lenslate reads)."))
     elif X11:
         img = x_image(xb.grab_window(int(target.uuid)))     # the window's own picture (Composite): no cards in it
         if img.isNull():
@@ -1683,6 +1683,7 @@ class Daemon(QObject):
         self.engine = QQmlApplicationEngine()
         self.overlay = QmlWindow(self.engine, "overlay.qml", cut=True)
         self.selwin = QmlWindow(self.engine, "selector.qml", keys=True)
+        self.selwin.set("hint", _("Drag a box around the text to translate  ·  Esc or right-click to cancel"))
         self.selwin.root.chosen.connect(self.on_chosen_xywh)
         self.selwin.root.cancelled.connect(self.on_cancel)
         self.screen = None
@@ -1720,20 +1721,21 @@ class Daemon(QObject):
         kind, llm = wanted_translator()
         self.cache = tf.Translator(HERE, CACHE_PATH, LANG, llm, OLLAMA, kind, DEBUG)
         if kind == "llm" and self.cache.kind != "llm":
-            notify("The language model is not downloaded, so lenslate translates with the fast processor translator "
-                   "(machine-like wording). Download it in lenslate's Models page for better translations.")
+            notify(_("The language model is not downloaded, so lenslate translates with the fast processor "
+                     "translator (machine-like wording). Download it in lenslate's Models page for better "
+                     "translations."))
         elif self.cache.notice:   # e.g. a processor model of the chosen translator is missing (it is not replaced)
             notify(self.cache.notice)
         self.cache.on_names = lambda game, found: found and notify(
-            "New names to check: %s\nlenslate names %s" % (", ".join("%s = %s" % p for p in found.items()), game))
+            _("New names to check: %s\nlenslate names %s") % (", ".join("%s = %s" % p for p in found.items()), game))
         if self.engine_name == "ocr" and not self.ocr.available():
-            notify("OCR helper not installed (ocr-venv); using the vision model")
+            notify(_("OCR helper not installed (ocr-venv); using the vision model"))
             self.engine_name = "vlm"
         if self.engine_name == "ocr":
             threading.Thread(target=self._warm_ocr, daemon=True).start()
         self.gen = 0               # bumped by new region / clear: results of older runs are dropped
         if PORTAL:                 # the desktop asks which window or screen to share (once; then remembered)
-            Shared.start(lambda e: notify("Screen sharing: " + e))
+            Shared.start(lambda e: notify(_("Screen sharing: %s") % e))
         if notif.enabled(cfgmod.get) and not notif.WATCH.start():   # desktop notifications inside the area
             dbg("dbus-monitor not found: notifications are only left out where the desktop says where they are")
         self.pending = None        # run requested while busy: None, False (auto) or True (forced)
@@ -1857,7 +1859,7 @@ class Daemon(QObject):
             Shared.stop()
             portalcap.forget()
             Shared.told = False
-            Shared.start(lambda e: notify("Screen sharing: " + e))
+            Shared.start(lambda e: notify(_("Screen sharing: %s") % e))
             return "asking your desktop what to share"
         if cmd == "status":   # for the GUI: one line of JSON
             return json.dumps({"auto": self.auto.isActive(), "hidden": self.hidden,
@@ -1983,7 +1985,7 @@ class Daemon(QObject):
         try:
             img, bounds = capture_all()
         except Exception as e:  # noqa: BLE001
-            notify("capture failed: %s" % e)
+            notify(_("Capture failed: %s") % e)
             self.selecting = False; self.overlay.set("showCards", True); return
         self._shot = (img, bounds)
         self.selwin.set("frame", "")

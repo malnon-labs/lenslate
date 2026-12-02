@@ -1,7 +1,7 @@
 """The app menu entry for the AppImage (install.sh writes its own entry for an installed lenslate).
 
-The AppImage puts nothing in the app menu by itself; the setup window offers it (ticked) and the Advanced page has
-Add / Remove. The entry starts the AppImage file where it is now: moving the file needs Add again. An entry that
+The AppImage puts nothing in the app menu by itself; the setup window offers it (ticked) and the Help & about page
+has Add / Remove. The entry starts the AppImage file where it is now: moving the file needs Add again. An entry that
 install.sh wrote is never touched (it has no MARK line).
 """
 import os

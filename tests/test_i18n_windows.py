@@ -27,6 +27,7 @@ NAMES = {
     "Ryzen", "GeForce", "RTX", "Radeon", "Arc", "Vulkan", "CUDA", "llama", "cpp", "server", "Hugging", "Face", "GPU",
     "CPU", "OCR", "RAM", "VRAM", "GB", "MB", "ms", "KDE", "Plasma", "X11", "Wayland", "GNOME", "Cinnamon", "Xfce",
     "MATE", "Hyprland", "Sway", "niri", "i3", "KWin", "Ctrl", "Alt", "Shift", "Super", "Meta", "Esc", "Unity",
+    "Left", "Right", "Up", "Down", "Menu",     # key names as the desktop writes them; "Menu" is Portuguese too
     "RPG", "Maker", "MV", "MZ", "VX", "Ace", "Ren", "Py", "XUnity", "AutoTranslator", "BepInEx", "PP", "OCRv5",
     "OCRv6", "Ultrafast", "meikiocr", "PaddleOCR", "RapidOCR", "Steam", "Proton", "Wine", "JSON", "TOML", "API",
     "URL", "PDF", "Preferred", "Networks", "Tencent", "Helsinki", "NLP", "opus", "tc", "big", "en", "pt", "NTT",

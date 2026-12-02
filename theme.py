@@ -3,9 +3,10 @@
 Only widgets with a `role` property are styled; everything else stays native Breeze."""
 from string import Template
 
-from PySide6.QtCore import QEvent, QObject
+from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QFont, QFontMetrics, QGuiApplication, QPalette
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import (QAbstractSlider, QAbstractSpinBox, QApplication, QComboBox, QScrollArea, QTabBar,
+                               QWidget)
 
 TOKENS = {
     "light": dict(
@@ -203,6 +204,42 @@ def segment_row(buttons):
         f.setWeight(QFont.DemiBold)
         b.setMinimumWidth(max(b.minimumWidth(), QFontMetrics(f).horizontalAdvance("✓ " + label) + 34))
     return buttons
+
+
+class _WheelGuard(QObject):
+    """The mouse wheel scrolls the page; it never changes a combo box, spin box, slider or tab bar that was not
+    clicked first. Scrolling the old Advanced page over a spin box set 'Model layers on the GPU' from 99 to 98 (part of
+    the model off the graphics card: slower) and saved it, with nothing to see."""
+
+    def eventFilter(self, obj, ev):
+        if ev.type() != QEvent.Wheel or obj.hasFocus():
+            return False
+        w = obj.parentWidget()
+        while w is not None and not isinstance(w, QScrollArea):
+            w = w.parentWidget()
+        if w is not None:
+            bar = w.verticalScrollBar()
+            bar.setValue(bar.value() - ev.angleDelta().y() // 120 * bar.singleStep() * 3)
+        return True
+
+
+_GUARD = []
+GUARDED = (QComboBox, QAbstractSpinBox, QAbstractSlider, QTabBar)
+
+
+def guard_wheel(root):
+    """Install the wheel guard on every chooser under root (per widget: an app-wide Python filter made the tests
+    ~50 % slower). Scroll bars are sliders too: they keep their wheel."""
+    if not _GUARD:
+        _GUARD.append(_WheelGuard())
+    for w in root.findChildren(QWidget):
+        if isinstance(w, GUARDED) and not w.property("_wheel_guarded") and \
+                not isinstance(w.parentWidget(), QScrollArea) and w.metaObject().className() != "QScrollBar":
+            w.installEventFilter(_GUARD[0])
+            w.setProperty("_wheel_guarded", True)
+            if w.focusPolicy() == Qt.WheelFocus:
+                w.setFocusPolicy(Qt.StrongFocus)      # a wheel turn must not focus it (and so unlock it)
+    return root
 
 
 class _Follow(QObject):

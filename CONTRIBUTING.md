@@ -9,7 +9,7 @@ useful thing right now.
 
 - your Linux distribution and desktop (for example "Fedora 44, KDE Plasma 6, Wayland")
 - the lenslate version (`lenslate --version`) and how you installed it (release download or git); the output of
-  `lenslate debug-info` (or the **Copy debug info** button on the Advanced page) has this and more
+  `lenslate debug-info` (or the **Copy debug info** button on the Help & about page) has this and more
 - the game (or what was on screen), the languages, and the preset or translator you used
 - what you expected and what happened
 
@@ -27,7 +27,7 @@ a screenshot of that spot helps.
 
 The README is available in [简体中文](README.zh-CN.md) and [Português (Brasil)](README.pt-BR.md). If you're a
 native speaker and something reads oddly, a pull request or an issue with a better wording is very welcome.
-Translating lenslate's own windows is planned.
+lenslate's own windows are in English, Portuguese (Brazil), Chinese, Japanese, Korean and Russian; those five were written by the author and need a native speaker's check. How to correct them or add a language: [docs/dev/TRANSLATING.md](docs/dev/TRANSLATING.md).
 
 ## Code
 
@@ -42,5 +42,5 @@ Translating lenslate's own windows is planned.
 - Big changes: open an issue first so we can agree on the approach.
 - lenslate is GPL-3.0-or-later. By sending a pull request you agree your change is shared under the same licence.
 
-**Translating the windows?** See [docs/dev/TRANSLATING.md](docs/dev/TRANSLATING.md): `.po` export and import,
-and the texts that still need a native speaker's look.
+**Translating the windows?** The catalogs are standard gettext `.po` files in `i18n/` (Poedit, Lokalize or any
+text editor); see [docs/dev/TRANSLATING.md](docs/dev/TRANSLATING.md).

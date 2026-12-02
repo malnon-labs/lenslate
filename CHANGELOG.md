@@ -3,7 +3,74 @@
 Newest first. The version is in `version.py` (`lenslate --version`). Dates are year-month-day.
 Lines marked *(cache)* make lenslate translate cached lines again: the old ones are kept in `<cache file>.old`.
 
-## Unreleased
+## 0.3.0 - 2026-12-02
+
+A new settings window that fits any width, and everything since 0.2.0: translating folders of pictures,
+copy / read aloud / peek, voices and dictionaries, the Firefox add-on, per-game profiles, an opt-in update check,
+and window translations as gettext catalogs. The Portuguese, Chinese, Japanese, Korean and Russian window texts are
+not yet checked by native speakers.
+
+### 2026-12-02
+- **New settings window layout (0.3):** the pages are grouped by what you come to do, and the window fits any
+  width, from a wide desktop window to a tall thin strip beside a game.
+  - *Pages:* **Home** (start / stop, pick an area, translate now, and new buttons for what is on screen: Copy,
+    Read aloud, Peek at the original, Report a bad translation, plus the hotkeys in one line); **Games** (now with
+    the character names list); **Pictures** (the folder translator, and a button that sets up the Firefox add-on);
+    **Translation** (with *Manage models…* leading to **Models**); **Overlay** (card look, timing, all keyboard
+    shortcuts, screen capture); **Voices & study** (new: download or remove the Piper voices and the Chinese and
+    Japanese dictionaries); **Fixes**; **Help & about** (version and *Check now*, window language, debug info,
+    reports folder, config.toml, setup).
+  - *No Advanced page:* each of its settings is now folded inside the page it belongs to (▸ *Language model and
+    translator fine-tuning*, ▸ *More overlay settings*, ▸ *Debug log*…), with a line naming what is inside. A test
+    checks that every setting can be changed in exactly one place.
+  - *Any width:* the sidebar shows names (980 px and wider), icons only (700 px and wider), or turns into a ☰ Menu
+    button over a single column; forms put their labels above the fields, rows of buttons wrap, long titles wrap.
+    Checked on every page at 10 widths down to 340 px in all six window languages (`tests/test_adaptive_layout.py`).
+  - `lenslate gui --page=NAME` takes the new names (`home`, `games`, `pictures`, `translation`, `models`,
+    `overlay`, `extras`, `fixes`, `about`); the old ones still work.
+  - Fixed on the way: the window-language note had a fixed 420 px width; the reading-mode buttons and CPU / GPU
+    could not stack; the Models cards' download button and long titles did not wrap.
+- **Settings window bugs (found while researching the 0.3 window layout):**
+  - *Mouse wheel:* scrolling a page with the pointer over a spin box or combo box changed it and saved it (one notch on
+    the Advanced page set *Model layers on the GPU* from 99 to 98, i.e. part of the model off the graphics card, or
+    switched the window language). The wheel now scrolls the page; a setting changes only after it was clicked.
+    Also in the setup window.
+  - *Fix translations:* a translator's saved translations were missing from the list until about 256 KB of them had
+    piled up (only the snapshot file was looked for, and a young cache has only its journal), so recent lines could not
+    be corrected; `lenslate cache review --all` missed them the same way. Typing in *Find* or switching translator threw
+    away corrections not saved yet: they are kept until *Save* now. *Save* and *Delete selected* raised an error when
+    there were no saved translations at all; the tab now says that it is empty, and *Delete selected* with nothing
+    selected says so instead of "Deleted 0".
+  - *Preset in bug reports:* *Copy debug info* and *Report a bad translation* gave the preset last stored, not the one the
+    settings match. A config that never ran setup stores "balanced" while its settings are the No GPU ones, so a
+    report said Balanced. They give the matching preset now.
+  - *Advanced page:* no second Preset (it showed that stored value, not the Translation page's) and no *Setup done*
+    checkbox (*Run setup again* does that). The screen capture settings (*Screen capture method*, *Skip desktop
+    notifications*) were on no page, although the Overlay page and docs/CAPTURE.md send you to "Advanced > Screen capture
+    method", and they had no explanation in config.toml: `[capture]` had no section entry. The folded groups open with
+    an arrow button that names what is inside, instead of a tick box that looked like an on/off setting.
+  - *Window language:* the confirmation dialogs of the settings window (download a model or Sugoi or the graphics-card
+    reader, remove a model, measure this PC, check this preset) and two error lines were always in English. A test
+    now fails on any dialog or status text that skips the translation catalog.
+  - *Adding a window language:* a language added to `i18n.LANGS` (the documented way) was listed in the Window
+    language picker but refused when chosen (the setting had its own fixed list). It takes the list from `LANGS` now.
+- **Translating the windows is easier to contribute to:**
+  - The catalogs are gettext `.po` files now (`i18n/<lang>.po` + the template `i18n/lenslate.pot`), and the app reads
+    them directly: Poedit, Lokalize or Weblate edit the same file the window shows, with no export / import step. The
+    JSON catalogs are gone (every translation was carried over).
+  - Every text says where it is used (`#: gui.py:2130`), and texts with a printf placeholder are flagged
+    `python-format`, so translators' tools check them.
+  - Plural forms: counts use each language's own forms (Russian 1 / 2-4 / 5+, Brazilian Portuguese 0-1 / 2+), e.g.
+    "Сохранено 3 исправления" instead of one form for every number. Context (`msgctxt`) where one English text has two
+    meanings: *Translation* as a table column is 訳文 in Japanese, the page stays 翻訳.
+  - `popo.py update` keeps the catalogs in step with the code (a test fails when it was not run), `popo.py check`
+    finds broken placeholders and wrong numbers of plural forms, `popo.py add CODE` starts a new language. A fuzzy
+    entry stays English until it is checked.
+  - Also translated now: the overlay's desktop notifications and the area picker's hint, and the explanations written
+    into config.toml (in the window language).
+  - Right-to-left languages (Arabic, Hebrew, Persian, Urdu) get mirrored windows once one is added.
+  - docs/dev/TRANSLATING.md rewritten: editing, adding a language, rules for developers, and the settings for a
+    Weblate project (not set up: it needs the owner's account).
 
 ### 2026-11-29
 - **QA fixes found with web research and real runs:**

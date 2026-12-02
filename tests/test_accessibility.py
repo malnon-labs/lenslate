@@ -47,10 +47,8 @@ class AccessibilityTests(unittest.TestCase):
         import gui
         win = gui.MainWindow()
         loose = []
-        for i in range(win.nav.count()):
-            win.nav.setCurrentRow(i)
-            self.app.processEvents()
-            for c in win.pages.widget(i).findChildren(QWidget):
+        for i, _name, page in win.each_page():
+            for c in page.findChildren(QWidget):
                 kinds = (QAbstractButton, QComboBox, QAbstractSpinBox, QSlider, QLineEdit, QListWidget, QTableWidget)
                 if isinstance(c, kinds) and c.focusPolicy() == Qt.NoFocus and c.objectName() != "qt_tableview_cornerbutton":
                     loose.append((i, type(c).__name__, getattr(c, "text", lambda: "")()))
@@ -66,10 +64,8 @@ class AccessibilityTests(unittest.TestCase):
         win = gui.MainWindow()
         nameless = []
         kinds = (QSlider, QLineEdit, QCheckBox, QTableWidget, QPlainTextEdit, QComboBox, QAbstractSpinBox)
-        for i in range(win.nav.count()):
-            win.nav.setCurrentRow(i)
-            self.app.processEvents()
-            for c in win.pages.widget(i).findChildren(QWidget):
+        for i, _name, page in win.each_page():
+            for c in page.findChildren(QWidget):
                 if not isinstance(c, kinds) or c.objectName().startswith("qt_"):
                     continue   # (the line edit inside a spin box or combo box is part of that control)
                 iface = QAccessible.queryAccessibleInterface(c)
@@ -83,11 +79,34 @@ class AccessibilityTests(unittest.TestCase):
         import gui
         win = gui.MainWindow()
         win.set_nav_collapsed(True)
-        for i in range(win.nav.count()):
-            it = win.nav.item(i)
-            self.assertEqual(it.text() == "" or len(it.text()) == 1, True)       # only the icon shows
-            self.assertEqual(it.data(Qt.AccessibleTextRole), win.page_specs[i][0] and it.data(Qt.UserRole))
-            self.assertTrue(it.data(Qt.AccessibleDescriptionRole))
+        seen = []
+        for lst in (win.nav, win.nav_bottom):
+            for r in range(lst.count()):
+                it = lst.item(r)
+                if it.data(Qt.UserRole) is None:
+                    self.assertTrue(it.isHidden() or not it.text())    # group titles hide with the names
+                    continue
+                self.assertEqual(it.text(), "")                        # only the icon shows
+                self.assertEqual(it.data(Qt.AccessibleTextRole), win.page_specs[it.data(Qt.UserRole)][0])
+                self.assertIn(it.data(Qt.AccessibleTextRole), it.toolTip())   # and the name on hover
+                self.assertTrue(it.data(Qt.AccessibleDescriptionRole))
+                seen.append(it.data(Qt.UserRole))
+        self.assertEqual(len(seen), len(win.page_defs) - 1)                  # every page but the Models sub-page
+        win.close()
+
+    def test_the_narrow_window_menu_names_every_page(self):
+        import gui
+        win = gui.MainWindow()
+        win.resize(420, 700)
+        win.show()
+        self.app.processEvents()
+        self.assertTrue(win.topbar.isVisible())
+        self.assertFalse(win.nav_side.isVisible())
+        self.assertTrue(win.menu_btn.accessibleName())
+        names = [a.text() for a in win.menu_btn.menu().actions() if a.text() and not a.isSeparator()]
+        for key, name, group, *_r in win.page_defs:
+            if group is not None:
+                self.assertIn(name, names)
         win.close()
 
 

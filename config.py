@@ -48,6 +48,7 @@ SECTIONS = {
     "overlay": "How the translation cards look.",
     "refresh": "When lenslate looks at the screen again.",
     "ocr": "Reading text from the screen.",
+    "capture": "How lenslate takes the picture of the screen it reads.",
     "hook": "Hook mode: games that hand their text to lenslate directly (no screen reading).",
     "paths": "Where lenslate keeps its files.",
     "debug": "Troubleshooting.",
@@ -323,7 +324,11 @@ def _toml(v):
 
 def _wrap(text, width=100):
     out, line = [], ""
-    for w in text.split():
+    words = []
+    for w in text.split():       # Chinese and Japanese have no spaces: cut long runs (wide characters: half as many)
+        step = width if w.isascii() else width // 2
+        words += [w[i:i + step] for i in range(0, len(w), step)] or [w]
+    for w in words:
         if line and len(line) + 1 + len(w) > width:
             out.append(line)
             line = w
@@ -335,19 +340,25 @@ def _wrap(text, width=100):
 def write(data):
     """Write config.toml: every known setting with its description as a comment (defaults commented out),
     then any other sections (e.g. per-game ones) as they are."""
-    lines = ["# lenslate settings. Lines starting with # are explanations or unchanged defaults:",
-             "# remove the # in front of a setting to change it. lenslate picks up changes while running.", ""]
+    try:      # the explanations in the window language (the settings window shows the same texts)
+        from i18n import _
+    except Exception:  # noqa: BLE001 - a broken catalog must not stop the settings from being saved
+        def _(t):
+            return t
+    lines = ["# " + line for line in _wrap(_(
+        "lenslate settings. Lines starting with # are explanations or unchanged defaults: remove the # in front of a "
+        "setting to change it. lenslate picks up changes while running."))] + [""]
     for sec, about in SECTIONS.items():
         lines.append("[%s]" % sec)
-        lines.append("# " + about)
+        lines.append("# " + _(about))
         for s in SCHEMA:
             if not s.key.startswith(sec + "."):
                 continue
             name = s.key.split(".", 1)[1]
             lines.append("")
-            lines += ["# " + l for l in _wrap("%s: %s" % (s.label, s.help))]
+            lines += ["# " + line for line in _wrap("%s: %s" % (_(s.label), _(s.help)))]
             if s.choices:
-                lines.append("# one of: " + ", ".join(map(str, s.choices)))
+                lines.append("# " + _("one of: %s") % ", ".join(map(str, s.choices)))
             v = data.get(sec, {}).get(name)
             if v is None:
                 lines.append("#%s = %s" % (name, _toml(s.default)))
@@ -458,6 +469,9 @@ PRESETS = {
 }
 PRESET_ORDER = ("nogpu", "balanced", "fastest")
 BY_KEY["general.preset"].choices = tuple(PRESET_ORDER) + ("custom",)   # one list: a new preset is always valid
+import i18n as _i18n  # noqa: E402 - no import cycle: i18n reads config only inside functions
+# one list of window languages (i18n.LANGS): a language added there was shown in the picker but refused here
+BY_KEY["general.ui_language"].choices = ("auto",) + tuple(_i18n.LANGS)
 
 
 def _preset_values(name):

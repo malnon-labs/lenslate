@@ -38,8 +38,13 @@ own text arrives at `hookserve.py`, which translates it with the same translator
 - `config.py`: every setting, `~/.config/lenslate/config.toml`. Add a new setting there with its default.
 - `models.py`: the catalog of readers and translators, their sizes and licences, and the downloader.
 - `hwcheck.py`, `bench.py`: what the PC has and how fast it is (the "Your PC" panel and preset estimates).
-- `i18n.py` + `i18n/*.json`: the windows' translations, keyed by the English text (a missing entry stays English).
+- `i18n.py` + `i18n/*.po`: the windows' translations (gettext catalogs keyed by the English text; a missing entry stays
+  English); `popo.py` keeps them in step with the code and checks them ([TRANSLATING.md](TRANSLATING.md)).
   `tests/test_i18n_windows.py` opens every window in every language and fails on English left over.
+- `adaptive.py`: what makes the settings window fit any width: `Text` (a wrapping label that asks for its natural
+  width), `Expander` (a folded group of settings) and `problems()`, the check `tests/test_adaptive_layout.py` runs on
+  every page at several widths (no sideways scrolling, nothing cut off). `gui.Window.adapt()` switches the sidebar:
+  names (>= 980 px), icons (>= 700 px), or a ☰ Menu on top.
 - `hotkeys.py`, `notifications.py`, `appmenu.py`, `captureinfo.py`: desktop glue.
 
 ## Tests

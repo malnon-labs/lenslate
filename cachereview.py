@@ -12,7 +12,6 @@ or a rambling answer, web-page furniture ("Add to Cart", 公司简介), a word s
 lone stray character as the original. Lines corrected by hand (Fix translations) are never listed or touched.
 Without --tidy / --delete nothing is changed.
 """
-import glob
 import os
 import re
 
@@ -125,7 +124,7 @@ def default_files(all_files=False):
     base = cfgmod.cache_path()
     if all_files:
         root = os.path.dirname(base)
-        return sorted(f for f in glob.glob(os.path.join(root, "translations-*.json")))
+        return tf.cache_files(root, "translations-")
     return [tf.cache_file(base, cfgmod.get("translator.kind"), cfgmod.get("translator.llm_model"))]
 
 

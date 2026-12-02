@@ -22,6 +22,19 @@ class DebugInfoTests(unittest.TestCase):
         except ValueError:
             debuginfo.log_crash("test", *sys.exc_info(), name="unit test")
 
+    def test_the_preset_reported_is_the_one_the_settings_match(self):
+        # a fresh config stores "balanced" while its steps match No GPU: a bug report must say what really runs
+        import config as cfgmod
+        import report
+        real = cfgmod.current_preset()
+        stored = cfgmod.get("general.preset")
+        cfgmod.set("general.preset", "fastest" if real != "fastest" else "nogpu")
+        try:
+            self.assertIn("general.preset = %s" % real, debuginfo.text())
+            self.assertEqual(report.settings_used()["general.preset"], real)
+        finally:
+            cfgmod.set("general.preset", stored)
+
     def test_crash_is_logged_without_the_home_folder(self):
         self._crash("boom")
         log = open(debuginfo.CRASH_LOG, encoding="utf-8").read()

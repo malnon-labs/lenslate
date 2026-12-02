@@ -84,15 +84,37 @@ class Pages(unittest.TestCase):
         win = self.gui.MainWindow()
         win.set_nav_collapsed(True)
         win.show_page("Translation")
-        self.assertEqual(win.nav.currentRow(), 1)
-        win.show_page("names & fixes")
-        self.assertEqual(win.nav.currentRow(), 5)
+        self.assertEqual(win.page_keys[win.pages.currentIndex()], "translation")
+        self.assertIs(win.nav.currentItem(), win.nav_items[win.pages.currentIndex()])
+        win.show_page("names & fixes")         # an old page name opens the page that has its contents now
+        self.assertEqual(win.page_keys[win.pages.currentIndex()], "fixes")
+        win.show_page("models")                # a sub-page: the sidebar keeps its parent marked
+        self.assertEqual(win.page_keys[win.pages.currentIndex()], "models")
+        self.assertIs(win.nav.currentItem(), win.nav_items[win.page_keys.index("translation")])
+        win.show_page("Help & about")          # the pinned list at the bottom: the main list has nothing marked
+        self.assertEqual(win.nav.selectedItems(), [])
+        self.assertIs(win.nav_bottom.currentItem(), win.nav_items[win.page_keys.index("about")])
+
+    def test_a_page_outside_the_main_list_stays_open_when_the_window_gets_the_focus(self):
+        # the main list, with nothing current, made its first item (Home) current on focus: the window went Home
+        win = self.gui.MainWindow()
+        win.show()
+        for key in ("about", "models"):
+            win.show_page(key)
+            win.nav.setFocus()
+            for _ in range(5):
+                self.app.processEvents()
+            self.assertEqual(win.page_keys[win.pages.currentIndex()], key)
+        win.nav.item(win.nav.row(win.nav_items[win.page_keys.index("games")])).setSelected(True)   # a click
+        self.assertEqual(win.page_keys[win.pages.currentIndex()], "games")
+        self.assertEqual(win.nav_bottom.selectedItems(), [])
+        win.close()
         win.close()
 
     def test_files_page_needs_a_folder(self):
         win = self.gui.MainWindow()
         win.show_page("files")
-        self.assertEqual(win.nav.currentRow(), 4)
+        self.assertEqual(win.page_keys[win.pages.currentIndex()], "pictures")
         errors = []
         win.error = errors.append
         go = [b for b in win.pages.currentWidget().findChildren(self.gui.QPushButton) if b.text() == "Translate folder"][0]
@@ -202,18 +224,147 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class AdvancedFold(unittest.TestCase):
-    def test_troubleshooting_settings_are_folded_until_ticked(self):
+class Folds(unittest.TestCase):
+    """No Advanced page: rarely used settings are folded inside the page they belong to."""
+
+    def test_a_folded_group_names_what_is_inside_and_opens_on_a_click(self):
         import gui
-        from PySide6.QtWidgets import QGroupBox
+        from adaptive import Expander
+        app = QApplication.instance() or QApplication(["test"])
         win = gui.MainWindow()
-        win.show_page("advanced")
-        boxes = {b.title(): b for b in win.pages.currentWidget().findChildren(QGroupBox)}
-        box = boxes["Troubleshooting"]
-        inner = [w for w in box.children() if w.__class__.__name__ == "QWidget"][0]
-        self.assertTrue(box.isCheckable() and not box.isChecked())
-        self.assertTrue(inner.isHidden())
-        box.setChecked(True)
-        self.assertFalse(inner.isHidden())
-        self.assertFalse(boxes["General"].isCheckable())
+        win.show()
+        win.show_page("advanced")                # the old name opens Help & about
+        self.assertEqual(win.page_keys[win.pages.currentIndex()], "about")
+        box = next(e for e in win.pages.currentWidget().findChildren(Expander) if e.btn.text() == "Files and folders")
+        self.assertIn("Model folder", box.summary.text())  # says what is folded without opening it
+        self.assertTrue(box.body.isHidden())
+        box.btn.click()
+        app.processEvents()
+        self.assertFalse(box.body.isHidden())
+        self.assertTrue(box.summary.isHidden())
+        win.close()
+
+    def test_every_setting_can_be_changed_in_the_window_and_only_once(self):
+        """Each setting has one place (no Advanced page listing them all again), except the ones the window sets
+        itself: the preset (the Translation page's cards) and the setup-done flag."""
+        import config as cfgmod
+        import gui
+        from PySide6.QtWidgets import QWidget
+        win = gui.MainWindow()
+        seen = {}
+        for _i, name, page in win.each_page():
+            for w in page.findChildren(QWidget):
+                k = getattr(w, "setting_key", None)
+                if k:
+                    seen.setdefault(k, set()).add(name)
+        own = {"general.preset", "general.setup_done", "overlay.opacity", "translator.kind", "translator.sources",
+               "translator.llm_model", "translator.online_fallback", "ocr.reading", "ocr.gpu"}  # own controls
+        own |= {"translator.stream", "translator.llm_backend"}    # only while the language model translates
+        missing = [s.key for s in cfgmod.SCHEMA if s.key not in seen and s.key not in own]
+        twice = {k: v for k, v in seen.items() if len(v) > 1}
+        win.close()
+        self.assertEqual((missing, twice), ([], {}))
+
+
+@unittest.skipIf(QApplication is None, "PySide6 is not installed")
+class FixTranslations(unittest.TestCase):
+    """The Fix translations tab, found by a bug hunt (2026-12-02)."""
+
+    def setUp(self):
+        import tempfile
+        import config as cfgmod
+        self.app = QApplication.instance() or QApplication(["test"])
+        self.cfg = cfgmod
+        self.saved = cfgmod.get("paths.cache")
+        self.tmp = tempfile.mkdtemp()
+        cfgmod.set("paths.cache", os.path.join(self.tmp, "translations.json"))
+
+    def tearDown(self):
+        self.cfg.set("paths.cache", self.saved)
+
+    def window(self):
+        import gui
+        win = gui.MainWindow()
+        win.show_page("Names & fixes")
+        self.app.processEvents()
+        return win
+
+    def rows(self, win):
+        t = win.fix_table
+        return {t.item(r, 0).text(): t.item(r, 1).text() for r in range(t.rowCount())}
+
+    def test_without_any_saved_translation_the_buttons_say_so_instead_of_crashing(self):
+        win = self.window()
+        self.assertIsNone(win.fix_cache)
+        self.assertFalse(win.fix_empty.isHidden())
+        win.save_fixes()          # raised AttributeError ('NoneType' has no 'save')
+        win.delete_fixes()
+        win.close()
+
+    def test_a_young_cache_with_only_a_journal_is_listed(self):
+        import textflow as tf
+        path = tf.cache_file(self.cfg.cache_path(), self.cfg.get("translator.kind"),
+                             self.cfg.get("translator.llm_model"))
+        c = tf.TextCache(path)
+        c.put("宿屋", "Inn")
+        c.save()
+        self.assertFalse(os.path.exists(path))          # no snapshot yet: only path + ".log"
+        win = self.window()
+        self.assertEqual(self.rows(win), {"宿屋": "Inn"})
+        self.assertTrue(win.fix_empty.isHidden())
+        win.close()
+
+    def test_a_correction_survives_a_search_until_save(self):
+        import textflow as tf
+        path = tf.cache_file(self.cfg.cache_path(), self.cfg.get("translator.kind"),
+                             self.cfg.get("translator.llm_model"))
+        c = tf.TextCache(path)
+        c.put("宿屋", "Inn")
+        c.put("所持金", "Money")
+        c.save()
+        win = self.window()
+        row = [r for r in range(win.fix_table.rowCount()) if win.fix_table.item(r, 0).text() == "所持金"][0]
+        win.fix_table.item(row, 1).setText("Gold")
+        win.fix_search.setText("宿")
+        win.load_fixes()
+        win.fix_search.setText("")
+        win.load_fixes()
+        self.assertEqual(self.rows(win)["所持金"], "Gold")    # the rebuilt table dropped it before
+        win.save_fixes()
+        self.assertEqual(tf.TextCache(path).data["所持金"], "Gold")
+        win.close()
+
+
+@unittest.skipIf(QApplication is None, "PySide6 is not installed")
+class WheelGuard(unittest.TestCase):
+    def wheel(self, target):
+        from PySide6.QtCore import QPoint, QPointF, Qt
+        from PySide6.QtGui import QWheelEvent
+        p = QPointF(target.width() / 2, target.height() / 2)
+        QApplication.sendEvent(target, QWheelEvent(p, target.mapToGlobal(p), QPoint(0, 0), QPoint(0, -120),
+                                                   Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False))
+
+    def test_scrolling_over_a_setting_scrolls_the_page_and_changes_nothing(self):
+        # one wheel notch over 'Model layers on the GPU' saved 98 (part of the model off the graphics card)
+        import config as cfgmod
+        import gui
+        from PySide6.QtWidgets import QComboBox, QScrollArea, QSpinBox
+        app = QApplication.instance() or QApplication(["test"])
+        win = gui.MainWindow()
+        win.resize(1000, 700)
+        win.show()
+        win.show_page("translation")
+        page = win.pages.currentWidget()
+        from adaptive import Expander
+        for e in page.findChildren(Expander):
+            e.btn.setChecked(True)
+        app.processEvents()
+        spin = next(s for s in page.findChildren(QSpinBox) if s.isVisible())
+        combo = next(c for c in page.findChildren(QComboBox) if c.isVisible())
+        before = (spin.value(), combo.currentIndex(), cfgmod.get("translator.gpu_layers"))
+        self.wheel(spin)
+        self.wheel(combo)
+        self.assertEqual((spin.value(), combo.currentIndex(), cfgmod.get("translator.gpu_layers")), before)
+        self.assertGreater(page.findChild(QScrollArea).verticalScrollBar().value(), 0)
+        app.processEvents()
         win.close()

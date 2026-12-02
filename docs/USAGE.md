@@ -4,7 +4,7 @@ The [README](../README.md) is the short tour. This page has the details: command
 presets, game hooks and how a refresh works.
 
 ## Hotkeys and commands
-Every action is a button in the settings window (Overlay page) and in the tray icon's menu. The hotkeys are for
+Every action is a button in the settings window (Home page) and in the tray icon's menu. The hotkeys are for
 use inside a game. They were Ctrl+Alt+arrows before 0.1.0; those switch workspaces on GNOME, Cinnamon, MATE and
 Xfce. Run `./install.sh` (KDE) or `lenslate hotkeys install` (Cinnamon, GNOME) again to move to the new keys, or
 choose your own (below).
@@ -16,7 +16,7 @@ choose your own (below).
 | Ctrl+Alt+C | `lenslate auto` | toggle auto-refresh (every 1 s; only changed text is read) |
 | Ctrl+Alt+V | `lenslate toggle` | hide / show the overlay; hiding pauses auto-refresh, showing resumes it |
 
-Change them in the settings window (Overlay page > Keyboard shortcuts…) or with
+Change them in the settings window (Overlay page > Keyboard shortcuts > Change…) or with
 `lenslate hotkeys set select=Ctrl+Alt+Z now=Ctrl+Alt+X auto=Ctrl+Alt+C toggle=Ctrl+Alt+V`: lenslate checks every
 key for clashes first and writes them to KDE, Cinnamon or GNOME itself. The installer adds these hotkeys on KDE. On other desktops run `lenslate hotkeys`: it prints the lines to paste for Hyprland, Sway, i3, niri, Xfce and MATE, and `lenslate hotkeys install` writes the shortcuts on Cinnamon and GNOME (with keys that are still free there). Also: `lenslate gui`
 (settings window and tray icon), `lenslate opacity [0.1-1]` (card background, default 1 = solid; below 0.95 the text gets
@@ -35,7 +35,7 @@ where it says it downloads something.
 | `lenslate copy [original\|both\|study]` | puts the translations (or the originals, or original + reading + translation) on the clipboard, in reading order. Tray: *Copy translations*. Uses wl-copy, xclip or xsel when installed |
 | `lenslate speak [original\|stop]` | reads the translations aloud: a Piper voice if you installed one for the target language, else speech-dispatcher / espeak-ng. `original` reads the source lines; `stop` is silence. Tray: *Read aloud* |
 | `lenslate peek [seconds]` | the cards step aside for 3 s (0.2-30): the original text underneath. Tray: *Peek at the original* |
-| `lenslate report [text]` | saves the screenshot, every line with its translation, the translator and the settings into `~/.local/share/lenslate/reports/<time>/` (`report.md` to paste into an issue) and prints the folder; `text` marks the wrong line. Nothing is sent. The Advanced page has the same as a button; the newest 50 are kept |
+| `lenslate report [text]` | saves the screenshot, every line with its translation, the translator and the settings into `~/.local/share/lenslate/reports/<time>/` (`report.md` to paste into an issue) and prints the folder; `text` marks the wrong line. Nothing is sent. The Home page has the same as a button; the newest 50 are kept |
 
 Optional hotkeys for the three commands above: `lenslate hotkeys extra [DESKTOP]` prints lines for Ctrl+Alt+B / N / M;
 lenslate writes nothing, and the keys are suggestions.
@@ -70,8 +70,8 @@ translated, web-page leftovers, assistant replies, repeated words, stray charact
 and fixes or removes it only when asked. `lenslate update-check` asks GitHub's public release list once; with
 `[general] check_updates = true` the settings window asks once a day (off by default; no version or setting is sent).
 `lenslate window` prints the focused window and mouse position on Hyprland, Sway and niri (parsers tested on samples;
-niri checked on a real nested niri: size, no position). `python3 popo.py export|import|check` moves the window
-translations to and from gettext `.po` files ([TRANSLATING.md](dev/TRANSLATING.md)).
+niri checked on a real nested niri: size, no position). The window translations are gettext `.po` files in `i18n/`;
+`python3 popo.py update|check|import|add` maintains them ([TRANSLATING.md](dev/TRANSLATING.md)).
 
 **Automatic CPU / GPU switching (opt-in):** `[ocr] gpu_auto = true` with reading on the graphics card: every 15 s lenslate
 looks at the free graphics memory; under 300 MB left (a game took it) reading moves to the processor, and it moves back
@@ -105,8 +105,27 @@ fetched until you press Download. `lenslate setup` opens it again (also: Transla
 its questions in the terminal instead.
 
 ## Settings
-Everything is in `~/.config/lenslate/config.toml`; each setting is explained in the file (the same text the GUI will
-shows on hover). Changes apply while lenslate runs. An environment variable can override one setting for a test run
+Everything is in `~/.config/lenslate/config.toml`; each setting is explained in the file (the same text the GUI
+shows on hover). Changes apply while lenslate runs.
+
+The settings window (`lenslate gui`, or `lenslate gui --page=NAME`) has these pages; there is no Advanced page, the
+rarely used settings are folded ("▸ More overlay settings") inside the page they belong to:
+
+| Page | What is on it |
+| --- | --- |
+| Home (`home`) | start / stop, pick an area, translate now, automatic, Copy, Read aloud, Peek, Report a bad translation |
+| Games (`games`) | hooks, translate a game's text in advance, find character names, the Names & terms list; folded: hook port, profile per game |
+| Pictures (`pictures`) | translate a folder of pictures; set up the Firefox add-on |
+| Translation (`translation`) | languages, presets, the reading and translating steps, the "Your PC" panel; folded: model and reading fine-tuning |
+| Models (`models`, from Translation > Manage models…) | download and remove models, offline packs |
+| Overlay (`overlay`) | card opacity, timing, keyboard shortcuts, how lenslate sees the screen; folded: reading tip, capture method, notifications |
+| Voices & study (`extras`) | Piper voices for Read aloud, the Chinese and Japanese dictionaries |
+| Fixes (`fixes`) | every remembered translation: correct or delete |
+| Help & about (`about`) | version and updates, window language, debug info, reports folder, config.toml, setup; folded: debug log, files and folders |
+
+The old page names still work with `--page=` (`presets`, `files`, `names`, `advanced`). The window adapts to its
+width: a sidebar with names, icons only (narrower than 980 px), or a ☰ Menu over one column (narrower than 700 px,
+e.g. a thin window beside the game). An environment variable can override one setting for a test run
 (e.g. LENSLATE_DEBUG=1); the variable names are in config.py.
 
 ## Models
@@ -236,7 +255,7 @@ grab() returning the saved images (see the test scripts in the history).
   local translator fails.
 - Every translator has its own cache file in `~/.cache/lenslate/`, so what you see is always that translator's
   wording. Cached lines are instant and keep their wording; there is no fuzzy matching (a misread character = a new
-  entry). Corrections you make on the Names & fixes page always win.
+  entry). Corrections you make on the Fixes page always win.
 - Seed packs (`seeds/<from>-<to>.tsv`, setting `[translator] seed_packs`, on by default): ready-made translations
   of common menu / UI lines (en->zh/pt/es ~665 lines each, ja->en and zh->en ~300). Whole lines only. Your own
   packs: `~/.local/share/lenslate/seeds/<from>-<to>.tsv`.
@@ -253,8 +272,8 @@ Character names (`names.py`, `lenslate names ...`)
   replaced before translating. The cache key includes the names used, so a changed spelling re-translates only the
   lines containing it.
 - Filled from the game files (`lenslate names scan GAME_FOLDER`) or while playing (a new name seen 3 times is
-  looked up and added as a suggestion, with a notification; language-model mode only). Confirm on the Names & fixes
-  page or with `lenslate names ok GAME all`.
+  looked up and added as a suggestion, with a notification; language-model mode only). Confirm on the Games page
+  (Names & terms) or with `lenslate names ok GAME all`.
 
 Typewriter text
 - A line that grows keeps its old card with "…" until it stops. A cached line that a later line (within 15 s)

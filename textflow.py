@@ -1751,6 +1751,25 @@ def cache_stamp(kind, model):
     return "%s v1" % kind
 
 
+def cache_files(folder, prefix="translations"):
+    """Every translation cache in a folder: a snapshot (<name>.json) or only a journal (<name>.json.log). A cache
+    gets its snapshot only once its journal passes JOURNAL_MIN, so listing *.json alone missed every cache that
+    was still young (thousands of lines)."""
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return []
+    out = set()
+    for fn in names:
+        if not fn.startswith(prefix):
+            continue
+        if fn.endswith(".json"):
+            out.add(fn)
+        elif fn.endswith(".json.log"):
+            out.add(fn[:-4])
+    return [os.path.join(folder, fn) for fn in sorted(out)]
+
+
 def cache_file(base, kind, model):
     """The cache file a translator uses: translations-<lang>.json (qwen3-vl 4B, the first default),
     -<model>.json (other language models), -online-<service>.json, -mt.json, -sugoi.json."""
