@@ -1624,7 +1624,7 @@ class Window(QWidget):
         buttons = []
         for name in cfgmod.PRESET_ORDER:
             p = cfgmod.PRESETS[name]
-            b = QPushButton(_(p["label"]) + (_(" (recommended)") if name == "balanced" else ""))
+            b = QPushButton(_(p["label"]))     # ("(recommended)" is a line below: a button cannot wrap)
             b.setCheckable(True)
             b.setChecked(name == cur)
             why = blocked.get(("ocr.gpu", "all")) if p["values"].get("ocr.gpu") == "all" else None
@@ -1661,6 +1661,7 @@ class Window(QWidget):
         holder = QWidget()
         holder.setLayout(row)
         v.addWidget(holder)
+        v.addWidget(hint(_("Recommended for most PCs: <b>%s</b>.") % _(cfgmod.PRESETS["balanced"]["label"])))
         return w
 
     def _custom_steps(self):
