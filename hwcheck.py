@@ -184,7 +184,8 @@ def preset_needs(name, sources=None, target=None, llm=None):
                 if extra not in need["models"]:
                     need["models"].append(extra)
         need["ram_gb"] += sum(models.BY_NAME[m].ram_gb or 0.5 for m in need["models"])
-    if v.get("ocr.gpu") == "all":
+    import ocrgpu
+    if v.get("ocr.gpu") == "all" and ocrgpu.allowed():   # an older card: the processor reads, nothing to download
         need["vram_gb"] += OCR_GPU_ALL_GB
         need["ocr_gpu"] = need["nvidia"] = True
         need["ram_gb"] -= OCR_RAM_GB * 0.5

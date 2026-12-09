@@ -67,6 +67,27 @@ def gpu_now():
         return None
 
 
+DECLINED = os.path.join(cfgmod.CACHE_DIR, "benchmark-declined")
+
+
+def declined():
+    """The person answered No to "Measure this PC?" on this hardware (asked again only on new hardware)."""
+    try:
+        with open(DECLINED) as f:
+            return f.read().strip() == str(hardware())
+    except OSError:
+        return False
+
+
+def decline():
+    try:
+        os.makedirs(os.path.dirname(DECLINED), exist_ok=True)
+        with open(DECLINED, "w") as f:
+            f.write(str(hardware()))
+    except OSError:
+        pass
+
+
 def load():
     try:
         with open(PATH) as f:
@@ -149,7 +170,7 @@ def run(here, progress=lambda done, total, text="": None):
     finally:
         ocr.stop()
     res["ocr_gpu_all"] = res["cpu_gpu_all"] = res["ocr_gpu_fast"] = res["cpu_gpu_fast"] = None
-    if ocrgpu.installed():
+    if ocrgpu.installed() and ocrgpu.allowed():
         progress(13, steps, "Dialogue box: Careful and Quick, graphics card")
         try:
             ocr = tf.OcrClient(here, env=dict(cpu, LENSLATE_OCR_GPU="all"))

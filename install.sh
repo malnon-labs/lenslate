@@ -225,7 +225,11 @@ if uv pip show -q --python "$ENGINE/bin/python" onnxruntime-gpu >/dev/null 2>&1;
   grep -v '^onnxruntime==' "$APPDIR/requirements-engine.txt" > "$ENGINE/requirements-gpu.txt"
   uv pip install -q --python "$ENGINE/bin/python" -r "$ENGINE/requirements-gpu.txt"
   uv pip uninstall -q --python "$ENGINE/bin/python" onnxruntime >/dev/null 2>&1 || true
-  uv pip install -q --python "$ENGINE/bin/python" --reinstall "onnxruntime-gpu[cuda,cudnn]==1.23.2"
+  GPU_PKGS=("onnxruntime-gpu[cuda,cudnn]==1.23.2")
+  # cards older than Turing need an older cuDNN (see ocrgpu.py)
+  CAP="$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader 2>/dev/null | head -n1 || true)"
+  if awk -v c="$CAP" 'BEGIN { exit !(c + 0 > 0 && c + 0 < 7.5) }'; then GPU_PKGS+=("nvidia-cudnn-cu12==9.10.2.21"); fi
+  uv pip install -q --python "$ENGINE/bin/python" --reinstall "${GPU_PKGS[@]}"
 else
   uv pip install -q --python "$ENGINE/bin/python" -r "$APPDIR/requirements-engine.txt"
 fi

@@ -72,6 +72,9 @@ and fixes or removes it only when asked. `lenslate update-check` asks GitHub's p
 niri checked on a real nested niri: size, no position). The window translations are gettext `.po` files in `i18n/`;
 `python3 popo.py update|check|import|add` maintains them ([TRANSLATING.md](dev/TRANSLATING.md)).
 
+**Older graphics cards:** cards from before the GTX 16 / RTX 20 series are read on the processor. To read on one
+anyway (experimental): `lenslate config set ocr.old_gpu true`, then `lenslate ocr-gpu install`.
+
 **Automatic CPU / GPU switching (opt-in):** `[ocr] gpu_auto = true` with reading on the graphics card: every 15 s lenslate
 looks at the free graphics memory; under 300 MB left (a game took it) reading moves to the processor, and it moves back
 when 600 MB more than the card needs is free. Each switch is said in a notice. Not tried with a real game filling the

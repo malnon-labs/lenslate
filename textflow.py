@@ -21,6 +21,7 @@ import time
 import numpy as np
 
 import config as cfgmod
+import ocrgpu
 import seeds
 import kanaspace
 import langs
@@ -284,7 +285,7 @@ class OcrClient(HelperClient):
         has taken the graphics memory, and back when it is free again. Returns the notice text when it switched, else
         None. Never blocks on a busy helper (it asks again next time)."""
         want = cfgmod.get("ocr.gpu")
-        if not cfgmod.get("ocr.gpu_auto") or want == "off":
+        if not cfgmod.get("ocr.gpu_auto") or want == "off" or not ocrgpu.allowed():
             self.auto_cpu = False
             return None
         if not self.lock.acquire(blocking=False):
@@ -310,6 +311,12 @@ class OcrClient(HelperClient):
         self.gpu_note = None
         if want == "off":
             return env
+        if not ocrgpu.allowed():
+            self.gpu_note = ("This graphics card is an older one, so the processor reads. Reading on it can be turned "
+                             "on in the settings (experimental).")
+            if self.on_notice:
+                self.on_notice(self.gpu_note)
+            return dict(env, LENSLATE_OCR_GPU="off")
         if self.auto_cpu:
             self.gpu_note = "auto"   # on the processor by the automatic switch (its notice was already given)
             return dict(env, LENSLATE_OCR_GPU="off")

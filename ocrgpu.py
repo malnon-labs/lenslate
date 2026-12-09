@@ -14,6 +14,9 @@ import config as cfgmod
 ENGINE_PY = os.path.join(cfgmod.DATA_DIR, "engine", "bin", "python")
 GPU_PKG = "onnxruntime-gpu[cuda,cudnn]==1.23.2"     # tested with RapidOCR 3.10 on an RTX 4060
 CPU_PKG = "onnxruntime==1.31.1"
+# cards older than Turing (compute capability below 7.5: GTX 900 / 10 series): the newest cuDNN has no code for them
+# ("no kernel image is available", and every read fell back to the processor). Seen on a GTX 1050, 2026-12-09.
+OLD_CARD_CUDNN = "nvidia-cudnn-cu12==9.10.2.21"
 
 
 def _uv(*args):
@@ -47,16 +50,47 @@ def has_nvidia():
     return shutil.which("nvidia-smi") is not None
 
 
-def _swap(old, new_pkg, old_pkg):
+_OLD = [None]   # asked once: the card does not change while lenslate runs
+
+DECLINED = ("This graphics card is from before the GTX 16 / RTX 20 series: reading on the processor is the better "
+            "choice for it. To try the graphics card anyway (experimental): lenslate config set ocr.old_gpu true")
+
+
+def allowed():
+    """May text be read on this graphics card? Older ones only with the experimental [ocr] old_gpu setting."""
+    return cfgmod.get("ocr.old_gpu") or not old_card()
+
+
+def old_card():
+    """Is the (first) NVIDIA card older than Turing? False when nvidia-smi does not say."""
+    if _OLD[0] is None:
+        _OLD[0] = _ask_old_card()
+    return _OLD[0]
+
+
+def _ask_old_card():
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=compute_cap", "--format=csv,noheader"],
+                             capture_output=True, text=True, timeout=10).stdout.split()
+        return float(out[0]) < 7.5
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        return False
+
+
+def gpu_packages():
+    return [GPU_PKG] + ([OLD_CARD_CUDNN] if old_card() else [])
+
+
+def _swap(old, new_pkgs, old_pkgs):
     """Replace one onnxruntime build by the other (both use the same module folder, so the old one must go first).
     If installing the new one fails (no network, disk full), the old one is put back: before, a failed GPU install
     left the engine with no onnxruntime at all and OCR stopped working."""
     _uv("uninstall", old)
     try:
-        _uv("install", new_pkg)
+        _uv("install", *new_pkgs)
     except (RuntimeError, OSError, subprocess.SubprocessError):
         try:
-            _uv("install", old_pkg)
+            _uv("install", *old_pkgs)
         except (RuntimeError, OSError, subprocess.SubprocessError):
             pass
         raise
@@ -65,13 +99,15 @@ def _swap(old, new_pkg, old_pkg):
 def install():
     if not has_nvidia():
         raise RuntimeError("no NVIDIA graphics card found (nvidia-smi missing); GPU OCR needs one")
-    _swap("onnxruntime", GPU_PKG, CPU_PKG)
+    if not allowed():
+        raise RuntimeError(DECLINED)
+    _swap("onnxruntime", gpu_packages(), [CPU_PKG])
     _INSTALLED[0] = None
     cfgmod.set("ocr.gpu", "reader" if cfgmod.get("ocr.gpu") == "off" else cfgmod.get("ocr.gpu"))
 
 
 def remove():
-    _swap("onnxruntime-gpu", CPU_PKG, GPU_PKG)
+    _swap("onnxruntime-gpu", [CPU_PKG], gpu_packages())
     _INSTALLED[0] = None
     cfgmod.set("ocr.gpu", "off")
 
@@ -80,6 +116,9 @@ def cli(args):
     cmd = args[0] if args else "status"
     try:
         if cmd == "install":
+            if has_nvidia() and not allowed():
+                print(DECLINED)
+                return 1
             print("installing the CUDA build of the OCR runtime (about 3.4 GB) ...")
             install()
             print("done: text is read on the graphics card (restart lenslate: lenslate quit)")

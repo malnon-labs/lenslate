@@ -91,7 +91,9 @@ else:
 os.environ.setdefault("QT_QUICK_BACKEND", "software")
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP_ID = "lenslate"
-SOCK = "lenslate-%d" % os.getuid()
+# the command socket: a full path in the user's own runtime folder (a bare name would land in the shared /tmp,
+# where another user could take the name first); the lock file sits next to it
+SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir(), "lenslate-%d" % os.getuid())
 import config as cfgmod
 import version
 from i18n import _
@@ -1749,18 +1751,34 @@ def layout_cards(cards, region, style=None, text_size=None):
             if spot is not None:
                 c["place"], c["fit_lh"] = spot, small
 
-    for i, c in enumerate(cards):
+    def obstacles_for(i, aside):
         # the other texts' original boxes and the cards already placed (cards that grew taller, centred labels and
         # cards pushed in by the region's edges are not where their original box is) are not covered when there
         # is any other way; texts whose boxes overlap this one's anyway do not count. A card above its original
         # never covers any original, its own included.
-        aside = c["place"] is not c["rect"]
         done = {j for j, _p in placed}
-        obstacles = [(o, not aside) for j, o in enumerate(origs) if j != i and j not in done
-                     and not origs[i].intersects(o)] + [p for j, p in placed if not origs[i].intersects(origs[j])]
+        obs = [(o, not aside) for j, o in enumerate(origs) if j != i and j not in done
+               and not origs[i].intersects(o)] + [p for j, p in placed if not origs[i].intersects(origs[j])]
         if aside:
-            obstacles += [o for j, o in enumerate(origs) if j in done and not origs[i].intersects(o)] + [origs[i]]
-        r = fit_card(c["place"], c["tr"], region, c["fit_lh"], family=fam, obstacles=obstacles, text_size=ts)
+            obs += [o for j, o in enumerate(origs) if j in done and not origs[i].intersects(o)] + [origs[i]]
+            # the spots of the cards still to come: a long card beside a line must not grow down into the next
+            # line's spot (it is placed later, so it would be drawn over this one)
+            obs += [cards[j]["place"].translated(region.x(), region.y()) for j in range(len(cards))
+                    if j != i and j not in done and cards[j]["place"] is not cards[j]["rect"]]
+        return obs
+
+    for i, c in enumerate(cards):
+        aside = c["place"] is not c["rect"]
+        r = fit_card(c["place"], c["tr"], region, c["fit_lh"], family=fam, obstacles=obstacles_for(i, aside),
+                     text_size=ts)
+        later = [cards[j]["place"].translated(region.x(), region.y()) for j in range(len(cards))
+                 if j > i and cards[j]["place"] is not cards[j]["rect"]]
+        if aside and any(r["card"].intersects(o) for o in later + [p for _j, p in placed]):
+            # the text does not fit its spot (a long sentence beside a line near the area's edge): it would spill
+            # over a neighbour's card, so this card covers its original as usual
+            c["place"], c["fit_lh"] = c["rect"], max(8, c["lh"])
+            r = fit_card(c["place"], c["tr"], region, c["fit_lh"], family=fam, obstacles=obstacles_for(i, False),
+                         text_size=ts)
         placed.append((i, r["card"]))
         out.append(dict(c, layout=(r["card"], r["px"], r["align"], r["mx"], r["my"]), anywhere=r["anywhere"]))
     for group in same_size_groups(out):
@@ -1940,7 +1958,15 @@ class QmlWindow:
         if X11:
             name = name.replace(".qml", "-x11.qml")
         before = len(engine.rootObjects())
+        errors = []
+        engine.warnings.connect(lambda ws: errors.extend(w.toString() for w in ws))
         engine.load(QUrl.fromLocalFile(os.path.join(HERE, name)))
+        if len(engine.rootObjects()) <= before:   # a missing QML module: say which, not an IndexError
+            why = "; ".join(errors) or "unknown QML error"
+            hint = (" The cards on Wayland need layer-shell-qt and its QML module (Debian/Ubuntu: "
+                    "qml6-module-org-kde-layershell; Fedora: layer-shell-qt; see install.sh), or log in to an X11 "
+                    "session." if "layershell" in why else "")
+            raise RuntimeError("lenslate could not open its %s window: %s.%s" % (name, why, hint))
         self.root = engine.rootObjects()[before]
         self.root.setProperty("family", card_family())
         self.want = None
@@ -2114,6 +2140,7 @@ class Daemon(QObject):
         self.auto.timeout.connect(lambda: self.run(force=False))
         self.server = QLocalServer(self)
         QLocalServer.removeServer(SOCK)
+        self.server.setSocketOptions(QLocalServer.UserAccessOption)   # only this user may send commands
         self.server.listen(SOCK)
         self.server.newConnection.connect(self.on_conn)
 
@@ -2955,7 +2982,7 @@ def main():
     if cmd in ("reset", "quit", "status", "report", "copy", "speak") or cmd.startswith(("report ", "copy ", "speak ")):   # never start lenslate
         print("lenslate is not running" if cmd != "status" else "not running"); return 0
     # two hotkey presses before the daemon is up must not start two daemons
-    lock = QLockFile(os.path.join(os.environ.get("XDG_RUNTIME_DIR", tempfile.gettempdir()), SOCK + ".lock"))
+    lock = QLockFile(SOCK + ".lock")
     if not lock.tryLock(0):
         for _try in range(30):
             QThread.msleep(100)

@@ -10,6 +10,30 @@ import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MARK = "X-lenslate-AppImage=true"
+LAUNCHER = os.path.expanduser("~/.local/bin/lenslate")
+
+
+def own_launcher(path=None):
+    """~/.local/bin/lenslate when it starts THIS copy of lenslate (install.sh writes it; the AppImage writes a wrapper
+    that runs the AppImage file), else None. Another copy's launcher (an older install next to an AppImage or a git
+    checkout) would run that copy's code: the window's *Translate folder* reached an old version (2026-12-08)."""
+    path = path or LAUNCHER
+    mine = [os.path.join(HERE, "lenslate.py")]
+    if os.environ.get("LENSLATE_APPIMAGE"):
+        mine.append(os.environ["LENSLATE_APPIMAGE"])
+    try:
+        with open(path, errors="replace") as f:
+            text = f.read(4096)
+    except OSError:
+        return None
+    return path if any(m in text for m in mine) else None
+
+
+def lenslate_cmd(*args, launcher=None):
+    """The command line that runs lenslate `args` with this copy."""
+    import sys
+    exe = own_launcher(launcher)
+    return [exe] + list(args) if exe else [sys.executable, os.path.join(HERE, "lenslate.py")] + list(args)
 
 
 def apps_dir():

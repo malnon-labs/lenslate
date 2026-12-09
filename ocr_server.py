@@ -13,6 +13,7 @@ less processor work; Japanese only (lines that come back as Latin text are read 
 """
 import json
 import os
+import subprocess
 import sys
 import time
 
@@ -39,6 +40,8 @@ import numpy as np
 from PIL import Image
 from rapidocr import ModelType, OCRVersion, RapidOCR
 
+import fixedshape
+
 MIN_SIDE = 48  # very small crops get a border so the detector has room around the text
 # Every crop gets a margin: the text detector misses text close to the image edge (an English line 25 px from the
 # top lost everything after its third word; with the margin it was read whole).
@@ -49,12 +52,30 @@ EDGE_PAD = int(os.environ.get("LENSLATE_OCR_EDGE_PAD", "32"))
 # at 1 GB). Needs `lenslate ocr-gpu install` (CUDA build of onnxruntime + NVIDIA libraries from pip).
 GPU_MODE = {"1": "reader", "0": "off", "": "off"}.get(os.environ.get("LENSLATE_OCR_GPU", ""),
                                                       os.environ.get("LENSLATE_OCR_GPU", "off"))
+
+
+def _old_card():
+    """Is the graphics card older than RTX 20 / GTX 16? Those need every model input in one fixed size (fixedshape.py).
+    LENSLATE_OCR_FIXED_SHAPE = 1 / 0 forces it on or off (for measurements)."""
+    forced = os.environ.get("LENSLATE_OCR_FIXED_SHAPE", "")
+    if forced:
+        return forced == "1"
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=compute_cap", "--format=csv,noheader"],
+                             capture_output=True, text=True, timeout=10).stdout.split()
+        return float(out[0]) < 7.5
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        return False
+
+
 _CUDA = None
+OLD_CARD = False
 if GPU_MODE in ("reader", "all"):
     try:
         import onnxruntime
         onnxruntime.preload_dlls()   # NVIDIA libraries from the pip packages (no system CUDA install needed)
         if "CUDAExecutionProvider" in onnxruntime.get_available_providers():
+            OLD_CARD = _old_card()
             _CUDA = {"EngineConfig.onnxruntime.use_cuda": True,
                      "EngineConfig.onnxruntime.cuda_ep_cfg.arena_extend_strategy": "kSameAsRequested",
                      "EngineConfig.onnxruntime.cuda_ep_cfg.cudnn_conv_algo_search": "HEURISTIC"}
@@ -97,6 +118,8 @@ class Engine:
         if cap_mb is None:    # MB per engine; finders get a smaller share (LENSLATE_OCR_GPU_CAP = engine,finder)
             cap_mb = int(os.environ.get("LENSLATE_OCR_GPU_CAP", "384,640").split(",")[1 if "Global.use_rec" in params else 0])
         self.params, self.gpu = params, gpu and _CUDA is not None
+        if OLD_CARD and "Global.use_rec" not in params:
+            self.gpu = False   # the full read: its sizes vary too much for an old card (and it gained nothing there)
         self.cpu_from = None          # pixel count the GPU failed at
         self.cpu_e = None
         p = dict(params)
@@ -105,6 +128,9 @@ class Engine:
             p["EngineConfig.onnxruntime.cuda_ep_cfg.gpu_mem_limit"] = cap_mb * 1024 * 1024
             p["EngineConfig.onnxruntime.intra_op_num_threads"] = 2
         self.e = RapidOCR(params=p)
+        if self.gpu and OLD_CARD:   # a finder: one input size (fixedshape.FixedDet)
+            det = self.e._load_det_model()
+            det.session = fixedshape.FixedDet(det.session, lambda: RapidOCR(params=self.params)._load_det_model().session)
 
     def _cpu(self, img):
         if self.cpu_e is None:
@@ -243,6 +269,12 @@ if OCR_GPU:
     _rec_params.update(_CUDA)
     _rec_params["EngineConfig.onnxruntime.cuda_ep_cfg.gpu_mem_limit"] = 512 * 1024 * 1024
 _rec_engine = RapidOCR(params=_rec_params)
+if OCR_GPU and OLD_CARD:
+    # an old card: lines are padded to a few fixed widths, one session each (fixedshape.FixedRec)
+    _rec = _rec_engine._load_rec_model()
+    _rec.session = fixedshape.FixedRec(_rec.session, lambda: RapidOCR(params=_rec_params)._load_rec_model().session,
+                                       lambda: RapidOCR(params=_rec_params_cpu)._load_rec_model().session,
+                                       _rec.rec_batch_num)
 MAX_RATIO = 9.0   # the recogniser fails on very wide line images (a 790x53 English line came back empty): cut them
 
 
@@ -329,6 +361,9 @@ def join_row_boxes(boxes):
                 h = min(b[3] - b[1], a[3] - a[1])
                 if h <= 0 or _is_column(a) or _is_column(b):
                     continue   # vertical columns side by side are separate lines, never one wide row
+                if max(b[3] - b[1], a[3] - a[1]) > 2.5 * h:
+                    continue   # pieces of one line are about as tall; a big logo letter is not part of the lines
+                    # beside it (it swallowed a title and three lines into one box, read as "Sla一")
                 same_row = min(b[3], a[3]) - max(b[1], a[1]) >= 0.6 * h
                 gap = max(b[0], a[0]) - min(b[2], a[2])   # negative = they overlap
                 if same_row and gap <= 0.9 * h:
@@ -418,7 +453,9 @@ def meiki():
             return o
         ort.SessionOptions = opts
         orig_sess = ort.InferenceSession
-        gpu = GPU_MODE == "all" and _CUDA is not None
+        # not on an old card: it ran out of its memory share there even at twice the size (GTX 1050), and was hardly
+        # faster than the processor when it did fit
+        gpu = GPU_MODE == "all" and _CUDA is not None and not OLD_CARD
         cap = int(os.environ.get("LENSLATE_MEIKI_GPU_MB", "512")) * 1024 * 1024
 
         def sess(path, *a, **k):   # graphics card: capped arena, grown only as needed (it took 1.6 GB uncapped)

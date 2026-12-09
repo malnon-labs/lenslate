@@ -270,7 +270,7 @@ def run(paths, out=None, text_only=False, force=False, lang=None, translate=None
         preview=0, game=None, inpaint=False):
     """Translate every image. `translate(img) -> entries` is injectable (the tests have no models).
     `preview` = only that many images, spread over the folder, into <out>/preview.
-    Returns {"done": n, "skipped": n, "failed": [(name, why)], "stopped": bool}."""
+    Returns {"done": n, "skipped": n, "failed": [(name, why)], "empty": [name with no text found], "stopped": bool}."""
     from PySide6.QtGui import QImage
     import config as cfgmod
     import langs
@@ -278,7 +278,7 @@ def run(paths, out=None, text_only=False, force=False, lang=None, translate=None
     files = collect(paths, [lang])
     if preview:
         files = spread(files, preview)
-    summary = {"done": 0, "skipped": 0, "failed": [], "stopped": False, "total": len(files)}
+    summary = {"done": 0, "skipped": 0, "failed": [], "empty": [], "stopped": False, "total": len(files)}
     if not files:
         return summary
     if out is None:
@@ -326,6 +326,9 @@ def run(paths, out=None, text_only=False, force=False, lang=None, translate=None
                              "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
             save_manifest(out, manifest)   # after every image: a stopped or crashed run resumes here
             summary["done"] += 1
+            if not entries:   # nothing in the source language(s): say so instead of counting it as translated
+                summary["empty"].append(rel)
+                progress("[%d/%d] %s: no text found in the source language" % (n, len(files), rel))
     finally:
         if cleanup:
             cleanup()
@@ -476,8 +479,10 @@ def cli(args):
     if not s["total"]:
         print("no images found")
         return 1
-    print("%d translated, %d already done, %d failed%s -> %s" % (
-        s["done"], s["skipped"], len(s["failed"]), ", stopped" if s["stopped"] else "", s.get("out", "")))
+    empty = len(s.get("empty", ()))
+    print("%d translated, %s%d already done, %d failed%s -> %s" % (
+        s["done"] - empty, "%d with no text found, " % empty if empty else "", s["skipped"], len(s["failed"]),
+        ", stopped" if s["stopped"] else "", s.get("out", "")))
     for name, why in s["failed"]:
         print("  failed: %s (%s)" % (name, why))
     return 1 if s["failed"] else 0

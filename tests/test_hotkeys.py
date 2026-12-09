@@ -161,6 +161,15 @@ class ExtraHotkeyTests(unittest.TestCase):
             self.assertNotIn("select", text, desk)
             self.assertNotIn("peek", text, desk)
 
+    def test_extra_headings_never_offer_hotkeys_install(self):
+        """`hotkeys install` adds only the four main keys: the extras' headings must not say it adds them."""
+        import hotkeys
+        for desk in ("gnome", "cinnamon", "kde"):
+            heads = " ".join(h for h, _body in hotkeys.extra_lines(desk, "lenslate"))
+            self.assertNotIn("hotkeys install", heads, desk)
+            self.assertNotIn("installer adds", heads, desk)
+        self.assertIn("hotkeys install", " ".join(h for h, _b in hotkeys.lines("cinnamon", "lenslate")))
+
     def test_niri_spawns_each_word_apart(self):
         import hotkeys
         text = "\n".join(l for _h, body in hotkeys.extra_lines("niri", "lenslate") for l in body)

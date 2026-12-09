@@ -115,8 +115,9 @@ def _pairs(keys, actions=None):
     return [(a, what, tuple(mods), k) for (a, what), k in zip(actions, names)]
 
 
-def lines(desk, cmd=None, keys=None, actions=None):
-    """Ready-to-paste text for a desktop: [(heading, [line, ...])]. keys: a key set or a {action: combo} map."""
+def lines(desk, cmd=None, keys=None, actions=None, by_hand=False):
+    """Ready-to-paste text for a desktop: [(heading, [line, ...])]. keys: a key set or a {action: combo} map.
+    by_hand: lenslate never adds these keys itself (the optional extras), so the headings do not offer it."""
     cmd = cmd or command()
     pairs = _pairs(keys or KEY_SETS[0], actions)
     if desk == "hyprland":
@@ -147,7 +148,11 @@ def lines(desk, cmd=None, keys=None, actions=None):
         return [("Run these (or use Control Centre > Keyboard Shortcuts > Add):", out)]
     rows = ["%-22s %s %s    (%s)" % (combo(mods, k), cmd, a, what) for a, what, mods, k in pairs]
     if desk in GS:
+        if by_hand:
+            return [("Add them by hand in %s:" % GS[desk]["where"], rows)]
         return [("Run  lenslate hotkeys install  - or add them by hand in %s:" % GS[desk]["where"], rows)]
+    if desk == "kde" and by_hand:
+        return [("Add them in System Settings > Keyboard > Shortcuts > Add New > Command or Script:", rows)]
     if desk == "kde":
         return [("The installer adds these (System Settings > Keyboard > Shortcuts shows and changes them):", rows)]
     return [("Bind these commands to keys in your desktop's keyboard-shortcut settings (suggested keys shown):", rows)]
@@ -588,7 +593,7 @@ def apply(desk, keys, gs=_gs, bus=_bus, cmd=None):
 
 def extra_lines(desk, cmd=None):
     """Paste-ready lines for the optional copy / speak / speak stop commands (nothing is written by lenslate)."""
-    return lines(desk, cmd, (("Ctrl", "Alt"), EXTRA_KEYS), EXTRA_ACTIONS)
+    return lines(desk, cmd, (("Ctrl", "Alt"), EXTRA_KEYS), EXTRA_ACTIONS, by_hand=True)
 
 
 def cli(args):

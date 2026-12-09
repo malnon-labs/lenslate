@@ -22,7 +22,7 @@ lenslate = "lenslate:main"
 [tool.setuptools]
 packages = []
 py-modules = [
-  "adaptive", "appmenu", "batch", "bench", "cachereview", "captureinfo", "cardtext", "config", "debuginfo", "dictionary", "firstrun", "gapsplit", "gui", "hookserve", "hooks", "hotkeys",
+  "adaptive", "appmenu", "batch", "bench", "cachereview", "captureinfo", "cardtext", "config", "debuginfo", "dictionary", "firstrun", "fixedshape", "gapsplit", "gui", "hookserve", "hooks", "hotkeys",
   "hwcheck", "i18n", "kanaspace", "langs", "lastarea", "lenslate", "llm", "models", "mt_server", "names", "nativehost", "notifications",
   "ocr_server", "ocrgpu", "online", "popo", "portalcap", "reading", "report", "rpgm", "seeds", "shortcutsdialog", "speech", "testbench", "textflow", "theme",
   "unityloader", "updates", "version", "voices", "windowfinder", "x11",

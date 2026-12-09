@@ -21,7 +21,26 @@ release is **0.3.0** (an early version). Changes per version are in [CHANGELOG.m
 ### After 0.3 (owner's notes, 2026-12-02)
 All three done 2026-12-02 (see the changelog): a **Stop reading** button (Home, tray, `hotkeys extra`); **Peek at the
 original removed**; **Remember the area** on the next launch (off by default; not used when the monitors changed;
-read at once only when the same game is in front). Still to try on a real desktop: the restore with a real game.
+read at once only when the same game is in front). Tried on a real Cinnamon desktop with a stand-in game window
+(2026-12-08), also after the window moved; not yet with a real game.
+
+### From the Linux Mint test (2026-12-08)
+Tried on Linux Mint 22.3 Cinnamon (X11, 125 % scaling): every card look, pointer mode, remember the area (also after
+the game window moved), Stop reading, the Pictures page, the tray menu, *Measure this PC* (77 s) and Slay the Spire 2
+in fullscreen (cards over the game, English to Spanish) work; the bugs found are fixed (see the changelog). Ideas
+that came out of it:
+- **Faint small text:** a grey "Click to edit" under a profile name came back as a fragment ("ick") and got a card
+  of its own; fragments like that should be dropped.
+- **Cards over other windows:** the cards stay on top when another window (or the tray menu) is in front of the
+  game; they should hide while the game is covered and come back when it is in front again.
+- **`batch` names the language it found:** when a picture has no text in the source language, say which script it
+  does have ("looks like Chinese: set the source language to zh") instead of only "no text found".
+- **`lenslate selftest`:** check the capture method, that the overlay window opens (layer-shell on Wayland), the
+  engine and the command socket in one go, before the first real use; useful for bug reports from new distros.
+- **Kanji readings in `romanize`:** read kanji with JMdict when it is installed, so whole lines get a reading
+  instead of only their kana.
+- **Setup checks layer-shell:** on Wayland, the setup window (or install.sh) checks for the layer-shell QML module
+  and names the package, instead of the overlay failing on its first start.
 
 ### Still open after 0.2
 - A native speaker's look at the windows in Portuguese, Chinese, Japanese, Korean and Russian (none has been
@@ -115,12 +134,17 @@ Later:
   (2026-11-29, `lenslate cache review`: junk and fragments listed, `--tidy` / `--delete` to clean); a window for it
   (accept or reject each fix) is still open.
 - A text-hooker bridge (LunaHook) for engines without a hook (KiriKiri, WOLF RPG, RPG Maker VX Ace).
-- Automatic CPU / GPU switching, opt-in only: written 2026-11-29 (`[ocr] gpu_auto`, off by default; decision logic tested,
-  not yet watched with a real game filling the graphics memory).
+- Automatic CPU / GPU switching, opt-in only: written 2026-11-29 (`[ocr] gpu_auto`, off by default). Watched on a GTX 1050
+  (2026-12-09) with the graphics memory really filled by a test program: it moved to the processor and back. Not yet
+  with a real game.
+- **Joke mode** (small and late: when the app is done, or in a quiet moment): translate each line through a long chain
+  of languages, like the "translated 50 times" websites, so it always comes out wonderfully wrong. Off by default,
+  and kept apart from the translation cache so the nonsense never shows up in normal use.
 - Windows and macOS.
 
 ### Still to test on real hardware
-- An exclusive-fullscreen game (none tried so far offered it).
+- An exclusive-fullscreen game (none tried so far offered it). On X11 a fullscreen window that asks the compositor
+  to step aside (`_NET_WM_BYPASS_COMPOSITOR` = 1) still gets its cards on Cinnamon (2026-12-08, stand-in window).
 - The Unity hook's own BepInEx + XUnity install on a real game (only test folders so far).
 - Hotkeys on a real GNOME login (the keys work in a GNOME Shell 48 session in a container; Cinnamon also live earlier).
 - Upgrading from an old install with old caches.

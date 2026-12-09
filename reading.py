@@ -1,6 +1,6 @@
 """Pronunciation for learners, with no dictionary: Hepburn romaji for kana and Revised Romanization for Korean.
 
-    lenslate romanize "ニューゲーム"      ->  nyuu geemu       (also: lenslate romanize 설정 -> seoljeong)
+    lenslate romanize "ニューゲーム"      ->  nyuugeemu        (also: lenslate romanize 설정 -> seoljeong)
 
 Kanji and Chinese characters are left as they are: reading them (and pinyin) needs a dictionary (JMdict, CC-CEDICT),
 which is the open part of the "reading mode" on the roadmap. `romanize` leaves every other character untouched, so a
@@ -35,7 +35,7 @@ _GREETINGS = {"こんにちは": "konnichiwa", "こんばんは": "konbanwa"}
 
 
 def romanize_kana(text):
-    t = _kata_to_hira(text)
+    t = _kata_to_hira(text.replace("を", "\1"))   # \1 = hiragana を (katakana ヲ is a plain syllable)
     for k, v in _GREETINGS.items():
         t = t.replace(k, "\0" + v + "\0")
     out, i, geminate = [], 0, False
@@ -70,6 +70,9 @@ def romanize_kana(text):
         elif c in "しじち" and nxt in _SMALL_V:   # シェ -> she, ジェ -> je, チェ -> che
             r = {"し": "sh", "じ": "j", "ち": "ch"}[c] + _SMALL_V[nxt]
             i += 2
+        elif c == "\1":   # hiragana を is (almost) only ever the particle: a word of its own
+            r = " o "
+            i += 1
         elif c in _BASE:
             r = _BASE[c]
             i += 1
@@ -84,7 +87,7 @@ def romanize_kana(text):
         if c == "ん" and nxt and nxt in "あいうえおやゆよ":
             r = "n'"
         out.append(r)
-    return "".join(out)
+    return re.sub(r" {2,}", " ", "".join(out)).strip()
 
 
 # ---- Korean: Revised Romanization of the written syllables (no sound changes between syllables)
@@ -108,6 +111,8 @@ def romanize_hangul(text):
 
 KANA = re.compile(r"[ぁ-ゖァ-ヺー]+")
 HANGUL = re.compile(r"[가-힣]+")
+# full-width punctuation next to Latin letters reads better as its Latin form (、 -> ", ")
+_PUNCT = {"、": ", ", "。": ". ", "！": "! ", "？": "? ", "：": ": ", "；": "; ", "，": ", ", "　": " ", "・": " "}
 
 
 def romanize(text):
@@ -118,6 +123,7 @@ def romanize(text):
         return (" " if a.isalnum() else "") + romanize_kana(m.group(0)) + (" " if b.isalnum() else "")
     text = KANA.sub(run, text)
     text = HANGUL.sub(lambda m: romanize_hangul(m.group(0)), text)
+    text = "".join(_PUNCT.get(c, c) for c in text)
     return re.sub(r" {2,}", " ", text).strip()
 
 

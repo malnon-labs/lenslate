@@ -115,6 +115,21 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(f["allowed_extensions"], [nh.FIREFOX_ID])
         self.assertTrue(os.access(self.launcher, os.X_OK))
 
+    def test_the_wrapper_runs_this_copy_not_another_installs_launcher(self):
+        import appmenu
+        old = appmenu.LAUNCHER
+        appmenu.LAUNCHER = os.path.join(self.home, "other-lenslate")
+        with open(appmenu.LAUNCHER, "w") as f:   # an older install's launcher
+            f.write('#!/bin/sh\nexec python3 "/old/app/lenslate.py" "$@"\n')
+        try:
+            nh.install(None, self.dirs, self.launcher)
+        finally:
+            appmenu.LAUNCHER = old
+        text = open(self.launcher).read()
+        self.assertIn(os.path.join(ROOT, "lenslate.py"), text)
+        self.assertNotIn("other-lenslate", text)
+        self.assertTrue(text.rstrip().endswith("native-host"))
+
     def test_without_an_extension_id_only_firefox_gets_a_manifest(self):
         files = nh.install(None, self.dirs, self.launcher)
         self.assertEqual(len(files), 2)

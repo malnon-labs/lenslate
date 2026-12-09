@@ -18,6 +18,14 @@ class TextTests(unittest.TestCase):
     def test_reading_order_row_by_row(self):
         self.assertEqual(cardtext.text_of(CARDS), "first\nsecond\nthird")
 
+    def test_dialogue_lines_with_different_heights_keep_their_order(self):
+        """Seen on Cinnamon at 2x (2026-12-08): the third line was read before the second."""
+        lines = [{"rect": QRect(42, 744, 171, 70), "orig": "1", "tr": "Rigel", "lh": 70},
+                 {"rect": QRect(350, 863, 1027, 72), "orig": "2", "tr": "Nice to meet you!", "lh": 72},
+                 {"rect": QRect(371, 932, 1057, 77), "orig": "3", "tr": "The Village of Flowers", "lh": 77},
+                 {"rect": QRect(354, 1000, 1003, 82), "orig": "4", "tr": "this story goes back", "lh": 82}]
+        self.assertEqual(cardtext.text_of(lines, "original"), "1\n2\n3\n4")
+
     def test_originals_and_both(self):
         self.assertEqual(cardtext.text_of(CARDS, "original"), "a\nb\nc")
         self.assertEqual(cardtext.text_of(CARDS, "both").splitlines()[0], "a -> first")

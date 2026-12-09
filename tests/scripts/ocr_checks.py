@@ -41,4 +41,9 @@ res["finders"] = sorted(o._gates)
 seam = 960
 res["row_join"] = o._merge_tiles([[500, 700, seam + 20, 740], [seam - 30, 702, 1600, 742]], [seam], [])
 res["col_join"] = o._merge_tiles([[2200, 200, 2236, 500], [2201, 450, 2235, 680]], [], [480])
+# a big logo letter behind a dialog (Slay the Spire 2, 2026-12-08) shares rows with several text lines: it must not
+# swallow them into one box (they came back as "Sla一" and four lines were lost)
+res["logo_join"] = o.join_row_boxes([[662, 338, 1080, 637], [1200, 299, 1884, 400], [1104, 435, 1858, 498],
+                                     [1097, 476, 1560, 556], [1104, 600, 1944, 654], [1100, 647, 1842, 712]])
+res["word_join"] = o.join_row_boxes([[100, 100, 180, 130], [190, 102, 300, 128]])
 print(json.dumps(res, ensure_ascii=False))

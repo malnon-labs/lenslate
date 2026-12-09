@@ -228,6 +228,11 @@ SCHEMA = [
       "reading both on the graphics card: the processor is almost idle (lowest CPU use) for ~1-1.3 GB of GPU memory. "
       "Needs a one-time 3.4 GB download (lenslate ocr-gpu install).", choices=("off", "reader", "all"),
       aliases={"true": "reader", "1": "reader", "false": "off", "0": "off"}),
+    S("ocr.old_gpu", False, "LENSLATE_OCR_OLD_GPU", "Graphics-card reading on older cards (experimental)",
+      "Graphics cards from before the GTX 16 / RTX 20 series (such as the GTX 900 and 10 series) are read on the "
+      "processor, which is usually the better use of them: their memory is better left to the game or the language "
+      "model. Turn this on to read on such a card anyway. On a GTX 1050 a typical read took 0.34 s instead of 0.66 s, "
+      "for up to 0.9 GB of graphics memory. No effect on newer cards. Restart lenslate after changing it."),
     S("ocr.big_text", "normal", "LENSLATE_BIG_TEXT", "Big text (4K screens)",
       "normal = text is read at its own size. half = areas whose text is taller than about 48 pixels (menus and "
       "dialogue on a 4K screen, or very large game fonts) are read at half size, where the reader still sees it as "

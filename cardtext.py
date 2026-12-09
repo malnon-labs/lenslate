@@ -13,11 +13,27 @@ TOOLS = (("wl-copy", ["wl-copy"]), ("xclip", ["xclip", "-selection", "clipboard"
          ("xsel", ["xsel", "--clipboard", "--input"]))
 
 
+def reading_order(cards):
+    """Top to bottom, and left to right within a row: cards whose boxes share more than half of the smaller one's
+    height are on one row. (Dividing each y by the card's own line height put two lines of one dialogue box, 68 px
+    apart with 77 and 82 px line heights, on one "row", and the lower line was read first.)"""
+    rows = []
+    for c in sorted(cards, key=lambda c: (c["rect"].y(), c["rect"].x())):
+        r = c["rect"]
+        for row in rows:
+            q = row[0]["rect"]
+            if min(r.bottom(), q.bottom()) - max(r.top(), q.top()) + 1 > 0.5 * min(r.height(), q.height()):
+                row.append(c)
+                break
+        else:
+            rows.append([c])
+    return [c for row in rows for c in sorted(row, key=lambda c: c["rect"].x())]
+
+
 def text_of(cards, which="translation"):
     """Lines of the cards in reading order. which: "translation", "original", "both" or "study" (original, then " -> ", then
     the translation). Cards without a translation are left out."""
-    rows = sorted((c for c in cards if (c.get("tr") or "").strip()),
-                  key=lambda c: (c["rect"].y() // max(8, c.get("lh") or 16), c["rect"].x()))
+    rows = reading_order([c for c in cards if (c.get("tr") or "").strip()])
     if which == "study":   # for learners: the original, how it is read (kana / hangul), and the translation
         import reading
         out = []

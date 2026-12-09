@@ -79,6 +79,13 @@ class BatchTests(unittest.TestCase):
         batch.apply_lists([inp], out, "en", progress=lambda *_: None)
         self.assertEqual(QImage(os.path.join(out, "t.en.png")).pixelColor(115, 35).alpha(), 0)
 
+    def test_a_picture_with_no_text_is_listed_apart(self):
+        said = []
+        s = batch.run([self.inp], os.path.join(self.tmp, "empty-out"), lang="en", translate=lambda im: [],
+                      progress=said.append)
+        self.assertEqual((s["done"], sorted(s["empty"])), (2, sorted(["a.png", os.path.join("sub", "b.png")])))
+        self.assertTrue(any("no text found" in x for x in said), said)
+
     def test_output_names(self):
         self.assertEqual(batch.output_names(os.path.join("sub", "b.png"), "es"),
                          (os.path.join("sub", "b.es.png"), os.path.join("sub", "b.es.json")))

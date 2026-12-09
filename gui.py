@@ -11,6 +11,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 
 from PySide6.QtCore import QPoint, QRect, QSize, QEvent, QObject, QThread, QTimer, Qt, Signal
 from PySide6.QtGui import QAction, QActionGroup, QColor, QFont, QIcon, QPainter, QPainterPath, QPen, QPixmap
@@ -58,7 +59,7 @@ def page_icons(spec):
     """{page: emoji} -> {page: QIcon}. Colour emojis on every desktop: icon themes mix flat monochrome icons with
     coloured ones (Breeze), and some setups have no icon theme at all."""
     return {page: emoji_icon(ch) for page, ch in spec.items()}
-SOCK = "lenslate-%d" % os.getuid()
+SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir(), "lenslate-%d" % os.getuid())  # = lenslate.SOCK
 LENSLATE = os.path.expanduser("~/.local/bin/lenslate")
 
 
@@ -77,10 +78,15 @@ def send(cmd, timeout=1500):
     return reply
 
 
+def lenslate_cmd(*args):
+    """The command line that runs lenslate `args` with this window's own copy (appmenu.own_launcher)."""
+    import appmenu
+    return appmenu.lenslate_cmd(*args, launcher=LENSLATE)
+
+
 def run_lenslate(*args):
     """Start a lenslate command in the background (e.g. start the overlay)."""
-    exe = LENSLATE if os.path.exists(LENSLATE) else sys.executable
-    cmd = [exe] + list(args) if exe == LENSLATE else [exe, os.path.join(HERE, "lenslate.py")] + list(args)
+    cmd = lenslate_cmd(*args)
     subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                      start_new_session=True)
 
@@ -1392,7 +1398,10 @@ class Window(QWidget):
             row2.addWidget(set_role(b, "secondary"))
             b.setMinimumWidth(120)
         self.area_hint = hint(_("Pick an area to use the other buttons."))
-        remember = form([("Remember the area", setting_widget("overlay.remember_area", f, self.error))])
+        # a plain checkbox with its text, like "Keep translating automatically" above it (as a form row its label
+        # stood in the middle of the page and the box after it)
+        remember = setting_widget("overlay.remember_area", f, self.error)
+        remember.setText(_("Remember the area"))
 
         sec = section_label("Translate what is on screen")
         explain(sec, "Works on anything on screen: games, browsers, video players, PDF and image viewers, the "
@@ -1847,6 +1856,12 @@ class Window(QWidget):
         import models
         if key == "ocr.gpu" and value == "all":
             import ocrgpu
+            if not ocrgpu.allowed():
+                QMessageBox.information(self, _("Older graphics card"), _(
+                    "Reading on the processor is the better choice for this graphics card.\n\nTo try it anyway, "
+                    "turn on “Graphics-card reading on older cards (experimental)” under Reading fine-tuning."))
+                self.rebuild_pages()
+                return
             ok = ocrgpu.installed()
             self._click_log("  graphics-card reader installed: %s" % ok)
             if not ok:
@@ -1967,7 +1982,8 @@ class Window(QWidget):
             "translator.gpu_layers", "translator.num_ctx", "translator.context_lines", "translator.runner_port",
             "translator.ollama_url", "translator.mt_threads")))
         ov.addWidget(self.fold(N_("Reading fine-tuning"), (
-            "ocr.threads", "ocr.big_text", "ocr.ultrafast_fallback", "ocr.gpu_auto", "ocr.engine", "ocr.vlm_model")))
+            "ocr.threads", "ocr.big_text", "ocr.ultrafast_fallback", "ocr.gpu_auto", "ocr.old_gpu",
+            "ocr.engine", "ocr.vlm_model")))
         self.cpu_meter = CpuMeter()
         if not hasattr(self, "usage_timer"):
             self.usage_timer = QTimer(self)
@@ -2061,7 +2077,7 @@ class Window(QWidget):
     def maybe_benchmark(self):
         """First launch (or new hardware): say what will happen, then measure - or later."""
         import bench
-        if bench.load() is not None or getattr(self, "bench_asked", False):
+        if bench.load() is not None or bench.declined() or getattr(self, "bench_asked", False):
             return
         self.bench_asked = True
         r = QMessageBox.question(
@@ -2074,6 +2090,8 @@ class Window(QWidget):
         if r == QMessageBox.Yes:
             self.show_page("Translation")
             self.run_benchmark()
+        else:   # No: not again at every start (it said "You can also do it later on the Translation page")
+            bench.decline()
 
     def start_job(self, job, key=None):
         """Run a Job. With a key it is listed in self.tasks until it ends, so a page built meanwhile can show its
@@ -2749,16 +2767,11 @@ class Window(QWidget):
             if not os.path.isdir(folder):
                 self.error(_("Choose a folder first."))
                 return
-            exe = LENSLATE if os.path.exists(LENSLATE) else sys.executable
-            args = [folder] + (["--preview"] if preview else [])
+            cmd = lenslate_cmd("batch", folder, *(["--preview"] if preview else []))
             proc = QProcess(self)
             proc.setProcessChannelMode(QProcess.MergedChannels)
-            if exe == LENSLATE:
-                proc.setProgram(exe)
-                proc.setArguments(["batch"] + args)
-            else:
-                proc.setProgram(exe)
-                proc.setArguments([os.path.join(HERE, "lenslate.py"), "batch"] + args)
+            proc.setProgram(cmd[0])
+            proc.setArguments(cmd[1:])
             proc.readyReadStandardOutput.connect(lambda: self.files_log.appendPlainText(
                 bytes(proc.readAllStandardOutput()).decode("utf-8", "replace").rstrip()))
             proc.finished.connect(lambda *_a: (b_go.setEnabled(True), b_prev.setEnabled(True), b_stop.setEnabled(False),

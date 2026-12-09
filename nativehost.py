@@ -182,8 +182,10 @@ def install(chrome_id=None, dirs=None, launcher=None):
     """Write the launcher and one manifest per browser whose config folder exists. Returns the files written."""
     launcher = launcher or launcher_path()
     os.makedirs(os.path.dirname(launcher), exist_ok=True)
-    with open(launcher, "w", encoding="utf-8") as f:
-        f.write('#!/bin/sh\nexec "%s" native-host\n' % os.path.expanduser("~/.local/bin/lenslate"))
+    import appmenu
+    import shlex
+    with open(launcher, "w", encoding="utf-8") as f:   # this copy of lenslate, not whatever ~/.local/bin/lenslate runs
+        f.write('#!/bin/sh\nexec %s\n' % " ".join(shlex.quote(w) for w in appmenu.lenslate_cmd("native-host")))
     os.chmod(launcher, 0o755)
     written = [launcher]
     for browser, d in (dirs or manifest_dirs()).items():

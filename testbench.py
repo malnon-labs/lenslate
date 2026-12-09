@@ -802,7 +802,7 @@ def ocr_cli(args, images, flags):
         if a == "--models" and i + 1 < len(args):
             models = args[i + 1].split(",")
     modes = [("accurate", "off"), ("fast", "off")]
-    if ocrgpu.installed() and "--no-gpu" not in flags:
+    if ocrgpu.installed() and ocrgpu.allowed() and "--no-gpu" not in flags:
         modes += [("accurate", "all"), ("fast", "all")]
     out = os.path.join(cfgmod.CACHE_DIR, "testbench", "ocr-" + time.strftime("%Y%m%d-%H%M%S"))
     os.makedirs(out, exist_ok=True)

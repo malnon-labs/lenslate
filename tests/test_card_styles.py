@@ -79,6 +79,19 @@ class Above(unittest.TestCase):
             o = c["rect"].translated(REGION.x(), REGION.y())
             self.assertGreater(c["layout"][0].left(), o.right(), c["tr"])      # all to the right, none above
 
+    def test_side_cards_near_the_edge_never_overlap_each_other(self):
+        """Seen on Cinnamon (2026-12-08): an RPG dialogue box near the window's right edge; the cards went beside the
+        lines, and the long middle one grew down into the next line's card ("who lives." peeked out under it)."""
+        region = QRect(110, 142, 816, 624)
+        lines = [card(QRect(165, 408, 510, 38), 'Nice to meet you! I would say "rigel."', 38),
+                 card(QRect(176, 446, 528, 36), "The Village of Flowers he's the son of a blacksmith who lives.", 36),
+                 card(QRect(168, 483, 499, 35), "this story goes back a few days.", 35)]
+        laid = ls.layout_cards(lines, region, style="above")
+        rects = [c["layout"][0] for c in laid]
+        for i, a in enumerate(rects):
+            for b in rects[i + 1:]:
+                self.assertFalse(a.intersects(b), (a, b))
+
     def test_lines_packed_close_across_the_area_fall_back_to_covering(self):
         w = REGION.width()
         lines = [card(QRect(0, 100 + 31 * i, w, 30), "Line %d" % i, 28) for i in range(3)]

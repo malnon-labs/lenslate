@@ -59,7 +59,7 @@ def speak(cards, original=False, language="English", which=shutil.which, popen=s
         cmd = command(text, voice, which)
         if cmd is not None:
             stop(which)
-            popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            _keep(popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         return cmd
 
     if not original:
@@ -81,6 +81,18 @@ def speak(cards, original=False, language="English", which=shutil.which, popen=s
     return (len(lines), cmd[0]) if cmd is not None else (len(lines), None)
 
 
+_PROC = []   # the system voice still reading (spd-say --wait / espeak-ng): ended by stop()
+
+
+def _keep(proc):
+    """Remember the voice process and reap it when it ends (lenslate keeps running for hours: an unreaped spd-say
+    stayed behind as a <defunct> process after every read)."""
+    if not hasattr(proc, "wait"):
+        return
+    _PROC[:] = [proc]
+    _thread(proc.wait)
+
+
 def _thread(fn):
     import threading
     threading.Thread(target=fn, daemon=True).start()
@@ -89,6 +101,10 @@ def _thread(fn):
 def stop(which=shutil.which, run=subprocess.run):
     import voices
     voices.stop()                    # a Piper sentence, being made or played
+    for proc in _PROC:               # the system voice we started: ended even when its service does not answer
+        if proc.poll() is None:
+            proc.terminate()
+    _PROC[:] = []
     if which("spd-say"):
         run(["spd-say", "--cancel"], capture_output=True, timeout=3)
     elif which("pkill"):

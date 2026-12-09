@@ -21,6 +21,11 @@ class KanaTests(unittest.TestCase):
         self.assertEqual(reading.romanize("HP 100/200"), "HP 100/200")
         self.assertEqual(reading.romanize("ゲーム: ON"), "geemu: ON")
 
+    def test_particle_o_is_a_word_and_punctuation_is_latin(self):
+        self.assertEqual(reading.romanize("ありがとう、ゲームを始めましょう"), "arigatou, geemu o 始 memashou")
+        self.assertEqual(reading.romanize("剣を装備する。"), "剣 o 装備 suru.")
+        self.assertEqual(reading.romanize("ヲタク"), "otaku")   # katakana ヲ is a plain syllable
+
     def test_lone_long_mark_and_empty(self):
         self.assertEqual(reading.romanize("ー"), "ー")
         self.assertEqual(reading.romanize(""), "")

@@ -40,3 +40,24 @@ class NvidiaSmiFails(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MeasureDeclined(unittest.TestCase):
+    """No to "Measure this PC?" is remembered: the laptop asked again at every start (2026-12-08)."""
+
+    def setUp(self):
+        self.old = bench.DECLINED, list(bench._HW)
+        bench.DECLINED = os.path.join(SCRATCH, "benchmark-declined-test")
+        if os.path.exists(bench.DECLINED):
+            os.remove(bench.DECLINED)
+
+    def tearDown(self):
+        bench.DECLINED, bench._HW[:] = self.old[0], self.old[1]
+
+    def test_no_is_kept_until_the_hardware_changes(self):
+        bench._HW[:] = [{"cpu": "A", "gpu": None, "vram_mb": 0}]
+        self.assertFalse(bench.declined())
+        bench.decline()
+        self.assertTrue(bench.declined())
+        bench._HW[:] = [{"cpu": "B", "gpu": "new card", "vram_mb": 8192}]
+        self.assertFalse(bench.declined())

@@ -5,6 +5,51 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 ## Unreleased
 
+### 2026-12-09 (tested on a GTX 1050)
+- Graphics cards from before the GTX 16 / RTX 20 series are now read on the processor. Reading on them is an
+  experimental setting, off by default (*Graphics-card reading on older cards*, `[ocr] old_gpu`); the two fixes below
+  are what makes it work.
+- Reading on the graphics card did nothing on cards older than the RTX 20 / GTX 16 series: the newest NVIDIA cuDNN
+  library has no code for them ("no kernel image is available"), so every read quietly went back to the processor.
+  `lenslate ocr-gpu install` (and a reinstall) now gives those cards cuDNN 9.10. If you installed it before, run
+  `lenslate ocr-gpu remove`, then `install`.
+- The same older cards then spent 1.9 s preparing at every new input size (a screen of text took 4-14 s, far slower
+  than the processor). On them the models now get only a few fixed sizes: lines are padded to 320, 384 or 448 px
+  (wider ones are read on the processor); text is found on the graphics card only when the area is about 1920 x 1080
+  (other sizes on the processor, as is the whole of Careful reading). Newer cards are unchanged.
+- Ultrafast reading failed on those cards with the graphics card on (out of graphics memory on the second screen):
+  it now runs on the processor there.
+
+### 2026-12-08 (tested on Linux Mint 22.3 / Python 3.12 / PyPI Qt 6.12)
+- `lenslate hotkeys extra` on Cinnamon, GNOME and KDE no longer says to run `lenslate hotkeys install` (or that the
+  installer adds them): that adds only the four main keys; the extra ones are added by hand.
+- `lenslate romanize`: hiragana を is the particle "o", written as a word of its own (ゲームを -> "geemu o", was
+  "geemuo"); full-width punctuation becomes its Latin form (、 -> ", ", 。 -> ". ").
+- `lenslate batch`: pictures where no text in the source language was found are listed and counted apart
+  ("3 translated, 1 with no text found") instead of counting as translated.
+- The command socket moved from the shared `/tmp` (`/tmp/lenslate-<uid>`, where Qt puts a bare name) into the
+  user's own runtime folder next to its lock file, readable by that user only: another user on the same PC can no
+  longer take the name first. After updating, quit a lenslate that is still running from the older version.
+- A Wayland desktop without the layer-shell QML module now gets a clear error naming the missing package (also in
+  the crash log) instead of an `IndexError`.
+- Card style *above*: a long translation beside its line near the edge of the area grew down under the next line's
+  card; a card whose text does not fit its spot beside the line now covers its own original instead.
+- Copy and Read aloud follow the reading order again: two lines of one dialogue box with different line heights
+  were taken as one row, and the lower line was read first.
+- Read aloud: the speech process is kept and reaped (an ended `spd-say` stayed behind as a `<defunct>` process after
+  every read) and *Stop reading* ends it even when speech-dispatcher does not answer.
+- The settings window runs its own copy of lenslate: `~/.local/bin/lenslate` is used only when it starts this copy
+  (or this AppImage). Next to an older install, *Translate folder* reached the old version and only said
+  "lenslate is starting, try again".
+- *Measure this PC?* answered with No is remembered (it was asked again at every start); asked again only on new
+  hardware.
+- Home: *Remember the area* is a plain checkbox like *Keep translating automatically* above it (its label stood in
+  the middle of the page).
+- Reading: a big logo letter behind a dialog no longer swallows the text lines beside it (Slay the Spire 2's
+  "What's Early Access?" box: the title and three lines were joined with a logo letter into one box read as
+  "Sla一" and lost). Only boxes of about the same height are joined into one line.
+- Tests: the OCR helper test no longer needs Pillow in the app's own Python.
+
 ### 2026-12-02 (after 0.3.0)
 - **Stop reading aloud:** a *Stop reading* button on the Home page and *Stop reading aloud* in the tray menu (the
   overlay already understood `lenslate speak stop`; nothing sent it). `lenslate hotkeys extra` now offers a key for

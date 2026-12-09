@@ -53,6 +53,25 @@ class SpeechTests(unittest.TestCase):
         speech.speak(CARDS, piper=lambda t, c: 1 / 0, which=lambda t: None, spawn=jobs.append)
         jobs[0]()          # no exception
 
+    def test_the_voice_process_is_reaped_and_ended_by_stop(self):
+        import subprocess
+        import sys
+        import time
+        procs = []
+
+        def popen(cmd, **kw):   # a stand-in voice that reads for a long time
+            procs.append(subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], **kw))
+            return procs[-1]
+        speech.speak(CARDS, True, which=lambda t: "/usr/bin/" + t if t == "espeak-ng" else None,   # originals:
+                     popen=popen)                                                               # never Piper
+        self.assertIsNone(procs[0].poll())
+        speech.stop(which=lambda t: None, run=lambda *a, **k: None)
+        for _ in range(50):
+            if procs[0].returncode is not None:
+                break
+            time.sleep(0.05)
+        self.assertIsNotNone(procs[0].returncode)   # ended and reaped (no <defunct> left)
+
     def test_no_tool_is_reported_not_raised(self):
         self.assertEqual(speech.speak(CARDS, which=lambda t: None, popen=lambda *a, **k: 1 / 0), (2, None))
         self.assertEqual(speech.speak([], which=lambda t: "x"), (0, None))
