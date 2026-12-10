@@ -58,6 +58,17 @@ read at once only when the same game is in front). Tried on a real Cinnamon desk
 - **Pictures in the setup window** (owner's request, 2026-12-10). A screenshot on each setup step showing what it is
   about, above all on the last page: where the four buttons are and what picking a window looks like.
 
+### Getting the word out (2026-12-10)
+lenslate is a niche tool, so the plan is to go where Linux players already are, and to be upfront that it is early.
+- **Easy to find on GitHub:** topics, a social preview picture, and a short moving demo of a real game being
+  translated (the README only has still pictures).
+- **Tell people:** Linux gaming, visual novel and Japanese-learning communities, a "Show HN", GamingOnLinux and
+  OMG! Ubuntu; a short post with pictures for each release. A few places at a time, so I can answer.
+- **Listings:** AlternativeTo and the "awesome" lists for Linux gaming and OCR.
+- **Packages, after the name change** (an app ID or package name is hard to change later): Flathub first (it puts
+  lenslate in GNOME Software and KDE Discover), then the AUR, and AppImageHub.
+- **People who show up:** answer the first issues quickly, and mark small ones "good first issue".
+
 ### From the Linux Mint test (2026-12-08)
 Tried on Linux Mint 22.3 Cinnamon (X11, 125 % scaling): every card look, pointer mode, remember the area (also after
 the game window moved), Stop reading, the Pictures page, the tray menu, *Measure this PC* (77 s) and Slay the Spire 2
@@ -103,7 +114,7 @@ Before 1.0:
   typewriter timings and timing tables under an "Advanced" fold, one way of applying settings on every page.
 - **Packaging:** one VirusTotal scan of the AppImages for 1.0 (not for every version); a final app ID (reverse-DNS: `io.github.malnon_labs.lenslate` is proposed and has its AppStream metadata, checked in CI
   since 2026-11-29; the desktop entry and icon names still have to follow the final ID); update information inside the AppImage; the opt-in "check for updates" (off by default) is done
-  (2026-11-29, `updates.py`); AUR / COPR packages for KDE.
+  (2026-11-29, `updates.py`); Flathub and AUR (see Getting the word out) and COPR packages.
 - **Code:** pyproject.toml and one file for the Qt / numpy pins are done (2026-11-23); still open: an installable
   package, gui.py split per page and lenslate.py into daemon / capture / layout parts, and one place for every
   pinned version.
