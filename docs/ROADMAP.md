@@ -51,6 +51,12 @@ read at once only when the same game is in front). Tried on a real Cinnamon desk
   back when it returns. Today the cards stay up and the screen spot keeps being read.
 - **Card placement keeps improving** (first step done 2026-12-10: cards stay inside the text box they were read from,
   grow down from their line, up when below is taken, shrink before leaving it). Still to judge on more games.
+- **Leave parts of the text unread** (owner's request, 2026-12-10). Some text on screen is not worth reading every
+  time: a chapter title such as "The Prologue" that stays above the dialogue is read aloud before each line. A way to
+  tell lenslate to skip it, for example by clicking its card ("don't read this") or marking a spot to leave out,
+  remembered per game; possibly also noticing by itself that a line has not changed since the last reading.
+- **Pictures in the setup window** (owner's request, 2026-12-10). A screenshot on each setup step showing what it is
+  about, above all on the last page: where the four buttons are and what picking a window looks like.
 
 ### From the Linux Mint test (2026-12-08)
 Tried on Linux Mint 22.3 Cinnamon (X11, 125 % scaling): every card look, pointer mode, remember the area (also after
