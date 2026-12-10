@@ -236,6 +236,15 @@ class CacheStamp(unittest.TestCase):
         self.assertEqual(tf.TextCache(path, stamp="llm a@2 prompt 1").retired, 0)
 
 
+class RealRepetitions(unittest.TestCase):
+    """Repeats are cut to repair lone menu words; what a character really says twice stays."""
+
+    def test_repeats_that_are_in_the_original_stay(self):
+        for src, tr in (("いやいや、違うよ!", "No, no, no, that's wrong!"), ("はいはい", "Yes, yes"),
+                        ("Да, да, конечно", "Yes yes, of course"), ("もう一度、もう一度だけやらせてください", "Again, again, please")):
+            self.assertEqual(tf.tidy(src, tr), tr, src)
+
+
 class EnglishToChinese(unittest.TestCase):
     """Findings of the en -> zh test on English game screens (2026-11-18)."""
 
@@ -254,6 +263,18 @@ class EnglishToChinese(unittest.TestCase):
         import textflow as tf
         self.assertTrue(tf.suspicious("English", "请提供需要翻译的英文文本。"))
         self.assertFalse(tf.suspicious("English", "英语"))
+
+    def test_a_character_may_apologise(self):
+        for src, tr in (("ごめんなさい、遅れました。", "I'm sorry, I was late."),
+                        ("すまない、行けない", "I\u2019m sorry, but I can't come."),
+                        ("ごめん、手伝えない", "I'm sorry, I can't help you.")):
+            self.assertFalse(tf.suspicious(src, tr), tr)
+
+    def test_a_refusing_assistant_is_still_caught(self):
+        for tr in ("I'm sorry, but I can't translate that.", "I\u2019m sorry, I cannot assist with that.",
+                   "I'm sorry, as an AI I have no way to read it.",
+                   "I am sorry, but I am unable to provide a translation."):
+            self.assertTrue(tf.suspicious("ツクでト履ツクでト履", tr), tr)
 
     def test_seed_label_with_a_number(self):
         import seeds

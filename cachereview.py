@@ -42,7 +42,7 @@ def check(src, tr, target="en"):
         reasons.append("a lone stray character was read as text")
     # tidy() cuts repeated words to fix lone menu labels: on a sentence, or a source that repeats itself (ほらほら,
     # ゴシゴシ), "look, look" is the right translation, so only the web leftovers are looked for there
-    tidy = tf.tidy(src, tr) if (len(src.strip()) <= 12 and not _SRC_AGAIN.search(src)) else _web_only(src, tr)
+    tidy = tf.tidy(src, tr) if (len(src.strip()) <= 12 and not tf._SRC_AGAIN.search(src)) else _web_only(src, tr)
     if tidy == "":
         reasons.append("web-page leftover instead of a translation")
         suggest = ""
@@ -75,19 +75,13 @@ def _letters(text):
 
 
 def _answer(src, tr):
-    """An assistant's reply or a ramble. "I'm sorry" alone is not enough: dialogue says it (ごめんな)."""
-    if len(tr) > 8 * len(src) + 40:
-        return True
-    m = tf.ECHO.search(tr)
-    return bool(m) and m.group(0).lower().replace("\u2019", "'") != "i'm sorry"
-
-
-_SRC_AGAIN = re.compile(r"(.{1,6}?)[\s、,・…]*\1")
+    """An assistant's reply or a ramble."""
+    return tf.suspicious(src, tr)
 
 
 def _repeats(src, tr):
     """The translation says a word again and again, and the original does not (ほらほら -> "look, look" is right)."""
-    return bool(tf._REPEATS.search(tr)) and not _SRC_AGAIN.search(src)
+    return bool(tf._REPEATS.search(tr)) and not tf._SRC_AGAIN.search(src)
 
 
 def review(cache, target="en"):

@@ -729,6 +729,9 @@ _REPEATS = re.compile(r"\b(\w+)(?:[\s,]+\1\b)+", re.I)
 _X_AND_X = re.compile(r"^(.+?) (?:and|of) \1$", re.I)
 
 
+_SRC_AGAIN = re.compile(r"(.{1,6}?)[\s、,・…]*\1", re.I)   # the original says something twice (ほらほら, Да, да)
+
+
 def tidy(src, tr):
     """Remove what a translator added that the original does not have: Sugoi wraps labels in ♪ (game fonts often
     lack it), adds a dialogue dash ("- Yes") or a full stop after a one-word menu label ("Save."); quickmt's web
@@ -751,8 +754,10 @@ def tidy(src, tr):
         # script (a lone Latin letter in the original, "x566", does not count)
         if _WEB_EN.match(t):
             return ""            # not a translation at all: the line stays untranslated (or a seed pack has it)
-        t = _REPEATS.sub(lambda m: m.group(1), t)
-        t = _X_AND_X.sub(lambda m: m.group(1), t)
+        # repeats are cut on short labels only: in a sentence, or when the original repeats itself, "no, no" is right
+        if len(s) <= 12 and not _SRC_AGAIN.search(s):
+            t = _REPEATS.sub(lambda m: m.group(1), t)
+            t = _X_AND_X.sub(lambda m: m.group(1), t)
     if not any(c in s[:1] for c in DECOR):
         t = t.lstrip(DECOR + " ")
     if not any(c in s[-1:] for c in DECOR):
@@ -1153,7 +1158,10 @@ def num_ctx():
 ECHO = re.compile(r"reply with|translation only|native speaker|sentence type|faithfully|on-screen text"
                   # an assistant's answer instead of a translation (Gemma, en -> zh, the lone word "English":
                   # "请提供需要翻译的英文文本。" - "please give me the English text to translate")
-                  r"|请提供|请输入|需要翻译的|无法翻译|please provide|provide the text|i'?m sorry|"
+                  r"|请提供|请输入|需要翻译的|无法翻译|please provide|provide the text|"
+                  # "I'm sorry" alone is dialogue (ごめんな); only a refusal to do the job counts
+                  r"(?:i['’]?m|i am) sorry\b[^.!?]{0,20}?(?:\bas an ai\b|\bi(?: ?can(?:not|['’]t)| can not|(?: am|['’]m) "
+                  r"(?:unable|not able) to) (?:translate|assist|process|fulfil|provide (?:a|the) translation))|"
                   r"por favor,? (?:proporciona|forne[çc]a|envie|env[ií]a)", re.I)
 
 
