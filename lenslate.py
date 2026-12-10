@@ -1784,6 +1784,14 @@ def fit_card(rect, text, region, line_h, widen=True, family=None, obstacles=(), 
     if card.height() <= bottom - top + 1:
         card.moveBottom(min(card.bottom(), bottom))
         card.moveTop(max(card.top(), top))
+    if panel is not None and card.height() <= p.height():
+        # the reader's box can reach a few pixels past the text box's edge: the card goes back inside (laptop test
+        # 2026-12-10: a card 4 px into the picture above a visual novel's box)
+        nudge = my + 4
+        if p.top() - nudge <= card.top() < p.top():
+            card.moveTop(p.top())
+        elif p.bottom() < card.bottom() <= p.bottom() + nudge:
+            card.moveBottom(p.bottom())
     if card.right() > region.right():
         card.moveRight(region.right())
     if card.bottom() > region.bottom():

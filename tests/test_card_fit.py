@@ -275,6 +275,16 @@ class EvenSizes(unittest.TestCase):
         self.assertGreaterEqual(res[0]["card"].top(), 630, res[0]["card"])
         self.assertLessEqual(res[0]["card"].height(), 46 + 10, res[0]["card"])      # one line
 
+    def test_a_reader_box_reaching_past_the_text_box_edge_still_gives_a_card_inside_it(self):
+        """Laptop test (2026-12-10): the reader's box began 3 px above the black box, and the card 4 px into the
+        picture above it."""
+        region = QRect(0, 0, 1536, 864)
+        c = dict(card(QRect(440, 498, 564, 76), "The colorful vinyl tape on the floor — it told us that it was a "
+                      "resident here.", 34), panel=QRect(0, 501, 1536, 363))
+        res = render([c], region)
+        self.assertEqual(problems(res, region), [])
+        self.assertGreaterEqual(res[0]["card"].top(), 501, res[0]["card"])
+
     def test_a_card_that_needs_more_lines_grows_down_inside_the_box_and_up_when_below_is_taken(self):
         region = QRect(0, 0, 1280, 720)
         long = "The old man looked at the burning tower for a long time, then turned to us and spoke."

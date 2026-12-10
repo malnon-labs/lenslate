@@ -37,6 +37,11 @@ class FindPanel(unittest.TestCase):
         g[200:220, 300:360] = 250
         self.assertIsNone(tf.find_panel(g, (300, 200, 360, 220), 20))
 
+    def test_a_reader_box_that_starts_in_the_picture_above_still_finds_the_edge(self):
+        """Laptop test (2026-12-10): the reader's box began 5 px above the black box."""
+        g = self.picture()
+        self.assertEqual(tf.find_panel(g, (560, 625, 1200, 675), 50, others=[(560, 680, 1050, 715)])[1], 630)
+
 
 if __name__ == "__main__":
     unittest.main()

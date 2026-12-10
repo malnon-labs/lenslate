@@ -1289,6 +1289,18 @@ def find_panel(gray, box, lh, others=(), reach=PANEL_REACH, jump=PANEL_JUMP):
          y1 - walk(*up[:1], text_at(up_lo, y1, 0)[::-1], *up[1:]),
          x2 + walk(*right[:1], text_at(x2, W, 1), *right[1:]),
          y2 + walk(*down[:1], text_at(y2, down_hi, 0), *down[1:]))
+    # the reader's box can begin a few pixels past the text box's edge (laptop test 2026-12-10: 5 px into the
+    # picture above): an edge inside the box's outer third, where the whole row changes at once (letters never do)
+    inner = (y2 - y1) // 3
+    if inner > 1:
+        q = np.percentile(band[y1:y2], (25, 75), axis=1)
+
+        def solid(i, j):
+            return abs(float(q[0][i]) - float(q[0][j])) > jump and abs(float(q[1][i]) - float(q[1][j])) > jump
+        top_in = next((y1 + i for i in range(1, inner) if solid(i - 1, i) and solid(0, i)), None)
+        n = y2 - y1
+        bot_in = next((y2 - i for i in range(1, inner) if solid(n - i, n - i - 1) and solid(n - 1, n - i - 1)), None)
+        p = (p[0], top_in if top_in is not None else p[1], p[2], bot_in if bot_in is not None else p[3])
     if p[2] - p[0] < (x2 - x1) + 2 * lh and p[3] - p[1] < (y2 - y1) + 2 * lh:
         return None   # edges all round the letters: a busy picture behind the line, not a text box
     return p
