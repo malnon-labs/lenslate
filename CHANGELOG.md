@@ -7,7 +7,8 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 - The area picker shows which window a click would take: the window under the pointer lights up with its title
   as the pointer moves (X11 and KDE; with screen sharing, the shared screen). A box being dragged shows its size.
-  The picker now opens on every monitor at once.
+  The picker now opens on every monitor at once. lenslate's own windows are never offered (over a fullscreen game
+  the cards overlay was the top window, so a click took it and nothing was translated).
 - The debug recording now has the whole session in order: the commands you gave and their answers, the picker
   (windows offered, what was clicked), the chosen area and window, where each card was drawn, settings changed while
   running, messages shown, and read-aloud (voice used, Piper timing and fallbacks). See docs/USAGE.md.

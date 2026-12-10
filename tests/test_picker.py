@@ -49,5 +49,21 @@ class Picker(unittest.TestCase):
         self.assertEqual(got, [(210, 220)])
 
 
+class OwnWindows(unittest.TestCase):
+    def test_lenslate_never_offers_its_own_windows(self):
+        """KDE lists lenslate's full-screen cards overlay as a window; over a fullscreen game it was the top one, a
+        click took it and lenslate read itself (Narcissu, 2026-12-10)."""
+        from unittest import mock
+        import lenslate as ls
+        kwin = [{"id": "{game}", "x": 0, "y": 0, "w": 1920, "h": 1080, "title": "「Ｎａｒｃｉｓｓｕ」 -SIDE 2nd-",
+                 "cls": "steam_proton", "pid": 1},
+                {"id": "{gui}", "x": 2056, "y": 183, "w": 810, "h": 728, "title": "lenslate", "cls": "lenslate", "pid": 2},
+                {"id": "{me}", "x": 0, "y": 0, "w": 1920, "h": 1080, "title": "", "cls": "lenslate-python",
+                 "pid": os.getpid()}]          # bottom to top, as KWin gives them
+        with mock.patch.object(ls, "X11", False), mock.patch.object(ls, "PORTAL", False), \
+                mock.patch.object(ls, "kwin_windows", lambda: kwin):
+            self.assertEqual([w["title"] for w in ls.pick_windows()], ["「Ｎａｒｃｉｓｓｕ」 -SIDE 2nd-"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -529,7 +529,7 @@ for (const w of workspace.stackingOrder) {
     if (w.resourceClass == "xwaylandvideobridge") continue;
     const g = w.frameGeometry;
     out.push({id: w.internalId.toString(), x: g.x, y: g.y, w: g.width, h: g.height, title: w.caption,
-              cls: w.resourceClass});
+              cls: w.resourceClass, pid: w.pid});
 }
 callDBus("%s", "/lenslate/kwin", "org.lenslate.KWin", "windows", JSON.stringify(out));
 '''
@@ -581,9 +581,14 @@ def kwin_windows(timeout=2.0):
         ctx.pop_thread_default()
 
 
+OWN_CLASSES = ("lenslate", "lenslate-python")   # the settings window, and this process's overlay and picker
+
+
 def pick_windows():
     """The windows the area picker can take, TOPMOST FIRST: [{"uuid", "rect" (global logical QRect), "title",
-    "cls"}]. [] where the desktop does not say (a shared screen: the picker then takes the whole screen)."""
+    "cls"}]. [] where the desktop does not say (a shared screen: the picker then takes the whole screen).
+    lenslate's own windows are left out: KDE lists the full-screen cards overlay as a window, and over a fullscreen
+    game it is the top one - a click took it, and lenslate read itself (Narcissu, 2026-12-10)."""
     out = []
     if PORTAL:
         return out
@@ -592,8 +597,9 @@ def pick_windows():
             if xb.hidden(wid) or xb.background(wid):
                 continue
             t = x_target(wid)
-            if t is not None:
-                out.append({"uuid": t.uuid, "rect": t.rect, "title": xb.title(wid), "cls": xb.window_class(wid)})
+            cls = xb.window_class(wid)
+            if t is not None and cls.lower() not in OWN_CLASSES:
+                out.append({"uuid": t.uuid, "rect": t.rect, "title": xb.title(wid), "cls": cls})
         return out
     try:
         got = kwin_windows()
@@ -601,7 +607,8 @@ def pick_windows():
         dbg("window list from KWin failed: %s" % e)
         got = None
     for w in reversed(got or []):
-        if "plasmashell" in (w.get("cls") or ""):
+        cls = w.get("cls") or ""
+        if "plasmashell" in cls or cls.lower() in OWN_CLASSES or w.get("pid") == os.getpid():
             continue
         out.append({"uuid": w["id"], "rect": QRect(round(w["x"]), round(w["y"]), round(w["w"]), round(w["h"])),
                     "title": w.get("title") or "", "cls": w.get("cls") or ""})
@@ -1117,7 +1124,8 @@ class OcrPipeline(QThread):
         if not rects:
             # nothing worth reading: keep the cards (minus text that disappeared)
             if LOG is not None:
-                LOG.record({"kind": "gated", "base": base_i, "changed_cells": int(mask.sum()), "gate_s": round(gate_s, 3),
+                LOG.record({"kind": "gated", "base": base_i, "changed_cells": None if mask is None else int(mask.sum()),
+                            "gate_s": round(gate_s, 3),
                             "dropped": dropped, "capture_s": round(t_cap, 3), "total_s": round(time.time() - t0, 3)})
             self.done.emit(newest_cards(kept), {"grid": g, "replace": None, "scale": self.scale})
             return
