@@ -1,0 +1,20 @@
+[package]
+name = "lenslate-native"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Optional native speed-ups for lenslate (the Python code gives the same results without it)"
+publish = false
+
+[lib]
+name = "lenslate_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+# abi3: one wheel for every CPython from 3.12 on (the app needs 3.12+)
+pyo3 = { version = "0.30", features = ["abi3-py312"] }
+numpy = "0.30"
+
+[profile.release]
+lto = true
+codegen-units = 1
