@@ -27,6 +27,15 @@ import kanaspace
 import langs
 import names as nm
 
+# Optional native speed-ups (native/, Rust): the same results as the Python here, which is used without it.
+# LENSLATE_NO_NATIVE=1 uses the Python even when the module is installed (to compare the two).
+try:
+    import lenslate_native as native
+except ImportError:
+    native = None
+if os.environ.get("LENSLATE_NO_NATIVE"):
+    native = None
+
 CELL = 16          # change-detection cell size in captured pixels (about one character)
 SAMPLES = 4        # each cell is compared as SAMPLES x SAMPLES averaged pixels
 CELL_THRESH = 6.0  # mean abs grey difference (0-255) for a cell to count as changed
@@ -1236,6 +1245,9 @@ def find_panel(gray, box, lh, others=(), reach=PANEL_REACH, jump=PANEL_JUMP):
     x1, y1, x2, y2 = max(0, x1), max(0, y1), min(W, max(x1 + 1, x2)), min(H, max(y1 + 1, y2))
     lh = max(4, int(lh))
     others = [[int(round(v)) for v in o] for o in others]
+    if native is not None and x1 < x2 and y1 < y2 and gray.dtype == np.uint8 and gray.flags.c_contiguous:
+        # (a box outside the picture is left to the Python, which treats it the same way as before)
+        return native.find_panel(gray, x1, y1, x2, y2, lh, [tuple(o[:4]) for o in others], int(reach), float(jump))
 
     def walk(prof, ignore, low, high):
         """Index in prof (ordered outwards from the line) where the background stops, or len(prof). low / high:
