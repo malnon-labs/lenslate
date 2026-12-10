@@ -33,6 +33,14 @@ read at once only when the same game is in front). Tried on a real Cinnamon desk
 - **Code optimizations, possibly in other languages.** Measure first (capture, change grid, reading, layout, the
   overlay), then move the hot parts where it pays: numpy / a small native module (Rust or C++) for the image work,
   keeping Python for the app. No rewrite for its own sake.
+- **"What are you playing?" game kinds.** Pick the kind of game (visual novel, side-scroller / action, RPG, menus
+  and strategy, …) and lenslate suggests the settings that suit it: a visual novel waits longer between automatic
+  reads (2-3 s instead of 1 s) and turns on the typewriter wait with settings for text that types itself out; a
+  side-scroller goes back to 1 s. Nothing changes silently: the suggested changes are shown as a list (old value →
+  new value) and the user accepts them or not. Could also be remembered per game.
+- **Readings on the cards for learners.** Romaji (and pinyin, romanized Korean) shown on the card, instead of the
+  translation or next to it with the original, as a choice in the Overlay page. Today readings exist only from the
+  command line (`lenslate romanize`, `lenslate gloss`, `lenslate copy study`).
 - **Card placement keeps improving** (first step done 2026-12-10: cards stay inside the text box they were read from,
   grow down from their line, up when below is taken, shrink before leaving it). Still to judge on more games.
 
