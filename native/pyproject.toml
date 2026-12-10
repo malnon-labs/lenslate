@@ -1,0 +1,14 @@
+[build-system]
+requires = ["maturin>=1.9,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "lenslate-native"
+version = "0.1.0"
+description = "Optional native speed-ups for lenslate (the Python code gives the same results without it)"
+license = { text = "GPL-3.0-or-later" }
+requires-python = ">=3.12"
+dependencies = ["numpy"]
+
+[tool.maturin]
+module-name = "lenslate_native"
