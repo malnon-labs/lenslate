@@ -3,6 +3,8 @@ in the two requirements files only."""
 import glob
 import os
 import re
+import subprocess
+import tempfile
 import tomllib
 import unittest
 
@@ -31,6 +33,29 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual(newest.get("version"), version.VERSION, "add the new release to the metainfo file")
         with open(os.path.join(ROOT, "packaging", "build-appimage.sh"), encoding="utf-8") as f:
             self.assertIn(os.path.basename(path), f.read())
+
+
+class AppImageLauncher(unittest.TestCase):
+    """~/.local/bin/lenslate as AppRun writes it: a downloaded file's name must never run as shell code."""
+
+    def test_a_strange_file_name_is_only_a_file_name(self):
+        with open(os.path.join(ROOT, "packaging", "AppRun"), encoding="utf-8") as f:
+            func = re.search(r"^write_launcher\(\) \{.*?^\}", f.read(), re.M | re.S)
+        self.assertIsNotNone(func)
+        with tempfile.TemporaryDirectory() as d:
+            image = os.path.join(d, 'lens "$(touch pwned)" `touch pwned2` $HOME.AppImage')
+            with open(image, "w") as f:
+                f.write('#!/bin/sh\necho "started: $*"\n')
+            os.chmod(image, 0o755)
+            cmd = os.path.join(d, "lenslate")
+            subprocess.run(["bash", "-c", func.group(0) + '\nwrite_launcher "$1" "$2"', "-", image, cmd], check=True)
+            r = subprocess.run([cmd, "select", "a b"], cwd=d, capture_output=True, text=True, timeout=10)
+            self.assertEqual(r.stdout, "started: select a b\n", r.stderr)
+            self.assertEqual(sorted(os.listdir(d)), sorted([os.path.basename(image), "lenslate"]))
+            import appmenu
+            from unittest import mock
+            with mock.patch.dict(os.environ, {"LENSLATE_APPIMAGE": image}):
+                self.assertEqual(appmenu.own_launcher(cmd), cmd)      # the settings window still knows it as ours
 
 
 if __name__ == "__main__":

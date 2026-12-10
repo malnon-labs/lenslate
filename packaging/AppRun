@@ -36,14 +36,20 @@ if [ -n "${WAYLAND_DISPLAY:-}" ]; then
   fi
 fi
 
+# the `lenslate` command: a small script that starts the AppImage file $1, written to $2. The file's name comes from
+# whoever made the download, so it is quoted for the shell (%q); the comment line is how the app knows the script
+write_launcher() {
+  printf '#!/bin/bash\n# lenslate AppImage: runs %s\nexec %q "$@"\n' "${1//$'\n'/ }" "$1" > "$2"
+  chmod +x "$2"
+}
+
 first_start() {
   mkdir -p "$DATA" "$HOME/.local/bin"
   # the `lenslate` command (hotkeys and launchers call it): a small wrapper that starts this AppImage. An installed
   # lenslate's own command (install.sh) is left alone.
   local cmd="$HOME/.local/bin/lenslate"
   if [ ! -e "$cmd" ] || grep -q "lenslate AppImage" "$cmd" 2>/dev/null; then
-    printf '#!/bin/bash\n# lenslate AppImage: runs %s\nexec "%s" "$@"\n' "$SELF" "$SELF" > "$cmd"
-    chmod +x "$cmd"
+    write_launcher "$SELF" "$cmd"
   fi
   # KDE Wayland: KWin lets only programs named in a desktop file use its screenshot interface (window capture);
   # lenslate gets its own copy of the Python interpreter for that, like install.sh does
@@ -55,7 +61,8 @@ first_start() {
         "$lib/lenslate-python" > "$apps/net.local.lenslate-capture.desktop"
   fi
 }
-[ -e "$DATA/.appimage-$(basename "$SELF")" ] || { first_start; touch "$DATA/.appimage-$(basename "$SELF")"; }
+# (marker "appimage2": runs once more for everyone, to replace a launcher written without the quoting)
+[ -e "$DATA/.appimage2-$(basename "$SELF")" ] || { first_start; touch "$DATA/.appimage2-$(basename "$SELF")"; }
 if [ "$GUI" != "$PYB" ] && [ -x "$HOME/.local/libexec/lenslate/lenslate-python" ] && [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]]; then
   # the copy starts only with the libpython of the Python it came from: after a distro upgrade (3.14 -> 3.15) it
   # could not start. Copy it again when the distro's Python changed; if that fails, run the distro's Python itself.
