@@ -57,18 +57,21 @@ def detect(folder):
 SUPPORTED = ("rpgm-mv", "rpgm-mz", "unity", "renpy")
 
 
+BACKUP = ".lenslate-backup"
+
+
 def _backup(path):
-    b = path + ".lenslate-backup"
-    if os.path.exists(path) and not os.path.exists(b):
-        shutil.copy2(path, b)
+    """Keep the file as it is before our change. Only called while it holds nothing of ours, so an older backup
+    (from before a game update) is replaced."""
+    if os.path.exists(path):
+        shutil.copy2(path, path + BACKUP)
+    elif os.path.exists(path + BACKUP):
+        os.remove(path + BACKUP)
 
 
-def _restore(path):
-    b = path + ".lenslate-backup"
-    if os.path.exists(b):
-        os.replace(b, path)
-        return True
-    return False
+def _read_text(path):
+    with open(path, encoding="utf-8-sig") as f:
+        return f.read()
 
 
 def _mark(folder, data):
@@ -113,27 +116,53 @@ def _install_rpgm(folder, game):
     pj = os.path.join(jd, "plugins.js")
     text = open(pj, encoding="utf-8-sig").read()
     if '"name":"Lenslate"' not in text:
+        new = _with_plugin(text)
         _backup(pj)
-        # last entry of the $plugins array: add ours after it (it must load last, after every other plugin)
-        i = text.rstrip().rfind("];")
-        if i < 0:
-            raise RuntimeError("js/plugins.js has an unexpected format; not changed")
-        head = text[:i].rstrip()
-        sep = "," if head.rstrip().endswith("}") else ""
-        text = head + sep + "\n" + PLUGIN_LINE + "\n" + text[i:]
         with open(pj, "w", encoding="utf-8") as f:
-            f.write(text)
+            f.write(new)
+
+
+def _with_plugin(text):
+    """plugins.js with our entry as the last one of the $plugins array (it must load after every other plugin)."""
+    i = text.rstrip().rfind("];")
+    if i < 0:
+        raise RuntimeError("js/plugins.js has an unexpected format; not changed")
+    head = text[:i].rstrip()
+    sep = "," if head.endswith("}") else ""
+    return head + sep + "\n" + PLUGIN_LINE + "\n" + text[i:]
+
+
+def _without_plugin(text):
+    """plugins.js without our line, wherever it is by now; everything else stays."""
+    out = []
+    lines = text.split("\n")
+    for n, line in enumerate(lines):
+        if not line.lstrip().startswith('{"name":"Lenslate"'):
+            out.append(line)
+        elif not line.rstrip().endswith(","):      # ours was last: the entry before it loses its comma
+            for k in range(len(out) - 1, -1, -1):
+                if out[k].strip():
+                    cr = "\r" if out[k].endswith("\r") else ""
+                    if out[k].rstrip().endswith("},"):
+                        out[k] = out[k].rstrip()[:-1] + cr
+                    break
+    return "\n".join(out)
 
 
 def _remove_rpgm(folder):
     jd = rpgm.js_dir(folder)
     pj = os.path.join(jd, "plugins.js")
-    if not _restore(pj) and os.path.exists(pj):
-        with open(pj, encoding="utf-8-sig") as f:
-            text = f.read()
-        text = re.sub(r",?\s*\{\"name\":\"Lenslate\"[^\n]*\}\s*(?=\n)", "", text)
-        with open(pj, "w", encoding="utf-8") as f:
-            f.write(text)
+    backup = pj + BACKUP
+    if os.path.exists(pj):
+        if os.path.exists(backup) and _read_text(pj) == _with_plugin(_read_text(backup)):
+            os.replace(backup, pj)          # nothing but our line changed since: the original, byte for byte
+        else:                               # the game was updated since: take out only what is ours
+            with open(pj, "rb") as f:
+                raw = f.read().decode("utf-8")
+            with open(pj, "wb") as f:
+                f.write(_without_plugin(raw.lstrip("\ufeff")).encode("utf-8-sig" if raw.startswith("\ufeff") else "utf-8"))
+    if os.path.exists(backup):
+        os.remove(backup)
     p = os.path.join(jd, "plugins", "Lenslate.js")
     if os.path.exists(p):
         os.remove(p)
@@ -162,6 +191,55 @@ def loader_disabled(folder):
     return bool(re.search(r"^\s*enabled\s*=\s*false\s*$", open(p, encoding="utf-8-sig", errors="ignore").read(), re.M | re.I))
 
 
+# the settings of XUnity that the hook changes
+XUNITY_KEYS = (("Service", "Endpoint"), ("Service", "FallbackEndpoint"), ("General", "Language"),
+               ("General", "FromLanguage"), ("Custom", "Url"))
+_OUR_URL = re.compile(r"^Url=http://127\.0\.0\.1:\d+/g/[^/\n]*/translate\s*$", re.M)
+XUNITY_CODES = {"zh": "zh-CN"}
+
+
+def _ini_section(text, section):
+    """(start, end) of a section's body, or None."""
+    sec = re.search(r"^\[%s\]\s*$" % re.escape(section), text, re.M)
+    if not sec:
+        return None
+    nxt = re.search(r"^\[", text[sec.end():], re.M)
+    return sec.end(), sec.end() + nxt.start() if nxt else len(text)
+
+
+def _ini_get(text, section, key):
+    span = _ini_section(text, section)
+    m = span and re.search(r"^%s=([^\r\n]*)" % re.escape(key), text[span[0]:span[1]], re.M)
+    return m.group(1) if m else None
+
+
+def _ini_set(text, section, key, value):
+    """The text with [section] key=value; value None removes the line."""
+    nl = "\r\n" if "\r\n" in text else "\n"
+    span = _ini_section(text, section)
+    if not span:
+        return text if value is None else text.rstrip() + "%s%s[%s]%s%s=%s%s" % (nl, nl, section, nl, key, value, nl)
+    body = text[span[0]:span[1]]
+    line = re.compile(r"^%s=[^\r\n]*" % re.escape(key), re.M)
+    if value is None:
+        body = re.sub(line.pattern + r"\r?\n?", "", body, flags=re.M)
+    elif line.search(body):
+        body = line.sub(lambda _m: "%s=%s" % (key, value), body)
+    else:
+        body = nl + "%s=%s" % (key, value) + body
+    return text[:span[0]] + body + text[span[1]:]
+
+
+def _xunity_languages():
+    """(FromLanguage, Language) for XUnity from lenslate's settings. XUnity takes one source language: the first
+    of the chosen ones in this order that is not the language translated into."""
+    import langs
+    target = langs.target_code(cfgmod.get("translator.language"))
+    chosen = langs.sources(cfgmod.get("translator.sources"))
+    source = next((c for c in ("ja", "zh", "ko", "ru", "en") if c in chosen and c != target), "ja")
+    return XUNITY_CODES.get(source, source), XUNITY_CODES.get(target, target)
+
+
 def _install_unity(folder, game, progress=print):
     import unityloader
     got = unityloader.install(folder, progress)
@@ -174,26 +252,13 @@ def _install_unity(folder, game, progress=print):
             f.write(re.sub(r"^(\s*enabled\s*=\s*)false(\s*)$", r"\1true\2", text, flags=re.M | re.I))
     ini = _xunity_ini(folder) or os.path.join(folder, "BepInEx", "config", "AutoTranslatorConfig.ini")
     os.makedirs(os.path.dirname(ini), exist_ok=True)
-    _backup(ini)
-    text = open(ini, encoding="utf-8-sig").read() if os.path.exists(ini) else ""
+    text = _read_text(ini) if os.path.exists(ini) else ""
+    if not _OUR_URL.search(text):
+        _backup(ini)
     url = "http://127.0.0.1:%d/g/%s/translate" % (cfgmod.get("hook.port"), game)
-    nl = "\r\n" if "\r\n" in text else "\n"
-
-    def setval(text, section, key, value):
-        sec = re.search(r"^\[%s\]\s*$" % re.escape(section), text, re.M)
-        if not sec:
-            return text.rstrip() + "%s%s[%s]%s%s=%s%s" % (nl, nl, section, nl, key, value, nl)
-        end = re.search(r"^\[", text[sec.end():], re.M)
-        body_end = sec.end() + (end.start() if end else len(text) - sec.end())
-        body = text[sec.end():body_end]
-        if re.search(r"^%s=" % re.escape(key), body, re.M):
-            body = re.sub(r"^%s=.*$" % re.escape(key), "%s=%s" % (key, value), body, flags=re.M)
-        else:
-            body = nl + "%s=%s" % (key, value) + body
-        return text[:sec.end()] + body + text[body_end:]
-    for sec, key, val in (("Service", "Endpoint", "CustomTranslate"), ("Service", "FallbackEndpoint", ""),
-                          ("General", "Language", "en"), ("General", "FromLanguage", "ja"), ("Custom", "Url", url)):
-        text = setval(text, sec, key, val)
+    source, target = _xunity_languages()
+    for (sec, key), val in zip(XUNITY_KEYS, ("CustomTranslate", "", target, source, url)):
+        text = _ini_set(text, sec, key, val)
     with open(ini, "w", encoding="utf-8", newline="") as f:
         f.write(text)
 
@@ -201,7 +266,23 @@ def _install_unity(folder, game, progress=print):
 def _remove_unity(folder):
     ini = _xunity_ini(folder)
     if ini:
-        if not _restore(ini) and os.path.exists(os.path.join(folder, ".lenslate-loader")):
+        backup = ini + BACKUP
+        if os.path.exists(backup) and os.path.exists(ini):
+            before, now = _read_text(backup), _read_text(ini)
+            ours = before
+            for sec, key in XUNITY_KEYS:
+                ours = _ini_set(ours, sec, key, _ini_get(now, sec, key))
+            if ours == now:
+                os.replace(backup, ini)     # only our settings differ: the original, byte for byte
+            else:                           # changed since (by the user or the game): put back only our settings
+                for sec, key in XUNITY_KEYS:
+                    now = _ini_set(now, sec, key, _ini_get(before, sec, key))
+                with open(ini, "w", encoding="utf-8", newline="") as f:
+                    f.write(now)
+                os.remove(backup)
+        elif os.path.exists(backup):
+            os.replace(backup, ini)
+        elif os.path.exists(os.path.join(folder, ".lenslate-loader")):
             os.remove(ini)       # we created it (fresh XUnity install): the loader files go below
     import unityloader
     unityloader.remove(folder)
