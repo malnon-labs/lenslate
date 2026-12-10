@@ -41,6 +41,14 @@ read at once only when the same game is in front). Tried on a real Cinnamon desk
 - **Readings on the cards for learners.** Romaji (and pinyin, romanized Korean) shown on the card, instead of the
   translation or next to it with the original, as a choice in the Overlay page. Today readings exist only from the
   command line (`lenslate romanize`, `lenslate gloss`, `lenslate copy study`).
+- **Card placement modes** (owner's request, 2026-12-10). A choice between today's placement (cards fit the room
+  around the text) and a **match the line** mode that keeps the original's shape and position as closely as it can:
+  every card starts where its line starts, has the line's height and sits on its baseline, so a two-line message reads
+  as two aligned lines (Narcissu: the second line's card started further right than the first's). Longer
+  translations shrink a little before they break the shape; when it cannot be kept, say so in the debug recording.
+- **Follow the window's life.** When the window being translated closes, stop: cards away, automatic translation
+  off, a short notice. When it is minimized (or on another desktop), hide the cards and pause reading; bring them
+  back when it returns. Today the cards stay up and the screen spot keeps being read.
 - **Card placement keeps improving** (first step done 2026-12-10: cards stay inside the text box they were read from,
   grow down from their line, up when below is taken, shrink before leaving it). Still to judge on more games.
 
@@ -152,7 +160,7 @@ Later:
   the voice. Off by default; the speech model is an optional download with its size and licence shown, and nothing
   leaves the PC. Open questions: telling speech from music and sound effects, keeping up with fast dialogue on the
   processor, where the subtitle card goes, and logging it in the debug recording like read-aloud is already.
-- **Reading mode for learners** (kana romaji, Korean romanization and Chinese pinyin + glosses from CC-CEDICT done 2026-11-29: `lenslate romanize`, `lenslate dict install`, `lenslate gloss`, `lenslate copy study`; Japanese readings and glosses from JMdict done the same day (longest match, dictionary forms only: no deinflection, first reading of a kanji); no hover card yet): hover a card to see the original line, its pronunciation (romaji, pinyin, romanized
+- **Reading mode for learners** (the "Above the text (learning)" card style tried by the owner in Narcissu 2026-12-10: works; kana romaji, Korean romanization and Chinese pinyin + glosses from CC-CEDICT done 2026-11-29: `lenslate romanize`, `lenslate dict install`, `lenslate gloss`, `lenslate copy study`; Japanese readings and glosses from JMdict done the same day (longest match, dictionary forms only: no deinflection, first reading of a kanji); no hover card yet): hover a card to see the original line, its pronunciation (romaji, pinyin, romanized
   Korean) and a gloss word by word, from a local dictionary (JMdict, CC-CEDICT) so it works offline. Open question:
   word splitting for Japanese and Chinese without a heavy dependency.
 - **Browser integration** (first version written 2026-11-29: `nativehost.py` + `browser-extension/`; the host is tested end to end, the extension's script is tested under node with a mocked API and the native-messaging path in a real Firefox 161 (the right-click menu and Chromium browsers not yet), not packaged for any store) for pictures on web pages (manga, images): an extension that hands the picture to
