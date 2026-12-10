@@ -289,7 +289,7 @@ def save(key, value, on_error):
         on_error("Could not save %s: %s" % (key, e))
         try:
             with open(os.path.join(cfgmod.CACHE_DIR, "gui-clicks.log"), "a", encoding="utf-8") as fh:
-                fh.write("  SAVE FAILED %s=%r: %s\n" % (key, value, e))
+                fh.write("  SAVE FAILED %s=%r: %s\n" % (key, "(hidden)" if "key" in key else value, e))
         except OSError:
             pass
 
@@ -637,7 +637,10 @@ def enforce_steps():
         new = next((v for v in STEP_FALLBACK.get(key, ()) if (key, v) not in blocked), None)
         if new is None:
             continue
-        cfgmod.set(key, new)
+        try:
+            cfgmod.set(key, new)
+        except cfgmod.ConfigError:
+            break     # a broken config.toml: the settings window must still open
         changed.append("%s → %s: %s" % (_(labels[key].get(val, val)), _(labels[key].get(new, new)),
                                          why.rstrip(".。")))     # (the message around it ends the sentence)
     return changed
@@ -1236,7 +1239,12 @@ class Window(QWidget):
         if check and not self.preset_fits(name):
             self.rebuild_pages()   # the clicked button/card goes back to the current preset
             return
-        cfgmod.apply_preset(name)
+        try:
+            cfgmod.apply_preset(name)
+        except cfgmod.ConfigError as e:
+            self.error(str(e))
+            self.rebuild_pages()
+            return
         p = cfgmod.PRESETS[name]
         # (no command to the running overlay: it follows config.toml within 2 s, and only one program writes the file)
         self.rebuild_pages()
@@ -1753,7 +1761,11 @@ class Window(QWidget):
         if not d:
             return
         self._click_log("custom -> %s" % d)
-        cfgmod.set_many(d)
+        try:
+            cfgmod.set_many(d)
+        except cfgmod.ConfigError as e:
+            self.error(str(e))
+            return
         changed = enforce_steps()     # e.g. the languages changed since: an option that no longer fits
         self.rebuild_pages()
         self.say(_("Custom: %s.") % self._describe_steps(d))
@@ -1766,7 +1778,11 @@ class Window(QWidget):
         self.rebuild_pages()
         if changed:
             def undo():
-                cfgmod.set_many(before)
+                try:
+                    cfgmod.set_many(before)
+                except cfgmod.ConfigError as e:
+                    self.error(str(e))
+                    return
                 self.rebuild_pages()
                 self.say(_("Undone: the languages and steps are as they were."))
             self.notice(_("Switched because of the languages: %s.") % "; ".join(changed), undo)
@@ -1937,7 +1953,7 @@ class Window(QWidget):
                 self.say(_("Downloading the graphics-card reader (3.4 GB; no progress is shown, it can "
                                      "take a few minutes)…"))
                 job = self.start_job(Job(lambda progress: ocrgpu.install()), "ocrgpu")
-                job.finished_ok.connect(lambda _r: (cfgmod.set("ocr.gpu", "all"), self.rebuild_pages(),
+                job.finished_ok.connect(lambda _r: (save("ocr.gpu", "all", self.error), self.rebuild_pages(),
                                                     self.say(_("The graphics-card reader is installed."))))
                 job.failed.connect(lambda e: (self.error(_("Graphics-card reader: %s") % e), self.rebuild_pages()))
                 job.start()
@@ -3432,7 +3448,10 @@ def main(args=()):
     win.tray = make_tray(app, win)
     app.aboutToQuit.connect(win.remember_window)
     if "--setup" in args:
-        cfgmod.set("general.setup_done", False)
+        try:
+            cfgmod.set("general.setup_done", False)
+        except cfgmod.ConfigError as e:
+            win.error(str(e))
     QTimer.singleShot(800, win.first_launch)   # setup window the first time; later: missing model, new hardware
     if "--tray" not in args or win.tray is None:
         win.show()

@@ -61,6 +61,43 @@ class ConfigRobustness(unittest.TestCase):
         for s in cfgmod.SCHEMA:
             self.assertIn(s.key.split(".")[0], cfgmod.SECTIONS, s.key)
 
+    def test_a_pasted_key_with_a_newline_keeps_the_other_settings(self):
+        self.addCleanup(self._forget_config)
+        cfgmod.set("overlay.opacity", 0.5)
+        cfgmod.set("translator.deepl_key", "abc:fx\n")
+        cfgmod._cache["mtime"] = object()
+        self.assertEqual(cfgmod.get("overlay.opacity"), 0.5)
+        self.assertEqual(cfgmod.get("translator.deepl_key"), "abc:fx")
+
+    def test_control_characters_are_written_as_valid_toml(self):
+        import tomllib
+        text = 'a\nb\tc\r"d"\\e\x00\x7f 日本'
+        self.assertEqual(tomllib.loads("v = " + cfgmod._toml(text))["v"], text)
+
+    def test_a_file_with_a_typo_is_not_overwritten(self):
+        self.addCleanup(self._forget_config)
+        broken = "[overlay]\nopacity = 0.5\n[translator\n"
+        with open(cfgmod.CONFIG_PATH, "w") as f:
+            f.write(broken)
+        cfgmod._cache["mtime"] = object()
+        with self.assertRaises(cfgmod.ConfigError) as caught:
+            cfgmod.set("overlay.opacity", 0.9)
+        self.assertIn("line 3", str(caught.exception))
+        with open(cfgmod.CONFIG_PATH) as f:
+            self.assertEqual(f.read(), broken)
+        # corrected by hand: saving works again
+        with open(cfgmod.CONFIG_PATH, "w") as f:
+            f.write("[overlay]\nopacity = 0.5\n")
+        cfgmod._cache["mtime"] = object()
+        cfgmod.set("overlay.opacity", 0.9)
+        self.assertEqual(cfgmod.get("overlay.opacity"), 0.9)
+
+    @staticmethod
+    def _forget_config():
+        if os.path.exists(cfgmod.CONFIG_PATH):
+            os.remove(cfgmod.CONFIG_PATH)
+        cfgmod._cache["mtime"] = object()
+
     def test_config_is_private(self):
         cfgmod.set("overlay.opacity", 0.9)
         self.assertEqual(os.stat(cfgmod.CONFIG_PATH).st_mode & 0o777, 0o600)

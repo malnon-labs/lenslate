@@ -114,10 +114,13 @@ class Setup(QWizard):
             QMessageBox.information(self, _("Downloading"), _("Wait for the downloads to finish (or press Cancel on "
                                                              "them)."))
             return
-        cfgmod.set_many({"translator.sources": self.sources(), "translator.language": self.target(),
-                         "translator.llm_model": self.llm()})
-        cfgmod.apply_preset(self.preset())
-        cfgmod.set("general.setup_done", True)
+        try:
+            cfgmod.set_many({"translator.sources": self.sources(), "translator.language": self.target(),
+                             "translator.llm_model": self.llm()})
+            cfgmod.apply_preset(self.preset())
+            cfgmod.set("general.setup_done", True)
+        except cfgmod.ConfigError as e:
+            QMessageBox.warning(self, _("lenslate setup"), str(e))
         self.measure = self.page(3).measure.isChecked()
         menu = self.page(3).menu
         if menu.isVisibleTo(self.page(3)) and menu.isChecked():
@@ -137,7 +140,10 @@ class Setup(QWizard):
             self.page(2).cancel()
             if self.page(2).job is not None:
                 self.page(2).job.wait(5000)
-        cfgmod.set("general.setup_done", True)   # do not ask again on every start; "Run setup again" brings it back
+        try:
+            cfgmod.set("general.setup_done", True)   # do not ask again on every start; "Run setup again" brings it back
+        except cfgmod.ConfigError as e:
+            print("lenslate: %s" % e, flush=True)
         super().reject()
 
 

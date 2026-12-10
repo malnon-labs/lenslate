@@ -8,6 +8,7 @@ Priority: environment variable (for testing) > config.toml > default.
 Hand edits are picked up while lenslate runs (the daemon checks the file's time every 2 s).
 Pure standard library (tomllib), so helper processes in other environments can use it too.
 """
+import json
 import os
 import tomllib
 
@@ -272,7 +273,11 @@ SCHEMA = [
 ]
 BY_KEY = {s.key: s for s in SCHEMA}
 
-_cache = {"mtime": object(), "data": {}}
+_cache = {"mtime": object(), "data": {}, "error": None}
+
+
+class ConfigError(Exception):
+    """config.toml cannot be read, so nothing is saved over it."""
 
 
 def _read():
@@ -281,18 +286,19 @@ def _read():
     except OSError:
         m = None
     if m != _cache["mtime"]:
-        data = {}
+        data, error = {}, None
         if m is not None:
             try:
                 with open(CONFIG_PATH, "rb") as f:
                     data = tomllib.load(f)
             except (OSError, tomllib.TOMLDecodeError) as e:
+                error = str(e)
                 print("lenslate: config.toml is not valid (%s); using defaults" % e, flush=True)
         for sec in list(data):   # a known section written as a value (translator = 5) crashed every process
             if sec in SECTIONS and not isinstance(data[sec], dict):
                 print("lenslate: [%s] in config.toml is not a section; using its defaults" % sec, flush=True)
                 del data[sec]
-        _cache.update(mtime=m, data=data)
+        _cache.update(mtime=m, data=data, error=error)
     return _cache["data"]
 
 
@@ -339,7 +345,12 @@ def set(key, value):   # noqa: A001 - config.set reads naturally
 
 def set_many(values):
     data = {sec: dict(v) if isinstance(v, dict) else v for sec, v in _read().items()}
+    if _cache["error"]:   # writing now would replace everything in the file with the defaults
+        raise ConfigError("nothing was saved, because %s has an error: %s. Correct the file (or delete it) first."
+                          % (CONFIG_PATH, _cache["error"]))
     for key, value in values.items():
+        if isinstance(value, str):
+            value = value.strip()      # a pasted key often brings its newline along
         value = BY_KEY[key].parse(value)
         sec, name = key.split(".", 1)
         data.setdefault(sec, {})[name] = value
@@ -351,8 +362,8 @@ def _toml(v):
         return "true" if v else "false"
     if isinstance(v, (int, float)):
         return repr(v)
-    if isinstance(v, str):
-        return '"%s"' % v.replace("\\", "\\\\").replace('"', '\\"')
+    if isinstance(v, str):   # JSON's escapes are TOML's too, except that TOML also wants DEL escaped
+        return json.dumps(v, ensure_ascii=False).replace("\x7f", "\\u007f")
     if isinstance(v, list):
         return "[%s]" % ", ".join(_toml(x) for x in v)
     raise TypeError("cannot write %r to config.toml" % (v,))

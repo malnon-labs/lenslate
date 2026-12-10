@@ -2493,10 +2493,15 @@ class Daemon(QObject):
             if len(parts) == 1:
                 return "opacity %.2f" % self.opacity
             self.opacity = clamp_opacity(parts[1])
-            cfgmod.set("overlay.opacity", round(self.opacity, 2))
+            try:
+                cfgmod.set("overlay.opacity", round(self.opacity, 2))
+                note = None
+            except cfgmod.ConfigError as e:     # applied for now, not saved
+                note = "error: %s" % e
+                self.badge(note, 5000)
             self._cfg_mtime = self._config_mtime()
             self.show_cards(self.raw_cards)
-            return "opacity %.2f" % self.opacity
+            return note or "opacity %.2f" % self.opacity
         if cmd.startswith("translator"):
             parts = cmd.split()
             if len(parts) == 1:
@@ -3503,4 +3508,7 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except cfgmod.ConfigError as e:   # a command that saves a setting, with a typo in config.toml
+        sys.exit("lenslate: %s" % e)
