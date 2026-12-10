@@ -1,7 +1,7 @@
 # lenslate roadmap
 
 Where lenslate is going, what I've decided along the way, and the numbers behind those decisions. The newest
-release is **0.4.0** (an early version). Changes per version are in [CHANGELOG.md](../CHANGELOG.md).
+release is **0.4.1** (an early version). Changes per version are in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Goals
 
@@ -302,6 +302,9 @@ menus. ~0.03 s a line on the processor, 0.36 / 0.41 GB.
 
 ## Done
 
+- **0.4.1 (2026-12-10):** fixes from a code review: settings no longer lost to a typo or a line break in
+  `config.toml` (repaired at the next start), the game hooks, screen sharing that stops, dialogue that apologises or
+  repeats itself, and two security fixes (AppImage file names, private cache folders).
 - **0.4.0 (2026-12-10):** click a window to translate all of it (the picker lights up the window under the pointer,
   on every monitor), translations follow their window and hide under windows in front of the game, cards stay inside
   the text box they were read from, spinning "next" marks ignored, a full debug recording, `lenslate selftest`,

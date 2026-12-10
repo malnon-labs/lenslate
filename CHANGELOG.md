@@ -3,7 +3,7 @@
 Newest first. The version is in `version.py` (`lenslate --version`). Dates are year-month-day.
 Lines marked *(cache)* make lenslate translate cached lines again: the old ones are kept in `<cache file>.old`.
 
-## Unreleased
+## 0.4.1 - 2026-12-10
 
 Fixes from a code review after 0.4.0.
 
