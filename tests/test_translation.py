@@ -263,6 +263,23 @@ class EnglishToChinese(unittest.TestCase):
         self.assertIsNone(seeds.lookup("3 Lives", "en", "zh"))
 
 
+class VisionModelRequest(unittest.TestCase):
+    def test_the_vlm_reading_method_can_ask_its_model(self):
+        # it named a constant that no longer existed: every refresh failed before anything was sent
+        import json
+        from unittest import mock
+        import lenslate
+
+        class Sent(Exception):
+            pass
+
+        with mock.patch.object(lenslate.urllib.request, "urlopen", side_effect=Sent) as opened:
+            with self.assertRaises(Sent):
+                lenslate.ask_model("")
+        body = json.loads(opened.call_args[0][0].data)
+        self.assertEqual(body["options"]["num_ctx"], cfgmod.get("translator.num_ctx"))
+
+
 class KoreanRussianProcessor(unittest.TestCase):
     """quickmt ko-en / ru-en (2026-11-18): good sentences, web furniture and repeats on lone words."""
 

@@ -882,7 +882,7 @@ def ask_model(b64, on_item=None, stop=lambda: False):
     """Streams the answer; calls on_item(item) as soon as each line is complete. Returns all items."""
     body = json.dumps({
         "model": MODEL, "stream": True, "keep_alive": "30m",
-        "options": {"temperature": 0, "num_predict": 900, "repeat_penalty": 1.05, "num_ctx": tf.NUM_CTX},
+        "options": {"temperature": 0, "num_predict": 900, "repeat_penalty": 1.05, "num_ctx": tf.num_ctx()},
         "messages": [{"role": "user", "content": PROMPT, "images": [b64]}],
     }).encode()
     req = urllib.request.Request(OLLAMA, body, {"Content-Type": "application/json"})
