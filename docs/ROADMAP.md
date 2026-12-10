@@ -70,6 +70,16 @@ lenslate is a niche tool, so the plan is to go where Linux players already are, 
   lenslate in GNOME Software and KDE Discover), then the AUR, and AppImageHub.
 - **People who show up:** answer the first issues quickly, and mark small ones "good first issue".
 
+### Compare with other open-source translators (2026-12-10)
+Try them and read their code, to see what they do better and what is worth borrowing (keeping to their licences).
+- [screen-translate](https://github.com/y9felix/screen-translate) (Linux, Wayland): draws in place too, so the
+  closest to lenslate. First on the list.
+- [RSTGameTranslation](https://github.com/thanhkeke97/RSTGameTranslation) (Windows): erases the original text and
+  draws the translation on its background.
+- [USTA](https://github.com/sedataym/usta) (Linux, macOS): the translation goes in a box of its own.
+- [AurexTranslator](https://github.com/Kirizaku/AurexTranslator) (Windows, Linux X11): an in-game overlay.
+- [Translumo](https://github.com/ramjke/Translumo) (Windows): a separate translation window.
+
 ### From the Linux Mint test (2026-12-08)
 Tried on Linux Mint 22.3 Cinnamon (X11, 125 % scaling): every card look, pointer mode, remember the area (also after
 the game window moved), Stop reading, the Pictures page, the tray menu, *Measure this PC* (77 s) and Slay the Spire 2
