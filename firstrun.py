@@ -195,8 +195,9 @@ class LanguagesPage(QWizardPage):
             cb.toggled.connect(lambda on, c=code: self.toggled(c, on))
             self.boxes[code] = cb
             col.addWidget(cb)
-        col.addWidget(set_role(_label(_("Korean and Russian each have their own reader: one of them at a time, with "
-                                      "English.")), "muted"))
+        col.addWidget(set_role(_label(_("Korean and Russian each need their own text reader, which cannot read "
+                                      "Japanese or Chinese: ticking one of them unticks the others (English stays). "
+                                      "You can change this later.")), "muted"))
         self.tgt = QComboBox()
         for c in cfgmod.BY_KEY["translator.language"].choices:   # shown translated, the value is kept as data
             self.tgt.addItem(_(c), c)

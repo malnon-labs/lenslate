@@ -9,13 +9,16 @@ Fixes from a code review after 0.4.0.
 
 - A pasted DeepL key (or any setting) with a line break no longer makes `config.toml` unreadable, which lost every
   setting at the next save.
-- A typo made by hand in `config.toml` no longer gets the file overwritten with the defaults: lenslate says where the
-  mistake is and saves nothing until it is corrected.
+- A typo made by hand in `config.toml` no longer loses your settings: at the next start lenslate goes back to the
+  last settings that worked and keeps your file as `config.toml.broken`. While it is running, it saves nothing over a
+  file with a mistake.
 - The "vlm" reading method works again (every refresh failed).
 - A character saying "I'm sorry" is translated: the language model's line was taken for the model apologising.
 - Repeated words stay when the original repeats them ("No, no, no" was cut to "No"). Lines already cached keep
   their old wording.
-- Stopping the screen share is noticed: lenslate says so, instead of reading the last picture for ever.
+- Stopping the screen share is noticed: lenslate says so and takes its translations away, instead of reading the
+  last picture for ever.
+- Setup explains why ticking Korean or Russian unticks the other languages.
 - Removing a game hook keeps what a game update or you changed in the game's files since it was installed.
 - The Unity hook uses your "Translate from" and "Translate into" languages (it was always Japanese to English).
 - The RPG Maker hook wraps Chinese and Japanese translations (they ran out of the message window). Reinstall the

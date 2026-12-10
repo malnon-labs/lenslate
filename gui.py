@@ -976,6 +976,8 @@ class Window(QWidget):
         self.settled = steps_snapshot()
         if startup_changes:
             self.notice(_("lenslate changed a setting that no longer fits: %s.") % "; ".join(startup_changes))
+        if cfgmod.repaired:     # config.toml had a mistake and was put right when lenslate started
+            self.notice(cfgmod.repaired_text())
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh_status)
         self.timer.start(2000)

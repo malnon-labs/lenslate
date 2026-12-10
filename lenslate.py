@@ -101,6 +101,11 @@ import version
 from i18n import _
 
 cfgmod.migrate()   # old config.json -> config.toml, once
+# a mistake in config.toml: back to the last settings that worked, before anything reads them (not for the
+# commands that only print or collect information)
+if __name__ == "__main__" and sys.argv[1:2] not in (["help"], ["-h"], ["--help"], ["--version"], ["version"],
+                                                    ["debug-info"]):
+    cfgmod.repair()
 # Settings that need a restart are read once here; the rest are read where used (see config.py for all of them).
 # Screen-sharing portal + PipeWire (portalcap.py): the capture path of Wayland desktops other than KDE, or chosen
 # with [capture] backend = "portal".
@@ -231,6 +236,7 @@ class Shared:
     starting = False
     told = False
     ending = threading.Lock()
+    dropped = False             # the share ended by itself; the overlay has not cleared its cards yet
 
     @classmethod
     def start(cls, on_error=None):
@@ -269,16 +275,22 @@ class Shared:
         return cls.stream is not None and cls.stream.kind == portalcap.WINDOW
 
     @classmethod
-    def image(cls, fresh=False):
-        """The newest picture (fresh: one drawn after now-ish, e.g. after the cards were hidden)."""
+    def check(cls):
+        """Drop a share the desktop stopped (or whose window closed), and say so once."""
         with cls.ending:                 # two threads read the picture: only one drops the share and says so
             st = cls.stream
             if st is not None and st.ended():
                 dbg("portal:", st.error)
                 cls.stop()
                 cls.error = "screen sharing stopped (lenslate share to start it again)"
+                cls.dropped = True
                 notify(_("Screen sharing stopped. Run `lenslate share` to start it again."))
-                st = None
+
+    @classmethod
+    def image(cls, fresh=False):
+        """The newest picture (fresh: one drawn after now-ish, e.g. after the cards were hidden)."""
+        cls.check()
+        st = cls.stream
         if st is None:
             raise RuntimeError(cls.error or ("answer your desktop's screen-sharing question first" if cls.starting
                                              else "screen sharing is not running (lenslate share)"))
@@ -2383,6 +2395,8 @@ class Daemon(QObject):
         self.cfg_timer = QTimer(self)
         self.cfg_timer.setInterval(2000)
         self.cfg_timer.timeout.connect(self.reload_config)
+        if PORTAL:
+            self.cfg_timer.timeout.connect(self.watch_share)
         self.cfg_timer.start()
         self.history = []          # OCR engine: [(grid, cards)] newest first, up to tf.HISTORY
         self.junk = []             # [(rect, until)] areas that only held untranslatable "text" (see OcrPipeline)
@@ -2615,6 +2629,23 @@ class Daemon(QObject):
             finally:
                 self._gpu_busy = False
         threading.Thread(target=work, daemon=True).start()
+
+    def watch_share(self):
+        """Every 2 s: when the screen share has ended, its translations go too (also with automatic translation
+        off, when nothing else would look)."""
+        Shared.check()
+        if Shared.dropped:
+            Shared.dropped = False
+            self.drop_cards()
+
+    def drop_cards(self):
+        """Forget the cards and what is being read: the picture they belong to is gone."""
+        self.gen += 1
+        self.pending = None
+        self.cancel_worker()
+        self.cards, self.raw_cards = [], []
+        self.history = []
+        self.overlay.set("cards", [])
 
     def hide_overlay(self):
         self.hidden = True
@@ -3354,6 +3385,13 @@ def main():
     cmd = " ".join(sys.argv[1:]).strip() or "select"
     clean_stale_frames()
     cfgmod.private_folders()
+    if cfgmod.repaired:
+        print("lenslate: %s" % cfgmod.repaired_text(), flush=True)
+        if sys.argv[1:2] not in (["gui"], ["setup"]):     # the settings window says it itself
+            try:
+                notify(cfgmod.repaired_text())
+            except OSError:
+                pass       # no notify-send: printed above
     import debuginfo
     debuginfo.install("settings window" if sys.argv[1:2] in (["gui"], ["setup"]) else "overlay")   # crashes go to a local log
     if cmd in ("-h", "--help", "help"):

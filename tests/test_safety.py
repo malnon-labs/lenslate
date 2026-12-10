@@ -88,6 +88,84 @@ class PrivateFolders(unittest.TestCase):
         shutil.rmtree(d)
 
 
+class ConfigRepair(unittest.TestCase):
+    """A mistake in config.toml: lenslate goes back to the last settings that worked, by itself."""
+
+    def setUp(self):
+        self.clean()
+        self.addCleanup(self.clean)
+
+    def clean(self):
+        for suffix in ("", ".good", ".broken"):
+            if os.path.exists(cfgmod.CONFIG_PATH + suffix):
+                os.remove(cfgmod.CONFIG_PATH + suffix)
+        cfgmod._cache["mtime"] = object()
+        cfgmod.repaired = None
+
+    def write(self, text):
+        os.makedirs(cfgmod.CONFIG_DIR, exist_ok=True)
+        with open(cfgmod.CONFIG_PATH, "w") as f:
+            f.write(text)
+        cfgmod._cache["mtime"] = object()
+
+    def read(self, suffix=""):
+        with open(cfgmod.CONFIG_PATH + suffix) as f:
+            return f.read()
+
+    def test_the_last_working_settings_come_back_and_the_broken_file_is_kept(self):
+        self.write("[overlay]\nopacity = 0.5\n")          # edited by hand, and fine
+        self.assertEqual(cfgmod.get("overlay.opacity"), 0.5)
+        broken = "[overlay]\nopacity = 0.5\n[oops\n"
+        self.write(broken)
+        self.assertEqual(cfgmod.repair(), "backup")
+        self.assertEqual(cfgmod.get("overlay.opacity"), 0.5)
+        self.assertEqual(self.read(".broken"), broken)
+        self.assertEqual(cfgmod.repaired, "backup")
+        self.assertIn("config.toml.broken", cfgmod.repaired_text())
+        cfgmod.set("overlay.opacity", 0.7)                  # saving works again
+        self.assertEqual(cfgmod.get("overlay.opacity"), 0.7)
+
+    def test_without_an_earlier_copy_the_standard_settings_are_written(self):
+        self.write("[oops\n")
+        self.assertEqual(cfgmod.repair(), "defaults")
+        import tomllib
+        tomllib.loads(self.read())
+        self.assertEqual(self.read(".broken"), "[oops\n")
+
+    def test_a_good_file_is_left_alone(self):
+        self.write("[overlay]\nopacity = 0.5\n")
+        self.assertIsNone(cfgmod.repair())
+        self.assertEqual(self.read(), "[overlay]\nopacity = 0.5\n")
+        self.assertFalse(os.path.exists(cfgmod.CONFIG_PATH + ".broken"))
+
+    def test_the_copy_is_private(self):
+        self.write('[translator]\ndeepl_key = "secret"\n')
+        cfgmod.get("translator.deepl_key")
+        self.assertEqual(os.stat(cfgmod.CONFIG_PATH + ".good").st_mode & 0o777, 0o600)
+
+    def test_starting_lenslate_repairs_it_and_help_does_not_touch_it(self):
+        import subprocess
+        import sys
+        d = tempfile.mkdtemp(dir=SCRATCH)
+        env = dict(os.environ, XDG_CACHE_HOME=os.path.join(d, "cache"), XDG_DATA_HOME=os.path.join(d, "data"),
+                   XDG_CONFIG_HOME=os.path.join(d, "config"), PATH=os.path.join(d, "no-notify-send"))
+        folder = os.path.join(d, "config", "lenslate")
+        os.makedirs(folder)
+        path = os.path.join(folder, "config.toml")
+        with open(path, "w") as f:
+            f.write("[oops\n")
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+        def run(command):
+            return subprocess.run([sys.executable, os.path.join(root, "lenslate.py"), command], env=env,
+                                  capture_output=True, text=True, check=True, timeout=60).stdout
+        run("help")
+        self.assertFalse(os.path.exists(path + ".broken"))
+        self.assertIn("config.toml.broken", run("preset"))
+        self.assertTrue(os.path.exists(path + ".broken"))
+        shutil.rmtree(d)
+
+
 class ConfigRobustness(unittest.TestCase):
     def test_value_where_a_section_belongs(self):
         with open(cfgmod.CONFIG_PATH, "w") as f:

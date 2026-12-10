@@ -85,6 +85,25 @@ class SharingStopped(unittest.TestCase):
                 lenslate.Shared.image()
         said.assert_called_once()
 
+    def test_the_cards_go_away_with_the_share(self):
+        from unittest import mock
+        import lenslate
+
+        st = portalcap.Stream()
+        st._on_closed()
+        self.addCleanup(setattr, lenslate.Shared, "error", None)
+        self.addCleanup(setattr, lenslate.Shared, "dropped", False)
+        daemon = mock.Mock(cards=["a"], raw_cards=["a"], history=["h"], gen=1)
+        daemon.drop_cards = lambda: lenslate.Daemon.drop_cards(daemon)
+        with mock.patch.object(lenslate.Shared, "stream", st), mock.patch.object(lenslate, "notify"):
+            lenslate.Daemon.watch_share(daemon)
+        self.assertEqual((daemon.cards, daemon.raw_cards, daemon.history, daemon.gen), ([], [], [], 2))
+        daemon.overlay.set.assert_any_call("cards", [])
+        daemon.cancel_worker.assert_called_once()
+        daemon.cards = ["new"]
+        lenslate.Daemon.watch_share(daemon)               # nothing more happened: the next cards stay
+        self.assertEqual(daemon.cards, ["new"])
+
 
 if __name__ == "__main__":
     unittest.main()

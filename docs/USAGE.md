@@ -114,7 +114,8 @@ its questions in the terminal instead.
 use it on pixelated fonts: it makes small ordinary text harder to read.
 
 Everything is in `~/.config/lenslate/config.toml`; each setting is explained in the file (the same text the GUI
-shows on hover). Changes apply while lenslate runs.
+shows on hover). Changes apply while lenslate runs. If you edit it and make a mistake, the next start of lenslate
+puts back the last settings that worked (kept in `config.toml.good`) and saves your version as `config.toml.broken`.
 
 The settings window (`lenslate gui`, or `lenslate gui --page=NAME`) has these pages; there is no Advanced page, the
 rarely used settings are folded ("▸ More overlay settings") inside the page they belong to:

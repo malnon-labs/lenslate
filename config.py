@@ -280,6 +280,57 @@ class ConfigError(Exception):
     """config.toml cannot be read, so nothing is saved over it."""
 
 
+repaired = None   # what repair() did when this program started: "backup", "defaults" or None
+
+
+def _write_private(path, content):
+    tmp = "%s.tmp.%d" % (path, os.getpid())
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)    # it can hold the DeepL key
+    with os.fdopen(fd, "wb") as f:
+        f.write(content)
+    os.replace(tmp, path)
+
+
+def repair():
+    """A config.toml with a mistake in it: keep it as config.toml.broken and put back the last settings that
+    worked (or, without such a copy, the standard ones). Returns "backup", "defaults", or None when the file
+    was fine."""
+    global repaired
+    _read()
+    if not _cache["error"]:
+        return None
+    try:
+        os.replace(CONFIG_PATH, CONFIG_PATH + ".broken")
+        try:
+            with open(CONFIG_PATH + ".good", "rb") as f:
+                good = f.read()
+            tomllib.loads(good.decode("utf-8"))
+            _write_private(CONFIG_PATH, good)
+            how = "backup"
+        except (OSError, ValueError):
+            _cache["mtime"] = object()
+            write({})
+            how = "defaults"
+    except OSError as e:
+        print("lenslate: could not repair config.toml: %s" % e, flush=True)
+        return None
+    _cache["mtime"] = object()
+    repaired = how
+    return how
+
+
+def repaired_text():
+    """What to tell the user after repair()."""
+    from i18n import _
+    if repaired == "backup":
+        text = _("Your settings file had a mistake in it, so lenslate went back to the last settings that worked. "
+                 "The file with the mistake was kept as %s.")
+    else:
+        text = _("Your settings file had a mistake in it and there was no earlier copy, so lenslate started with "
+                 "the standard settings. The file with the mistake was kept as %s.")
+    return text % (CONFIG_PATH + ".broken")
+
+
 def _read():
     try:
         m = os.stat(CONFIG_PATH).st_mtime
@@ -290,7 +341,13 @@ def _read():
         if m is not None:
             try:
                 with open(CONFIG_PATH, "rb") as f:
-                    data = tomllib.load(f)
+                    raw = f.read()
+                data = tomllib.loads(raw.decode("utf-8"))
+                if data:      # remember it for repair()
+                    try:
+                        _write_private(CONFIG_PATH + ".good", raw)
+                    except OSError:
+                        pass
             except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as e:
                 error = str(e)
                 print("lenslate: config.toml is not valid (%s); using defaults" % e, flush=True)
@@ -346,7 +403,8 @@ def set(key, value):   # noqa: A001 - config.set reads naturally
 def set_many(values):
     data = {sec: dict(v) if isinstance(v, dict) else v for sec, v in _read().items()}
     if _cache["error"]:   # writing now would replace everything in the file with the defaults
-        raise ConfigError("nothing was saved, because %s has an error: %s. Correct the file (or delete it) first."
+        raise ConfigError("nothing was saved, because %s has an error: %s. Restart lenslate to go back to the last "
+                          "settings that worked, or correct the file."
                           % (CONFIG_PATH, _cache["error"]))
     for key, value in values.items():
         if isinstance(value, str):
