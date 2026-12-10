@@ -115,6 +115,19 @@ class ConfigRobustness(unittest.TestCase):
         text = 'a\nb\tc\r"d"\\e\x00\x7f 日本'
         self.assertEqual(tomllib.loads("v = " + cfgmod._toml(text))["v"], text)
 
+    def test_a_file_that_is_not_utf8_is_not_overwritten_either(self):
+        self.addCleanup(self._forget_config)
+        broken = b"# caf\xe9\n[overlay]\nopacity = 0.5\n"
+        os.makedirs(cfgmod.CONFIG_DIR, exist_ok=True)
+        with open(cfgmod.CONFIG_PATH, "wb") as f:
+            f.write(broken)
+        cfgmod._cache["mtime"] = object()
+        self.assertEqual(cfgmod.get("overlay.opacity"), cfgmod.BY_KEY["overlay.opacity"].default)
+        with self.assertRaises(cfgmod.ConfigError):
+            cfgmod.set("overlay.opacity", 0.9)
+        with open(cfgmod.CONFIG_PATH, "rb") as f:
+            self.assertEqual(f.read(), broken)
+
     def test_a_file_with_a_typo_is_not_overwritten(self):
         self.addCleanup(self._forget_config)
         broken = "[overlay]\nopacity = 0.5\n[translator\n"

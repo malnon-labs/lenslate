@@ -273,7 +273,9 @@ class EnglishToChinese(unittest.TestCase):
     def test_a_refusing_assistant_is_still_caught(self):
         for tr in ("I'm sorry, but I can't translate that.", "I\u2019m sorry, I cannot assist with that.",
                    "I'm sorry, as an AI I have no way to read it.",
-                   "I am sorry, but I am unable to provide a translation."):
+                   "I am sorry, but I am unable to provide a translation.",
+                   "I'm sorry, but I cannot provide an accurate translation of this text.",
+                   "I'm sorry, but I can't help with that request."):
             self.assertTrue(tf.suspicious("ツクでト履ツクでト履", tr), tr)
 
     def test_seed_label_with_a_number(self):

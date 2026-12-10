@@ -230,9 +230,10 @@ class Stream:
         return data, w, h, len(data) // max(1, h)
 
     def stop(self):
-        if self.pipeline is not None:
-            self.pipeline.set_state(self._Gst.State.NULL)
-            self.pipeline = None
+        with self.lock:                  # ended() may be looking at the pipeline on another thread
+            pipeline, self.pipeline = self.pipeline, None
+        if pipeline is not None:         # (outside the lock: stopping waits for the thread that delivers frames)
+            pipeline.set_state(self._Gst.State.NULL)
             with self.lock:
                 self.sample = None
         if self._conn is not None and self._session:

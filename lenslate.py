@@ -230,6 +230,7 @@ class Shared:
     error = None
     starting = False
     told = False
+    ending = threading.Lock()
 
     @classmethod
     def start(cls, on_error=None):
@@ -270,16 +271,18 @@ class Shared:
     @classmethod
     def image(cls, fresh=False):
         """The newest picture (fresh: one drawn after now-ish, e.g. after the cards were hidden)."""
-        st = cls.stream
-        if st is not None and st.ended():
-            dbg("portal:", st.error)
-            cls.stop()
-            cls.error = "screen sharing stopped (lenslate share to start it again)"
-            notify(_("Screen sharing stopped. Run `lenslate share` to start it again."))
-        if cls.stream is None:
+        with cls.ending:                 # two threads read the picture: only one drops the share and says so
+            st = cls.stream
+            if st is not None and st.ended():
+                dbg("portal:", st.error)
+                cls.stop()
+                cls.error = "screen sharing stopped (lenslate share to start it again)"
+                notify(_("Screen sharing stopped. Run `lenslate share` to start it again."))
+                st = None
+        if st is None:
             raise RuntimeError(cls.error or ("answer your desktop's screen-sharing question first" if cls.starting
                                              else "screen sharing is not running (lenslate share)"))
-        img = x_image(cls.stream.frame(newer_than=time.time() - 0.05 if fresh else 0.0, wait=0.7 if fresh else 2.0))
+        img = x_image(st.frame(newer_than=time.time() - 0.05 if fresh else 0.0, wait=0.7 if fresh else 2.0))
         if img.isNull():
             raise RuntimeError("no picture from the shared %s yet" % ("window" if cls.is_window() else "screen"))
         return img

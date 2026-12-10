@@ -90,7 +90,7 @@
   var NOT_FIRST = new RegExp("^(?:" + CODE + ")*[、。，．！？」』）】》〉：；…・ー]");   // never starts a line
 
   function joined(pieces) {
-    return pieces.map(function (p, i) { return (i ? p.space : "") + p.text; }).join("");
+    return pieces.map(function (p) { return p.space + p.text; }).join("");
   }
   function wrapLines(text, size, width) {
     var out = [];
@@ -104,6 +104,7 @@
           var carry = (NOT_FIRST.test(piece.text) && cur.length > 1) ? [cur.pop()] : [];
           out.push(joined(cur));
           cur = carry.concat([piece]);
+          cur[0] = {space: "", text: cur[0].text};     // the space it broke at
         } else cur.push(piece);
       }
       out.push(joined(cur));

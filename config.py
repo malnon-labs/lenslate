@@ -291,7 +291,7 @@ def _read():
             try:
                 with open(CONFIG_PATH, "rb") as f:
                     data = tomllib.load(f)
-            except (OSError, tomllib.TOMLDecodeError) as e:
+            except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as e:
                 error = str(e)
                 print("lenslate: config.toml is not valid (%s); using defaults" % e, flush=True)
         for sec in list(data):   # a known section written as a value (translator = 5) crashed every process

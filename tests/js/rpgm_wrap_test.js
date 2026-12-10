@@ -40,4 +40,6 @@ same(shown("a very long first line of the text\nend").join(" "), "a very long fi
 assert.ok(shown("\\C[2]一二三").join("").startsWith("\\C[2]一"));
 // Latin words inside Chinese are not cut, and keep their spaces
 same(shown("你好 Harold 你好"), ["你好 Harold", "你好"]);
+// spaces in front of a line (centred text) stay; a wrapped line does not start with one
+same(shown("     one two three"), ["     one", "two three"]);
 console.log("ok");

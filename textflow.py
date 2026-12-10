@@ -1161,7 +1161,7 @@ ECHO = re.compile(r"reply with|translation only|native speaker|sentence type|fai
                   r"|请提供|请输入|需要翻译的|无法翻译|please provide|provide the text|"
                   # "I'm sorry" alone is dialogue (ごめんな); only a refusal to do the job counts
                   r"(?:i['’]?m|i am) sorry\b[^.!?]{0,20}?(?:\bas an ai\b|\bi(?: ?can(?:not|['’]t)| can not|(?: am|['’]m) "
-                  r"(?:unable|not able) to) (?:translate|assist|process|fulfil|provide (?:a|the) translation))|"
+                  r"(?:unable|not able) to) (?:translate|assist|process|fulfil|help with (?:that|this) request|provide [^.!?]{0,20}?translation))|"
                   r"por favor,? (?:proporciona|forne[çc]a|envie|env[ií]a)", re.I)
 
 
