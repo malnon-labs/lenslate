@@ -2,11 +2,13 @@
 import json
 import os
 import re
+import shutil
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
 
-from tests import ROOT  # noqa: F401 - sets up the scratch folders first
+from tests import ROOT  # sets up the scratch folders first
 import config as cfgmod
 import hooks
 import rpgm
@@ -224,6 +226,14 @@ class UnityHookSettings(unittest.TestCase):
             cfgmod.set_many({"translator.sources": sources, "translator.language": target})
             hooks.install(self.root)
             self.assertEqual((self.value("FromLanguage"), self.value("Language")), want, (sources, target))
+
+
+class RpgmPluginScript(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_message_wrapping_in_a_mocked_game(self):
+        r = subprocess.run(["node", os.path.join(ROOT, "tests", "js", "rpgm_wrap_test.js")], capture_output=True,
+                           text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
 class RenpyHookTests(unittest.TestCase):

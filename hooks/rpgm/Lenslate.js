@@ -81,15 +81,32 @@
     if ($gameMessage.faceName && $gameMessage.faceName() !== "") w -= 168;   // text starts right of the face (MV and MZ)
     return w;
   }
+  // Chinese and Japanese have no spaces: a line may break between any two of their characters
+  var WIDE = "\\u3000-\\u303f\\u3040-\\u30ff\\u3400-\\u4dbf\\u4e00-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef";
+  var CODE = "\\\\[A-Za-z]+\\[[^\\]]*\\]|\\\\[A-Za-z{}!.|^$<>]";
+  // one piece that must stay together: a wide character (with the escape codes before it), or a word
+  var PIECE = new RegExp("( *)((?:" + CODE + ")*[" + WIDE + "]|(?:" + CODE + "|[^ \\\\" + WIDE + "]|\\\\)+)", "g");
+  var WIDE_END = new RegExp("[" + WIDE + "]$"), WIDE_START = new RegExp("^[" + WIDE + "]");
+  var NOT_FIRST = new RegExp("^(?:" + CODE + ")*[、。，．！？」』）】》〉：；…・ー]");   // never starts a line
+
+  function joined(pieces) {
+    return pieces.map(function (p, i) { return (i ? p.space : "") + p.text; }).join("");
+  }
   function wrapLines(text, size, width) {
     var out = [];
     text.split("\n").forEach(function (line) {
-      var words = line.split(" "), cur = "";
-      words.forEach(function (w) {
-        var next = cur ? cur + " " + w : w;
-        if (cur && measure(next, size) > width) { out.push(cur); cur = w; } else cur = next;
-      });
-      out.push(cur);
+      var cur = [], m;
+      PIECE.lastIndex = 0;
+      while ((m = PIECE.exec(line)) !== null) {
+        var piece = {space: m[1], text: m[2]};
+        if (cur.length && measure(joined(cur.concat([piece])), size) > width) {
+          // punctuation takes the character before it along to the new line
+          var carry = (NOT_FIRST.test(piece.text) && cur.length > 1) ? [cur.pop()] : [];
+          out.push(joined(cur));
+          cur = carry.concat([piece]);
+        } else cur.push(piece);
+      }
+      out.push(joined(cur));
     });
     return out;
   }
@@ -97,7 +114,9 @@
     var lines = text.split("\n"), head = "";
     // MV speaker line (translated separately by lenslate): keep it as the first line
     if (lines.length > 1 && measure(lines[0], baseSize()) < wrapWidth() / 2) { head = lines.shift() + "\n"; }
-    var body = lines.join(" "), size = baseSize(), width = wrapWidth(), maxLines = head ? 3 : 4;
+    var body = lines.reduce(function (all, line) {     // no space between two Chinese or Japanese characters
+          return all + (WIDE_END.test(all) && WIDE_START.test(line) ? "" : " ") + line;
+        }), size = baseSize(), width = wrapWidth(), maxLines = head ? 3 : 4;
     var wrapped = wrapLines(body, size, width), shrink = "";
     for (var step = 1; step <= 2 && wrapped.length > maxLines && size - 12 >= 16; step++) {   // \} = 12 px smaller
       shrink += "\\}"; size -= 12;
