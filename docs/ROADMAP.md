@@ -60,6 +60,7 @@ read at once only when the same game is in front). Tried on a real Cinnamon desk
 
 ### Getting the word out (2026-12-10)
 lenslate is a niche tool, so the plan is to go where Linux players already are, and to be upfront that it is early.
+**The new name comes first:** I won't promote it until the rename is done.
 - **Easy to find on GitHub:** topics, a social preview picture, and a short moving demo of a real game being
   translated (the README only has still pictures).
 - **Tell people:** Linux gaming, visual novel and Japanese-learning communities, a "Show HN", GamingOnLinux and
