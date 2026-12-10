@@ -2318,28 +2318,28 @@ msgstr "未找到带独立显存的显卡"
 msgid "; No GPU runs everything on the processor"
 msgstr "；无 GPU 预设全部在处理器上运行"
 
-#: lenslate.py:250
+#: lenslate.py:267
 #, python-format
 msgid "Your desktop now asks what lenslate may see. %s"
 msgstr "你的桌面现在会询问 lenslate 可以看到什么。%s"
 
-#: lenslate.py:287
+#: lenslate.py:304
 msgid "Screen sharing stopped. Run `lenslate share` to start it again."
 msgstr "屏幕共享已停止。运行 `lenslate share` 即可重新开始。"
 
-#: lenslate.py:488
+#: lenslate.py:505
 msgid "Click the game once, so lenslate knows which window to read"
 msgstr "请点击一次游戏，让 lenslate 知道要读取哪个窗口"
 
-#: lenslate.py:723
+#: lenslate.py:740
 msgid "The shared window does not fill the screen. Your desktop does not tell lenslate where a window is, so make the game fullscreen or borderless - or run `lenslate share` and share the whole screen (the cards then blink while lenslate reads)."
 msgstr "共享的窗口没有占满屏幕。桌面不会告诉 lenslate 窗口在哪里，所以请把游戏设为全屏或无边框窗口，或者运行 `lenslate share` 并共享整个屏幕（这样 lenslate 读取时卡片会闪烁）。"
 
-#: lenslate.py:2421
+#: lenslate.py:2438
 msgid "The language model is not downloaded, so lenslate translates with the fast processor translator (machine-like wording). Download it in lenslate's Models page for better translations."
 msgstr "语言模型尚未下载，所以 lenslate 先用处理器上的快速翻译器翻译（措辞较生硬）。在 lenslate 的“模型”页面下载它，可以得到更好的翻译。"
 
-#: lenslate.py:2427
+#: lenslate.py:2444
 #, python-format
 msgid ""
 "New names to check: %s\n"
@@ -2348,89 +2348,89 @@ msgstr ""
 "有新的名字需要确认：%s\n"
 "lenslate names %s"
 
-#: lenslate.py:2429
+#: lenslate.py:2446
 msgid "OCR helper not installed (ocr-venv); using the vision model"
 msgstr "未安装 OCR 辅助程序（ocr-venv）；改用视觉模型"
 
-#: lenslate.py:2436 lenslate.py:2573
+#: lenslate.py:2453 lenslate.py:2590
 #, python-format
 msgid "Screen sharing: %s"
 msgstr "屏幕共享：%s"
 
-#: lenslate.py:2510
+#: lenslate.py:2527
 msgid "auto on"
 msgstr "自动 开"
 
-#: lenslate.py:2510
+#: lenslate.py:2527
 msgid "auto off"
 msgstr "自动 关"
 
-#: lenslate.py:2553
+#: lenslate.py:2570
 #, python-format
 msgid "translator: %s"
 msgstr "翻译器：%s"
 
-#: lenslate.py:2700
+#: lenslate.py:2718
 msgid "Translating the whole shared window. To read only part of it, pick an area again."
 msgstr "正在翻译整个共享窗口。如只需读取其中一部分，请重新选择区域。"
 
-#: lenslate.py:2715
+#: lenslate.py:2733
 msgid "Click a window to translate all of it, or drag a box around the text  ·  Esc or right-click to cancel"
 msgstr "单击窗口即可翻译整个窗口，或拖框选中文字  ·  Esc 或右键取消"
 
-#: lenslate.py:2716
+#: lenslate.py:2734
 msgid "Click to translate this window"
 msgstr "点击翻译此窗口"
 
-#: lenslate.py:2752
+#: lenslate.py:2770
 msgid "No window found there. Drag a box around the text instead."
 msgstr "那里没有找到窗口。请改为拖框选中文字。"
 
-#: lenslate.py:2767
+#: lenslate.py:2785
 #, python-format
 msgid "Capture failed: %s"
 msgstr "截图失败：%s"
 
-#: lenslate.py:2913
+#: lenslate.py:2931
 msgid "The monitors changed since last time: pick the area again."
 msgstr "自上次以来显示器已更改：请重新选择区域。"
 
-#: lenslate.py:2925
+#: lenslate.py:2943
 msgid "The area from last time: click the game to read it, or pick a new area"
 msgstr "上次的区域：点击游戏即可读取，或选择新区域"
 
-#: lenslate.py:2937 lenslate.py:2941
+#: lenslate.py:2955 lenslate.py:2959
 msgid "translating…"
 msgstr "翻译中…"
 
-#: lenslate.py:2996
+#: lenslate.py:3014
 msgid "auto needs a shared window, not a whole screen (lenslate share)"
 msgstr "自动翻译需要共享窗口，而不是整个屏幕（lenslate share）"
 
-#: lenslate.py:3174
+#: lenslate.py:3192
 msgid "This desktop does not tell where the mouse pointer is: all cards are shown"
 msgstr "此桌面不提供鼠标指针的位置：显示所有卡片"
 
-#: lenslate.py:3295
+#: lenslate.py:3313
 #, python-format
 msgid "error: %s"
 msgstr "错误：%s"
 
-#: config.py:326
+#: config.py:359
 #, python-format
 msgid "Your settings file had a mistake in it, so lenslate went back to the last settings that worked. The file with the mistake was kept as %s."
 msgstr "设置文件中有错误,因此 lenslate 已恢复到上次可用的设置。出错的文件保存为 %s。"
 
-#: config.py:329
+#: config.py:362
 #, python-format
 msgid "Your settings file had a mistake in it and there was no earlier copy, so lenslate started with the standard settings. The file with the mistake was kept as %s."
 msgstr "设置文件中有错误,且没有以前的副本,因此 lenslate 使用默认设置启动。出错的文件保存为 %s。"
 
-#: config.py:453
+#: config.py:493
 msgid "lenslate settings. Lines starting with # are explanations or unchanged defaults: remove the # in front of a setting to change it. lenslate picks up changes while running."
 msgstr "lenslate 设置。以 # 开头的行是说明或未改动的默认值：删除某个设置前面的 # 就能修改它。lenslate 运行时会自动应用修改。"
 
-#: config.py:466
+#: config.py:506
 #, python-format
 msgid "one of: %s"
 msgstr "可选值：%s"

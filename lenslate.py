@@ -57,6 +57,7 @@ import base64
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import queue
@@ -75,6 +76,34 @@ import names as nm
 import notifications as notif
 import textflow as tf
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+APP_ID = "lenslate"
+# the command socket: a full path in the user's own runtime folder (a bare name would land in the shared /tmp,
+# where another user could take the name first); the lock file sits next to it
+SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir(), "lenslate-%d" % os.getuid())
+
+
+def already_running():
+    """Does a running lenslate answer on the command socket?"""
+    with socket.socket(socket.AF_UNIX) as s:
+        try:
+            s.connect(SOCK)
+        except OSError:
+            return False
+    return True
+
+
+import config as cfgmod  # noqa: E402
+
+cfgmod.migrate()   # old config.json -> config.toml, once
+# A mistake in config.toml: back to the last settings that worked, before anything reads them. Only when lenslate
+# or its settings window is starting: a hotkey pressed while it runs must not move a file you are still editing.
+# (Not for the commands that only print or collect information.)
+if (__name__ == "__main__"
+        and sys.argv[1:2] not in (["help"], ["-h"], ["--help"], ["--version"], ["version"], ["debug-info"])
+        and (sys.argv[1:2] in (["gui"], ["setup"]) or not already_running())):
+    cfgmod.repair()
+
 # X11 session (no Wayland compositor), or forced for a test with LENSLATE_PLATFORM=x11: windows, capture and the
 # overlay go through X (x11.py, overlay-x11.qml). Otherwise Wayland with KWin + layer-shell.
 import captureinfo  # noqa: E402 - the one place that decides the capture method (and explains it)
@@ -90,22 +119,10 @@ else:
 # The overlay is plain 2D. The software renderer needs no VRAM, which matters because the game and the
 # vision model already fill the GPU (the GPU renderer then silently draws nothing).
 os.environ.setdefault("QT_QUICK_BACKEND", "software")
-HERE = os.path.dirname(os.path.abspath(__file__))
-APP_ID = "lenslate"
-# the command socket: a full path in the user's own runtime folder (a bare name would land in the shared /tmp,
-# where another user could take the name first); the lock file sits next to it
-SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir(), "lenslate-%d" % os.getuid())
-import config as cfgmod
 import debuginfo  # noqa: E402
 import version
 from i18n import _
 
-cfgmod.migrate()   # old config.json -> config.toml, once
-# a mistake in config.toml: back to the last settings that worked, before anything reads them (not for the
-# commands that only print or collect information)
-if __name__ == "__main__" and sys.argv[1:2] not in (["help"], ["-h"], ["--help"], ["--version"], ["version"],
-                                                    ["debug-info"]):
-    cfgmod.repair()
 # Settings that need a restart are read once here; the rest are read where used (see config.py for all of them).
 # Screen-sharing portal + PipeWire (portalcap.py): the capture path of Wayland desktops other than KDE, or chosen
 # with [capture] backend = "portal".
@@ -2645,6 +2662,7 @@ class Daemon(QObject):
         self.cancel_worker()
         self.cards, self.raw_cards = [], []
         self.history = []
+        self.last_sig = None      # the same picture shared again is read again
         self.overlay.set("cards", [])
 
     def hide_overlay(self):
@@ -3386,7 +3404,7 @@ def main():
     clean_stale_frames()
     cfgmod.private_folders()
     if cfgmod.repaired:
-        print("lenslate: %s" % cfgmod.repaired_text(), flush=True)
+        print("lenslate: %s" % cfgmod.repaired_text(), file=sys.stderr, flush=True)
         if sys.argv[1:2] not in (["gui"], ["setup"]):     # the settings window says it itself
             try:
                 notify(cfgmod.repaired_text())

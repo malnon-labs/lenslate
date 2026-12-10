@@ -97,7 +97,7 @@ class ConfigRepair(unittest.TestCase):
 
     def clean(self):
         for suffix in ("", ".good", ".broken"):
-            if os.path.exists(cfgmod.CONFIG_PATH + suffix):
+            if os.path.lexists(cfgmod.CONFIG_PATH + suffix):      # (also a link whose file is gone)
                 os.remove(cfgmod.CONFIG_PATH + suffix)
         cfgmod._cache["mtime"] = object()
         cfgmod.repaired = None
@@ -138,6 +138,60 @@ class ConfigRepair(unittest.TestCase):
         self.assertEqual(self.read(), "[overlay]\nopacity = 0.5\n")
         self.assertFalse(os.path.exists(cfgmod.CONFIG_PATH + ".broken"))
 
+    def test_a_file_without_a_single_setting_does_not_replace_the_good_copy(self):
+        self.write("[overlay]\nopacity = 0.5\n")
+        cfgmod.get("overlay.opacity")
+        for empty in ("[translator]\n", "[general]\n#ui_language = \"auto\"\n[overlay]\n", ""):
+            self.write(empty)
+            cfgmod.get("overlay.opacity")
+            self.assertIn("opacity = 0.5", self.read(".good"), empty)
+
+    def test_what_lenslate_saves_is_the_new_good_copy_at_once(self):
+        cfgmod.set("overlay.opacity", 0.6)
+        self.assertIn("opacity = 0.6", self.read(".good"))
+
+    def test_a_restore_that_cannot_be_written_keeps_the_good_copy(self):
+        from unittest import mock
+        self.write("[overlay]\nopacity = 0.5\n")
+        cfgmod.get("overlay.opacity")
+        self.write("[oops\n")
+        real = cfgmod._write_private
+
+        def full_disk(path, content):
+            if os.path.basename(path) == "config.toml":
+                raise OSError(28, "No space left on device")
+            real(path, content)
+        with mock.patch.object(cfgmod, "_write_private", full_disk):
+            self.assertIsNone(cfgmod.repair())
+        self.assertEqual(self.read(), "[oops\n")
+        self.assertIn("opacity = 0.5", self.read(".good"))
+        self.assertEqual(cfgmod.repair(), "backup")       # next time, with room again
+
+    def test_a_second_repair_leaves_the_users_file_in_broken(self):
+        self.write("[overlay]\nopacity = 0.5\n")
+        cfgmod.get("overlay.opacity")
+        self.write("[oops\n")
+        cfgmod.repair()
+        self.assertIsNone(cfgmod.repair())
+        self.assertEqual(self.read(".broken"), "[oops\n")
+
+    def test_a_linked_config_file_stays_a_link(self):
+        dotfile = os.path.join(tempfile.mkdtemp(dir=SCRATCH), "lenslate.toml")
+        with open(dotfile, "w") as f:
+            f.write("[overlay]\nopacity = 0.5\n")
+        os.makedirs(cfgmod.CONFIG_DIR, exist_ok=True)
+        os.symlink(dotfile, cfgmod.CONFIG_PATH)
+        cfgmod._cache["mtime"] = object()
+        cfgmod.get("overlay.opacity")
+        with open(dotfile, "w") as f:
+            f.write("[oops\n")
+        cfgmod._cache["mtime"] = object()
+        self.assertEqual(cfgmod.repair(), "backup")
+        self.assertTrue(os.path.islink(cfgmod.CONFIG_PATH))
+        with open(dotfile) as f:
+            self.assertIn("opacity = 0.5", f.read())
+        shutil.rmtree(os.path.dirname(dotfile))
+
     def test_the_copy_is_private(self):
         self.write('[translator]\ndeepl_key = "secret"\n')
         cfgmod.get("translator.deepl_key")
@@ -158,10 +212,22 @@ class ConfigRepair(unittest.TestCase):
 
         def run(command):
             return subprocess.run([sys.executable, os.path.join(root, "lenslate.py"), command], env=env,
-                                  capture_output=True, text=True, check=True, timeout=60).stdout
+                                  capture_output=True, text=True, check=True, timeout=60)
         run("help")
         self.assertFalse(os.path.exists(path + ".broken"))
-        self.assertIn("config.toml.broken", run("preset"))
+        # lenslate is running (its command socket answers): a hotkey must not move a file you are still editing
+        import socket
+        env["XDG_RUNTIME_DIR"] = tempfile.mkdtemp(dir="/tmp")      # (a socket's path has to be short)
+        self.addCleanup(shutil.rmtree, env["XDG_RUNTIME_DIR"])
+        with socket.socket(socket.AF_UNIX) as running:
+            running.bind(os.path.join(env["XDG_RUNTIME_DIR"], "lenslate-%d" % os.getuid()))
+            running.listen()
+            run("preset")
+            self.assertFalse(os.path.exists(path + ".broken"))
+        os.remove(os.path.join(env["XDG_RUNTIME_DIR"], "lenslate-%d" % os.getuid()))
+        r = run("preset")
+        self.assertIn("config.toml.broken", r.stderr)
+        self.assertNotIn("mistake", r.stdout)          # stdout belongs to the command (the browser's messages)
         self.assertTrue(os.path.exists(path + ".broken"))
         shutil.rmtree(d)
 

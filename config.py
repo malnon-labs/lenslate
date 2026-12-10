@@ -8,8 +8,11 @@ Priority: environment variable (for testing) > config.toml > default.
 Hand edits are picked up while lenslate runs (the daemon checks the file's time every 2 s).
 Pure standard library (tomllib), so helper processes in other environments can use it too.
 """
+import contextlib
 import json
 import os
+import sys
+import threading
 import tomllib
 
 CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "lenslate")
@@ -284,35 +287,65 @@ repaired = None   # what repair() did when this program started: "backup", "defa
 
 
 def _write_private(path, content):
-    tmp = "%s.tmp.%d" % (path, os.getpid())
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)    # it can hold the DeepL key
+    """Replace a file in one step, readable by the user only (it can hold the DeepL key)."""
+    tmp = "%s.tmp.%d.%d" % (path, os.getpid(), threading.get_ident())
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "wb") as f:
         f.write(content)
+    os.chmod(tmp, 0o600)
     os.replace(tmp, path)
+
+
+def _has_settings(data):
+    """At least one setting is written out. A file of headings and comments only (or half saved by an editor)
+    is not worth keeping as the copy to go back to."""
+    return any(isinstance(v, dict) and v for v in data.values())
+
+
+def _keep_good(content):
+    try:
+        _write_private(CONFIG_PATH + ".good", content)
+    except OSError:
+        pass
+
+
+@contextlib.contextmanager
+def _repair_lock():
+    import fcntl
+    with open(CONFIG_PATH + ".lock", "a") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
 
 
 def repair():
     """A config.toml with a mistake in it: keep it as config.toml.broken and put back the last settings that
-    worked (or, without such a copy, the standard ones). Returns "backup", "defaults", or None when the file
-    was fine."""
+    worked (or, without such a copy, the standard ones). Returns "backup", "defaults", or None when nothing was
+    done. config.toml is replaced in one step, so it is never missing in between."""
     global repaired
     _read()
     if not _cache["error"]:
         return None
     try:
-        os.replace(CONFIG_PATH, CONFIG_PATH + ".broken")
-        try:
-            with open(CONFIG_PATH + ".good", "rb") as f:
-                good = f.read()
-            tomllib.loads(good.decode("utf-8"))
-            _write_private(CONFIG_PATH, good)
-            how = "backup"
-        except (OSError, ValueError):
+        with _repair_lock():
             _cache["mtime"] = object()
-            write({})
-            how = "defaults"
+            _read()                      # another lenslate may have repaired it while we waited
+            if not _cache["error"]:
+                return None
+            try:
+                with open(CONFIG_PATH + ".good", "rb") as f:
+                    good = f.read()
+                if not _has_settings(tomllib.loads(good.decode("utf-8"))):
+                    good = None
+            except (OSError, ValueError):
+                good = None
+            how = "backup" if good is not None else "defaults"
+            target = os.path.realpath(CONFIG_PATH)      # a linked file (dotfiles) stays linked
+            with open(target, "rb") as f:
+                broken = f.read()
+            _write_private(CONFIG_PATH + ".broken", broken)
+            _write_private(target, good if good is not None else _render({}).encode("utf-8"))
     except OSError as e:
-        print("lenslate: could not repair config.toml: %s" % e, flush=True)
+        print("lenslate: could not repair config.toml: %s" % e, file=sys.stderr, flush=True)
         return None
     _cache["mtime"] = object()
     repaired = how
@@ -343,14 +376,11 @@ def _read():
                 with open(CONFIG_PATH, "rb") as f:
                     raw = f.read()
                 data = tomllib.loads(raw.decode("utf-8"))
-                if data:      # remember it for repair()
-                    try:
-                        _write_private(CONFIG_PATH + ".good", raw)
-                    except OSError:
-                        pass
+                if _has_settings(data):      # remember it for repair()
+                    _keep_good(raw)
             except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as e:
                 error = str(e)
-                print("lenslate: config.toml is not valid (%s); using defaults" % e, flush=True)
+                print("lenslate: config.toml is not valid (%s); using defaults" % e, file=sys.stderr, flush=True)
         for sec in list(data):   # a known section written as a value (translator = 5) crashed every process
             if sec in SECTIONS and not isinstance(data[sec], dict):
                 print("lenslate: [%s] in config.toml is not a section; using its defaults" % sec, flush=True)
@@ -443,7 +473,17 @@ def _wrap(text, width=100):
 
 
 def write(data):
-    """Write config.toml: every known setting with its description as a comment (defaults commented out),
+    """Save config.toml (and the copy repair() goes back to)."""
+    content = _render(data).encode("utf-8")
+    os.makedirs(CONFIG_DIR, exist_ok=True)
+    _write_private(CONFIG_PATH, content)
+    if _has_settings(data):
+        _keep_good(content)
+    _cache["mtime"] = object()
+
+
+def _render(data):
+    """The text of config.toml: every known setting with its description as a comment (defaults commented out),
     then any other sections (e.g. per-game ones) as they are."""
     try:      # the explanations in the window language (the settings window shows the same texts)
         from i18n import _
@@ -492,15 +532,7 @@ def write(data):
                 lines.append("[%s.%s]" % (sec, k))
                 lines += ["%s = %s" % (kk, _toml(vv)) for kk, vv in v.items()]
         lines.append("")
-    os.makedirs(CONFIG_DIR, exist_ok=True)
-    tmp = CONFIG_PATH + ".tmp"
-    # only the user may read it: it can hold the DeepL key ([translator] deepl_key)
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines))
-    os.chmod(tmp, 0o600)
-    os.replace(tmp, CONFIG_PATH)
-    _cache["mtime"] = object()
+    return "\n".join(lines)
 
 
 def migrate():

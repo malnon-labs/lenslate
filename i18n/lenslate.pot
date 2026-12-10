@@ -2301,117 +2301,117 @@ msgstr ""
 msgid "; No GPU runs everything on the processor"
 msgstr ""
 
-#: lenslate.py:250
+#: lenslate.py:267
 #, python-format
 msgid "Your desktop now asks what lenslate may see. %s"
 msgstr ""
 
-#: lenslate.py:287
+#: lenslate.py:304
 msgid "Screen sharing stopped. Run `lenslate share` to start it again."
 msgstr ""
 
-#: lenslate.py:488
+#: lenslate.py:505
 msgid "Click the game once, so lenslate knows which window to read"
 msgstr ""
 
-#: lenslate.py:723
+#: lenslate.py:740
 msgid "The shared window does not fill the screen. Your desktop does not tell lenslate where a window is, so make the game fullscreen or borderless - or run `lenslate share` and share the whole screen (the cards then blink while lenslate reads)."
 msgstr ""
 
-#: lenslate.py:2421
+#: lenslate.py:2438
 msgid "The language model is not downloaded, so lenslate translates with the fast processor translator (machine-like wording). Download it in lenslate's Models page for better translations."
 msgstr ""
 
-#: lenslate.py:2427
+#: lenslate.py:2444
 #, python-format
 msgid ""
 "New names to check: %s\n"
 "lenslate names %s"
 msgstr ""
 
-#: lenslate.py:2429
+#: lenslate.py:2446
 msgid "OCR helper not installed (ocr-venv); using the vision model"
 msgstr ""
 
-#: lenslate.py:2436 lenslate.py:2573
+#: lenslate.py:2453 lenslate.py:2590
 #, python-format
 msgid "Screen sharing: %s"
 msgstr ""
 
-#: lenslate.py:2510
+#: lenslate.py:2527
 msgid "auto on"
 msgstr ""
 
-#: lenslate.py:2510
+#: lenslate.py:2527
 msgid "auto off"
 msgstr ""
 
-#: lenslate.py:2553
+#: lenslate.py:2570
 #, python-format
 msgid "translator: %s"
 msgstr ""
 
-#: lenslate.py:2700
+#: lenslate.py:2718
 msgid "Translating the whole shared window. To read only part of it, pick an area again."
 msgstr ""
 
-#: lenslate.py:2715
+#: lenslate.py:2733
 msgid "Click a window to translate all of it, or drag a box around the text  ·  Esc or right-click to cancel"
 msgstr ""
 
-#: lenslate.py:2716
+#: lenslate.py:2734
 msgid "Click to translate this window"
 msgstr ""
 
-#: lenslate.py:2752
+#: lenslate.py:2770
 msgid "No window found there. Drag a box around the text instead."
 msgstr ""
 
-#: lenslate.py:2767
+#: lenslate.py:2785
 #, python-format
 msgid "Capture failed: %s"
 msgstr ""
 
-#: lenslate.py:2913
+#: lenslate.py:2931
 msgid "The monitors changed since last time: pick the area again."
 msgstr ""
 
-#: lenslate.py:2925
+#: lenslate.py:2943
 msgid "The area from last time: click the game to read it, or pick a new area"
 msgstr ""
 
-#: lenslate.py:2937 lenslate.py:2941
+#: lenslate.py:2955 lenslate.py:2959
 msgid "translating…"
 msgstr ""
 
-#: lenslate.py:2996
+#: lenslate.py:3014
 msgid "auto needs a shared window, not a whole screen (lenslate share)"
 msgstr ""
 
-#: lenslate.py:3174
+#: lenslate.py:3192
 msgid "This desktop does not tell where the mouse pointer is: all cards are shown"
 msgstr ""
 
-#: lenslate.py:3295
+#: lenslate.py:3313
 #, python-format
 msgid "error: %s"
 msgstr ""
 
-#: config.py:326
+#: config.py:359
 #, python-format
 msgid "Your settings file had a mistake in it, so lenslate went back to the last settings that worked. The file with the mistake was kept as %s."
 msgstr ""
 
-#: config.py:329
+#: config.py:362
 #, python-format
 msgid "Your settings file had a mistake in it and there was no earlier copy, so lenslate started with the standard settings. The file with the mistake was kept as %s."
 msgstr ""
 
-#: config.py:453
+#: config.py:493
 msgid "lenslate settings. Lines starting with # are explanations or unchanged defaults: remove the # in front of a setting to change it. lenslate picks up changes while running."
 msgstr ""
 
-#: config.py:466
+#: config.py:506
 #, python-format
 msgid "one of: %s"
 msgstr ""

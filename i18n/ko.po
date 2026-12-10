@@ -2318,28 +2318,28 @@ msgstr "전용 메모리가 있는 그래픽 카드를 찾지 못했습니다"
 msgid "; No GPU runs everything on the processor"
 msgstr "; GPU 없음은 모든 것을 프로세서에서 돌립니다"
 
-#: lenslate.py:250
+#: lenslate.py:267
 #, python-format
 msgid "Your desktop now asks what lenslate may see. %s"
 msgstr "이제 데스크톱이 lenslate가 무엇을 볼 수 있는지 묻습니다. %s"
 
-#: lenslate.py:287
+#: lenslate.py:304
 msgid "Screen sharing stopped. Run `lenslate share` to start it again."
 msgstr "화면 공유가 중지되었습니다. 다시 시작하려면 `lenslate share`를 실행하세요."
 
-#: lenslate.py:488
+#: lenslate.py:505
 msgid "Click the game once, so lenslate knows which window to read"
 msgstr "게임을 한 번 클릭하세요. 그러면 lenslate가 어느 창을 읽을지 압니다"
 
-#: lenslate.py:723
+#: lenslate.py:740
 msgid "The shared window does not fill the screen. Your desktop does not tell lenslate where a window is, so make the game fullscreen or borderless - or run `lenslate share` and share the whole screen (the cards then blink while lenslate reads)."
 msgstr "공유한 창이 화면 전체를 채우지 않습니다. 데스크톱은 창의 위치를 lenslate에 알려 주지 않으므로, 게임을 전체 화면이나 테두리 없는 창으로 하거나 `lenslate share`를 실행해 화면 전체를 공유하세요(그러면 lenslate가 읽는 동안 카드가 깜박입니다)."
 
-#: lenslate.py:2421
+#: lenslate.py:2438
 msgid "The language model is not downloaded, so lenslate translates with the fast processor translator (machine-like wording). Download it in lenslate's Models page for better translations."
 msgstr "언어 모델이 다운로드되지 않아 lenslate가 프로세서의 빠른 번역기로 번역합니다(기계적인 표현). 더 나은 번역을 원하면 lenslate의 모델 페이지에서 다운로드하세요."
 
-#: lenslate.py:2427
+#: lenslate.py:2444
 #, python-format
 msgid ""
 "New names to check: %s\n"
@@ -2348,89 +2348,89 @@ msgstr ""
 "확인할 새 이름: %s\n"
 "lenslate names %s"
 
-#: lenslate.py:2429
+#: lenslate.py:2446
 msgid "OCR helper not installed (ocr-venv); using the vision model"
 msgstr "OCR 도우미(ocr-venv)가 설치되지 않아 이미지 모델을 사용합니다"
 
-#: lenslate.py:2436 lenslate.py:2573
+#: lenslate.py:2453 lenslate.py:2590
 #, python-format
 msgid "Screen sharing: %s"
 msgstr "화면 공유: %s"
 
-#: lenslate.py:2510
+#: lenslate.py:2527
 msgid "auto on"
 msgstr "자동 켜짐"
 
-#: lenslate.py:2510
+#: lenslate.py:2527
 msgid "auto off"
 msgstr "자동 꺼짐"
 
-#: lenslate.py:2553
+#: lenslate.py:2570
 #, python-format
 msgid "translator: %s"
 msgstr "번역기: %s"
 
-#: lenslate.py:2700
+#: lenslate.py:2718
 msgid "Translating the whole shared window. To read only part of it, pick an area again."
 msgstr "공유한 창 전체를 번역합니다. 일부만 읽으려면 영역을 다시 선택하세요."
 
-#: lenslate.py:2715
+#: lenslate.py:2733
 msgid "Click a window to translate all of it, or drag a box around the text  ·  Esc or right-click to cancel"
 msgstr "창을 클릭하면 전체를 번역하고, 드래그하면 글자 영역을 지정합니다  ·  Esc 또는 오른쪽 클릭으로 취소"
 
-#: lenslate.py:2716
+#: lenslate.py:2734
 msgid "Click to translate this window"
 msgstr "클릭하여 이 창 번역"
 
-#: lenslate.py:2752
+#: lenslate.py:2770
 msgid "No window found there. Drag a box around the text instead."
 msgstr "거기에서 창을 찾지 못했습니다. 대신 글자를 드래그로 감싸세요."
 
-#: lenslate.py:2767
+#: lenslate.py:2785
 #, python-format
 msgid "Capture failed: %s"
 msgstr "캡처 실패: %s"
 
-#: lenslate.py:2913
+#: lenslate.py:2931
 msgid "The monitors changed since last time: pick the area again."
 msgstr "지난번 이후 모니터가 바뀌었습니다. 영역을 다시 선택하세요."
 
-#: lenslate.py:2925
+#: lenslate.py:2943
 msgid "The area from last time: click the game to read it, or pick a new area"
 msgstr "지난번 영역입니다. 게임을 클릭하면 읽고, 새 영역을 선택할 수도 있습니다"
 
-#: lenslate.py:2937 lenslate.py:2941
+#: lenslate.py:2955 lenslate.py:2959
 msgid "translating…"
 msgstr "번역 중…"
 
-#: lenslate.py:2996
+#: lenslate.py:3014
 msgid "auto needs a shared window, not a whole screen (lenslate share)"
 msgstr "자동 번역에는 화면 전체가 아니라 공유한 창이 필요합니다 (lenslate share)"
 
-#: lenslate.py:3174
+#: lenslate.py:3192
 msgid "This desktop does not tell where the mouse pointer is: all cards are shown"
 msgstr "이 데스크톱은 마우스 포인터의 위치를 알려 주지 않습니다. 모든 카드를 표시합니다"
 
-#: lenslate.py:3295
+#: lenslate.py:3313
 #, python-format
 msgid "error: %s"
 msgstr "오류: %s"
 
-#: config.py:326
+#: config.py:359
 #, python-format
 msgid "Your settings file had a mistake in it, so lenslate went back to the last settings that worked. The file with the mistake was kept as %s."
 msgstr "설정 파일에 오류가 있어 lenslate가 마지막으로 정상 작동한 설정으로 되돌렸습니다. 오류가 있는 파일은 %s(으)로 보관했습니다."
 
-#: config.py:329
+#: config.py:362
 #, python-format
 msgid "Your settings file had a mistake in it and there was no earlier copy, so lenslate started with the standard settings. The file with the mistake was kept as %s."
 msgstr "설정 파일에 오류가 있고 이전 사본도 없어 lenslate가 기본 설정으로 시작했습니다. 오류가 있는 파일은 %s(으)로 보관했습니다."
 
-#: config.py:453
+#: config.py:493
 msgid "lenslate settings. Lines starting with # are explanations or unchanged defaults: remove the # in front of a setting to change it. lenslate picks up changes while running."
 msgstr "lenslate 설정. #으로 시작하는 줄은 설명이거나 바꾸지 않은 기본값입니다. 설정 앞의 #을 지우면 바꿀 수 있습니다. lenslate는 실행 중에도 바뀐 내용을 반영합니다."
 
-#: config.py:466
+#: config.py:506
 #, python-format
 msgid "one of: %s"
 msgstr "다음 중 하나: %s"
