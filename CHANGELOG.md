@@ -5,6 +5,14 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 ## Unreleased
 
+- The area picker shows which window a click would take: the window under the pointer lights up with its title
+  as the pointer moves (X11 and KDE; with screen sharing, the shared screen). A box being dragged shows its size.
+  The picker now opens on every monitor at once.
+- The debug recording now has the whole session in order: the commands you gave and their answers, the picker
+  (windows offered, what was clicked), the chosen area and window, where each card was drawn, settings changed while
+  running, messages shown, and read-aloud (voice used, Piper timing and fallbacks). See docs/USAGE.md.
+- A small spot that keeps changing by itself, such as the spinning "next" triangle at the end of a visual novel's
+  line, no longer makes automatic translation read the text again and again.
 - The window comes back with the size and position it had (position: X11 and KDE).
 - Screen sharing can be switched on from the Home page.
 - The button is now **Pick window or area…**, and the on-screen prompt is large and centred, so it is clear that a

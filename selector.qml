@@ -23,9 +23,11 @@ Window {
     signal chosen(int x, int y, int w, int h)
     signal cancelled()
     signal pointed(int x, int y)
+    property string clickHint: "Click to translate this window"   // set translated from Python
+    property var windows: []
 
     Picker {
-        frame: win.frame; family: win.family; hint: win.hint
+        frame: win.frame; family: win.family; hint: win.hint; clickHint: win.clickHint; windows: win.windows
         onChosen: (x, y, w, h) => { win.visible = false; win.chosen(x, y, w, h) }
         onCancelled: { win.visible = false; win.cancelled() }
         onPointed: (x, y) => { win.visible = false; win.pointed(x, y) }

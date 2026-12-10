@@ -14,6 +14,18 @@ import cardtext
 TARGET_VOICE = {"English": "en", "Spanish": "es", "Portuguese (Brazil)": "pt-br", "Chinese (Simplified)": "zh"}
 
 
+# the daemon's debug recording: called with what was spoken, by which voice, and how it went (None: not recording)
+on_event = None
+
+
+def _note(**what):
+    if on_event is not None:
+        try:
+            on_event(**what)
+        except Exception:  # noqa: BLE001 - logging must never stop the voice
+            pass
+
+
 def voice_for(language):
     return TARGET_VOICE.get(language, "en")
 
@@ -57,6 +69,8 @@ def speak(cards, original=False, language="English", which=shutil.which, popen=s
     def system_voice():
         voice = source_voice(lines[0]) if original else voice_for(language)
         cmd = command(text, voice, which)
+        _note(step="system voice", tool=cmd[0] if cmd else None, voice=voice, which=which_text, lines=len(lines),
+              text=text)
         if cmd is not None:
             stop(which)
             _keep(popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
@@ -69,10 +83,14 @@ def speak(cards, original=False, language="English", which=shutil.which, popen=s
             say = piper or voices.say
 
             def work():
+                import time
+                t0, err = time.time(), None
                 try:
                     ok = say(text, code)
-                except Exception:  # noqa: BLE001 - a failing voice must not end the overlay's thread
-                    ok = False
+                except Exception as e:  # noqa: BLE001 - a failing voice must not end the overlay's thread
+                    ok, err = False, "%s: %s" % (type(e).__name__, e)
+                _note(step="piper", voice=code, ok=bool(ok), error=err, start_s=round(time.time() - t0, 2),
+                      which=which_text, lines=len(lines), text=text)
                 if not ok:
                     system_voice()
             (spawn or _thread)(work)

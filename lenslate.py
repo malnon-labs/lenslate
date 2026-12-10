@@ -66,7 +66,7 @@ import time
 import urllib.request
 
 import numpy as np
-from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QLockFile, QObject, QPoint, QRect, QThread, QTimer, QUrl, Qt, Signal
+from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QLockFile, QObject, QPoint, QRect, QThread, QTimer, QUrl, Qt, Signal, qVersion
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QImage, QPainter
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtQml import QQmlApplicationEngine
@@ -96,6 +96,7 @@ APP_ID = "lenslate"
 # where another user could take the name first); the lock file sits next to it
 SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir(), "lenslate-%d" % os.getuid())
 import config as cfgmod
+import debuginfo  # noqa: E402
 import version
 from i18n import _
 
@@ -517,6 +518,96 @@ def window_at(point):
     return window_target(m.group(1))
 
 
+# KWin: every window in stacking order, asked once when the area picker opens. kdotool's "window under the mouse"
+# is the picker itself while it is open (a layer surface that takes input), so the list comes from a small KWin
+# script that answers on lenslate's own D-Bus connection (the way kdotool does it).
+_KWIN_LIST_JS = r'''
+const out = [];
+for (const w of workspace.stackingOrder) {
+    if (!(w.normalWindow || w.dialog) || w.minimized || w.deleted) continue;
+    if (!w.onAllDesktops && w.desktops.indexOf(workspace.currentDesktop) < 0) continue;
+    if (w.resourceClass == "xwaylandvideobridge") continue;
+    const g = w.frameGeometry;
+    out.push({id: w.internalId.toString(), x: g.x, y: g.y, w: g.width, h: g.height, title: w.caption,
+              cls: w.resourceClass});
+}
+callDBus("%s", "/lenslate/kwin", "org.lenslate.KWin", "windows", JSON.stringify(out));
+'''
+
+
+def kwin_windows(timeout=2.0):
+    """KWin's windows on the current desktop, bottom to top: [{id, x, y, w, h, title, cls}], or None."""
+    import gi
+    gi.require_version("Gio", "2.0")
+    from gi.repository import Gio, GLib
+    xml = ('<node><interface name="org.lenslate.KWin"><method name="windows"><arg type="s" direction="in"/>'
+           '</method></interface></node>')
+    ctx = GLib.MainContext.new()
+    ctx.push_thread_default()
+    try:
+        addr = Gio.dbus_address_get_for_bus_sync(Gio.BusType.SESSION, None)
+        conn = Gio.DBusConnection.new_for_address_sync(
+            addr, Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION,
+            None, None)
+        got = []
+
+        def call(_c, _sender, _path, _iface, _method, params, inv):
+            got.append(params.unpack()[0])
+            inv.return_value(None)
+        reg = conn.register_object("/lenslate/kwin", Gio.DBusNodeInfo.new_for_xml(xml).interfaces[0], call, None, None)
+        fd, path = tempfile.mkstemp(prefix="lenslate-windows-", suffix=".js", dir=os.environ.get("XDG_RUNTIME_DIR"))
+        with os.fdopen(fd, "w") as f:
+            f.write(_KWIN_LIST_JS % conn.get_unique_name())
+        plugin = "lenslate-windows-%d" % os.getpid()
+        try:
+            sid = conn.call_sync("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting", "loadScript",
+                                 GLib.Variant("(ss)", (path, plugin)), None, 0, 2000, None).unpack()[0]
+            conn.call_sync("org.kde.KWin", "/Scripting/Script%d" % sid, "org.kde.kwin.Script", "run", None, None, 0,
+                           2000, None)
+            end = time.time() + timeout
+            while not got and time.time() < end:
+                ctx.iteration(False)
+                time.sleep(0.002)
+        finally:
+            try:
+                conn.call_sync("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting", "unloadScript",
+                               GLib.Variant("(s)", (plugin,)), None, 0, 2000, None)
+            finally:
+                os.unlink(path)
+                conn.unregister_object(reg)
+                conn.close_sync(None)
+        return json.loads(got[0]) if got else None
+    finally:
+        ctx.pop_thread_default()
+
+
+def pick_windows():
+    """The windows the area picker can take, TOPMOST FIRST: [{"uuid", "rect" (global logical QRect), "title",
+    "cls"}]. [] where the desktop does not say (a shared screen: the picker then takes the whole screen)."""
+    out = []
+    if PORTAL:
+        return out
+    if X11:
+        for wid in reversed(xb.stacking()):
+            if xb.hidden(wid) or xb.background(wid):
+                continue
+            t = x_target(wid)
+            if t is not None:
+                out.append({"uuid": t.uuid, "rect": t.rect, "title": xb.title(wid), "cls": xb.window_class(wid)})
+        return out
+    try:
+        got = kwin_windows()
+    except Exception as e:  # noqa: BLE001 - no preview, the click still works (kdotool after the picker is gone)
+        dbg("window list from KWin failed: %s" % e)
+        got = None
+    for w in reversed(got or []):
+        if "plasmashell" in (w.get("cls") or ""):
+            continue
+        out.append({"uuid": w["id"], "rect": QRect(round(w["x"]), round(w["y"]), round(w["w"]), round(w["h"])),
+                    "title": w.get("title") or "", "cls": w.get("cls") or ""})
+    return out
+
+
 def x_top_window(area):
     """X11: the window the player sees over the area - the topmost one under its centre - when it covers the area.
     The focused window is not always it: a game started from Steam's launcher came up fullscreen over Steam while
@@ -931,10 +1022,20 @@ class OcrPipeline(QThread):
                 m = tf.changed_cells(g, hg)
                 if m is not None and (best is None or m.sum() < best):
                     best, base_i, mask = int(m.sum()), i, m
+        animated = 0
+        if not self.force and self.history:
+            # small spots that keep changing by themselves (a spinning "next" mark after the line) are no change
+            self.mem["blink"] = tf.note_blinks(self.mem.get("blink"), tf.changed_cells(g, self.history[0][0]))
+            if base_i is not None and mask.any():
+                still = tf.blinking(self.mem["blink"], mask)
+                animated = int(still.sum())
+                if animated:
+                    mask = mask & ~still
+                    dbg("%d changed cell(s) are an animation (they keep changing): not a change" % animated)
         if base_i is not None and not mask.any():
             dbg("unchanged vs frame %d" % base_i)
             if LOG is not None:
-                LOG.record({"kind": "unchanged" if base_i == 0 else "history", "base": base_i,
+                LOG.record({"kind": "unchanged" if base_i == 0 else "history", "base": base_i, "animated": animated,
                             "capture_s": round(t_cap, 3), "total_s": round(time.time() - t0, 3)})
             self.done.emit(None if base_i == 0 else [dict(c) for c in self.history[base_i][1]],
                            {"grid": g, "replace": base_i, "scale": self.scale})
@@ -1255,6 +1356,7 @@ class OcrPipeline(QThread):
             kept_ids = {id(c) for c in kept}
             LOG.record({
                 "kind": "read", "forced": self.force, "base": base_i, "region": self.region.getRect(),
+                "translator": self.cache.label(), "reading": cfgmod.get("ocr.reading"),
                 "window_capture": self.win_rect is not None,
                 "changed_cells": None if mask is None else int(mask.sum()),
                 "total_cells": int(g.size // (tf.SAMPLES * tf.SAMPLES)), "rects": rects, "scale": self.scale,
@@ -1883,6 +1985,31 @@ def same_size_groups(cards, ratio=1.3):
     return [g for g in groups if len(g) > 1]
 
 
+def trace(kind, **fields):
+    """One event in the debug recording's runs.jsonl (only while recording), in time order with the reads: what was
+    asked (commands, picks, settings), what was shown, what was spoken. The home folder is written as ~."""
+    if LOG is None or not LOG.on:
+        return
+    try:
+        rec = json.loads(debuginfo.scrub(json.dumps(dict(fields, kind=kind), ensure_ascii=False, default=str)))
+    except Exception as e:  # noqa: BLE001 - a field json can't take must not cost the event
+        rec = {"kind": kind, "trace_error": str(e)}
+    LOG.record(rec)
+
+
+def settings_snapshot():
+    """Every setting in use (keys and passwords left out): for the recording, at the start and when one changes."""
+    out = {}
+    for opt in cfgmod.SCHEMA:
+        if opt.key.rsplit(".", 1)[-1].endswith(("key", "token", "password", "secret")):
+            continue
+        try:
+            out[opt.key] = cfgmod.get(opt.key)
+        except Exception:  # noqa: BLE001
+            pass
+    return out
+
+
 def dbg(*a):
     if DEBUG:
         print("[lenslate]", *a, file=sys.stderr, flush=True)
@@ -1927,6 +2054,7 @@ def see_through():
 
 
 def notify(msg):
+    trace("notice", text=msg)
     subprocess.Popen(["notify-send", "-a", "lenslate", "-t", "4000", "lenslate", msg],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -2120,6 +2248,7 @@ class QmlWindow:
 
 class Daemon(QObject):
     whole = False          # the area is a whole window, picked with a click
+
     def __init__(self):
         super().__init__()
         self.engine = QQmlApplicationEngine()
@@ -2149,11 +2278,13 @@ class Daemon(QObject):
         self.cover_timer.setInterval(500 if X11 else 1000)
         self.cover_timer.timeout.connect(self.watch)
         self.overlay = QmlWindow(self.engine, "overlay.qml", cut=True)
-        self.selwin = QmlWindow(self.engine, "selector.qml", keys=True)
-        self.selwin.set("hint", _("Click a window to translate all of it, or drag a box around the text  ·  Esc or right-click to cancel"))
-        self.selwin.root.chosen.connect(self.on_chosen_xywh)
-        self.selwin.root.cancelled.connect(self.on_cancel)
-        self.selwin.root.pointed.connect(self.on_pointed)
+        import speech
+        speech.on_event = lambda **what: trace("speech", **what)
+        self._traced_settings = settings_snapshot() if LOG is not None and LOG.on else None
+        self.selwins = []          # area pickers, one per monitor (made when first needed: _picker)
+        self._pick_screens = {}    # picker index -> the monitor it shows
+        self._pick_list = []       # the windows a click can take (pick_windows), while the picker is open
+        self._frame_paths = []
         self._waiting_share = False
         self.screen = None
         self.region = QRect()
@@ -2233,10 +2364,14 @@ class Daemon(QObject):
         s = self.server.nextPendingConnection()
         s.waitForReadyRead(500)
         cmd = bytes(s.readAll()).decode().strip()
+        t0 = time.time()
         try:
             reply = self.handle(cmd)
         except Exception as e:  # noqa: BLE001
             reply = "error: %s" % e
+        if cmd != "status":    # (the settings window asks for the status every few seconds)
+            trace("command", cmd=cmd, reply=reply, took_s=round(time.time() - t0, 3),
+                  area=self.region.getRect() if not self.region.isEmpty() else None)
         s.write(reply.encode()); s.flush(); s.disconnectFromServer()
 
     def handle(self, cmd):
@@ -2453,21 +2588,45 @@ class Daemon(QObject):
         self._waiting_share = False
         self.select()
 
-    def on_pointed(self, x, y):
-        """A click in the picker without a drag: the whole window under it."""
-        self.selecting = False
-        self.drop_frame()
-        screen = getattr(self, "_pick_screen", None) or QGuiApplication.primaryScreen()
-        point = screen.geometry().topLeft() + QPoint(x, y)
-        QTimer.singleShot(150, lambda: self.choose_window(point, screen))     # after the picker has gone
+    def _picker(self, i):
+        """The area picker window for the i-th monitor."""
+        while len(self.selwins) <= i:
+            k = len(self.selwins)
+            w = QmlWindow(self.engine, "selector.qml", keys=True)
+            w.set("hint", _("Click a window to translate all of it, or drag a box around the text  ·  Esc or right-click to cancel"))
+            w.set("clickHint", _("Click to translate this window"))
+            w.root.chosen.connect(lambda x, y, ww, hh, k=k: self.on_chosen_xywh(x, y, ww, hh, k))
+            w.root.cancelled.connect(lambda k=k: self.on_cancel(k))
+            w.root.pointed.connect(lambda x, y, k=k: self.on_pointed(x, y, k))
+            self.selwins.append(w)
+        return self.selwins[i]
 
-    def choose_window(self, point, screen):
+    def hide_pickers(self):
+        for w in self.selwins:
+            if w.root.property("visible"):
+                w.set("visible", False)
+
+    def on_pointed(self, x, y, k=0):
+        """A click in the picker without a drag: the whole window under it (the one the picker lit up)."""
+        self.selecting = False
+        self.hide_pickers()
+        self.drop_frame()
+        screen = self._pick_screens.get(k) or QGuiApplication.primaryScreen()
+        point = screen.geometry().topLeft() + QPoint(x, y)
+        hit = next((w for w in self._pick_list if w["rect"].contains(point)), None)
+        trace("picker", action="click", screen=screen.name(), point=[point.x(), point.y()],
+              window=None if hit is None else {"title": hit["title"], "cls": hit["cls"], "rect": hit["rect"].getRect()})
+        QTimer.singleShot(150, lambda: self.choose_window(point, screen, hit["uuid"] if hit else None))
+
+    def choose_window(self, point, screen, uuid=None):
         """The whole window at a point becomes the area, and stays it when the window moves or changes size. A
-        shared screen (portal) has no windows to tell apart: the whole screen is taken."""
+        shared screen (portal) has no windows to tell apart: the whole screen is taken. uuid: the window the
+        picker showed (its list is from before the picker opened), else the desktop is asked what is there."""
         if PORTAL and not Shared.is_window():
             win, rect = None, screen.geometry()
         else:
-            win = window_at(point)
+            win = window_target(uuid) if uuid else None
+            win = win or window_at(point)
             rect = win.rect.intersected(screen.geometry()) if win is not None else QRect()
         if rect.isEmpty():
             self.on_cancel()
@@ -2478,6 +2637,7 @@ class Daemon(QObject):
         if win is not None:
             self.whole = True
             self.target = win                    # known already: no need to click the game first
+            trace("area_window", window=win.uuid, rect=win.rect.getRect(), game=window_game(win.uuid))
             if not PORTAL:
                 self.remember(win, window_game(win.uuid))
 
@@ -2488,51 +2648,87 @@ class Daemon(QObject):
             notify(_("Capture failed: %s") % e)
             self.selecting = False; self.overlay.set("showCards", True); return
         self._shot = (img, bounds)
-        self.selwin.set("frame", "")
-        self.selwin.place(mouse_screen())
+        t = time.time()
+        self._pick_list = pick_windows()      # before the pickers are up (they are not windows to take)
+        trace("picker", action="open", list_s=round(time.time() - t, 3),
+              screens=[{"name": s.name(), "rect": s.geometry().getRect(), "dpr": s.devicePixelRatio()}
+                       for s in QGuiApplication.screens()],
+              windows=[{"title": w["title"], "cls": w["cls"], "rect": w["rect"].getRect()} for w in self._pick_list])
+        self._pick_screens = {}
+        for i, sc in enumerate(QGuiApplication.screens()):     # one picker on every monitor
+            w = self._picker(i)
+            w.set("frame", "")
+            w.set("windows", [])
+            w.place(sc)
+            self._pick_screens[i] = sc
         self._sel_token += 1
         tok = self._sel_token
         QTimer.singleShot(45000, lambda: self.close_picker() if self.selecting and tok == self._sel_token else None)
-        # wait until the picker is mapped (incl. a possible re-map), then show the frozen frame of the monitor it is on
+        # wait until the pickers are mapped (incl. a possible re-map), then show each the frozen frame of its monitor
         QTimer.singleShot(600, self._select_frame)
 
     def _select_frame(self):
-        name = self.selwin.output()
-        sc = next((s for s in QGuiApplication.screens() if s.name() == name), QGuiApplication.primaryScreen())
-        dbg("picker landed on", name)
-        self._pick_screen = sc   # committed only when a box is actually chosen
+        if not self.selecting:
+            return
         img, bounds = self._shot
-        g = sc.geometry()
-        frame = crop_screen_region(img, bounds, g, QRect(0, 0, g.width(), g.height()))
-        self._frame_path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "lenslate-frame-%d.png" % os.getpid())
-        frame.save(self._frame_path, "PNG")
-        self.selwin.set("frame", QUrl.fromLocalFile(self._frame_path))
+        screens = QGuiApplication.screens()
+        self.drop_frame()
+        for i, want in list(self._pick_screens.items()):
+            w = self.selwins[i]
+            name = w.output()
+            sc = next((s for s in screens if s.name() == name), want)
+            if sc is not want:
+                dbg("picker %d landed on %s instead of %s" % (i, name, want.name()))
+            self._pick_screens[i] = sc
+            g = sc.geometry()
+            frame = crop_screen_region(img, bounds, g, QRect(0, 0, g.width(), g.height()))
+            path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "lenslate-frame-%d-%d.png" % (os.getpid(), i))
+            frame.save(path, "PNG")
+            self._frame_paths.append(path)
+            w.set("frame", QUrl.fromLocalFile(path))
+            if PORTAL and not Shared.is_window():
+                wins = [{"x": 0, "y": 0, "w": g.width(), "h": g.height(), "title": ""}]
+            else:
+                wins = []
+                for win in self._pick_list:     # topmost first: the picker lights up the first one under the pointer
+                    r = win["rect"].intersected(g)
+                    if not r.isEmpty():
+                        r = r.translated(-g.topLeft())
+                        wins.append({"x": r.x(), "y": r.y(), "w": r.width(), "h": r.height(), "title": win["title"]})
+            w.set("windows", wins)
 
     def close_picker(self):
         """Always-available escape hatch: hide the picker, whatever state it is in."""
         self.selecting = False
-        self.selwin.set("visible", False)
+        self.hide_pickers()
         self.drop_frame()
         self.overlay.set("showCards", True)
 
     def drop_frame(self):
-        try:
-            os.unlink(self._frame_path)
-        except (AttributeError, OSError):
-            pass
+        for path in self._frame_paths:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+        self._frame_paths = []
 
-    def on_cancel(self):
+    def on_cancel(self, k=None):
+        if k is not None:
+            trace("picker", action="cancel")
         self.selecting = False
+        self.hide_pickers()
         self.drop_frame()
         self.overlay.set("showCards", True)
         if self.region.isEmpty():   # "auto" without an area opened the picker; cancelled: nothing to watch
             self.auto.stop()
             self.auto_was = False
 
-    def on_chosen_xywh(self, x, y, w, h):
+    def on_chosen_xywh(self, x, y, w, h, k=0):
         self.selecting = False
+        self.hide_pickers()
         self.drop_frame()
-        self.screen = getattr(self, "_pick_screen", None) or QGuiApplication.primaryScreen()
+        self.screen = self._pick_screens.get(k) or QGuiApplication.primaryScreen()
+        trace("picker", action="box", screen=self.screen.name(), rect=[x, y, w, h])
         self.on_chosen(QRect(x, y, w, h))
 
     def cancel_worker(self):
@@ -2540,6 +2736,8 @@ class Daemon(QObject):
             self.worker.cancelled = True
 
     def on_chosen(self, rect, read=True, restored=False):
+        trace("area", rect=rect.getRect(), screen=self.screen.name() if self.screen else None,
+              screen_rect=self.screen.geometry().getRect() if self.screen else None, restored=restored)
         self.region = rect
         self.whole = False
         self.gen += 1
@@ -2744,9 +2942,11 @@ class Daemon(QObject):
         if not self.selecting:
             self.overlay.set("showCards", True)
 
-    def show_cards(self, cards):
+    def show_cards(self, cards, partial=False):
         self.raw_cards = list(cards)
         self.cards = self.card_model(cards)
+        if not partial:     # (streamed results redraw many times a second: the recording keeps the finished ones)
+            self._trace_cards()
         self._ptr_shown = None
         if self.cards and self.target is not None and not self.cover_timer.isActive():
             self.cover_timer.start()
@@ -2758,6 +2958,21 @@ class Daemon(QObject):
             return
         self.ptr_timer.stop()
         self.overlay.set("cards", uncovered(self.cards, self.cover))
+
+    def _trace_cards(self):
+        """The cards as drawn (screen-local px): where the original was, where its card went, the font size, and
+        which ones a window in front hides. Only when that changes (partial results redraw often)."""
+        if LOG is None or not LOG.on:
+            return
+        shown = [{"orig": m["orig"], "tr": m["text"], "src": [m["ox"], m["oy"], m["ow"], m["oh"]], "card": [m["x"], m["y"], m["w"], m["h"]],
+                  "px": m["px"], "align": m["align"], "wrap_anywhere": m["anywhere"]} for m in self.cards]
+        covered = [m["text"] for m in self.cards if m not in uncovered(self.cards, self.cover)]
+        key = json.dumps([shown, covered], ensure_ascii=False, default=str)
+        if key == getattr(self, "_traced_cards", None):
+            return
+        self._traced_cards = key
+        trace("drawn", style=cfgmod.get("overlay.style"), show=cfgmod.get("overlay.show"),
+              region=self.region.getRect(), cards=shown, hidden_by_windows=covered)
 
     def watch(self):
         """While cards are up: keep them with their window."""
@@ -2822,7 +3037,7 @@ class Daemon(QObject):
             o = c["rect"].translated(self.region.x(), self.region.y())
             out.append({"x": card.x(), "y": card.y(), "w": card.width(), "h": card.height(),
                         "ox": o.x(), "oy": o.y(), "ow": o.width(), "oh": o.height(),
-                        "text": c["tr"], "bg": "#00000000" if erased else (bg if solid else self.card_bg(bg)),
+                        "text": c["tr"], "orig": c.get("orig", ""), "bg": "#00000000" if erased else (bg if solid else self.card_bg(bg)),
                         "bgs": bg, "fg": fg, "outline": erased or (not solid and self.opacity < 0.95),
                         "px": px, "anywhere": c.get("anywhere", False), "align": align, "mx": mx, "my": my,
                         "patch": patch_url if erased else "", "fresh": bool(fade) and c["tr"] not in before})
@@ -2858,6 +3073,14 @@ class Daemon(QObject):
         m = self._config_mtime()
         if m == self._cfg_mtime:
             return
+        if LOG is not None and LOG.on:
+            now = settings_snapshot()
+            was = getattr(self, "_traced_settings", None)
+            if was is not None:
+                changed = {k: [was.get(k), v] for k, v in now.items() if was.get(k) != v}
+                if changed:
+                    trace("settings", changed=changed)
+            self._traced_settings = now
         busy = self.worker is not None
         applied = not busy
         kind, llm = wanted_translator()
@@ -2923,7 +3146,7 @@ class Daemon(QObject):
         if self._fresh:
             self.clear_badge()
             self._fresh = False
-        self.show_cards(cards)
+        self.show_cards(cards, partial=True)
 
     def on_done(self, cards, state, gen):
         dbg("done", None if cards is None else len(cards))
@@ -3184,9 +3407,14 @@ def main():
     LOG = SessionLog()
     if LOG.on:
         dbg("session start; lenslate %s; engine=%s model=%s debug dir=%s" % (version.describe(), ENGINE, MODEL, LOG.dir))
-        LOG.record({"kind": "session", "lenslate": version.describe(), "platform": captureinfo.platform(),
-                    "desktop": os.environ.get("XDG_CURRENT_DESKTOP", ""), "preset": cfgmod.current_preset(),
-                    "translator": "%s %s" % wanted_translator()})
+        import platform as _pf
+        trace("session", lenslate=version.describe(), platform=captureinfo.platform(),
+              desktop=os.environ.get("XDG_CURRENT_DESKTOP", ""), session_type=os.environ.get("XDG_SESSION_TYPE", ""),
+              x11=X11, portal=PORTAL, python=_pf.python_version(), qt=qVersion(),
+              screens=[{"name": sc.name(), "rect": sc.geometry().getRect(), "dpr": sc.devicePixelRatio()}
+                       for sc in QGuiApplication.screens()],
+              preset=cfgmod.current_preset(), translator="%s %s" % wanted_translator(), engine=ENGINE, model=MODEL,
+              argv=sys.argv[1:], settings=settings_snapshot())
     d = Daemon()
     # the area from last time ([overlay] remember_area): on a plain launch and the commands that need an area, never
     # for an explicit `lenslate select` (Pick area asks for a new one)

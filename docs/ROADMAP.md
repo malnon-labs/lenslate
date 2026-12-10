@@ -125,6 +125,13 @@ Later:
   aloud" button using a local text-to-speech voice (speech-dispatcher or Piper; `lenslate speak` with spd-say / espeak-ng done
   2026-11-29; Piper voices (`lenslate voice install`) done the same day and run for real in en / es / pt / zh), in the target language or, for
   learners, the original. Off by default; the voice is an optional download with its size and licence shown.
+- **Speech to text** (owner's request, 2026-12-10): translate what a game *says*, not only what it shows. Listen to
+  the game's own sound (only that window's audio stream through PipeWire, never the microphone unless asked), turn
+  the speech into text with a local model (Whisper-style, on the graphics card or the processor), and show the line
+  and its translation as a subtitle card. For voiced scenes with no subtitles, or subtitles in another language than
+  the voice. Off by default; the speech model is an optional download with its size and licence shown, and nothing
+  leaves the PC. Open questions: telling speech from music and sound effects, keeping up with fast dialogue on the
+  processor, where the subtitle card goes, and logging it in the debug recording like read-aloud is already.
 - **Reading mode for learners** (kana romaji, Korean romanization and Chinese pinyin + glosses from CC-CEDICT done 2026-11-29: `lenslate romanize`, `lenslate dict install`, `lenslate gloss`, `lenslate copy study`; Japanese readings and glosses from JMdict done the same day (longest match, dictionary forms only: no deinflection, first reading of a kanji); no hover card yet): hover a card to see the original line, its pronunciation (romaji, pinyin, romanized
   Korean) and a gloss word by word, from a local dictionary (JMdict, CC-CEDICT) so it works offline. Open question:
   word splitting for Japanese and Chinese without a heavy dependency.

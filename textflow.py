@@ -1215,6 +1215,56 @@ def changed_cells(a, b):
     return d > CELL_THRESH
 
 
+BLINK_DECAY = 0.7      # how fast an animated spot is forgotten (per check, about one a second)
+BLINK_HITS = 2.0       # a cell counts as animated after changing in 3 checks close together (1 + 0.7 + 0.49);
+                       # a typewriter cell changes at most twice (the box appears, then its letter)
+BLINK_CELLS = 6        # ... and only in a spot this small: a spinning "next page" mark, a blinking cursor
+
+
+def note_blinks(blink, step):
+    """Remember which cells changed from one check to the next (step: changed_cells against the previous frame).
+    Returns the new counts (a decaying sum: a cell that changes check after check climbs, one that changed once
+    fades). A new shape of grid starts again."""
+    if step is None:
+        return blink
+    if blink is None or blink.shape != step.shape:
+        return step.astype(np.float32)
+    return blink * BLINK_DECAY + step
+
+
+def blinking(blink, mask, max_cells=BLINK_CELLS, hits=BLINK_HITS):
+    """The cells of mask to leave out: small spots that keep changing on their own (the spinning triangle at the
+    end of a visual novel's line, ナルキッソス 2026-12-10: every turn of it re-read the whole block, and the reader
+    once took it for a "1"). A typewriter writes each cell once and does not count; a big area (a fade, a scene)
+    never counts. A spot is the connected group (8 neighbours) of animated cells."""
+    out = np.zeros_like(mask, dtype=bool)
+    if blink is None or mask is None or blink.shape != mask.shape or not mask.any():
+        return out
+    hot = blink >= hits
+    if not (hot & mask).any():
+        return out
+    rows, cols = hot.shape
+    seen = np.zeros_like(hot)
+    for r0, c0 in zip(*np.nonzero(hot & mask)):
+        if seen[r0, c0]:
+            continue
+        spot, stack = [], [(r0, c0)]
+        seen[r0, c0] = True
+        while stack:
+            r, c = stack.pop()
+            spot.append((r, c))      # (filled to the end: a big area cut short would leave small "spots")
+            for dr in (-1, 0, 1):
+                for dc in (-1, 0, 1):
+                    rr, cc = r + dr, c + dc
+                    if 0 <= rr < rows and 0 <= cc < cols and hot[rr, cc] and not seen[rr, cc]:
+                        seen[rr, cc] = True
+                        stack.append((rr, cc))
+        if len(spot) <= max_cells:
+            for r, c in spot:
+                out[r, c] = True
+    return out & mask
+
+
 def mask_rects(mask, width, height):
     """Connected groups of changed cells (8-neighbour, after a 1-cell dilation) -> pixel rects (x1,y1,x2,y2),
     padded by one cell and clipped to the region."""

@@ -249,8 +249,19 @@ command socket, one line each, without showing anything. Paste its output into a
 
 Debug recording: set `enabled = true` under [debug] in config.toml (or run with LENSLATE_DEBUG=1, or
 `touch ~/.cache/lenslate/debug-on` to turn it on for hotkey-started sessions; delete the file to turn it off).
-Each session then writes ~/.cache/lenslate/debug/<time>/: session.log, runs.jsonl (one record per refresh: what changed,
-what was read, OCR text, translations, timings) and the captured image of every real read. Attach that folder (it
+Each session then writes ~/.cache/lenslate/debug/<time>/: session.log, runs.jsonl and the captured image of every real
+read. runs.jsonl is the whole session in time order, one JSON record per event ("kind"):
+- `session`: lenslate version, desktop, screens, translator and every setting (never the DeepL key);
+- `read` / `unchanged` / `history` / `gated` / `failed`: each refresh - what changed (and how many cells were an
+  animation, such as a spinning "next" mark), the text boxes and their read text with the reader's confidence, the
+  translations with their times, the translator, the cards, and the picture (`image`);
+- `drawn`: the cards as shown - original, translation, where the original text was, where its card went, font size,
+  and which ones a window in front hides;
+- `picker`: the area picker - the monitors and windows it offered, then the click (which window) or the box drawn;
+  `area` / `area_window`: the area that was chosen, and the game window it is on;
+- `command`: every command (hotkeys, tray, settings window) with lenslate's answer; `settings`: each setting changed
+  while running (old and new value); `notice`: messages lenslate showed; `speech`: what was read aloud, with which
+  voice, how long Piper took and whether the system voice had to take over. Attach that folder (it
 contains screenshots of your game - and, on desktops that do not say where their notifications are, possibly
 parts of a notification that popped up inside the area: see docs/PRIVACY.md) to a bug report. Debug runs can be replayed offline: build an OcrPipeline with
 grab() returning the saved images (see the test scripts in the history).

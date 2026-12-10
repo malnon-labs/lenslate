@@ -48,6 +48,20 @@ class SpeechTests(unittest.TestCase):
         jobs[0]()                                    # the thread: Piper failed, so espeak-ng reads
         self.assertEqual(started[0][0], "espeak-ng")
 
+    def test_the_debug_recording_hears_what_each_voice_did(self):
+        events, jobs = [], []
+        speech.on_event = lambda **what: events.append(what)
+        try:
+            speech.speak(CARDS, piper=lambda t, c: 1 / 0, which=lambda t: t == "espeak-ng" and "/x/" + t,
+                         popen=lambda cmd, **kw: None, spawn=jobs.append)
+            jobs[0]()
+        finally:
+            speech.on_event = None
+        self.assertEqual([e["step"] for e in events], ["piper", "system voice"])
+        self.assertFalse(events[0]["ok"])
+        self.assertIn("ZeroDivisionError", events[0]["error"])
+        self.assertEqual((events[1]["tool"], events[1]["text"]), ("espeak-ng", "Title\nNew Game"))
+
     def test_a_crashing_voice_does_not_escape_the_thread(self):
         jobs = []
         speech.speak(CARDS, piper=lambda t, c: 1 / 0, which=lambda t: None, spawn=jobs.append)

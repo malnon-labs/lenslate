@@ -223,6 +223,26 @@ def window_class(wid):
         return name
 
 
+def title(wid):
+    """The window's title (EWMH _NET_WM_NAME, else WM_NAME), or "" (the area picker names the window it would take)."""
+    with _LOCK:
+        if not _open():
+            return ""
+        for prop in ("_NET_WM_NAME", "WM_NAME"):
+            typ, fmt, n, left, data = c_ulong(), c_int(), c_ulong(), c_ulong(), c_void_p()
+            st = _X.XGetWindowProperty(_DPY, wid, _atom(prop), 0, 1024, 0, 0, byref(typ), byref(fmt), byref(n),
+                                       byref(left), byref(data))
+            if st != 0 or not data.value:
+                _ok()
+                continue
+            text = ctypes.string_at(data, n.value).decode("utf-8", "replace") if fmt.value == 8 else ""
+            _X.XFree(data)
+            _ok()
+            if text.strip():
+                return text.strip()
+        return ""
+
+
 def pointer():
     """(x, y) of the mouse on the screen, or None."""
     with _LOCK:
