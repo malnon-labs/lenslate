@@ -259,11 +259,42 @@ def inpaint_text(img, entries, pad=4, iterations=200):
 
 
 # ------------------------------------------------------------------------------------------------ reading
+class Entries(list):
+    """The side list of one picture; `read` = every line the reader saw, translated or not."""
+    read = ()
+
+
 def translate_image(img, ocr, tr):
     """One image through the real refresh code: the side list (entries)."""
     import testbench
-    _rec, cards, _scale = testbench._read_once(img, ocr, tr)
-    return entries_from_cards(cards)
+    rec, cards, _scale = testbench._read_once(img, ocr, tr)
+    entries = Entries(entries_from_cards(cards))
+    entries.read = [ln["text"] for ln in rec.get("ocr_lines") or []]
+    return entries
+
+
+LANGUAGE = {"ja": "Japanese", "zh": "Chinese", "en": "English", "ko": "Korean", "ru": "Russian"}
+
+
+def found_instead(read, sources, target):
+    """Why a picture with text on it gave nothing to translate, from what was read on it, or ''."""
+    import langs
+    letters = {}
+    for text in read:
+        code = langs.detect(text)
+        # kanji alone is Japanese for someone who reads Japanese, unless the characters or words are Chinese ones
+        if code == "zh" and "ja" in sources and not (langs.chinese_only_chars(text) or langs.ZH_MARKERS.search(text)):
+            code = "ja"
+        if code in LANGUAGE:
+            letters[code] = letters.get(code, 0) + sum(c.isalpha() for c in text)
+    if not letters:
+        return ""
+    code = max(letters, key=letters.get)
+    if code == target:
+        return "the text looks like %s, the language you translate into" % LANGUAGE[code]
+    if code not in sources:
+        return "looks like %s: set the source language to %s" % (LANGUAGE[code], code)
+    return ""
 
 
 def run(paths, out=None, text_only=False, force=False, lang=None, translate=None, progress=print, stop=lambda: False,
@@ -326,9 +357,13 @@ def run(paths, out=None, text_only=False, force=False, lang=None, translate=None
                              "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
             save_manifest(out, manifest)   # after every image: a stopped or crashed run resumes here
             summary["done"] += 1
+            why = found_instead(getattr(entries, "read", ()), langs.sources(cfgmod.get("translator.sources")), lang)
             if not entries:   # nothing in the source language(s): say so instead of counting it as translated
                 summary["empty"].append(rel)
-                progress("[%d/%d] %s: no text found in the source language" % (n, len(files), rel))
+                progress("[%d/%d] %s: no text found in the source language%s" % (n, len(files), rel,
+                                                                                 " (%s)" % why if why else ""))
+            elif why.startswith("looks like"):   # translated all the same: Chinese read as Japanese comes out wrong
+                progress("[%d/%d] %s: %s" % (n, len(files), rel, why))
     finally:
         if cleanup:
             cleanup()

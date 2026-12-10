@@ -1375,8 +1375,8 @@ class Window(QWidget):
         srow.addWidget(self.run_text, 1)
         srow.addWidget(self.run_btn)
 
-        b_select = explain(QPushButton(_("Pick area…")), _("Drag a box around the text you want translated: a "
-                           "game's dialogue box, a video's subtitles, part of a web page, a PDF, or the whole screen. "
+        b_select = explain(QPushButton(_("Pick area…")), _("Click your game to translate the whole window, or drag a box "
+                           "around just the text: a dialogue box, subtitles, part of a web page. "
                            "Smaller areas are read faster.") + " " + hot("select"), f)
         b_select.clicked.connect(lambda: send("select") or run_lenslate("select"))
         self.b_now = explain(QPushButton(_("Translate now")), _("Read the whole chosen area again and translate it. "
@@ -1730,6 +1730,25 @@ class Window(QWidget):
                 self.say(_("Undone: the languages and steps are as they were."))
             self.notice(_("Switched because of the languages: %s.") % "; ".join(changed), undo)
 
+    def _pixel_font_row(self):
+        """The anti-aliasing switch (for pixel fonts), with when to use it said under it (not only on hover)."""
+        f = self.flt
+        box = card_frame()
+        lay = QVBoxLayout(box)
+        lay.setContentsMargins(14, 12, 14, 12)
+        lay.setSpacing(4)
+        check = QCheckBox(_(cfgmod.BY_KEY["ocr.pixel_font"].label))
+        check.setObjectName("pixel_font")
+        check.setting_key = "ocr.pixel_font"
+        check.setChecked(bool(cfgmod.get("ocr.pixel_font")))
+        check.toggled.connect(lambda v: save("ocr.pixel_font", v, self.error))
+        hint = set_role(QLabel(_("Only use on pixelated fonts.")), "muted")
+        hint.setWordWrap(True)
+        for w in (check, hint):
+            explain(w, cfgmod.BY_KEY["ocr.pixel_font"].help, f)
+            lay.addWidget(w)
+        return box
+
     def _steps_box(self, extra=None):
         """The three steps. Each title has a "?" that shows how the chosen option works (hovering any option
         shows its text in the help bar too); option buttons wrap when the box is narrow. Options the languages or
@@ -1978,6 +1997,7 @@ class Window(QWidget):
         ov.addWidget(langs_w)
         ov.addWidget(presets_w)
         ov.addWidget(mid)
+        ov.addWidget(self._pixel_font_row())
         ov.addWidget(self.fold(N_("Language model and translator fine-tuning"), (
             "translator.gpu_layers", "translator.num_ctx", "translator.context_lines", "translator.runner_port",
             "translator.ollama_url", "translator.mt_threads")))

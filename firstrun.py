@@ -9,10 +9,12 @@ from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel,
                                QMessageBox, QProgressBar, QPushButton, QRadioButton, QVBoxLayout, QWizard, QWizardPage)
 
+import captureinfo
 import config as cfgmod
 from i18n import N_, _, ngettext
 import hwcheck
 import langs
+import selftest
 import shortcutsdialog
 import theme
 from theme import set_role
@@ -153,6 +155,18 @@ LANG_HELP = {
 }
 
 
+def layershell_warning():
+    """On Wayland the cards need the layer-shell QML module: said here, not when the first translation fails."""
+    if captureinfo.platform() == "x11" or not selftest.layershell_missing():
+        return ""
+    command = selftest.layershell_install()
+    text = _("<b>One package is missing.</b> This desktop uses Wayland, and the translation cards need the "
+             "layer-shell module there.")
+    if command:
+        return "%s<br>%s<br><code>%s</code>" % (text, _("Install it with this command, then start lenslate:"), command)
+    return "%s<br>%s" % (text, _("Install layer-shell-qt and its QML module with your package manager."))
+
+
 class LanguagesPage(QWizardPage):
     """Tick the languages to translate: they decide what is downloaded (only the translators these languages
     need) and which language model is suggested."""
@@ -197,6 +211,16 @@ class LanguagesPage(QWizardPage):
         pl.setContentsMargins(12, 10, 12, 10)
         pl.addWidget(self.plan)
         lay = QVBoxLayout(self)
+        warning = layershell_warning()
+        if warning:
+            box = set_role(QFrame(), "card")
+            bl = QVBoxLayout(box)
+            bl.setContentsMargins(12, 10, 12, 10)
+            note = _label(warning)
+            note.setTextInteractionFlags(Qt.TextSelectableByMouse)     # the command can be copied
+            bl.addWidget(note)
+            lay.addWidget(box)
+            lay.addSpacing(8)
         lay.addLayout(col)
         lay.addSpacing(8)
         lay.addLayout(row)
@@ -638,7 +662,7 @@ class DonePage(QWizardPage):
         self.text.setText(
             _("<p>Preset: <b>%s</b> · translating %s into <b>%s</b>.</p>"
             "<p><b>How to use it:</b> open the settings window (or the tray icon's menu) and use its buttons:</p><ul>"
-            "<li><b>Pick area…</b>: drag a box around the text to translate (a dialogue box, subtitles, a page)</li>"
+            "<li><b>Pick area…</b>: click your game to translate all of it, or drag a box around just the text</li>"
             "<li><b>Translate now</b>: translate that area again</li>"
             "<li><b>Keep translating automatically</b>: new text is translated as it appears</li>"
             "<li><b>Show / hide</b>: the translations</li></ul>"

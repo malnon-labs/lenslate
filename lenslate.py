@@ -7,7 +7,7 @@ service) and paints the translations over the original text in a click-through, 
 that changed are read again.
 
 Commands (sent to the running instance, which is started on demand):
-  lenslate select   choose the region (drag a box), then translate it
+  lenslate select   click a window (all of it) or drag a box around the text, then translate it
   lenslate now      read + translate the whole chosen region again
   lenslate auto     toggle auto-refresh (re-reads only what changed)
   lenslate toggle   hide / show the overlay (hiding pauses auto-refresh); "clear" is the same
@@ -25,6 +25,7 @@ Commands (sent to the running instance, which is started on demand):
   lenslate gloss TEXT   Chinese pinyin and meanings word by word (lenslate dict install: the CC-CEDICT download)
   lenslate romanize TEXT   kana and hangul in Latin letters (`lenslate copy study`: original, reading, translation)
   lenslate window   the focused window and mouse position on Hyprland / Sway / niri
+  lenslate selftest check capture, the cards' window, reader, translator and command socket in one go
   lenslate report [text]   save the screen and its translations into a local folder to report a bad translation
   lenslate debug-info   version, desktop, PC and main settings as text for a bug report (+ the end of the crash log)
   lenslate setup    the first-launch setup window again (languages, preset with hardware check, downloads)
@@ -349,6 +350,30 @@ def _kdotool_geometry(args):
         return None
 
 
+def covering_windows(target):
+    """Global logical rects of what is in front of the game window, as far as the desktop says. X11 tells the order
+    of all windows; KDE only which one is focused (a focused window is in front); a shared screen tells nothing."""
+    if PORTAL or target is None:
+        return []
+    if X11:
+        out = []
+        for x, y, w, h in xb.windows_above(int(target.uuid)):
+            tl, k = x_to_logical(x, y), x_scale_at(x, y)
+            out.append(QRect(tl.x(), tl.y(), round(w / k), round(h / k)))
+        return out
+    act = active_window()
+    if act is None or act.uuid == target.uuid:
+        return []
+    if "plasmashell" in window_game(act.uuid) and any(act.rect == s.geometry() for s in QGuiApplication.screens()):
+        return []          # a click on the desktop itself: it lies under the game
+    return [act.rect]
+
+
+def uncovered(model, covering):
+    """The cards (overlay model entries) that no covering rect (same coordinates) lies over."""
+    return [m for m in model if not any(r.intersects(QRect(m["x"], m["y"], m["w"], m["h"])) for r in covering)]
+
+
 def covers(win_rect, region):
     """The window is the capture target for this area: it holds the whole area (2 px slack for rounded fractional
     window edges), or most of it - a windowed game with a title bar and the taskbar inside a whole-monitor area
@@ -449,6 +474,42 @@ def active_window():
         wid = xb.active_window()
         return x_target(wid) if wid else None
     return _kdotool_geometry(["getactivewindow", "getwindowgeometry"])
+
+
+def shared_whole_window():
+    """PORTAL: the shared window when it fills a monitor - the only case where lenslate knows where it is."""
+    if not Shared.is_window():
+        return None
+    try:
+        img = Shared.image()
+    except RuntimeError:
+        return None
+    rect = Shared.screen_rect(img)
+    if abs(img.width() / max(1, img.height()) - rect.width() / max(1, rect.height())) > 0.03:
+        return None
+    return Target("portal", rect)
+
+
+def window_at(point):
+    """The window under the mouse (point: global logical px) as a Target, or None on the desktop or a panel."""
+    if PORTAL:
+        return shared_whole_window()
+    if X11:
+        for wid in reversed(xb.stacking()):
+            if xb.hidden(wid) or xb.background(wid):
+                continue
+            t = x_target(wid)
+            if t is not None and t.rect.contains(point):
+                return t
+        return None
+    try:     # KWin is asked which window is under the pointer; lenslate's own surfaces are not counted by it
+        out = subprocess.run(["kdotool", "getmouselocation"], capture_output=True, text=True, timeout=2).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    m = re.search(r"window:(\{[0-9a-f-]+\})", out)
+    if not m or "plasmashell" in window_game(m.group(1)):
+        return None
+    return window_target(m.group(1))
 
 
 def x_top_window(area):
@@ -2051,6 +2112,7 @@ class QmlWindow:
 
 
 class Daemon(QObject):
+    whole = False          # the area is a whole window, picked with a click
     def __init__(self):
         super().__init__()
         self.engine = QQmlApplicationEngine()
@@ -2075,11 +2137,17 @@ class Daemon(QObject):
         self.ptr_timer.timeout.connect(self.follow_pointer)
         self._ptr_shown = None
         self._ptr_told = False
+        self.cover = []            # rects (screen-local) of windows in front of the game: no cards there
+        self.cover_timer = QTimer(self)
+        self.cover_timer.setInterval(500 if X11 else 1000)
+        self.cover_timer.timeout.connect(self.watch)
         self.overlay = QmlWindow(self.engine, "overlay.qml", cut=True)
         self.selwin = QmlWindow(self.engine, "selector.qml", keys=True)
-        self.selwin.set("hint", _("Drag a box around the text to translate  ·  Esc or right-click to cancel"))
+        self.selwin.set("hint", _("Click a window to translate all of it, or drag a box around the text  ·  Esc or right-click to cancel"))
         self.selwin.root.chosen.connect(self.on_chosen_xywh)
         self.selwin.root.cancelled.connect(self.on_cancel)
+        self.selwin.root.pointed.connect(self.on_pointed)
+        self._waiting_share = False
         self.screen = None
         self.region = QRect()
         self.worker = None
@@ -2128,6 +2196,7 @@ class Daemon(QObject):
         if self.engine_name == "ocr":
             threading.Thread(target=self._warm_ocr, daemon=True).start()
         self.gen = 0               # bumped by new region / clear: results of older runs are dropped
+        self._smooth = cfgmod.get("ocr.pixel_font")
         if PORTAL:                 # the desktop asks which window or screen to share (once; then remembered)
             Shared.start(lambda e: notify(_("Screen sharing: %s") % e))
         if notif.enabled(cfgmod.get) and not notif.WATCH.start():   # desktop notifications inside the area
@@ -2356,9 +2425,54 @@ class Daemon(QObject):
     def select(self):
         if self.selecting:
             return
+        if PORTAL and self.region.isEmpty():
+            # the first area, and the shared window fills the screen: that window is the area, nothing to drag
+            if Shared.starting:                  # the desktop is still asking what to share
+                if not self._waiting_share:
+                    self._waiting_share = True
+                    QTimer.singleShot(500, self._share_answered)
+                return
+            win = shared_whole_window()
+            if win is not None:
+                screen = QGuiApplication.screenAt(win.rect.center()) or QGuiApplication.primaryScreen()
+                self.choose_window(win.rect.center(), screen)
+                notify(_("Translating the whole shared window. To read only part of it, pick an area again."))
+                return
         self.selecting = True
         self.overlay.set("showCards", False)
         QTimer.singleShot(200, self._select_capture)
+
+    def _share_answered(self):
+        self._waiting_share = False
+        self.select()
+
+    def on_pointed(self, x, y):
+        """A click in the picker without a drag: the whole window under it."""
+        self.selecting = False
+        self.drop_frame()
+        screen = getattr(self, "_pick_screen", None) or QGuiApplication.primaryScreen()
+        point = screen.geometry().topLeft() + QPoint(x, y)
+        QTimer.singleShot(150, lambda: self.choose_window(point, screen))     # after the picker has gone
+
+    def choose_window(self, point, screen):
+        """The whole window at a point becomes the area, and stays it when the window moves or changes size. A
+        shared screen (portal) has no windows to tell apart: the whole screen is taken."""
+        if PORTAL and not Shared.is_window():
+            win, rect = None, screen.geometry()
+        else:
+            win = window_at(point)
+            rect = win.rect.intersected(screen.geometry()) if win is not None else QRect()
+        if rect.isEmpty():
+            self.on_cancel()
+            notify(_("No window found there. Drag a box around the text instead."))
+            return
+        self.screen = screen
+        self.on_chosen(rect.translated(-screen.geometry().topLeft()))
+        if win is not None:
+            self.whole = True
+            self.target = win                    # known already: no need to click the game first
+            if not PORTAL:
+                self.remember(win, window_game(win.uuid))
 
     def _select_capture(self):
         try:
@@ -2420,6 +2534,7 @@ class Daemon(QObject):
 
     def on_chosen(self, rect, read=True, restored=False):
         self.region = rect
+        self.whole = False
         self.gen += 1
         self.cancel_worker()
         self.last_sig = None
@@ -2433,6 +2548,7 @@ class Daemon(QObject):
         self.hidden = False
         self.patch = None
         self.cards = []
+        self.cover = []
         self.overlay.set("cards", [])
         self.overlay.set("regionX", rect.x()); self.overlay.set("regionY", rect.y())
         self.overlay.set("regionW", rect.width()); self.overlay.set("regionH", rect.height())
@@ -2511,14 +2627,16 @@ class Daemon(QObject):
             elif KWIN_DIRECT[0]:
                 cur = window_target(self.target.uuid)
             if cur is not None and not PORTAL and cur.rect != self.target.rect:
-                self.follow(cur)   # the game window was moved or resized: the area goes with it
+                self.carry(cur)    # the game window was moved or resized: the area and its cards go with it
         glob = self.region.translated(self.screen.geometry().topLeft())
         if X11 and not PORTAL:
             top = x_top_window(glob)
             if top is not None and (act is None or top.uuid != act.uuid):
                 act = top
         win = None
-        if act is not None and covers(act.rect, glob):
+        if getattr(self, "whole", False) and cur is not None and covers(cur.rect, glob):
+            win = self.target = cur      # the window itself was picked: not swapped for whatever has the focus
+        elif act is not None and covers(act.rect, glob):
             win = self.target = act
         elif cur is not None and covers(cur.rect, glob):
             win = self.target = cur
@@ -2568,12 +2686,17 @@ class Daemon(QObject):
     def follow(self, cur):
         """The target window moved or changed size since the last refresh: carry the chosen area (and its cards)
         along. A move keeps everything (the picture inside the window is the same); a resize starts the reading
-        over, as the text is drawn at another size."""
+        over, as the text is drawn at another size. Returns True for a resize."""
         old = self.target.rect
         glob = moved_region(self.region.translated(self.screen.geometry().topLeft()), old, cur.rect)
         resized = cur.rect.size() != old.size()
         self.target = cur
         screen = QGuiApplication.screenAt(glob.center()) or self.screen
+        if self.whole:      # all of the window that is on that monitor, also after it hung over an edge
+            seen = cur.rect.intersected(screen.geometry())
+            if not seen.isEmpty():
+                resized = resized or seen.size() != self.region.size()
+                glob = seen
         dbg("window %s -> %s: area follows to %s%s" % (old.getRect(), cur.rect.getRect(), glob.getRect(),
                                                       " (resized: read again)" if resized else ""))
         self.screen = screen
@@ -2586,6 +2709,7 @@ class Daemon(QObject):
             self.mem.clear()
             self.cards, self.raw_cards = [], []
             self.overlay.set("cards", [])
+        return resized
 
     def _start_worker(self, force, win, gen):
         if self.worker is not None or self.region.isEmpty():
@@ -2617,13 +2741,59 @@ class Daemon(QObject):
         self.raw_cards = list(cards)
         self.cards = self.card_model(cards)
         self._ptr_shown = None
+        if self.cards and self.target is not None and not self.cover_timer.isActive():
+            self.cover_timer.start()
+            QTimer.singleShot(0, self.watch_cover)
         if cfgmod.get("overlay.show") == "pointer":
             if not self.ptr_timer.isActive():
                 self.ptr_timer.start()
             self.follow_pointer()
             return
         self.ptr_timer.stop()
-        self.overlay.set("cards", self.cards)
+        self.overlay.set("cards", uncovered(self.cards, self.cover))
+
+    def watch(self):
+        """While cards are up: keep them with their window."""
+        self.watch_window()
+        self.watch_cover()
+
+    def watch_window(self):
+        """The window the area is on moved or changed size: the area and its cards go along right away, not only at
+        the next read (with automatic translation off there may be none for a long time)."""
+        if PORTAL or self.selecting or self.worker is not None or self.target is None or not self.cards:
+            return
+        cur = window_target(self.target.uuid)
+        if cur is None or cur.rect == self.target.rect:
+            return
+        if self.carry(cur):               # the text is drawn at another size now: read it again
+            QTimer.singleShot(600, lambda: self.run(force=True))
+
+    def carry(self, cur):
+        """Follow the window, and redraw the cards where it is now: a read of an unchanged picture draws nothing,
+        so they would stay where the window had been. Returns True for a resize."""
+        resized = self.follow(cur)
+        self.overlay.place(self.screen)
+        if not resized:
+            self.show_cards(self.raw_cards)
+        return resized
+
+    def watch_cover(self):
+        """Another window over the game (or a menu): the overlay is above every window, so the cards under it are
+        put away, and brought back when the game is in front there again."""
+        if not self.cards or self.target is None or self.screen is None:
+            self.cover_timer.stop()
+            cover = []
+        else:
+            origin = self.screen.geometry().topLeft()
+            cover = [r.translated(-origin) for r in covering_windows(self.target)]
+        if cover == self.cover:
+            return
+        self.cover = cover
+        self._ptr_shown = None
+        if cfgmod.get("overlay.show") == "pointer":
+            self.follow_pointer()
+        else:
+            self.overlay.set("cards", uncovered([dict(m, fresh=False) for m in self.cards], cover))
 
     def card_model(self, cards):
         """The overlay's card list (Cards.qml) for cards: layout, the [overlay] colors and style, which cards are
@@ -2664,6 +2834,7 @@ class Daemon(QObject):
             shown = self.cards
         else:
             shown = under_pointer(self.cards, p - self.screen.geometry().topLeft())
+        shown = uncovered(shown, self.cover)
         ids = [id(m) for m in shown]
         if ids != self._ptr_shown:
             self._ptr_shown = ids
@@ -2698,6 +2869,14 @@ class Daemon(QObject):
             elif restarted:
                 dbg("config changed: OCR helper restarts (gpu %s)" % cfgmod.get("ocr.gpu"))
                 threading.Thread(target=self.ocr.warm, daemon=True).start()
+        smooth = cfgmod.get("ocr.pixel_font")
+        if smooth != getattr(self, "_smooth", smooth) and not busy:
+            dbg("config changed: pixel-font smoothing %s: read again" % ("on" if smooth else "off"))
+            self.history, self.mem, self.last_sig = [], {}, None
+            if not self.region.isEmpty() and not self.hidden:
+                QTimer.singleShot(0, lambda: self.run(force=True))
+        if not busy:
+            self._smooth = smooth
         lang = cfgmod.get("translator.language")
         if lang != self.cache.lang and not busy:   # target language changed in the settings
             dbg("config changed: target language %s -> %s" % (self.cache.lang, lang))
@@ -2901,6 +3080,9 @@ def main():
     if sys.argv[1:2] == ["window"]:   # the focused window on Hyprland / Sway / niri (the window finder)
         import windowfinder
         return windowfinder.cli(sys.argv[2:])
+    if sys.argv[1:2] == ["selftest"]:   # capture, overlay, reader, translator and socket, one line each
+        import selftest
+        return selftest.cli(sys.argv[2:])
     if sys.argv[1:2] == ["batch"]:   # translate a folder of images, no overlay
         import batch
         return batch.cli(sys.argv[2:])

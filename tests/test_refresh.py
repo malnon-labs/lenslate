@@ -187,6 +187,17 @@ class MenusAndTabs(unittest.TestCase):
                           ("]", "]"), ("a[1] = b[2]", "a[1] = b[2]")):
             self.assertEqual(tf.strip_stray_brackets(raw), want)
 
+    def test_the_end_of_a_faint_small_line_is_dropped(self):
+        import textflow as tf
+        # a real screen: grey "Click to edit" under a profile name came back as "ick"
+        lines = [{"box": [124, 38, 287, 83], "text": "Profile 1", "score": 0.993},
+                 {"box": [164, 98, 186, 110], "text": "ick", "score": 0.846},
+                 {"box": [900, 600, 960, 640], "text": "skip", "score": 0.85},     # a button: taller
+                 {"box": [10, 10, 40, 22], "text": "ok", "score": 0.97},          # small but sure
+                 {"box": [10, 30, 40, 42], "text": "Off", "score": 0.85},         # a label: capital
+                 {"box": [10, 50, 80, 62], "text": "to edit", "score": 0.85}]     # more than a fragment
+        self.assertEqual([ln["text"] for ln in tf.plausible(lines, 1080)], ["Profile 1", "skip", "ok", "Off", "to edit"])
+
     def test_lone_unsure_characters_are_dropped(self):
         import textflow as tf
         lines = [{"box": [114, 202, 148, 236], "text": "日", "score": 0.36},

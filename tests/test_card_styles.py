@@ -163,6 +163,7 @@ class Pointer(unittest.TestCase):
         d.badge = lambda t, ms=0: badges.append(t)
         d.ptr_timer = types.SimpleNamespace(stop=lambda: None)
         d._ptr_shown, d._ptr_told = None, False
+        d.cover = []
         d.cards = [{"text": "a"}, {"text": "b"}]
         old = ls.pointer_pos
         ls.pointer_pos = lambda: None

@@ -11,7 +11,7 @@ choose your own (below).
 
 | Hotkey | Command | What it does |
 | --- | --- | --- |
-| Ctrl+Alt+Z | `lenslate select` | drag a box around the area to watch (Esc / right-click cancels), then translate |
+| Ctrl+Alt+Z | `lenslate select` | click a window to watch all of it, or drag a box around part of it (Esc / right-click cancels), then translate |
 | Ctrl+Alt+X | `lenslate now` | full re-read of the chosen area (translations still come from the cache) |
 | Ctrl+Alt+C | `lenslate auto` | toggle auto-refresh (every 1 s; only changed text is read) |
 | Ctrl+Alt+V | `lenslate toggle` | hide / show the overlay; hiding pauses auto-refresh, showing resumes it |
@@ -48,9 +48,10 @@ the lists you corrected, without reading again), `--force`, `--preview [N]` (N p
 `--game NAME` (that game's name list and corrections), `--inpaint` (fill the old text in from its surroundings: for
 gradient and soft textures; patterned or transparent art keeps the solid card). The settings window's **Files** page
 runs the same with Preview 3 / Translate folder / Stop. Ctrl+C or the Stop button finishes the picture being read.
+If a picture looks like it is in a language you have not chosen, the run says which.
 
 **For learners:** `lenslate romanize TEXT` writes kana as romaji and Korean as Revised Romanization (written syllables,
-no sound changes). Optional dictionaries (downloads, CC BY-SA, licence shown, SHA-256 printed):
+no sound changes), and reads kanji too when the Japanese dictionary below is installed. Optional dictionaries (downloads, CC BY-SA, licence shown, SHA-256 printed):
 `lenslate dict install [zh|ja]` gets CC-CEDICT (4 MB) and / or JMdict (10 MB); then `lenslate gloss [--ja] TEXT` prints
 pinyin or kana readings with the first meanings word by word (longest match: no deinflection, a kanji gets the entry's
 first reading), and `lenslate copy study` adds the reading line. Both are indexed on disk (about 1 MB of RAM).
@@ -73,7 +74,8 @@ niri checked on a real nested niri: size, no position). The window translations 
 `python3 popo.py update|check|import|add` maintains them ([TRANSLATING.md](dev/TRANSLATING.md)).
 
 **Older graphics cards:** cards from before the GTX 16 / RTX 20 series are read on the processor. To read on one
-anyway (experimental): `lenslate config set ocr.old_gpu true`, then `lenslate ocr-gpu install`.
+anyway (experimental): set `old_gpu = true` under `[ocr]` in `~/.config/lenslate/config.toml` (or turn it on in the
+settings window, under *Reading fine-tuning*), then `lenslate ocr-gpu install`.
 
 **Automatic CPU / GPU switching (opt-in):** `[ocr] gpu_auto = true` with reading on the graphics card: every 15 s lenslate
 looks at the free graphics memory; under 300 MB left (a game took it) reading moves to the processor, and it moves back
@@ -107,6 +109,10 @@ fetched until you press Download. `lenslate setup` opens it again (also: Transla
 its questions in the terminal instead.
 
 ## Settings
+**Pixel fonts:** for a game with a blocky, pixelated font, turn on *Anti-aliasing* on the Translation page
+(`pixel_font = true` under `[ocr]`). lenslate smooths the edges of the picture it reads; the game looks the same. Only
+use it on pixelated fonts: it makes small ordinary text harder to read.
+
 Everything is in `~/.config/lenslate/config.toml`; each setting is explained in the file (the same text the GUI
 shows on hover). Changes apply while lenslate runs.
 
@@ -238,6 +244,9 @@ tests -t .` from the project folder.
   (0.07 s of processor work per dialogue box instead of 3.5 s). The **Fastest** preset uses `all`.
 
 ## Troubleshooting / contributing
+`lenslate selftest` checks screen capture, the window the cards are drawn in, the text reader, the translator and the
+command socket, one line each, without showing anything. Paste its output into a bug report.
+
 Debug recording: set `enabled = true` under [debug] in config.toml (or run with LENSLATE_DEBUG=1, or
 `touch ~/.cache/lenslate/debug-on` to turn it on for hotkey-started sessions; delete the file to turn it off).
 Each session then writes ~/.cache/lenslate/debug/<time>/: session.log, runs.jsonl (one record per refresh: what changed,

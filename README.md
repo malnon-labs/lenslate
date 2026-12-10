@@ -134,8 +134,8 @@ works where: [docs/CAPTURE.md](docs/CAPTURE.md).
 1. Start **lenslate** from your app menu. The first time, a setup window asks which languages you read and
    which one you want, suggests a preset for your PC, and shows every download with its size before anything
    is fetched.
-2. Open your game, then click **Pick area…** in lenslate's window (or in its tray icon's menu) and drag a box
-   around the text you want translated.
+2. Open your game, then click **Pick area…** in lenslate's window (or in its tray icon's menu). Click the game to
+   translate all of it (the translations follow the window if it moves), or drag a box around just the text you want.
 3. The translation appears on top. Tick **Keep translating automatically** to keep it updating as you play,
    and use **Show / hide** to hide it.
 
@@ -192,7 +192,8 @@ even be translated ahead of time, so nothing runs while you play. The hooks back
 ## Reporting problems
 
 Found a bug? [Open an issue](https://github.com/malnon-labs/lenslate/issues/new/choose) and tell us your Linux
-distribution and desktop, the lenslate version (`lenslate --version`), and what you saw. A debug recording helps
+distribution and desktop, the lenslate version (`lenslate --version`), and what you saw (the output of
+`lenslate selftest` too, if something does not work at all). A debug recording helps
 the most: [how to make one](docs/USAGE.md#troubleshooting--contributing). It contains screenshots of your game,
 so look through it before you attach it. See [CONTRIBUTING.md](CONTRIBUTING.md) for more, and
 [SECURITY.md](SECURITY.md) for security problems.

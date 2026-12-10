@@ -41,6 +41,7 @@ from PIL import Image
 from rapidocr import ModelType, OCRVersion, RapidOCR
 
 import fixedshape
+import pixelfont
 
 MIN_SIDE = 48  # very small crops get a border so the detector has room around the text
 # Every crop gets a margin: the text detector misses text close to the image edge (an English line 25 px from the
@@ -220,10 +221,19 @@ def _gate(side):
     return _gates[side]
 
 
+SMOOTH = False     # set by each request: [ocr] pixel_font
+
+
+def _open(path):
+    """The picture to read, as RGB."""
+    img = Image.open(path).convert("RGB")
+    return pixelfont.smooth(img) if SMOOTH else img
+
+
 def detect(path, side=1280):
     if READER == "meiki" and FINDER != "paddle":
         return _meiki_find(_bgr(path))
-    img = _pad(Image.open(path).convert("RGB"), EDGE_PAD)
+    img = _pad(_open(path), EDGE_PAD)
     r = _gate(side)(img)
     out = []
     for box in ([] if r.boxes is None else r.boxes):
@@ -236,7 +246,7 @@ def read(path, scale=1.0):
     if READER == "meiki":     # find the lines, then read them with meikiocr (it scales every line to 32 px itself)
         boxes = detect(path, 4096)
         return [{"box": r["box"], "text": r["text"], "score": r["score"]} for r in meiki_read_lines(path, boxes)]
-    img = Image.open(path).convert("RGB")
+    img = _open(path)
     if scale != 1.0:  # small text: OCR misses lines and characters below ~20 px, so read it enlarged
         img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
     pad = EDGE_PAD
@@ -383,7 +393,7 @@ def read_lines(path, boxes, latin_matters=True):
     from rapidocr.ch_ppocr_rec import TextRecInput
     boxes = join_row_boxes(boxes)
     rec = _rec_engine._load_rec_model()
-    img = np.array(Image.open(path).convert("RGB"))
+    img = np.array(_open(path))
     H, W = img.shape[:2]
     jobs, owners = [], []
     for li, (x1, y1, x2, y2) in enumerate(boxes):
@@ -480,7 +490,7 @@ def meiki():
 
 def _bgr(path):
     import numpy as np
-    return np.ascontiguousarray(np.array(Image.open(path).convert("RGB"))[:, :, ::-1])
+    return np.ascontiguousarray(np.array(_open(path))[:, :, ::-1])
 
 
 def _meiki_find(img):
@@ -705,11 +715,13 @@ def split_gaps(path, lines):
 
 
 def main():
+    global SMOOTH
     send({"ready": True})
     for line in sys.stdin:
         req = None
         try:
             req = json.loads(line)
+            SMOOTH = bool(req.get("smooth"))
             t = time.time()
             if req.get("op") == "read_lines":
                 lines = (meiki_read_lines(req["path"], req["boxes"]) if READER == "meiki" else

@@ -174,7 +174,8 @@ def _ids(wid, name):
 
 def stacking():
     """The window manager's top-level windows, bottom to top (EWMH _NET_CLIENT_LIST_STACKING), or []."""
-    return _ids(_root(), "_NET_CLIENT_LIST_STACKING")
+    with _LOCK:
+        return _ids(_root(), "_NET_CLIENT_LIST_STACKING") if _open() else []
 
 
 def hidden(wid):
@@ -330,6 +331,43 @@ def _viewable(wid):
     _ok()
     got = _X.XGetWindowAttributes(_DPY, wid, byref(a))
     return bool(_ok() and got and a.map_state == 2)       # IsViewable
+
+
+# in front of a game, but not covering it as far as the cards are concerned
+_NOT_COVERING = ("_NET_WM_WINDOW_TYPE_DOCK", "_NET_WM_WINDOW_TYPE_DESKTOP") + NOTIFICATION_TYPES
+_MENU_TYPES = ("_NET_WM_WINDOW_TYPE_MENU", "_NET_WM_WINDOW_TYPE_POPUP_MENU", "_NET_WM_WINDOW_TYPE_DROPDOWN_MENU")
+
+
+def background(wid):
+    """A panel, the desktop or a notification: never the window somebody means to translate."""
+    with _LOCK:
+        if not _open():
+            return False
+        skip = {_atom(n) for n in _NOT_COVERING}
+        return bool(skip.intersection(_ids(wid, "_NET_WM_WINDOW_TYPE")))
+
+
+def windows_above(wid):
+    """(x, y, w, h) in X pixels of what is on screen in front of a window: the windows above it in the window
+    manager's list (not panels, the desktop or notifications) and open menus (they are not in that list)."""
+    with _LOCK:
+        if not _open():
+            return []
+        order = stacking()
+        if wid not in order:
+            return []
+        skip = {_atom(n) for n in _NOT_COVERING}
+        menus = {_atom(n) for n in _MENU_TYPES}
+        above = [w for w in order[order.index(wid) + 1:]
+                 if not skip.intersection(_ids(w, "_NET_WM_WINDOW_TYPE")) and not hidden(w)]
+        above += [w for w in _children(_root()) if menus.intersection(_ids(w, "_NET_WM_WINDOW_TYPE"))]
+        out = []
+        for w in dict.fromkeys(above):
+            if _viewable(w):
+                g = geometry(w)
+                if g is not None and g[2] > 1 and g[3] > 1:
+                    out.append(g)
+        return out
 
 
 def notification_rects():

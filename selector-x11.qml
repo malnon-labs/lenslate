@@ -10,13 +10,15 @@ Window {
 
     property url frame: ""
     property string family: "sans-serif"
-    property string hint: "Drag a box around the text to translate  ·  Esc or right-click to cancel"   // set translated from Python
+    property string hint: "Click a window to translate all of it, or drag a box around the text  ·  Esc or right-click to cancel"   // set translated from Python
     signal chosen(int x, int y, int w, int h)
     signal cancelled()
+    signal pointed(int x, int y)
 
     Picker {
         frame: win.frame; family: win.family; hint: win.hint
         onChosen: (x, y, w, h) => { win.visible = false; win.chosen(x, y, w, h) }
         onCancelled: { win.visible = false; win.cancelled() }
+        onPointed: (x, y) => { win.visible = false; win.pointed(x, y) }
     }
 }

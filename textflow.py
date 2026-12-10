@@ -274,6 +274,10 @@ class OcrClient(HelperClient):
     on_notice = None
     auto_cpu = False   # the automatic switch (gpu_auto) moved reading to the processor; check_device() decides when back
 
+    def _call(self, req):
+        # sent with every request, so the switch works at once, without a restart of the helper
+        return super()._call(dict(req, smooth=bool(cfgmod.get("ocr.pixel_font"))))
+
     def _need_mb(self, want):
         need = OCR_GPU_NEED_MB.get(want, 1600) + 300
         if cfgmod.get("translator.kind") == "llm" and not _llm_loaded():
@@ -418,11 +422,18 @@ def plausible(lines, height):
         # back as "*日○曰" with score 0.46 -> a card saying "Nichi wa"; up to JUNK_CHARS characters)
         if n <= JUNK_CHARS and ln.get("score", 1.0) < JUNK_SCORE:
             continue
+        # the end of a faint small line: a grey "Click to edit" under a profile name came back as "ick" (12 px,
+        # score 0.85) and got a card of its own. Only tiny, all lower-case and unsure: "skip" buttons are taller
+        if h <= FRAGMENT_HEIGHT and ln.get("score", 1.0) < FRAGMENT_SCORE and _FRAGMENT.fullmatch(ln["text"].strip()):
+            continue
         out.append(ln)
     return out
 
 
 LONE_CHAR_SCORE = 0.7
+FRAGMENT_HEIGHT = 16     # px of the read picture
+FRAGMENT_SCORE = 0.9
+_FRAGMENT = re.compile(r"[a-z]{1,4}")
 JUNK_SCORE = 0.5
 JUNK_CHARS = 8       # (the game's drawn logo came back as "上HRINE", six characters at 0.45)
 # two words glued without a space where a small Cyrillic letter is followed by a capital one: two tabs or buttons

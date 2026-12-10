@@ -5,6 +5,29 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 ## Unreleased
 
+- New switch on the Translation page: **Anti-aliasing**, only for pixelated fonts. On a game's own pixel font it
+  raised the lines read exactly right from 83 % to 92 %.
+
+- **Click a window to translate all of it.** In the area picker, a click now takes the whole window under it (a drag
+  still draws a box; Esc or right-click cancels). For a fullscreen game that is one click.
+- The translations follow their window as soon as it moves or changes size, also without automatic translation (X11
+  and KDE; before, they caught up at the next read).
+- With screen sharing, a shared window that fills the screen becomes the area by itself the first time.
+
+### 2026-12-10 (ideas from the Linux Mint test)
+- Cards no longer sit on top of other windows: a card under a window or a menu that is in front of the game is hidden,
+  and comes back when the game is in front there again (X11 and KDE; not with screen sharing, where the desktop does
+  not say where windows are).
+- New: `lenslate selftest` checks screen capture, the cards' window, the reader, the translator and the command socket,
+  one line each. Useful in a bug report.
+- On Wayland the setup window now says if the layer-shell module is missing, with the command that installs it.
+- `lenslate romanize` reads kanji too when the Japanese dictionary is installed (`lenslate dict install ja`).
+- `lenslate batch` says when a picture looks like another language ("looks like Chinese: set the source language
+  to zh").
+- The unreadable end of a faint small line (a grey "Click to edit" read as "ick") no longer gets a card.
+- The message for older graphics cards named a command that does not exist (`lenslate config set`); it now says where
+  the setting is.
+
 ### 2026-12-09 (tested on a GTX 1050)
 - Graphics cards from before the GTX 16 / RTX 20 series are now read on the processor. Reading on them is an
   experimental setting, off by default (*Graphics-card reading on older cards*, `[ocr] old_gpu`); the two fixes below

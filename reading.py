@@ -2,11 +2,11 @@
 
     lenslate romanize "ニューゲーム"      ->  nyuugeemu        (also: lenslate romanize 설정 -> seoljeong)
 
-Kanji and Chinese characters are left as they are: reading them (and pinyin) needs a dictionary (JMdict, CC-CEDICT),
-which is the open part of the "reading mode" on the roadmap. `romanize` leaves every other character untouched, so a
-line that mixes kanji and kana still shows its kana readings (okurigana, particles).
+Kanji get readings when the Japanese dictionary (JMdict, `lenslate dict install ja`) is installed; without it they are
+left as they are, and a line that mixes kanji and kana still shows its kana readings (okurigana, particles).
 """
 import re
+import sys
 
 _BASE = {
     "あ": "a", "い": "i", "う": "u", "え": "e", "お": "o", "か": "ka", "き": "ki", "く": "ku", "け": "ke", "こ": "ko",
@@ -153,7 +153,25 @@ def has_reading(text):
     return bool(KANA.search(text) or HANGUL.search(text))
 
 
+def japanese(text):
+    """Kana, or kanji with nothing that says Chinese (戦闘): worth looking up in the Japanese dictionary."""
+    import langs
+    if KANA.search(text):
+        return True
+    return bool(langs.HAN.search(text) and not HANGUL.search(text) and not langs.chinese_only_chars(text)
+                and not langs.ZH_MARKERS.search(text))
+
+
 def cli(args):
+    """`lenslate romanize`: kanji get their readings too when the Japanese dictionary is installed."""
+    import dictionary
+    import langs
+    hinted = False
     for t in args:
-        print(romanize(t))
+        ja = japanese(t)
+        d = dictionary.load_ja() if ja else None
+        print(dictionary.reading_line_ja(t, d) if d else romanize(t))
+        if ja and d is None and langs.HAN.search(t) and not hinted:
+            hinted = True
+            print("(kanji need the Japanese dictionary, an optional download: lenslate dict install ja)", file=sys.stderr)
     return 0 if args else 2

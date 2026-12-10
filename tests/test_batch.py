@@ -204,8 +204,6 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(s["done"], 2)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class InpaintTests(unittest.TestCase):
@@ -255,3 +253,24 @@ class InpaintTests(unittest.TestCase):
         plain, filled = batch.draw(img, [self.entry()]), batch.draw(img, [self.entry()], inpaint=True)
         self.assertEqual((plain.width(), filled.width()), (200, 200))
         self.assertNotEqual(plain, filled)
+
+
+class SaysWhatItFound(unittest.TestCase):
+    def test_another_language_is_named(self):
+        import batch
+        why = batch.found_instead(["开始游戏", "设置选项"], {"ja"}, "en")
+        self.assertIn("Chinese", why)
+        self.assertIn("zh", why)
+
+    def test_text_already_in_the_target_language(self):
+        import batch
+        self.assertIn("translate into", batch.found_instead(["Start game", "Options"], {"ja"}, "en"))
+
+    def test_nothing_readable_says_nothing(self):
+        import batch
+        self.assertEqual(batch.found_instead(["12/45", "×"], {"ja"}, "en"), "")
+        self.assertEqual(batch.found_instead([], {"ja"}, "en"), "")
+
+
+if __name__ == "__main__":
+    unittest.main()

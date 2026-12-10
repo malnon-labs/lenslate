@@ -53,7 +53,9 @@ def has_nvidia():
 _OLD = [None]   # asked once: the card does not change while lenslate runs
 
 DECLINED = ("This graphics card is from before the GTX 16 / RTX 20 series: reading on the processor is the better "
-            "choice for it. To try the graphics card anyway (experimental): lenslate config set ocr.old_gpu true")
+            "choice for it. To try the graphics card anyway (experimental), turn on 'Graphics-card reading on older cards' "
+            "in the settings window (under Reading fine-tuning), or set old_gpu = true under [ocr] in "
+            "~/.config/lenslate/config.toml.")
 
 
 def allowed():

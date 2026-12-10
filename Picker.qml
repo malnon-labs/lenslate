@@ -6,8 +6,9 @@ Item {
     anchors.fill: parent
     property url frame: ""
     property string family: "sans-serif"
-    property string hint: "Drag a box around the text to translate  ·  Esc or right-click to cancel"
+    property string hint: "Click a window to translate all of it, or drag a box around the text  ·  Esc or right-click to cancel"
     signal chosen(int x, int y, int w, int h)
+    signal pointed(int x, int y)       // a click without a drag: the whole window there
     signal cancelled()
 
     Item {
@@ -52,8 +53,9 @@ Item {
                 if (m.button !== Qt.LeftButton) return
                 sel.x1 = m.x; sel.y1 = m.y
                 var w = Math.abs(sel.x1 - sel.x0), h = Math.abs(sel.y1 - sel.y0)
-                                if (w > 20 && h > 12) win.chosen(Math.round(Math.min(sel.x0, sel.x1)), Math.round(Math.min(sel.y0, sel.y1)), Math.round(w), Math.round(h))
-                else win.cancelled()
+                if (w > 20 && h > 12) win.chosen(Math.round(Math.min(sel.x0, sel.x1)), Math.round(Math.min(sel.y0, sel.y1)), Math.round(w), Math.round(h))
+                else if (w < 8 && h < 8) win.pointed(Math.round(m.x), Math.round(m.y))
+                else win.cancelled()           // a box too small to hold text
             }
         }
     }
