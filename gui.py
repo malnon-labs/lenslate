@@ -9,12 +9,13 @@ accident), and runs slow jobs (downloads, pre-translation, name scans) in backgr
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 
 from PySide6.QtCore import QPoint, QRect, QSize, QEvent, QObject, QThread, QTimer, Qt, Signal
-from PySide6.QtGui import QAction, QActionGroup, QColor, QFont, QIcon, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtGui import QAction, QActionGroup, QColor, QFont, QGuiApplication, QIcon, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtNetwork import QLocalSocket
 from PySide6.QtWidgets import (QListWidgetItem, QToolButton, QLayout, QBoxLayout, QApplication, QButtonGroup, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog,
                                QDialog, QFormLayout, QFrame, QHBoxLayout, QHeaderView,
@@ -1375,7 +1376,7 @@ class Window(QWidget):
         srow.addWidget(self.run_text, 1)
         srow.addWidget(self.run_btn)
 
-        b_select = explain(QPushButton(_("Pick area…")), _("Click your game to translate the whole window, or drag a box "
+        b_select = explain(QPushButton(_("Pick window or area…")), _("Click your game to translate the whole window, or drag a box "
                            "around just the text: a dialogue box, subtitles, part of a web page. "
                            "Smaller areas are read faster.") + " " + hot("select"), f)
         b_select.clicked.connect(lambda: send("select") or run_lenslate("select"))
@@ -1397,7 +1398,7 @@ class Window(QWidget):
         for b in (b_select, self.b_now, self.b_toggle, self.b_reset):
             row2.addWidget(set_role(b, "secondary"))
             b.setMinimumWidth(120)
-        self.area_hint = hint(_("Pick an area to use the other buttons."))
+        self.area_hint = hint(_("Click a window to translate all of it, or drag a box around the text. The other buttons work after that."))
         # a plain checkbox with its text, like "Keep translating automatically" above it (as a form row its label
         # stood in the middle of the page and the box after it)
         remember = setting_widget("overlay.remember_area", f, self.error)
@@ -1466,7 +1467,47 @@ class Window(QWidget):
         keys_line.addWidget(self.keys_hint, 1)
         keys_line.addWidget(b_keys, 0, Qt.AlignTop)
         return page(self.status_card, self.read_tip, sec_row, row2, self.area_hint, self.auto_box, remember,
+                    self._sharing_box(),
                     section_label("On screen now"), self._wrap(lines), self._wrap(keys_line))
+
+    def _sharing_box(self):
+        """Screen sharing (the desktop portal): the switch, and what to share. Not on X11, which has no such thing."""
+        import captureinfo
+        f = self.flt
+        box = QWidget()
+        lay = QVBoxLayout(box)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(8)
+        lay.addWidget(section_label("Screen sharing"))
+        # KDE can do without it; other Wayland desktops cannot
+        optional = "KDE" in os.environ.get("XDG_CURRENT_DESKTOP", "KDE").upper()
+        use = QCheckBox(_("Use screen sharing"))
+        use.setting_key = "capture.backend"
+        use.setChecked(captureinfo.platform() == "portal")
+        use.setEnabled(optional)
+        explain(use, cfgmod.BY_KEY["capture.backend"].help, f)
+        choose = set_role(QPushButton(_("Choose what to share…")), "secondary")
+        explain(choose, "Ask your desktop again which window or screen lenslate may see (same as `lenslate "
+                "share`). lenslate must be running.", f)
+        choose.clicked.connect(lambda: self.say(send("share") or _("The overlay is not running: start it first.")))
+        choose.setMaximumWidth(max(220, choose.sizeHint().width()))
+        choose.setVisible(use.isChecked())
+
+        def switched(on):
+            save("capture.backend", "portal" if on else "auto", self.error)
+            choose.setVisible(on)
+            if send("status", 400) is not None:     # it takes effect when lenslate starts
+                send("quit")
+                QTimer.singleShot(1200, lambda: run_lenslate("translator"))
+                self.say(_("Restarting lenslate to apply this."))
+        use.toggled.connect(switched)
+        lay.addWidget(use)
+        lay.addWidget(hint(_("Your desktop asks which window or screen lenslate may see.")))
+        lay.addWidget(choose)
+        box.setMaximumWidth(CONTENT_W)
+        if captureinfo.platform() == "x11":
+            box.hide()
+        return box
 
     def fold(self, title, keys, summary=None):
         """Rarely used settings, folded inside the page they belong to (there is no Advanced page): the title, a
@@ -1537,7 +1578,7 @@ class Window(QWidget):
                     section_label("Keyboard shortcuts"), self._wrap(grid), b_change,
                     *self._capture_section(),
                     self.fold(N_("More overlay settings"), ("overlay.font", "overlay.fade", "overlay.reading_tip",
-                                                             "capture.backend", "capture.ignore_notifications")))
+                                                             "capture.ignore_notifications")))
 
     def _capture_section(self):
         """How lenslate sees the screen on this desktop, with the advice that goes with it (captureinfo.py)."""
@@ -1545,8 +1586,8 @@ class Window(QWidget):
         method = captureinfo.platform()
         g = captureinfo.guide(method)
         sec = section_label("How lenslate sees the screen")
-        explain(sec, "The capture method depends on your desktop (More overlay settings > Screen capture method can "
-                "force the screen-sharing portal). Full guide: docs/CAPTURE.md.", self.flt)
+        explain(sec, "The capture method depends on your desktop (Home > Use screen sharing switches to the "
+                "screen-sharing portal). Full guide: docs/CAPTURE.md.", self.flt)
         body = note(_("<b>%s.</b> %s<ul style='margin-left:-18px'>%s</ul>") % (
             _(g["title"]), _(g["summary"]), "".join("<li>%s</li>" % _(t) for t in g["tips"])), CONTENT_W)
         out = [sec, body]
@@ -3261,7 +3302,7 @@ def make_tray(app, win):
     menu = QMenu()
     acts = [(N_("Settings…"), lambda: (win.showNormal(), win.raise_(), win.activateWindow())),
             (None, None),
-            (N_("Pick area…"), lambda: send("select") or run_lenslate("select")),
+            (N_("Pick window or area…"), lambda: send("select") or run_lenslate("select")),
             (N_("Translate now"), lambda: send("now")),
             (N_("Copy translations"), lambda: send("copy")),
             (N_("Read aloud"), lambda: send("speak")),
@@ -3297,8 +3338,76 @@ def make_tray(app, win):
     return tray
 
 
+def _kdotool(*args):
+    try:
+        return subprocess.run(["kdotool", *args], capture_output=True, text=True, timeout=2).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def window_position(win):
+    """Where the window is, or None if the desktop does not say. A Wayland program is never told; KDE can be asked."""
+    if QGuiApplication.platformName() == "xcb":
+        return win.pos()
+    if QGuiApplication.platformName().startswith("wayland") and shutil.which("kdotool"):
+        out = _kdotool("search", "--pid", str(os.getpid()), "--title", "^%s$" % re.escape(win.windowTitle()),
+                       "getwindowgeometry")
+        m = re.search(r"Position:\s*(-?[\d.]+),\s*(-?[\d.]+)", out)
+        if m:
+            return QPoint(round(float(m.group(1))), round(float(m.group(2))))
+    return None
+
+
+def move_window(win, pos):
+    if QGuiApplication.platformName() == "xcb":
+        win.move(pos)
+    elif QGuiApplication.platformName().startswith("wayland") and shutil.which("kdotool"):
+        _kdotool("search", "--pid", str(os.getpid()), "--title", "^%s$" % re.escape(win.windowTitle()),
+                 "windowmove", str(pos.x()), str(pos.y()))
+
+
 class MainWindow(Window):
+    """The window comes back with the size and at the place it had when it was last closed."""
+
+    def __init__(self):
+        super().__init__()
+        size = self.gui_state.value("window_size")
+        if isinstance(size, QSize) and size.isValid():
+            screen = QGuiApplication.primaryScreen()
+            if screen is not None:   # (a smaller screen than last time)
+                size = size.boundedTo(max((s.availableGeometry().size() for s in QGuiApplication.screens()),
+                                          key=lambda a: a.width() * a.height()))
+            self.resize(size)
+        if self.gui_state.value("window_maximized", False, type=bool):
+            self.setWindowState(self.windowState() | Qt.WindowMaximized)
+
+    def remember_window(self):
+        if not self.isVisible() or self.isMinimized():
+            return
+        self.gui_state.setValue("window_maximized", self.isMaximized())
+        if not self.isMaximized() and not self.isFullScreen():
+            self.gui_state.setValue("window_size", self.size())
+            pos = window_position(self)
+            if pos is not None:
+                self.gui_state.setValue("window_pos", pos)
+        self.gui_state.sync()
+
+    def restore_position(self):
+        pos = self.gui_state.value("window_pos")
+        if not isinstance(pos, QPoint) or self.isMaximized():
+            return
+        # not onto a monitor that is gone: the title bar must be reachable
+        grip = pos + QPoint(80, 10)
+        if any(s.geometry().contains(grip) for s in QGuiApplication.screens()):
+            move_window(self, pos)
+
+    def showEvent(self, ev):
+        super().showEvent(ev)
+        if not ev.spontaneous():     # opened (also again from the tray), not just un-minimised
+            QTimer.singleShot(150, self.restore_position)
+
     def closeEvent(self, ev):
+        self.remember_window()
         if getattr(self, "tray", None) is not None:   # closing the window keeps the tray icon
             ev.ignore()
             self.hide()
@@ -3321,6 +3430,7 @@ def main(args=()):
         if a.startswith("--page="):    # fixes, about; the old names work too: presets, files, names, advanced)
             win.show_page(a.split("=", 1)[1])
     win.tray = make_tray(app, win)
+    app.aboutToQuit.connect(win.remember_window)
     if "--setup" in args:
         cfgmod.set("general.setup_done", False)
     QTimer.singleShot(800, win.first_launch)   # setup window the first time; later: missing model, new hardware

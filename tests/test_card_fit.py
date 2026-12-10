@@ -210,6 +210,14 @@ class Readings(unittest.TestCase):
         big, edge = card(QRect(0, 0, 400, 100), "Big", 20), card(QRect(390, 40, 60, 20), "Edge", 20)
         self.assertEqual(len(ls.newest_cards([edge, big])), 2)
 
+    def test_a_doubtful_reading_keeps_only_an_old_card_of_the_same_size(self):
+        """A glowing button read worse keeps its card; new dialogue where only the speaker's name stood does not:
+        the old "国王：" card stayed up and the two new lines under it were never translated (recorded 2026-12-10)."""
+        king = dict(card(QRect(195, 583, 85, 40), "The King:", 40), score=0.99)
+        self.assertIsNone(ls.steady_card([king], QRect(196, 588, 367, 68)))
+        button = dict(card(QRect(100, 100, 120, 30), "Back", 24), score=0.99)
+        self.assertIs(ls.steady_card([button], QRect(102, 101, 115, 28)), button)
+
     def test_a_line_split_into_two_blocks_that_overlap_sideways_gets_two_cards_side_by_side(self):
         """A sentence read as す、すまない。 | 私にもよくわ, the boxes sharing 16 px: one card covered the other."""
         a = card(QRect(582, 420, 178, 32), "I'm sorry.", 32)
@@ -243,6 +251,18 @@ class EvenSizes(unittest.TestCase):
                                                        "demand money from me.", 48)], QRect(0, 0, 1920, 1080))
         self.assertEqual(problems(res, QRect(0, 0, 1920, 1080)), [])
         self.assertLessEqual(res[0]["card"].right(), 240 + 800 + 10, res[0]["card"])
+
+    def test_a_line_with_the_next_line_right_under_it_widens_instead_of_climbing_up(self):
+        """An RPG text box (recorded 2026-12-10): "Return key is X key, right mouse key." wrapped onto two lines and
+        moved up out of the box, its original line showing under it, while the box had free width beside it."""
+        region = QRect(340, 207, 1280, 748)
+        a = card(QRect(197, 588, 331, 30), "Return key is X key, right mouse key.", 30)
+        b = card(QRect(196, 621, 624, 35), "Confirm keys are Z key, ENTER key, left mouse key, blank key.", 35)
+        res = render([a, b], region)
+        self.assertEqual(problems(res, region), [])
+        top = [r for r in res if r["text"].startswith("Return")][0]
+        self.assertGreaterEqual(top["card"].top(), region.y() + 588 - 4, top["card"])   # stays on its own line
+        self.assertLessEqual(top["card"].height(), 30 + 8, top["card"])                 # one line
 
     def test_a_short_label_still_widens_rather_than_wrap(self):
         res = render([card(QRect(300, 300, 120, 40), "Restore defaults", 32)])

@@ -5,8 +5,16 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 ## Unreleased
 
+- The window comes back with the size and position it had (position: X11 and KDE).
+- Screen sharing can be switched on from the Home page.
+- The button is now **Pick window or area…**, and the on-screen prompt is large and centred, so it is clear that a
+  click takes a whole window.
 - New switch on the Translation page: **Anti-aliasing**, only for pixelated fonts. On a game's own pixel font it
   raised the lines read exactly right from 83 % to 92 %.
+- Fixed: new dialogue under a speaker's name could stay untranslated. When the new lines were read with some doubt,
+  the old name card in the same place was kept instead of them, and they were not read again.
+- Fixed: a line with the next line right under it wrapped onto two lines and moved up off its place (the original
+  showing under it). It now uses the free width beside it and stays on its own line.
 
 - **Click a window to translate all of it.** In the area picker, a click now takes the whole window under it (a drag
   still draws a box; Esc or right-click cancels). For a fullscreen game that is one click.

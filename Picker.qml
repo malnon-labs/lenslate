@@ -33,10 +33,32 @@ Item {
             Rectangle { anchors.fill: parent; color: "transparent"; border.color: "#50c8ff"; border.width: 2 }
         }
 
-        Text {
-            x: 20; y: 16; color: "white"; font.pixelSize: 16; font.family: win.family
-            text: win.hint
-            style: Text.Outline; styleColor: "black"
+        // the prompt, large and in the middle of the top edge: what to do on the first line, how to leave under it
+        Rectangle {
+            visible: !area.pressed
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 48
+            width: prompt.width + 48; height: prompt.height + 28
+            radius: 12; color: "#e6101418"; border.color: "#50c8ff"; border.width: 2
+            Column {
+                id: prompt
+                anchors.centerIn: parent
+                spacing: 6
+                readonly property var parts: win.hint.split("  ·  ")
+                readonly property real room: win.width - 96
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(implicitWidth, prompt.room); wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter
+                    color: "white"; font.pixelSize: 24; font.bold: true; font.family: win.family
+                    text: prompt.parts[0]
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: prompt.parts.length > 1
+                    color: "#c8d2dc"; font.pixelSize: 15; font.family: win.family
+                    text: prompt.parts.length > 1 ? prompt.parts[1] : ""
+                }
+            }
         }
 
         MouseArea {

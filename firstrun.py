@@ -662,7 +662,7 @@ class DonePage(QWizardPage):
         self.text.setText(
             _("<p>Preset: <b>%s</b> · translating %s into <b>%s</b>.</p>"
             "<p><b>How to use it:</b> open the settings window (or the tray icon's menu) and use its buttons:</p><ul>"
-            "<li><b>Pick area…</b>: click your game to translate all of it, or drag a box around just the text</li>"
+            "<li><b>Pick window or area…</b>: click your game to translate all of it, or drag a box around just the text</li>"
             "<li><b>Translate now</b>: translate that area again</li>"
             "<li><b>Keep translating automatically</b>: new text is translated as it appears</li>"
             "<li><b>Show / hide</b>: the translations</li></ul>"

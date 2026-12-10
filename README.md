@@ -134,7 +134,7 @@ works where: [docs/CAPTURE.md](docs/CAPTURE.md).
 1. Start **lenslate** from your app menu. The first time, a setup window asks which languages you read and
    which one you want, suggests a preset for your PC, and shows every download with its size before anything
    is fetched.
-2. Open your game, then click **Pick area…** in lenslate's window (or in its tray icon's menu). Click the game to
+2. Open your game, then click **Pick window or area…** in lenslate's window (or in its tray icon's menu). Click the game to
    translate all of it (the translations follow the window if it moves), or drag a box around just the text you want.
 3. The translation appears on top. Tick **Keep translating automatically** to keep it updating as you play,
    and use **Show / hide** to hide it.

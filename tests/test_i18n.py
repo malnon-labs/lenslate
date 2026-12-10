@@ -114,11 +114,11 @@ class Catalogs(unittest.TestCase):
     def test_lookup_and_fallback(self):
         i18n.set_language("pt")
         try:
-            self.assertEqual(i18n._("Pick area…"), "Selecionar área…")
+            self.assertEqual(i18n._("Pick window or area…"), "Selecionar janela ou área…")
             self.assertEqual(i18n._("not in any catalog"), "not in any catalog")
         finally:
             i18n.set_language("en")
-        self.assertEqual(i18n._("Pick area…"), "Pick area…")
+        self.assertEqual(i18n._("Pick window or area…"), "Pick window or area…")
 
     def test_system_language(self):
         self.assertEqual(i18n.system_language({"LANG": "pt_BR.UTF-8"}), "pt")

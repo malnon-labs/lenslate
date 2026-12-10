@@ -447,11 +447,16 @@ def box_overlap(a, b):
 
 
 def steady_card(cards, rect):
-    """The old card that stood where rect is and was read with confidence, or None."""
+    """The old card that stood where rect is and was read with confidence, or None.
+    Only a card of about the same size counts (shared area >= half of the BIGGER box): a glowing button is the same
+    box read worse, while a small old card inside a bigger new block is new text there - a dialogue box where
+    "国王：" stood now holds two new lines, and the old name card used to stay up instead of them."""
     rb = [rect.x(), rect.y(), rect.right() + 1, rect.bottom() + 1]
+    area = lambda b: max(1.0, (b[2] - b[0]) * (b[3] - b[1]))  # noqa: E731
     for o in cards:
         ob = [o["rect"].x(), o["rect"].y(), o["rect"].right() + 1, o["rect"].bottom() + 1]
-        if o.get("score", 0.0) >= STEADY_SCORE and o.get("tr") and box_overlap(ob, rb) >= 0.5:
+        if o.get("score", 0.0) >= STEADY_SCORE and o.get("tr") and box_overlap(ob, rb) >= 0.5 \
+                and box_overlap(ob, rb) * min(area(ob), area(rb)) / max(area(ob), area(rb)) >= 0.5:
             return o
     return None
 
@@ -1589,10 +1594,12 @@ def fit_card(rect, text, region, line_h, widen=True, family=None, obstacles=(), 
     elif not short and max_w > box.width():
         # a sentence that fits the original width at the same size by taking more lines (free room below or above)
         # stays in that width: a widened line ran past the frame of a visual novel's text box while the box had
-        # room under it. Short labels still widen (a label on two lines looks broken).
+        # room under it. Short labels still widen (a label on two lines looks broken). Only room BELOW counts: with
+        # the next line right under it, a wrapped card climbed above its own line (out of an RPG's text box, the
+        # original line left showing) while the box had free width beside it.
         f = QFont(base); f.setPixelSize(size)
         nw, nh, _n = measure_text(text, f, box.width() - 2 * mx - SLACK)
-        if nw <= box.width() - 2 * mx - SLACK + 0.01 and nh + 2 * my <= tall_h:
+        if nw <= box.width() - 2 * mx - SLACK + 0.01 and nh + 2 * my <= bottom - box.top() + 1:
             max_w = box.width()
     f = QFont(base); f.setPixelSize(size)
     tw, th, lines = measure_text(text, f, max_w - 2 * mx - SLACK, anywhere)

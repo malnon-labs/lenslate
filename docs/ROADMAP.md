@@ -33,6 +33,17 @@ The six ideas that came out of it are done (2026-12-10): faint text fragments dr
 windows, `batch` naming the language it found, `lenslate selftest`, kanji readings in `romanize`, and the layer-shell
 check in setup. Still to try: cards hiding under another window on a real KDE desktop (tested on X11).
 
+### Translating a game ahead of time
+Like [RuneTranslate](https://github.com/3nginius/RuneTranslatePublic): point lenslate at a game's folder, it takes the
+text out of the game's files, translates all of it before you play, and gives back a translated copy. The original
+stays untouched. In a supported game that means no waiting and no reading mistakes, and the translator sees the whole
+script at once.
+
+- Reading the screen stays for everything else: unsupported games, videos, and images with real text in them.
+- What lenslate has today to build on: pre-translation for RPG Maker MV / MZ and the Ren'Py and Unity hooks.
+- To decide: which engines come first (RPG Maker XP / VX / VX Ace, Wolf RPG and KiriKiri have no hook yet), and
+  whether to write the file patching myself or use an existing tool for it.
+
 ### Still open after 0.2
 - A native speaker's look at the windows in Portuguese, Chinese, Japanese, Korean and Russian (none has been
   checked by a native speaker yet).
