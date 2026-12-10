@@ -73,7 +73,8 @@ class Stream:
         self.lock = threading.Lock()
         self.sample = None          # newest Gst.Sample
         self.sample_at = 0.0
-        self.error = None
+        self.error = None           # why the stream ended, once it has
+        self._ctx = None            # where the desktop's "session closed" signal arrives
         self._conn = None
         self._session = None
 
@@ -130,6 +131,9 @@ class Stream:
                           {"session_handle_token": GLib.Variant("s", "lenslate%d" % os.getpid())})
             session = res["session_handle"]
             self._session = session
+            self._ctx = ctx
+            conn.signal_subscribe("org.freedesktop.portal.Desktop", "org.freedesktop.portal.Session", "Closed",
+                                  session, None, Gio.DBusSignalFlags.NONE, self._on_closed)
             opts = {"types": GLib.Variant("u", MONITOR | WINDOW), "multiple": GLib.Variant("b", False),
                     "cursor_mode": GLib.Variant("u", 1),          # no mouse pointer in the picture
                     "persist_mode": GLib.Variant("u", 2)}         # remember the choice until revoked
@@ -177,6 +181,22 @@ class Stream:
         self.sink.connect("new-sample", self._on_sample)
         self.pipeline.set_state(Gst.State.PLAYING)
         self._Gst = Gst
+
+    def _on_closed(self, *_signal):
+        self.error = "the desktop closed the screen share"
+
+    def ended(self):
+        """True once the desktop stopped the share or the video stream broke. Without asking, frame() would give the
+        last picture for ever."""
+        with self.lock:
+            if self.error is None and self._ctx is not None:
+                while self._ctx.iteration(False):    # deliver a waiting "Closed" signal
+                    pass
+            if self.error is None and self.pipeline is not None:
+                msg = self.pipeline.get_bus().pop_filtered(self._Gst.MessageType.ERROR | self._Gst.MessageType.EOS)
+                if msg is not None:
+                    self.error = "the video stream ended"
+        return self.error is not None
 
     def _on_sample(self, sink):
         s = sink.emit("pull-sample")

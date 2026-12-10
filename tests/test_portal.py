@@ -28,6 +28,35 @@ class PortalFrames(unittest.TestCase):
             st.stop()
         self.assertIsNone(st.frame(wait=0.1))
 
+    def test_a_stream_that_ends_is_noticed(self):
+        # "Stop sharing" left lenslate reading the last picture for ever
+        import gi
+        gi.require_version("Gst", "1.0")
+        from gi.repository import Gst
+        Gst.init(None)
+        st = portalcap.Stream()
+        st._play(Gst, "videotestsrc num-buffers=5 ! video/x-raw,width=320,height=180,framerate=30/1")
+        try:
+            end = time.time() + 5
+            while not st.ended() and time.time() < end:
+                time.sleep(0.05)
+            self.assertTrue(st.ended())
+        finally:
+            st.stop()
+
+    def test_a_running_stream_has_not_ended(self):
+        import gi
+        gi.require_version("Gst", "1.0")
+        from gi.repository import Gst
+        Gst.init(None)
+        st = portalcap.Stream()
+        st._play(Gst, "videotestsrc is-live=true ! video/x-raw,width=320,height=180,framerate=30/1")
+        try:
+            self.assertIsNotNone(st.frame(wait=5))
+            self.assertFalse(st.ended())
+        finally:
+            st.stop()
+
     def test_token_is_private(self):
         import os
         portalcap._save_token("abc")
@@ -35,6 +64,26 @@ class PortalFrames(unittest.TestCase):
         self.assertEqual(os.stat(portalcap.TOKEN_PATH).st_mode & 0o777, 0o600)
         portalcap.forget()
         self.assertEqual(portalcap._load_token(), "")
+
+
+class SharingStopped(unittest.TestCase):
+    """The desktop closes the session ("Stop sharing" in the panel)."""
+
+    def test_lenslate_drops_the_share_says_so_once_and_reads_no_old_picture(self):
+        from unittest import mock
+        import lenslate
+
+        st = portalcap.Stream()
+        st.sample = object()          # the last picture is still there
+        st._on_closed()
+        self.addCleanup(setattr, lenslate.Shared, "error", None)
+        with mock.patch.object(lenslate.Shared, "stream", st), mock.patch.object(lenslate, "notify") as said:
+            with self.assertRaisesRegex(RuntimeError, "sharing stopped"):
+                lenslate.Shared.image()
+            self.assertIsNone(lenslate.Shared.stream)
+            with self.assertRaisesRegex(RuntimeError, "sharing stopped"):
+                lenslate.Shared.image()
+        said.assert_called_once()
 
 
 if __name__ == "__main__":

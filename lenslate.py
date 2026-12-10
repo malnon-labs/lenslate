@@ -270,6 +270,12 @@ class Shared:
     @classmethod
     def image(cls, fresh=False):
         """The newest picture (fresh: one drawn after now-ish, e.g. after the cards were hidden)."""
+        st = cls.stream
+        if st is not None and st.ended():
+            dbg("portal:", st.error)
+            cls.stop()
+            cls.error = "screen sharing stopped (lenslate share to start it again)"
+            notify(_("Screen sharing stopped. Run `lenslate share` to start it again."))
         if cls.stream is None:
             raise RuntimeError(cls.error or ("answer your desktop's screen-sharing question first" if cls.starting
                                              else "screen sharing is not running (lenslate share)"))
