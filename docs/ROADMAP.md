@@ -24,6 +24,18 @@ original removed**; **Remember the area** on the next launch (off by default; no
 read at once only when the same game is in front). Tried on a real Cinnamon desktop with a stand-in game window
 (2026-12-08), also after the window moved; not yet with a real game.
 
+### Bigger work the owner asked for (2026-12-10)
+- **A big UI redesign and overhaul.** The 0.3 sidebar was a first step; the whole settings window, the picker, the
+  Home page and the cards should get one designed look, made from mock-ups agreed with the owner first, not page by
+  page.
+- **The name change.** "lenslate" is a working name. Name notes are kept outside the repo; nothing is chosen yet. It
+  has to be settled before the app ID, config folders and packages change, with a move of the old settings.
+- **Code optimizations, possibly in other languages.** Measure first (capture, change grid, reading, layout, the
+  overlay), then move the hot parts where it pays: numpy / a small native module (Rust or C++) for the image work,
+  keeping Python for the app. No rewrite for its own sake.
+- **Card placement keeps improving** (first step done 2026-12-10: cards stay inside the text box they were read from,
+  grow down from their line, up when below is taken, shrink before leaving it). Still to judge on more games.
+
 ### From the Linux Mint test (2026-12-08)
 Tried on Linux Mint 22.3 Cinnamon (X11, 125 % scaling): every card look, pointer mode, remember the area (also after
 the game window moved), Stop reading, the Pictures page, the tray menu, *Measure this PC* (77 s) and Slay the Spire 2

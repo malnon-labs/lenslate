@@ -209,6 +209,40 @@ class MenusAndTabs(unittest.TestCase):
         self.assertEqual([ln["text"] for ln in tf.plausible(icons, 1080)], ["はい"])
 
 
+class SpinningMark(unittest.TestCase):
+    """Narcissu (2026-12-10): a "next" triangle turns after the line. Each turn was remembered as its own picture,
+    two turns were read a little differently, and the card flipped between two translations every second."""
+
+    class Spinner(Worker):
+        LINE = [560, 632, 1202, 678]
+
+        def __init__(self, phase, history, mem):
+            super().__init__([(self.LINE, "床に貼られた、色とりどりのビニールテープ。" if phase != 1 else
+                               "床に貼られた、色とりどりのピニールテ-プ。")], history)
+            self.phase, self.mem = phase, mem
+
+        def grab(self):
+            img = scene(self.lines, 0)
+            p = QPainter(img)       # the mark: a small square at one of three places, inside the line's box
+            p.fillRect(QRect(1170 + 8 * self.phase, 640 + 8 * self.phase, 14, 14), QColor(40, 40, 40))
+            p.end()
+            return img
+
+    def test_the_card_stays_while_the_mark_turns(self):
+        history, mem, shown = [], {}, []
+        for step in range(15):
+            w = self.Spinner(step % 3, history, mem)
+            w.shade = 0
+            w._run()
+            cards, state = w.result
+            ls.remember_frame(history, cards, state)
+            if cards is not None:
+                shown.append(cards[0]["tr"] if cards else None)
+            elif shown:
+                shown.append(shown[-1])
+        self.assertEqual(len(set(shown[-9:])), 1, shown)     # once the mark is known to turn: one card
+
+
 if __name__ == "__main__":
     unittest.main()
 

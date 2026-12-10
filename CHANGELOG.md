@@ -13,7 +13,11 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   (windows offered, what was clicked), the chosen area and window, where each card was drawn, settings changed while
   running, messages shown, and read-aloud (voice used, Piper timing and fallbacks). See docs/USAGE.md.
 - A small spot that keeps changing by itself, such as the spinning "next" triangle at the end of a visual novel's
-  line, no longer makes automatic translation read the text again and again.
+  line, no longer makes automatic translation read the text again and again. The card also no longer flips between
+  two translations while the triangle turns (each turn had been remembered as its own picture).
+- Cards stay inside the text box they were read from (a dialogue window, a panel): a translation widens along its
+  line inside the box, extra lines go under it (above it when below is taken), and the text shrinks before it would
+  leave the box. Before, a card in a visual novel could wrap and climb into the picture above the box.
 - The window comes back with the size and position it had (position: X11 and KDE).
 - Screen sharing can be switched on from the Home page.
 - The button is now **Pick window or area…**, and the on-screen prompt is large and centred, so it is clear that a

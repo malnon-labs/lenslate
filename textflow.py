@@ -1215,7 +1215,94 @@ def changed_cells(a, b):
     return d > CELL_THRESH
 
 
-BLINK_DECAY = 0.7      # how fast an animated spot is forgotten (per check, about one a second)
+PANEL_JUMP = 28        # grey levels: a sharper step than this in the background is the text box's edge
+PANEL_REACH = 6        # how far (in line heights) above and below a line its box is looked for
+
+
+def find_panel(gray, box, lh, others=(), reach=PANEL_REACH, jump=PANEL_JUMP):
+    """The text box (dialogue window, panel) a line sits in, as (x1, y1, x2, y2) in gray's pixels: from the line
+    outwards, up to the first lasting change of the background - the window's frame, or where the game's picture
+    begins. Cards stay inside it, so a translation never climbs out of its text box (Narcissu, 2026-12-10: a card
+    wrapped onto two lines and rose into the picture above the box, with the whole box free beside it).
+    The background is the median of each row (or column) across the line, so the letters themselves do not count.
+    A change is an edge only when it lasts (most of the next line height stays different): a spinning mark after
+    the line, or a thin bright stroke, comes back to the background and is passed. Rows and columns of the other
+    text boxes (others: (x1, y1, x2, y2)) are passed too, so the next line of the message is not an edge. The
+    background is followed as it goes (3 px back), so a smooth gradient (RPG Maker windows) is not one either.
+    Not found within reach line heights above / below: the edge of the reach; sideways: the picture's edge.
+    None when the edges hug the line on every side (text over a busy picture): there is no box to keep to."""
+    H, W = gray.shape
+    x1, y1, x2, y2 = [int(round(v)) for v in box]
+    x1, y1, x2, y2 = max(0, x1), max(0, y1), min(W, max(x1 + 1, x2)), min(H, max(y1 + 1, y2))
+    lh = max(4, int(lh))
+    others = [[int(round(v)) for v in o] for o in others]
+
+    def walk(prof, ignore, low, high):
+        """Index in prof (ordered outwards from the line) where the background stops, or len(prof). low / high:
+        the 25th / 75th percentile of each row: a frame line is solid (both away from the background)."""
+        n, seen = len(prof), []
+        for i in range(n):
+            if ignore[i]:
+                continue
+            v = float(prof[i])
+            if not seen:
+                seen.append(v)
+                continue
+            base = seen[-3] if len(seen) >= 3 else seen[0]
+            if abs(v - base) > jump:
+                ahead = [abs(float(prof[j]) - base) > jump for j in range(i, min(n, i + lh)) if not ignore[j]]
+                solid = abs(float(low[i]) - base) > jump and abs(float(high[i]) - base) > jump
+                if solid or sum(ahead) >= 0.6 * len(ahead):
+                    return i
+                continue          # a mark or a stroke: it does not move the background either
+            seen.append(v)
+        return n
+
+    def text_at(lo, hi, axis):
+        """Which positions in lo..hi (rows: axis 0, columns: axis 1) belong to another text box over this line."""
+        out = np.zeros(max(0, hi - lo), dtype=bool)
+        for o in others:
+            if axis == 0 and o[0] < x2 and o[2] > x1:
+                a, b = max(lo, o[1]), min(hi, o[3])
+            elif axis == 1 and o[1] < y2 and o[3] > y1:
+                a, b = max(lo, o[0]), min(hi, o[2])
+            else:
+                continue
+            if a < b:
+                out[a - lo:b - lo] = True
+        return out
+
+    band = gray[:, x1:x2]
+    rows = gray[y1:y2]
+    up_lo, down_hi = max(0, y1 - reach * lh), min(H, y2 + reach * lh)
+    def prof(a, axis, flip):
+        """25th, 50th and 75th percentile of each row (axis 1) or column (axis 0), ordered outwards."""
+        if a.size == 0:
+            z = np.zeros(0)
+            return z, z, z
+        q = np.percentile(a, (25, 50, 75), axis=axis)
+        return tuple(v[::-1] if flip else v for v in (q[1], q[0], q[2]))
+
+    up, down = prof(band[up_lo:y1], 1, True), prof(band[y2:down_hi], 1, False)
+    left, right = prof(rows[:, :x1], 0, True), prof(rows[:, x2:], 0, False)
+    p = (x1 - walk(*left[:1], text_at(0, x1, 1)[::-1], *left[1:]),
+         y1 - walk(*up[:1], text_at(up_lo, y1, 0)[::-1], *up[1:]),
+         x2 + walk(*right[:1], text_at(x2, W, 1), *right[1:]),
+         y2 + walk(*down[:1], text_at(y2, down_hi, 0), *down[1:]))
+    if p[2] - p[0] < (x2 - x1) + 2 * lh and p[3] - p[1] < (y2 - y1) + 2 * lh:
+        return None   # edges all round the letters: a busy picture behind the line, not a text box
+    return p
+
+
+def gray_array(img):
+    """A QImage as a 2-D uint8 numpy array of grey levels (for find_panel)."""
+    from PySide6.QtGui import QImage
+    g = img.convertToFormat(QImage.Format_Grayscale8)
+    arr = np.frombuffer(g.constBits(), np.uint8, count=g.bytesPerLine() * g.height())
+    return arr.reshape(g.height(), g.bytesPerLine())[:, :g.width()].copy()
+
+
+BLINK_DECAY = 0.7     # how fast an animated spot is forgotten (per check, about one a second)
 BLINK_HITS = 2.0       # a cell counts as animated after changing in 3 checks close together (1 + 0.7 + 0.49);
                        # a typewriter cell changes at most twice (the box appears, then its letter)
 BLINK_CELLS = 6        # ... and only in a spot this small: a spinning "next page" mark, a blinking cursor

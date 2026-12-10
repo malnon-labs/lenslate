@@ -820,10 +820,15 @@ def to_logical(c):
     s = c.get("px_scale") or 1.0
     r = c["rect"]
     if s == 1.0:
-        return dict(c, rect=QRect(r))
-    x1, y1 = int(round(r.x() / s)), int(round(r.y() / s))
-    x2, y2 = int(round((r.right() + 1) / s)), int(round((r.bottom() + 1) / s))
-    return dict(c, rect=QRect(x1, y1, max(1, x2 - x1), max(1, y2 - y1)), lh=max(1, int(round(c["lh"] / s))), px_scale=1.0)
+        return dict(c, rect=QRect(r), panel=QRect(c["panel"]) if c.get("panel") is not None else None)
+    def scaled(r):
+        x1, y1 = int(round(r.x() / s)), int(round(r.y() / s))
+        x2, y2 = int(round((r.right() + 1) / s)), int(round((r.bottom() + 1) / s))
+        return QRect(x1, y1, max(1, x2 - x1), max(1, y2 - y1))
+    out = dict(c, rect=scaled(r), lh=max(1, int(round(c["lh"] / s))), px_scale=1.0)
+    if c.get("panel") is not None:
+        out["panel"] = scaled(c["panel"])
+    return out
 
 
 def image_to_b64(img):
@@ -1041,9 +1046,16 @@ class OcrPipeline(QThread):
                     dbg("%d changed cell(s) are an animation (they keep changing): not a change" % animated)
         if base_i is not None and not mask.any():
             dbg("unchanged vs frame %d" % base_i)
+            same = base_i != 0 and self.same_but_animated(self.history[0][0], self.history[base_i][0])
             if LOG is not None:
-                LOG.record({"kind": "unchanged" if base_i == 0 else "history", "base": base_i, "animated": animated,
-                            "capture_s": round(t_cap, 3), "total_s": round(time.time() - t0, 3)})
+                LOG.record({"kind": "unchanged" if base_i == 0 or same else "history", "base": base_i,
+                            "animated": animated, "capture_s": round(t_cap, 3), "total_s": round(time.time() - t0, 3)})
+            if same:
+                # an older picture of the same text with the spinning mark at another turn: the cards up now stay
+                # (each turn may have been read a little differently: the card flipped between two translations
+                # every second, Narcissu 2026-12-10); that picture now holds them too
+                self.done.emit(None, {"grid": g, "replace": base_i, "scale": self.scale, "keep_cards": True})
+                return
             self.done.emit(None if base_i == 0 else [dict(c) for c in self.history[base_i][1]],
                            {"grid": g, "replace": base_i, "scale": self.scale})
             return
@@ -1228,6 +1240,7 @@ class OcrPipeline(QThread):
         worker = threading.Thread(target=translator, daemon=True)
         worker.start()
         lines, blocks, secs = [], [], 0.0
+        gray = None    # the picture in grey levels, for the text boxes the cards stay in (tf.find_panel)
         try:
             for rect in rects:
                 got, s = self.read_rects(crop, [rect], scale, known)
@@ -1282,6 +1295,9 @@ class OcrPipeline(QThread):
                 lines += got
                 new = []
                 here = []      # card rects made from this area
+                if gray is None:
+                    gray = tf.gray_array(crop)
+                line_boxes = [ln["box"] for ln in got]
                 for b in [b for b in tf.group_blocks(tf.merge_rows(got)) if tf.wants_translation(b["text"])]:
                     blocks.append(b)
                     x1, y1, x2, y2 = [int(round(v)) for v in b["box"]]
@@ -1297,8 +1313,12 @@ class OcrPipeline(QThread):
                                 cards.append(dict(steady))
                             continue
                     bg, fg = sample_colors(crop, rect_q)
+                    pan = tf.find_panel(gray, b["box"], b["line_h"],
+                                        [o for o in line_boxes if not tf._hit(o, b["box"])])
                     card = {"rect": rect_q, "orig": b["text"], "tr": self.cache.get(b["text"]), "bg": bg, "fg": fg,
-                            "lh": int(b["line_h"]), "px_scale": ps, "score": b["score"]}
+                            "lh": int(b["line_h"]), "px_scale": ps, "score": b["score"],
+                            "panel": None if pan is None else
+                            QRect(pan[0], pan[1], max(1, pan[2] - pan[0]), max(1, pan[3] - pan[1]))}
                     if card["tr"] is None:
                         new.append(card)
                         old = next((o for o in gone if o["rect"].intersects(rect_q) and tf.grows(o["orig"], card["orig"])),
@@ -1380,6 +1400,13 @@ class OcrPipeline(QThread):
         if self.cancelled:
             return
         self.done.emit(cards, {"grid": g, "replace": None, "scale": self.scale, "shot": crop, "patch": patch})
+
+    def same_but_animated(self, a, b):
+        """Two remembered pictures differ only in small spots that keep changing by themselves (tf.blinking)."""
+        d = tf.changed_cells(a, b)
+        if d is None:
+            return False
+        return not (d & ~tf.blinking(self.mem.get("blink"), d)).any()
 
     def settle(self, crop, g, rects, lh):
         """Re-capture every settle_step() s until nothing NEW is drawn in the text areas (or settle_max() passes).
@@ -1609,7 +1636,8 @@ def free_room(box, obstacles, region, near=0):
     return left, right, top, bottom
 
 
-def fit_card(rect, text, region, line_h, widen=True, family=None, obstacles=(), max_px=None, text_size=1.0):
+def fit_card(rect, text, region, line_h, widen=True, family=None, obstacles=(), max_px=None, text_size=1.0,
+             panel=None):
     """Place a translation over its original text block. rect is region-local; the result (screen-local) is
     {"card", "px", "align", "mx", "my", "anywhere"}. In order of preference:
     - the card covers the original block, its font ~80% of the original line height (11-48 px);
@@ -1623,12 +1651,19 @@ def fit_card(rect, text, region, line_h, widen=True, family=None, obstacles=(), 
     - only then does the card grow taller than the free room (it covers a neighbour: nothing else is left).
     Wrapped lines are balanced: the card is as narrow as it can be without adding a line. max_px caps the font
     (layout_cards() evens out the sizes of cards whose originals were the same size); text_size scales the font the
-    card starts from ([overlay] text_size: 0.8-1.5, the smallest size stays MIN_PX)."""
+    card starts from ([overlay] text_size: 0.8-1.5, the smallest size stays MIN_PX).
+    panel (region-local, from tf.find_panel): the text box the line is in. Its edges are walls like a neighbour's
+    text: the card widens along its line inside the box, a card that needs more lines grows down from its line (up
+    when the room below is taken), and the font shrinks before the card would leave the box."""
     mx, my = max(2, line_h // 6), 1
     core = rect.translated(region.x(), region.y())
     short = rect.width() < 8 * line_h
     # the room is measured from the text itself; the card's margins then stop at a neighbour that touches it
     left, right, top, bottom = free_room(core, obstacles, region)
+    if panel is not None:
+        p = panel.translated(region.x(), region.y())
+        left, right = max(left, min(p.left(), core.left())), min(right, max(p.right(), core.right()))
+        top, bottom = max(top, min(p.top(), core.top())), min(bottom, max(p.bottom(), core.bottom()))
     box = core.adjusted(-mx, -my, mx, my)
     box.setLeft(max(box.left(), min(core.left(), left)))
     box.setRight(min(box.right(), max(core.right(), right)))
@@ -1701,7 +1736,7 @@ def fit_card(rect, text, region, line_h, widen=True, family=None, obstacles=(), 
         size = MIN_PX
         f = QFont(base); f.setPixelSize(size)
         anywhere = measure_text(text, f, max_w - 2 * mx - SLACK)[0] > max_w - 2 * mx - SLACK + 0.01
-    elif not short and max_w > box.width():
+    elif not short and max_w > box.width() and panel is None:
         # a sentence that fits the original width at the same size by taking more lines (free room below or above)
         # stays in that width: a widened line ran past the frame of a visual novel's text box while the box had
         # room under it. Short labels still widen (a label on two lines looks broken). Only room BELOW counts: with
@@ -1735,6 +1770,12 @@ def fit_card(rect, text, region, line_h, widen=True, family=None, obstacles=(), 
     else:
         card.moveTopLeft(box.topLeft())
         card.moveTop(box.top() + (box.height() - card.height()) // 2)
+        if card.height() > box.height():
+            # more lines than the original: they go under it, as text is read; above it when below is taken
+            if box.top() + card.height() - 1 <= bottom:
+                card.moveTop(box.top())
+            elif box.bottom() - card.height() + 1 >= top:
+                card.moveBottom(box.bottom())
     # stay inside the free room when the card fits in it (taller cards grow away from the nearer neighbour)
     lo_x, hi_x = (left, right) if short else (box.left(), right)
     if card.width() <= hi_x - lo_x + 1:
@@ -1948,7 +1989,7 @@ def layout_cards(cards, region, style=None, text_size=None):
     for i, c in enumerate(cards):
         aside = c["place"] is not c["rect"]
         r = fit_card(c["place"], c["tr"], region, c["fit_lh"], family=fam, obstacles=obstacles_for(i, aside),
-                     text_size=ts)
+                     text_size=ts, panel=None if aside else c.get("panel"))
         later = [cards[j]["place"].translated(region.x(), region.y()) for j in range(len(cards))
                  if j > i and cards[j]["place"] is not cards[j]["rect"]]
         if aside and any(r["card"].intersects(o) for o in later + [p for _j, p in placed]):
@@ -1956,7 +1997,7 @@ def layout_cards(cards, region, style=None, text_size=None):
             # over a neighbour's card, so this card covers its original as usual
             c["place"], c["fit_lh"] = c["rect"], max(8, c["lh"])
             r = fit_card(c["place"], c["tr"], region, c["fit_lh"], family=fam, obstacles=obstacles_for(i, False),
-                         text_size=ts)
+                         text_size=ts, panel=c.get("panel"))
         placed.append((i, r["card"]))
         out.append(dict(c, layout=(r["card"], r["px"], r["align"], r["mx"], r["my"]), anywhere=r["anywhere"]))
     for group in same_size_groups(out):
@@ -1973,7 +2014,7 @@ def layout_cards(cards, region, style=None, text_size=None):
                 if c["place"] is not c["rect"]:
                     obstacles.append(mine)
                 r = fit_card(c["place"], c["tr"], region, c["fit_lh"], family=fam, obstacles=obstacles,
-                             max_px=cap, text_size=ts)
+                             max_px=cap, text_size=ts, panel=None if c["place"] is not c["rect"] else c.get("panel"))
                 out[i] = dict(c, layout=(r["card"], r["px"], r["align"], r["mx"], r["my"]), anywhere=r["anywhere"])
     out.sort(key=lambda c: -(c["layout"][0].width() * c["layout"][0].height()))
     return out
@@ -2043,10 +2084,27 @@ def card_family(language=None):
     return QGuiApplication.font().family()
 
 
+def remember_frame(history, cards, state):
+    """Put a refresh's picture first in the remembered pictures ([(grid, cards)], newest first), with the cards that
+    go with it: a picture matched again keeps its cards; one that differs from the newest only by a spinning mark
+    (state["keep_cards"]) takes the newest one's cards, as that text is the same."""
+    rep_i = state["replace"]
+    if rep_i is not None and rep_i < len(history):
+        _hg, hcards = history.pop(rep_i)
+        if state.get("keep_cards") and history:
+            hcards = history[0][1]
+        history.insert(0, (state["grid"], hcards))
+    else:
+        history.insert(0, (state["grid"], cards))
+    del history[tf.HISTORY:]
+
+
 def card_json(c, kept=False):
     r = c["rect"]
+    p = c.get("panel")
     return {"rect": [r.x(), r.y(), r.width(), r.height()], "orig": c["orig"], "tr": c["tr"], "lh": c["lh"],
-            "bg": c["bg"].name(), "fg": c["fg"].name(), "kept": kept}
+            "bg": c["bg"].name(), "fg": c["fg"].name(), "kept": kept,
+            "panel": [p.x(), p.y(), p.width(), p.height()] if p is not None else None}
 
 
 _SEE = [0.0, True]
@@ -3169,13 +3227,7 @@ class Daemon(QObject):
                 self.patch_n += 1
                 self.patches.img = self.patch[0]
             self.text_scale = state.get("scale")
-            rep_i = state["replace"]
-            if rep_i is not None and rep_i < len(self.history):
-                hg, hcards = self.history.pop(rep_i)
-                self.history.insert(0, (state["grid"], hcards))
-            else:
-                self.history.insert(0, (state["grid"], cards))
-            del self.history[tf.HISTORY:]
+            remember_frame(self.history, cards, state)
         else:
             self.last_sig = state
         if cards is not None:

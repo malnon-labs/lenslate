@@ -264,6 +264,28 @@ class EvenSizes(unittest.TestCase):
         self.assertGreaterEqual(top["card"].top(), region.y() + 588 - 4, top["card"])   # stays on its own line
         self.assertLessEqual(top["card"].height(), 30 + 8, top["card"])                 # one line
 
+    def test_a_card_stays_inside_its_text_box(self):
+        """Narcissu (2026-12-10): the line sits 2 px under the top edge of a black text box that spans the screen.
+        The card wrapped onto two lines and rose into the picture above the box; it belongs on one line, in the box."""
+        region = QRect(0, 0, 1920, 1080)
+        c = dict(card(QRect(560, 632, 642, 46), "A colorful pinilteep was stuck to the floor.", 46),
+                 panel=QRect(0, 630, 1920, 324))
+        res = render([c], region)
+        self.assertEqual(problems(res, region), [])
+        self.assertGreaterEqual(res[0]["card"].top(), 630, res[0]["card"])
+        self.assertLessEqual(res[0]["card"].height(), 46 + 10, res[0]["card"])      # one line
+
+    def test_a_card_that_needs_more_lines_grows_down_inside_the_box_and_up_when_below_is_taken(self):
+        region = QRect(0, 0, 1280, 720)
+        long = "The old man looked at the burning tower for a long time, then turned to us and spoke."
+        box = QRect(100, 400, 400, 40)
+        down = render([dict(card(box, long, 34), panel=QRect(80, 380, 440, 300))], region)[0]["card"]
+        self.assertEqual(down.top(), box.top() - 1, down)                 # (its 1 px margin)
+        self.assertLessEqual(down.bottom(), 380 + 300, down)
+        up = render([dict(card(box, long, 34), panel=QRect(80, 250, 440, 192))], region)[0]["card"]
+        self.assertGreaterEqual(up.top(), 250, up)
+        self.assertLessEqual(up.bottom(), 250 + 192, up)
+
     def test_a_short_label_still_widens_rather_than_wrap(self):
         res = render([card(QRect(300, 300, 120, 40), "Restore defaults", 32)])
         self.assertEqual(res[0]["card"].height(), 42, res[0]["card"])   # one line, the original height
