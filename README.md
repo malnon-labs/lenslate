@@ -23,7 +23,7 @@
 lenslate is for games that aren't translated into your language: 🇯🇵 Japanese-only indie and doujin games,
 🇨🇳 Chinese games, and English games for 🇧🇷 Brazilian and Portuguese-speaking players. It works on manga, comics
 and screenshots too.
-Draw a box around the text once and lenslate keeps it translated as you play: menus, dialogue and item
+Click the game once (or draw a box around just the text) and lenslate keeps it translated as you play: menus, dialogue and item
 descriptions show up in your language in the same place, a bit like Google Lens but live.
 
 **Made for Linux first.** Windows already has several tools like this. lenslate is built for Linux desktops
@@ -185,9 +185,10 @@ even be translated ahead of time, so nothing runs while you play. The hooks back
   reads well.
 - **Some AI models are for personal use only.** PLaMo and Sugoi are free for personal and non-commercial use;
   lenslate always says which licence a model has before downloading it. All licences: [NOTICE.md](NOTICE.md).
-- **New in 0.2:** lenslate's own windows in 🇧🇷 Portuguese, 🇨🇳 Chinese, 🇯🇵 Japanese, 🇰🇷 Korean and 🇷🇺 Russian;
-  AppImages (also an offline one); keyboard shortcuts you can change inside lenslate. **Planned:** translating
-  pictures straight from the browser.
+- **New in 0.4:** click a game window to translate all of it (the window under the pointer lights up before you
+  click, on every monitor); the translations follow the window and step aside for windows in front of it; cards
+  stay inside the game's text box; a spinning "next" mark no longer makes lenslate read the text again; a fuller
+  debug recording for bug reports. See the [changelog](CHANGELOG.md).
 
 ## Reporting problems
 

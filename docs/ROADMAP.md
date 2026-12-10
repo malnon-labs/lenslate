@@ -292,6 +292,11 @@ menus. ~0.03 s a line on the processor, 0.36 / 0.41 GB.
 
 ## Done
 
+- **0.4.0 (2026-12-10):** click a window to translate all of it (the picker lights up the window under the pointer,
+  on every monitor), translations follow their window and hide under windows in front of the game, cards stay inside
+  the text box they were read from, spinning "next" marks ignored, a full debug recording, `lenslate selftest`,
+  anti-aliasing for pixel fonts, older NVIDIA cards read on the processor (graphics card optional), fixes from a Linux
+  Mint test.
 - **0.3.0 (2026-12-02):** a new settings window (pages grouped by task, no Advanced page, fits any width down to
   a thin strip beside a game), gettext window catalogs, and a bug hunt. Before that, 2026-11-29: `lenslate batch` (folders of pictures: side lists to proofread, `--apply`,
   resume, `--preview`, `--reading` / `--translator` / `--game`, `--inpaint`) and a Files page; report a bad translation;

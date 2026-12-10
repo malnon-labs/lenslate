@@ -23,7 +23,7 @@
 O lenslate é para jogos que não têm tradução no seu idioma: 🇯🇵 jogos indie e doujin só em japonês, 🇨🇳 jogos
 chineses, e jogos em inglês para 🇧🇷 jogadores brasileiros e de língua portuguesa. Também funciona com mangás,
 quadrinhos e capturas de tela.
-Desenhe uma caixa em volta do texto uma vez e o lenslate mantém tudo traduzido enquanto você joga: menus,
+Clique no jogo uma vez (ou desenhe uma caixa só em volta do texto) e o lenslate mantém tudo traduzido enquanto você joga: menus,
 diálogos e descrições de itens aparecem no seu idioma, no mesmo lugar, mais ou menos como o Google Lens, só que
 ao vivo.
 
@@ -137,8 +137,9 @@ sobreposição. O que funciona onde: [docs/CAPTURE.md](docs/CAPTURE.md) (em ingl
 1. Abra o **lenslate** pelo menu de aplicativos. Na primeira vez, uma janela de configuração pergunta quais
    idiomas você lê e para qual quer traduzir, sugere uma predefinição para o seu PC e mostra cada download com
    o tamanho antes de baixar qualquer coisa.
-2. Abra o jogo, clique em **Pick area…** na janela do lenslate (ou no menu do ícone da bandeja) e desenhe uma
-   caixa em volta do texto que você quer traduzir.
+2. Abra o jogo, clique em **Pick window or area…** na janela do lenslate (ou no menu do ícone da bandeja) e clique
+   no jogo para traduzir tudo (as traduções acompanham a janela se ela se mover), ou desenhe uma caixa só em volta
+   do texto que você quer traduzir.
 3. A tradução aparece por cima. Marque **Keep translating automatically** para ela continuar atualizando
    enquanto você joga, e use **Show / hide** para esconder ou mostrar.
 
@@ -190,9 +191,11 @@ de cada arquivo que alteram, e `lenslate hook remove` devolve tudo como era. Vej
 - **Alguns modelos de IA são só para uso pessoal.** PLaMo e Sugoi são gratuitos para uso pessoal e não
   comercial; o lenslate sempre mostra a licença de um modelo antes de baixá-lo. Todas as licenças:
   [NOTICE.md](NOTICE.md) (em inglês).
-- **Novo na 0.2:** as janelas do lenslate em 🇧🇷 português, 🇨🇳 chinês, 🇯🇵 japonês, 🇰🇷 coreano e 🇷🇺 russo;
-  AppImages (inclusive uma offline); atalhos de teclado que você muda dentro do lenslate. **Planejado:** traduzir
-  imagens direto do navegador.
+- **Novo na 0.4:** clique na janela de um jogo para traduzir tudo (a janela sob o ponteiro se acende antes do
+  clique, em todos os monitores); as traduções acompanham a janela e saem da frente de janelas abertas por cima;
+  os cartões ficam dentro da caixa de texto do jogo; um triângulo "próximo" girando não faz mais o lenslate ler o
+  texto de novo; uma gravação de depuração mais completa para relatar problemas. Veja o
+  [changelog](CHANGELOG.md) (em inglês).
 
 ## Relatando problemas
 

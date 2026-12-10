@@ -3,7 +3,7 @@
 Newest first. The version is in `version.py` (`lenslate --version`). Dates are year-month-day.
 Lines marked *(cache)* make lenslate translate cached lines again: the old ones are kept in `<cache file>.old`.
 
-## Unreleased
+## 0.4.0 - 2026-12-10
 
 - The area picker shows which window a click would take: the window under the pointer lights up with its title
   as the pointer moves (X11 and KDE; with screen sharing, the shared screen). A box being dragged shows its size.
