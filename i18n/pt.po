@@ -3090,8 +3090,8 @@ msgid "Any window size works: windowed, borderless or fullscreen."
 msgstr "Qualquer tamanho de janela funciona: em janela, sem bordas ou tela cheia."
 
 #: captureinfo.py:kwin captureinfo.py:x11
-msgid "Click the game once after picking the area, so lenslate knows which window the area belongs to."
-msgstr "Clique no jogo uma vez depois de selecionar a área, para o lenslate saber a qual janela a área pertence."
+msgid "After dragging a box, click the game once, so lenslate knows which window the box belongs to. Clicking the game in the picker needs nothing more."
+msgstr "Se você desenhou uma caixa, clique no jogo uma vez depois, para o lenslate saber a qual janela a caixa pertence. Se clicou no jogo ao selecionar, não precisa de mais nada."
 
 #: captureinfo.py:kwin
 msgid "If lenslate was not installed with install.sh (no capture permission), it falls back to Spectacle: only the focused window is read and automatic translation pauses when you click elsewhere."
@@ -3102,8 +3102,8 @@ msgid "X11 window capture"
 msgstr "Captura de janela do X11"
 
 #: captureinfo.py:x11
-msgid "lenslate reads the focused window through the X server (its own picture: the cards are never in it, and other windows on top do not matter)."
-msgstr "o lenslate lê a janela em foco pelo servidor X (a imagem própria dela: os cartões nunca estão nela, e outras janelas por cima não importam)."
+msgid "lenslate reads the game window through the X server (its own picture: the cards are never in it, and other windows on top do not matter)."
+msgstr "o lenslate lê a janela do jogo pelo servidor X (a imagem própria dela: os cartões nunca estão nela, e outras janelas por cima não importam)."
 
 #: captureinfo.py:x11
 msgid "Without a compositor (some lightweight desktops) the cards are solid instead of see-through."

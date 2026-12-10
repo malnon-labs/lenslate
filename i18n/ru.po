@@ -3094,8 +3094,8 @@ msgid "Any window size works: windowed, borderless or fullscreen."
 msgstr "Подходит любой размер окна: оконный режим, без рамки или полный экран."
 
 #: captureinfo.py:kwin captureinfo.py:x11
-msgid "Click the game once after picking the area, so lenslate knows which window the area belongs to."
-msgstr "После выбора области один раз щёлкните по игре, чтобы lenslate знал, какому окну принадлежит область."
+msgid "After dragging a box, click the game once, so lenslate knows which window the box belongs to. Clicking the game in the picker needs nothing more."
+msgstr "Если вы обвели область рамкой, после этого один раз щёлкните по игре, чтобы lenslate знал, какому окну она принадлежит. Если вы выбрали игру щелчком, больше ничего не нужно."
 
 #: captureinfo.py:kwin
 msgid "If lenslate was not installed with install.sh (no capture permission), it falls back to Spectacle: only the focused window is read and automatic translation pauses when you click elsewhere."
@@ -3106,8 +3106,8 @@ msgid "X11 window capture"
 msgstr "Захват окна X11"
 
 #: captureinfo.py:x11
-msgid "lenslate reads the focused window through the X server (its own picture: the cards are never in it, and other windows on top do not matter)."
-msgstr "lenslate читает окно в фокусе через X-сервер (собственное изображение окна: карточек в нём нет, и другие окна поверх не мешают)."
+msgid "lenslate reads the game window through the X server (its own picture: the cards are never in it, and other windows on top do not matter)."
+msgstr "lenslate читает окно игры через X-сервер (собственное изображение окна: карточек в нём нет, и другие окна поверх не мешают)."
 
 #: captureinfo.py:x11
 msgid "Without a compositor (some lightweight desktops) the cards are solid instead of see-through."

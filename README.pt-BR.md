@@ -69,7 +69,8 @@ cheia, inclusive no Wayland.
 | **e traduz para** | 🇬🇧 Inglês · 🇨🇳 Chinês (simplificado) · 🇪🇸 Espanhol · 🇧🇷 Português (Brasil) |
 
 - **Com o modelo de IA** na placa de vídeo, ou um tradutor online, cada idioma que ele lê pode ser traduzido
-  para cada idioma acima. Os modelos de IA são multilíngues, não um modelo por par de idiomas.
+  para cada idioma acima (com o Gemma, o modelo de IA padrão; o PLaMo é só para japonês ↔ inglês). Um modelo
+  cobre todos os pares, não um modelo por par de idiomas.
 - **Sem placa de vídeo,** tradutores pequenos no processador cobrem os pares mais comuns: 🇯🇵→🇬🇧, 🇨🇳→🇬🇧,
   🇬🇧→🇨🇳, 🇬🇧→🇪🇸, 🇬🇧→🇧🇷, 🇰🇷→🇬🇧 e 🇷🇺→🇬🇧. Os outros pares passam pelo inglês. Os de coreano e russo são
   literais e fracos com palavras soltas (os menus vêm de listas prontas); o modelo de IA traduz de forma mais natural.

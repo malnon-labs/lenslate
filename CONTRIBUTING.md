@@ -1,6 +1,6 @@
 # Contributing to lenslate
 
-Thanks for helping! lenslate is young (0.1), so bug reports from real games and real desktops are the most
+Thanks for helping! lenslate is young (0.4, an early version), so bug reports from real games and real desktops are the most
 useful thing right now.
 
 ## Reporting a bug

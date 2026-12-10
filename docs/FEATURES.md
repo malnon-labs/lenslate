@@ -29,9 +29,10 @@ went away when the subtitle changed.
 
 <p align="center"><img src="../screenshots/video-live-strip.jpg" width="640" alt="Three moments of a playing film, each with the current subtitle translated"></p>
 
-What these pictures also show, honestly: text that wraps over several lines in a speech bubble or a centred panel
-is translated line by line, and every card keeps the height of its original line, so cards differ in size.
-Both are on the list to improve (docs/ROADMAP.md).
+What these pictures (from 0.1) also show, honestly: text that wraps over several lines in a speech bubble or a
+centred panel was translated line by line, and every card kept the height of its original line, so cards differed
+in size. Since then wrapped text in bubbles and centred panels becomes one card (0.2), and texts of the same size get
+cards of about the same size (0.3).
 
 <sub>Game names and art belong to their owners and are shown only to illustrate lenslate: Risk of Rain 2
 (Hopoo Games / Gearbox), Slay the Spire 2 (Mega Crit), リゲルと3つの魔魂石 (Chie, <a href="https://www.freem.ne.jp/win/game/35454">Freem</a>).
@@ -41,15 +42,17 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
 ## Translating the screen
 - **Cards over the text.** Each piece of text gets a card with its translation, in the same place and about
   the same size. The cards are click-through, so the game still gets your mouse.
-- **Pick an area once.** Drag a box over the text and lenslate watches that area. If the game window moves or
-  is resized, the area moves with it.
+- **Pick the game once.** Click its window to translate all of it (the window under the pointer lights up first, on
+  every monitor), or drag a box over just the text. If the game window moves or is resized, the area moves with
+  it, and cards under another window in front of the game step aside (X11 and KDE).
 - **Auto refresh**, about once a second. Only the parts of the screen that changed are read again, and
   animated backgrounds and moving sprites are mostly ignored.
 - **Instant for lines it has seen.** Every translation is cached, so menus you've opened before show up at once.
+- **Spinning marks ignored.** A turning "next" triangle at the end of a line does not make lenslate read again.
 - **Typewriter text.** Dialogue that types out letter by letter keeps its card with "…" until the line is done.
 - **Hide / show** with one key. Hiding also pauses auto refresh.
-- **Card look:** solid or see-through background. Text that doesn't fit is wrapped or made smaller, and cards
-  never cover each other. Colours from the game, dark, light or high contrast; bigger or smaller text; any font;
+- **Card look:** solid or see-through background. Cards stay inside the game's text box: text that doesn't fit
+  takes another line or is made smaller, and cards avoid covering each other and other text. Colours from the game, dark, light or high contrast; bigger or smaller text; any font;
   new cards fade in (can be turned off).
 - **Three card styles:** a card over the text; *replace the text* (the original is painted over with the colours
   around it and the translation drawn in its place, no card); or *above the text*, a smaller translation next to
@@ -62,6 +65,7 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
 - **Reads 🇯🇵 Japanese, 🇨🇳 Chinese (Simplified and Traditional) and 🇬🇧 English** with one model, and 🇰🇷 **Korean**
   and 🇷🇺 **Russian** with their own readers.
 - **Quick** reading on any processor, or on an NVIDIA graphics card for the lowest delay.
+- **Anti-aliasing for pixel fonts** (optional): smooths blocky game fonts before reading them.
 - **Ultrafast** reading for Japanese (meikiocr, trained on game text).
 - **Repairs common misreads,** for example katakana read as look-alike kanji.
 
@@ -76,7 +80,8 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
 - **Earlier lines as context** for the AI models, so "she" and "it" come out right.
 - **Ready-made packs** of common menu and settings lines.
 - **Into:** 🇬🇧 English, 🇨🇳 Chinese (Simplified), 🇪🇸 Spanish and 🇧🇷 Portuguese (Brazil). The AI models and online
-  translators handle any pair; the processor translators cover 🇯🇵→🇬🇧, 🇨🇳→🇬🇧, 🇬🇧→🇨🇳, 🇬🇧→🇪🇸 and 🇬🇧→🇧🇷.
+  translators handle any pair (PLaMo: Japanese ↔ English); the processor translators cover 🇯🇵→🇬🇧, 🇨🇳→🇬🇧,
+  🇬🇧→🇨🇳, 🇬🇧→🇪🇸, 🇬🇧→🇧🇷, 🇰🇷→🇬🇧 and 🇷🇺→🇬🇧, other pairs through English.
 
 ## Pictures, learners and extras
 - **Translate a folder of pictures** (`lenslate batch <folder>`, or the Pictures page): each picture comes back as a copy
@@ -110,11 +115,12 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
 - **Setup window:** tick the languages you read, and only what they need is downloaded. Every download shows
   its size and licence first.
 - **Presets** (No GPU, Balanced, Fastest) with a hardware check that suggests one for your PC.
-- **Settings window and tray icon** (pick area, translate now, auto refresh and hide are buttons there too), plus a config file where every setting is explained.
+- **Settings window and tray icon** (pick window or area, translate now, auto refresh and hide are buttons there too), plus a config file where every setting is explained.
 - **Command line** for everything (`lenslate help`).
 - **Hotkeys** set up on KDE, Cinnamon and GNOME. Lines to paste for Hyprland, Sway, i3, niri, Xfce and MATE.
 - **Testbench:** try every preset on test screens or your own screenshots, with timings and a preview.
-- **Debug recordings** for bug reports.
+- **Debug recordings** for bug reports (every reading, where each card went, the commands given), and
+  `lenslate selftest` to check each part in one line.
 
 ## Desktops (Linux first)
 - **KDE Plasma 6 (Wayland):** the main platform. The cards sit above fullscreen games.

@@ -3086,8 +3086,8 @@ msgid "Any window size works: windowed, borderless or fullscreen."
 msgstr "어떤 창 크기든 됩니다: 창 모드, 테두리 없음, 전체 화면."
 
 #: captureinfo.py:kwin captureinfo.py:x11
-msgid "Click the game once after picking the area, so lenslate knows which window the area belongs to."
-msgstr "영역을 고른 뒤 게임을 한 번 클릭하세요. 그러면 lenslate가 그 영역이 어느 창의 것인지 압니다."
+msgid "After dragging a box, click the game once, so lenslate knows which window the box belongs to. Clicking the game in the picker needs nothing more."
+msgstr "상자를 드래그해 골랐다면 그 뒤 게임을 한 번 클릭하세요. 그러면 lenslate가 그 상자가 어느 창의 것인지 압니다. 고르는 화면에서 게임을 클릭했다면 필요 없습니다."
 
 #: captureinfo.py:kwin
 msgid "If lenslate was not installed with install.sh (no capture permission), it falls back to Spectacle: only the focused window is read and automatic translation pauses when you click elsewhere."
@@ -3098,8 +3098,8 @@ msgid "X11 window capture"
 msgstr "X11 창 캡처"
 
 #: captureinfo.py:x11
-msgid "lenslate reads the focused window through the X server (its own picture: the cards are never in it, and other windows on top do not matter)."
-msgstr "lenslate는 X 서버를 통해 포커스가 있는 창을 읽습니다 (그 창 자체의 그림: 카드는 들어가지 않고, 위에 겹친 다른 창도 상관없음)."
+msgid "lenslate reads the game window through the X server (its own picture: the cards are never in it, and other windows on top do not matter)."
+msgstr "lenslate는 X 서버를 통해 게임 창을 읽습니다 (그 창 자체의 그림: 카드는 들어가지 않고, 위에 겹친 다른 창도 상관없음)."
 
 #: captureinfo.py:x11
 msgid "Without a compositor (some lightweight desktops) the cards are solid instead of see-through."

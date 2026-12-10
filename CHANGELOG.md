@@ -5,6 +5,11 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 ## 0.4.0 - 2026-12-10
 
+Highlights: click a window to translate all of it (the picker lights up the window under the pointer, on every
+monitor); translations follow their window and step aside for windows in front of it; cards stay inside the game's
+text box; spinning "next" marks ignored; a complete debug recording and `lenslate selftest`; anti-aliasing for pixel
+fonts; older NVIDIA cards read on the processor; fixes from a Linux Mint test.
+
 - The area picker shows which window a click would take: the window under the pointer lights up with its title
   as the pointer moves (X11 and KDE; with screen sharing, the shared screen). A box being dragged shows its size.
   The picker now opens on every monitor at once. lenslate's own windows are never offered (over a fullscreen game
@@ -297,7 +302,7 @@ not yet checked by native speakers.
   MIT) and a voice (63 MB; its licence is on the model card, which the command links) into
   `~/.local/share/lenslate/voices/`, printing the SHA-256 of every file; `lenslate speak` then reads translations with
   it, and falls back to speech-dispatcher / espeak-ng. Installed and spoken on this PC with the English, Spanish,
-  Portuguese and Chinese voices (see the QA fixes below for what that run found).
+  Portuguese and Chinese voices (see the QA fixes above for what that run found).
 - **Chinese pinyin and glosses:** `lenslate dict install` downloads CC-CEDICT (about 4 MB, CC BY-SA 4.0, licence shown,
   SHA-256 printed and kept) into `~/.local/share/lenslate/dict/`; `lenslate gloss TEXT` then prints the pinyin and the
   first meanings word by word (longest match), and `lenslate copy study` adds a pinyin line to Chinese lines. Optional:
@@ -509,7 +514,7 @@ KDE Plasma 6 (Wayland) and X11 desktops, settings window, command line, installe
   on the scaled monitor was never found).
 - Japanese -> English pack: settings words, language names, card-game words.
 
-### Since the last session (2026-11-12, branch `release-basics`)
+### 2026-11-12
 - The chosen area follows its game window: moved windows carry the area and its cards along; a resized window
   (windowed <-> fullscreen) scales the area and reads it again.
 - Cards over text that is gone (new scene, closed dialogue box) come down at the start of the refresh instead of
@@ -542,7 +547,7 @@ KDE Plasma 6 (Wayland) and X11 desktops, settings window, command line, installe
 - `lenslate --version`; the version is shown on the Advanced page and written into debug recordings.
 - NOTICE.md (licences of everything lenslate installs or downloads), this changelog, CI workflow, issue template.
 
-### Before that (see docs/ROADMAP.md "Done" for the details and commits)
+### Before that (see docs/ROADMAP.md "Done" for more)
 - Overlay: OCR of a chosen screen area, change detection, text cache, cards over the original text, auto refresh.
 - Capture: KWin direct window capture (KDE Wayland), X11 (Xcomposite), screen-sharing portal + PipeWire.
 - Reading: PP-OCRv6 / PP-OCRv5 mobile through RapidOCR, Ultrafast (meikiocr, Japanese), optional GPU reading.

@@ -1,7 +1,7 @@
 # lenslate roadmap
 
 Where lenslate is going, what I've decided along the way, and the numbers behind those decisions. The newest
-release is **0.3.0** (an early version). Changes per version are in [CHANGELOG.md](../CHANGELOG.md).
+release is **0.4.0** (an early version). Changes per version are in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Goals
 
@@ -82,7 +82,7 @@ Done 2026-11-23: the old *.bak copies moved out of the project folder; setup.py 
 the Qt and numpy pins in requirements-gui.txt; ruff, Python 3.14 (and 3.15, allowed to fail) in CI; actions pinned by
 commit; write permission only on the release jobs that attach files; ARCHITECTURE.md and the dev setup in CONTRIBUTING;
 UX-GUIDE.md moved to docs/dev/; a local crash log and the
-"Copy debug info" button (Advanced page, `lenslate debug-info`).
+"Copy debug info" button (then on the Advanced page, now on Help & about; `lenslate debug-info`).
 Done for 0.2 (2026-11-21): the README says what was tested; every visible text translated, with a test; settings
 lenslate switches by itself said in a notice with Undo; the first-run fixes (the click hint in the overlay, one name
 for the overlay, setup's Next downloading); settings-window screenshots retaken; the Names page's empty-list note.
@@ -98,10 +98,12 @@ Before 1.0:
 - **Packaging:** one VirusTotal scan of the AppImages for 1.0 (not for every version); a final app ID (reverse-DNS: `io.github.malnon_labs.lenslate` is proposed and has its AppStream metadata, checked in CI
   since 2026-11-29; the desktop entry and icon names still have to follow the final ID); update information inside the AppImage; the opt-in "check for updates" (off by default) is done
   (2026-11-29, `updates.py`); AUR / COPR packages for KDE.
-- **Code:** a package with pyproject.toml; gui.py split per page and lenslate.py into
-  daemon / capture / layout parts; one place for the pinned versions.
-- **CI:** the distro Pythons the window runs on (3.14, 3.15), ruff, a smoke test that opens every page, actions pinned
-  by commit, write permission only for the release job, signed provenance for release files.
+- **Code:** pyproject.toml and one file for the Qt / numpy pins are done (2026-11-23); still open: an installable
+  package, gui.py split per page and lenslate.py into daemon / capture / layout parts, and one place for every
+  pinned version.
+- **CI:** the distro Pythons (3.14, 3.15), ruff, actions pinned by commit and write permission only for the release
+  jobs are done (2026-11-23), and every page is opened by the layout and window-language tests; still open: signed
+  provenance for release files.
 - **Contributors:** a short ARCHITECTURE.md and the dev setup (install.sh --dev) in CONTRIBUTING; UX-GUIDE.md moved out
   of the user docs; a short highlights list per release in the changelog (all four done 2026-11-23).
 
@@ -131,7 +133,7 @@ Later:
 - The installer's package lists on these desktops are untested.
 
 ### Later
-- **Batch translation of images** (first version done 2026-11-29: `lenslate batch`, side lists, `--apply`, resume; per-batch `--reading` / `--translator` and `--preview` done the same day; `--game` (names and corrections) done too; the Files page is done too; still to do: inpainting art) (screenshots, UI art, texture dumps from a game), without the live overlay:
+- **Batch translation of images** (first version done 2026-11-29: `lenslate batch`, side lists, `--apply`, resume; per-batch `--reading` / `--translator` and `--preview` done the same day; `--game` (names and corrections) done too; the Files page, now Pictures, is done too; `--inpaint` for gradient and soft art done; still to do: inpainting patterned art) (screenshots, UI art, texture dumps from a game), without the live overlay:
   - *Folder in, folder out:* `lenslate batch <folder>` and a "Translate files…" page in the settings window; pick the
     languages, get each image back with the translation drawn over the original text (same file name plus the
     language code, original untouched), subfolders kept, PNG / JPEG / WebP in, same format out.
@@ -149,7 +151,7 @@ Later:
   the translation, the reader and translator used and the lenslate version into a local folder, ready to attach to
   an issue or to turn into a correction. Nothing is sent anywhere; lenslate only opens the folder.
 - **Cards you can use:** copying is done (2026-11-29, `lenslate copy` and the tray menu: the overlay is click-through, so
-  a click on a card is not possible); still open: a hotkey for it, and — originally: click a card to copy its translation (or the original) to the clipboard, and a "read it
+  a click on a card is not possible), with a hotkey line from `lenslate hotkeys extra`; the original idea was: click a card to copy its translation (or the original) to the clipboard, and a "read it
   aloud" button using a local text-to-speech voice (speech-dispatcher or Piper; `lenslate speak` with spd-say / espeak-ng done
   2026-11-29; Piper voices (`lenslate voice install`) done the same day and run for real in en / es / pt / zh), in the target language or, for
   learners, the original. Off by default; the voice is an optional download with its size and licence shown.
@@ -207,7 +209,7 @@ Later:
 | 2026-11-04 | Online translators (Google, Bing, Yandex, DeepL) off by default, each with its own cache, usable as a fallback. |
 | 2026-11-05 | Typewriter wait: experimental, off by default. |
 | 2026-11-05 | quickmt (CC-BY) is the processor translator; Sugoi (non-commercial) and Gemma are optional downloads. |
-| 2026-11-05 | No automatic CPU/GPU switching. A GPU-memory check may only warn and ask. |
+| 2026-11-05 | No automatic CPU/GPU switching. A GPU-memory check may only warn and ask. (Changed 2026-11-29: switching exists as an opt-in setting, off by default, each switch said in a notice.) |
 | 2026-11-05 | The first start shows every download so the user decides what gets installed. |
 | 2026-11-10 | Presets are visible steps (Reading, Runs on, Translator), each explaining how it works: **No GPU**, **Balanced**, **Fastest**. Graphics-card reading only when its memory is free (otherwise the processor, with a notice). |
 | 2026-11-10 | OCR: PP-OCRv6 small reads, PP-OCRv5 mobile finds (measurements below); the server models are gone. Ultrafast = meikiocr, Japanese only. Careful reading hidden from the interface (it found nothing Quick missed on 18 screens and was 2-3x slower). |
@@ -221,11 +223,13 @@ Later:
 | 2026-11-13 | Setup by language: tick the languages you read, only their translators are downloaded. PLaMo 0.8B for Japanese → English, Gemma otherwise. |
 | 2026-11-18 | First public version is 0.1.0, not 1.0: everything is in, but it's lightly tested and unpolished. |
 | 2026-11-18 | Default hotkeys Ctrl+Alt+Z / X / C / V (the old Ctrl+Alt+arrows switch workspaces on GNOME, Cinnamon, MATE and Xfce). |
-| 2026-11-18 | Downloads: source tarball now; AppImage and offline AppImage next. |
+| 2026-11-18 | Downloads: source tarball now; AppImage and offline AppImage next (both shipped with 0.2.0). |
 | 2026-11-18 | Icon: a magnifying glass whose glass turns the Japanese あ under it into an A. |
 | 2026-11-18 | AppImage on Wayland runs the app on the distro's Python Qt (the overlay layer only works with the system's Qt); its own Qt only on X11, or through XWayland with a notice. The engine and every OCR model are inside the image. |
 | 2026-11-18 | Korean and Russian get quickmt on the processor despite weak lone words: sentences are good, and the seed packs carry the menus. |
 | 2026-11-18 | The windows' translations are JSON catalogs keyed by the English text (a missing entry stays English). |
+| 2026-12-02 | The JSON catalogs become gettext `.po` files that the app reads directly (Poedit, Lokalize, Weblate edit the same files). |
+| 2026-12-10 | Cards stay inside the text box they were read from; extra lines grow downward. |
 
 ## Measured facts
 
@@ -307,7 +311,7 @@ menus. ~0.03 s a line on the processor, 0.36 / 0.41 GB.
   area profiles per game; `.po` export / import; folded Advanced groups; hand-fixed lines exempt from the cache cap;
   opt-in automatic CPU / GPU switching; optional hotkey lines for the new commands. Details: CHANGELOG.md.
   Not tried for real: a real game filling the graphics memory, Hyprland / Sway / GNOME logins, Chromium.
-- **QA pass, 2026-11-29 / 30 (also unreleased):** Piper voices installed and spoken in en / es / pt / zh; bugs found with real
+- **QA pass, 2026-11-29 / 30 (released in 0.3.0):** Piper voices installed and spoken in en / es / pt / zh; bugs found with real
   runs, fuzzing, coverage gaps and web research and fixed: model downloads that failed for ever after a whole `.part`
   (416), name lists (BOM, entry injection), native-host replies over the browsers' 1 MB limit, a 6 s clipboard hang,
   `speak stop` not stopping Piper, Spanish / Portuguese voice configs that crashed Piper, batch re-translating other

@@ -31,18 +31,20 @@ GUIDES = {
                    "not focused; the cards are never in the picture).",
         "tips": [
             "Any window size works: windowed, borderless or fullscreen.",
-            "Click the game once after picking the area, so lenslate knows which window the area belongs to.",
+            "After dragging a box, click the game once, so lenslate knows which window the box belongs to. "
+            "Clicking the game in the picker needs nothing more.",
             "If lenslate was not installed with install.sh (no capture permission), it falls back to Spectacle: "
             "only the focused window is read and automatic translation pauses when you click elsewhere.",
         ],
     },
     "x11": {
         "title": "X11 window capture",
-        "summary": "lenslate reads the focused window through the X server (its own picture: the cards are never "
+        "summary": "lenslate reads the game window through the X server (its own picture: the cards are never "
                    "in it, and other windows on top do not matter).",
         "tips": [
             "Any window size works: windowed, borderless or fullscreen.",
-            "Click the game once after picking the area, so lenslate knows which window the area belongs to.",
+            "After dragging a box, click the game once, so lenslate knows which window the box belongs to. "
+            "Clicking the game in the picker needs nothing more.",
             "Without a compositor (some lightweight desktops) the cards are solid instead of see-through.",
             "A minimised game cannot be read.",
         ],

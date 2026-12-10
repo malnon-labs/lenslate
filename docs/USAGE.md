@@ -46,7 +46,7 @@ language) are skipped, so a stopped run resumes. Options: `--out DIR`, `--text-o
 the lists you corrected, without reading again), `--force`, `--preview [N]` (N pictures spread over the folder into
 `<out>/preview`), `--reading accurate|fast|ultrafast` and `--translator mt|sugoi|llm|online` (for this run only),
 `--game NAME` (that game's name list and corrections), `--inpaint` (fill the old text in from its surroundings: for
-gradient and soft textures; patterned or transparent art keeps the solid card). The settings window's **Files** page
+gradient and soft textures; patterned or transparent art keeps the solid card). The settings window's **Pictures** page
 runs the same with Preview 3 / Translate folder / Stop. Ctrl+C or the Stop button finishes the picture being read.
 If a picture looks like it is in a language you have not chosen, the run says which.
 
@@ -121,12 +121,12 @@ rarely used settings are folded ("▸ More overlay settings") inside the page th
 
 | Page | What is on it |
 | --- | --- |
-| Home (`home`) | start / stop, pick an area, translate now, automatic, remember the area, Copy, Read aloud, Stop reading, Report a bad translation |
+| Home (`home`) | start / stop, pick window or area, translate now, automatic, remember the area, use screen sharing (and choose what to share), Copy, Read aloud, Stop reading, Report a bad translation |
 | Games (`games`) | hooks, translate a game's text in advance, find character names, the Names & terms list; folded: hook port, profile per game |
 | Pictures (`pictures`) | translate a folder of pictures; set up the Firefox add-on |
 | Translation (`translation`) | languages, presets, the reading and translating steps, the "Your PC" panel; folded: model and reading fine-tuning |
 | Models (`models`, from Translation > Manage models…) | download and remove models, offline packs |
-| Overlay (`overlay`) | card style (over / replace / above the text), colours, text size, opacity, which cards to show, timing, keyboard shortcuts, how lenslate sees the screen; folded: card font, fade-in, reading tip, capture method, notifications |
+| Overlay (`overlay`) | card style (over / replace / above the text), colours, text size, opacity, which cards to show, timing, keyboard shortcuts, how lenslate sees the screen; folded: card font, fade-in, reading tip, notifications |
 | Voices & study (`extras`) | Piper voices for Read aloud, the Chinese and Japanese dictionaries |
 | Fixes (`fixes`) | every remembered translation: correct or delete |
 | Help & about (`about`) | version and updates, window language, debug info, reports folder, config.toml, setup; folded: debug log, files and folders |
@@ -155,7 +155,7 @@ text already in the target language is left alone. Translate into ([translator] 
 (Simplified), Spanish, Portuguese (Brazil). Chosen from Steam's language statistics (English, Simplified Chinese,
 Russian on top) and the localization industry's priority targets (Spanish, Brazilian Portuguese).
 - Language models (Gemma) and online translators translate any pair directly (Gemma writes Brazilian Portuguese).
-- CPU translators: quickmt ja-en, zh-en, en-es and OPUS en-pt (set to Brazilian Portuguese with its >>pob<< tag;
+- CPU translators: quickmt ja-en, zh-en, en-zh, en-es and OPUS en-pt (set to Brazilian Portuguese with its >>pob<< tag;
   quickmt's own en-pt writes European Portuguese); other pairs go through English (ja -> en -> es). Sugoi is
   Japanese -> English only (then on to Spanish/Portuguese). Going through English loses some meaning on single words.
 - OCR (PP-OCRv6 small) reads Japanese, Simplified and Traditional Chinese and English with one model. Every crop gets a
@@ -311,7 +311,7 @@ Typewriter text
 ## How a refresh works (`textflow.py`)
 1. The area is captured (see Platforms) and turned into a grid of 16 px cells.
 2. It is compared with the last 5 frames. Identical to a remembered frame -> its cards are shown again, nothing is
-   read. Otherwise a fast text finder (PP-OCRv5 mobile detector) looks at the changed parts; only text whose own
+   read. A small spot that keeps changing by itself (a spinning "next" mark) is not counted as a change. Otherwise a fast text finder (PP-OCRv5 mobile detector) looks at the changed parts; only text whose own
    pixels changed is read again. Animated backgrounds and moving sprites next to unchanged text cost ~0.1-0.5 s.
    Areas that keep changing but hold nothing to translate are ignored for 30 s.
 3. Found lines go to the reader (Quick: the finder's boxes straight to the recogniser; small text is read again at
@@ -321,9 +321,11 @@ Typewriter text
 4. Each block's exact text is looked up in the cache; misses are translated one block per request and appear
    area by area as they finish. A reply that is still mostly in the source language is retried once and never
    cached; a line that failed is not asked again for 60 s.
-5. Card layout: the card keeps the original block's place and height; the font starts at ~80% of the original
-   line height, the card may grow a little to the right, then the text wraps, then the font shrinks. Cards never
-   cover each other. Positions are in logical pixels at any display scale.
+5. Card layout (`layout_cards` / `fit_card` in lenslate.py): the card starts on the original block, at about the
+   original text size. It stays inside the text box the line was read from (a dialogue window, a panel: its edges
+   are found in the picture): it first widens along its line into free room, then takes more lines downwards (upwards
+   when below is taken), and only then shrinks the font. It avoids other cards and other text, and only as a last
+   resort covers them. Positions are in logical pixels at any display scale.
 
 ## Platforms
 - **KDE Plasma 6, Wayland** (main platform). The overlay is a layer-shell surface on the overlay layer, so it sits
@@ -336,10 +338,10 @@ Typewriter text
   silently; delete the desktop file and the copy to revoke it (lenslate then falls back to Spectacle: only the
   focused window, auto-refresh pauses when unfocused). After a Python update, re-run the installer.
 - **X11 sessions** (new 2026-11-11; tested on Linux Mint 22.3 Cinnamon with 125 % scaling, windowed and fullscreen
-  test windows, and on a bare nested X server). `x11.py` finds the focused window and
-  captures it through the Composite extension (the window's own picture: no cards in it, also when covered). The
+  test windows, Slay the Spire 2 fullscreen, and on a bare nested X server). `x11.py` takes the window you clicked
+  in the picker (or, after a drawn box, the window on top of the area) and captures it through the Composite extension (the window's own picture: no cards in it, also when covered). The
   overlay is an unmanaged window cut to the cards and raised again every second; without a compositing manager the
-  cards are opaque. Not yet tried: real 3D / Proton games, several monitors. Live-test helpers:
+  cards are opaque. Not yet tried: several monitors on X11, Proton games on X11. Live-test helpers:
   `tests/scripts/x11_live/`.
 - **Other Wayland desktops with layer-shell (Hyprland, Sway ...)** (new 2026-11-11; untested there). Capture goes
   through the screen-sharing portal and PipeWire (`portalcap.py`; `[capture] backend = "portal"` forces it on KDE
@@ -350,8 +352,8 @@ Typewriter text
 - `LENSLATE_PLATFORM=x11|wayland` forces a backend for a test.
 - What to share, which window sizes work and what to expect on each desktop: **[CAPTURE.md](CAPTURE.md)**, or `lenslate capture`.
 
-Which monitor? The picker opens on the monitor under the mouse and shows that monitor's frozen frame; the cards go
-on the monitor of the chosen area. (KWin ignores the requested screen on a surface's very first map, so lenslate
+Which monitor? The picker opens on every monitor at once, each showing its own frozen frame; the cards go on the
+monitor of the chosen area. (KWin ignores the requested screen on a surface's very first map, so lenslate
 checks 250 ms later and re-maps once.)
 
 ## Resources (RTX 4060 8 GB, Ryzen 5 5500, measured with a game running)

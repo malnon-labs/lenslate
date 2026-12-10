@@ -3067,7 +3067,7 @@ msgid "Any window size works: windowed, borderless or fullscreen."
 msgstr ""
 
 #: captureinfo.py:kwin captureinfo.py:x11
-msgid "Click the game once after picking the area, so lenslate knows which window the area belongs to."
+msgid "After dragging a box, click the game once, so lenslate knows which window the box belongs to. Clicking the game in the picker needs nothing more."
 msgstr ""
 
 #: captureinfo.py:kwin
@@ -3079,7 +3079,7 @@ msgid "X11 window capture"
 msgstr ""
 
 #: captureinfo.py:x11
-msgid "lenslate reads the focused window through the X server (its own picture: the cards are never in it, and other windows on top do not matter)."
+msgid "lenslate reads the game window through the X server (its own picture: the cards are never in it, and other windows on top do not matter)."
 msgstr ""
 
 #: captureinfo.py:x11

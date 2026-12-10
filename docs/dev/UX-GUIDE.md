@@ -9,7 +9,8 @@ clearer hierarchy, calmer layout. It is written to be applied directly. Design r
   page: rarely used settings fold inside their page (`adaptive.Expander`). The window fits any width (sidebar with
   names, icons only, or a ☰ Menu over one column); `tests/test_adaptive_layout.py` checks it. The sections below
   describe the older pages and still hold for their parts;
-- nothing switches automatically.
+- nothing switches behind the user's back: a setting lenslate changes itself (an option the new languages cannot
+  use) is said in a notice with Undo, and automatic CPU / GPU switching is opt-in.
 
 How this was checked: every page was rendered offscreen (`QT_QPA_PLATFORM=offscreen`, Breeze widget style,
 a throw-away `XDG_CONFIG_HOME`) in the Breeze light palette and in a hand-built Breeze Dark palette (the real KDE

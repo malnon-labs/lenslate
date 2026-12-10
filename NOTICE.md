@@ -1,7 +1,9 @@
 # What lenslate installs and downloads, and under which licences
 
-lenslate itself is a set of Python and QML files. It does not contain any of the programs or models below: the
-installer and the Models page download them from their own publishers, onto your PC, when you ask for them.
+lenslate itself is a set of Python and QML files. The source download does not contain any of the programs or
+models below: the installer and the Models page download them from their own publishers, onto your PC, when you ask
+for them. The AppImages bundle the reading programs and models (and the offline AppImage also quickmt-ja-en,
+quickmt-zh-en and opus-en-ptbr) under the same licences.
 Their licences apply to your use of them. This list is what the app shows piece by piece (Models page, setup
 window), collected in one place.
 
@@ -68,6 +70,11 @@ Sugoi v4 was trained on, as stated by its publisher. "LFM Open License": on the 
 | BepInEx | loader for Unity games | LGPL-2.1 |
 | XUnity.AutoTranslator | text hook for Unity games | MIT |
 | lenslate's own RPG Maker plugin and Ren'Py script (`hooks/`) | text hooks | same as lenslate |
+
+## Voices and dictionaries (optional, only when you install them)
+
+| What | Used for | Licence |
+|---|---|---|
 | Piper (rhasspy) and its voices | optional text-to-speech for `lenslate speak` (`lenslate voice install`): Piper is MIT; every voice has its own licence on its model card (linked when you install it) | MIT / per voice |
 | JMdict (EDRDG) | Japanese dictionary for readings and glosses (`lenslate dict install ja`, optional) | CC BY-SA 4.0 |
 | CC-CEDICT (MDBG) | Chinese dictionary for pinyin and glosses (`lenslate dict install`, optional) | CC BY-SA 4.0 |

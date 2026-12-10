@@ -16,15 +16,16 @@ the screen"). The texts there and here come from `captureinfo.py`.
 Nothing to choose. lenslate reads the game window directly through KDE (about 20 ms, also when the window is not
 focused; the cards are never in the picture).
 - Any window size works: windowed, borderless or fullscreen.
-- Click the game once after picking the area, so lenslate knows which window the area belongs to.
+- After dragging a box, click the game once, so lenslate knows which window the box belongs to. Clicking the game
+  in the picker needs nothing more.
 - This needs the capture permission install.sh sets up (README, "Platforms"). Without it lenslate falls back to
   Spectacle: only the focused window is read and automatic translation pauses when you click elsewhere.
 
 ## X11 sessions
-Nothing to choose. lenslate reads the focused window through the X server (its own picture: the cards are never in
+Nothing to choose. lenslate reads the game window through the X server (its own picture: the cards are never in
 it, and other windows on top do not matter).
 - Any window size works.
-- Click the game once after picking the area.
+- After dragging a box, click the game once (not needed when you clicked the game in the picker).
 - Without a compositor (some lightweight desktops) the cards are solid instead of see-through.
 - A minimised game cannot be read.
 - Hotkeys: the installer only sets them up on KDE. Elsewhere `lenslate hotkeys` prints what to put where for
