@@ -65,6 +65,7 @@ def save(lines, image, translator, needle="", root=None, now=None):
         n += 1
         folder = os.path.join(root, "%s-%d" % (stamp, n))
     os.makedirs(folder)
+    cfgmod.make_private(folder)
     flagged, _matched = pick(lines, needle)
     info = {"version": version.describe(), "translator": translator, "settings": settings_used(),
             "marked": needle or None}

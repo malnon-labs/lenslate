@@ -47,6 +47,47 @@ class LoaderRemoval(unittest.TestCase):
         shutil.rmtree(base)
 
 
+class PrivateFolders(unittest.TestCase):
+    """The caches, logs and bug reports hold what was on the screen: no other user may open them."""
+
+    def mode(self, path):
+        return os.stat(path).st_mode & 0o777
+
+    def test_new_and_existing_folders_become_private(self):
+        d = tempfile.mkdtemp(dir=SCRATCH)
+        old, new = os.path.join(d, "old"), os.path.join(d, "a", "new")
+        os.mkdir(old)
+        os.chmod(old, 0o755)
+        cfgmod.make_private(old)
+        cfgmod.make_private(new)
+        self.assertEqual((self.mode(old), self.mode(new)), (0o700, 0o700))
+        shutil.rmtree(d)
+
+    def test_a_started_lenslate_closes_its_cache_and_report_folders(self):
+        import subprocess
+        import sys
+        d = tempfile.mkdtemp(dir=SCRATCH)
+        env = dict(os.environ, XDG_CACHE_HOME=os.path.join(d, "cache"), XDG_DATA_HOME=os.path.join(d, "data"),
+                   XDG_CONFIG_HOME=os.path.join(d, "config"))
+        cache, reports = os.path.join(d, "cache", "lenslate"), os.path.join(d, "data", "lenslate", "reports")
+        os.makedirs(cache)
+        os.makedirs(reports)
+        os.chmod(cache, 0o755)
+        os.chmod(reports, 0o755)
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        subprocess.run([sys.executable, os.path.join(root, "lenslate.py"), "help"], env=env, capture_output=True,
+                       check=True, timeout=60)
+        self.assertEqual((self.mode(cache), self.mode(reports)), (0o700, 0o700))
+        shutil.rmtree(d)
+
+    def test_a_new_report_is_private(self):
+        import report
+        d = tempfile.mkdtemp(dir=SCRATCH)
+        folder = report.save([{"orig": "a", "tr": "b", "rect": [0, 0, 1, 1]}], None, "mt", root=d)
+        self.assertEqual(self.mode(folder), 0o700)
+        shutil.rmtree(d)
+
+
 class ConfigRobustness(unittest.TestCase):
     def test_value_where_a_section_belongs(self):
         with open(cfgmod.CONFIG_PATH, "w") as f:

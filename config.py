@@ -467,6 +467,21 @@ def migrate():
     os.replace(old, old + ".migrated")
 
 
+def make_private(path):
+    """A folder only the user may open (0700), made if needed: what lenslate keeps of the screen's text goes there."""
+    try:
+        os.makedirs(path, mode=0o700, exist_ok=True)
+        os.chmod(path, 0o700)       # also one an older version left open to others
+    except OSError as e:
+        print("lenslate: could not make %s private: %s" % (path, e), flush=True)
+
+
+def private_folders():
+    """The translation caches, logs and crash log; the bug reports with their screenshots."""
+    make_private(CACHE_DIR)
+    make_private(os.path.join(DATA_DIR, "reports"))
+
+
 def cache_path():
     import re
     lang = re.sub(r"[^a-z]+", "-", get("translator.language").lower()).strip("-")

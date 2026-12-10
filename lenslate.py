@@ -3350,6 +3350,7 @@ def clean_stale_frames(folder=None):
 def main():
     cmd = " ".join(sys.argv[1:]).strip() or "select"
     clean_stale_frames()
+    cfgmod.private_folders()
     import debuginfo
     debuginfo.install("settings window" if sys.argv[1:2] in (["gui"], ["setup"]) else "overlay")   # crashes go to a local log
     if cmd in ("-h", "--help", "help"):
