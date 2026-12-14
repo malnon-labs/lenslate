@@ -18,7 +18,13 @@ Fixes from a second code review:
   undo each other, and empty `XDG_*` variables are ignored.
 - The graphics-card reading of Japanese no longer runs separate items together when a line is read again.
 - Choosing online translation from the tray asks first: the menu entry does not say that the text is sent away.
-- Installed Ollama models are looked up less often, so the settings window stalls less.
+- The settings window no longer waits for Ollama: a slow or unreachable one stalled every page.
+- `lenslate debug-info` leaves out quoted texts, file paths and Japanese, Chinese, Korean or Russian text from error
+  messages before you paste it anywhere.
+- GNOME and Flatpak apps' notifications are left out of the reading too.
+- The RPG Maker hook no longer writes translated character names into save files. Reinstall the hook to get this.
+- A translation model moved to a new version no longer throws away the cached lines that never used it.
+- The Unity hook keeps the Windows line endings of the game's settings files.
 - Reading aloud: a hung speech program no longer stops later lines, and lenslate no longer closes other programs'
   `espeak-ng`.
 - A change of "Translate from" or "Translate into" no longer leaves earlier lines of the old language behind.

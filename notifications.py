@@ -31,6 +31,9 @@ MIN_CHARS = 4               # shorter Latin lines ("OK", "now") are left alone: 
 MIN_CHARS_CJK = 2
 
 _HEADER = re.compile(r"^(method call|method return|signal|error) time=")
+MONITOR = ["type='method_call',interface='org.freedesktop.Notifications',member='Notify'",
+           # GNOME's own applications and Flatpak ones send theirs here instead
+           "type='method_call',interface='org.gtk.Notifications',member='AddNotification'"]
 _WIDE = re.compile(r"[぀-ヿ㐀-鿿가-힯豈-﫿]")
 
 
@@ -39,11 +42,23 @@ def _norm(t):
 
 
 # ----------------------------------------------------------------------------------------- what dbus-monitor prints
+def _gtk_notification(lines):
+    """An AddNotification call (app id, id, {title, body, priority, ...}) as a Notify one."""
+    text = "\n".join(lines)
+
+    def value(key):
+        m = re.search(r'string "%s"\n +variant +string "(.*?)"\n      \)' % key, text, re.S)
+        return m.group(1) if m else ""
+    return {"app": "", "summary": value("title"), "body": value("body"), "expire": -1,
+            "urgency": 2 if value("priority") == "urgent" else 1}
+
+
 def parse_monitor(lines):
     """Notify calls from `dbus-monitor --session` output lines: yields dicts with app, summary, body, expire (ms,
     -1 = the desktop decides, 0 = never) and urgency (0 low, 1 normal, 2 critical). The arguments are printed one
     per line with a three-space indent; a string goes on until the next argument (bodies have line breaks)."""
     msg, cur, last_key = None, None, None
+    gtk = None            # the lines of an AddNotification call being collected
 
     def finish_string():
         nonlocal cur
@@ -58,7 +73,15 @@ def parse_monitor(lines):
             if msg is not None:
                 finish_string()
             msg = {"args": [], "urgency": 1} if ("member=Notify" in line and line.startswith("method call")) else None
+            gtk = [] if ("member=AddNotification" in line and line.startswith("method call")) else None
             cur, last_key = None, None
+            continue
+        if gtk is not None:
+            gtk.append(line)
+            # the dictionary of the last argument closes: reported at once, there may be no next message for hours
+            if line == "   ]" and len(gtk) > 1 and gtk[-2] in ("      )", "   array ["):
+                yield _gtk_notification(gtk)
+                gtk = None
             continue
         if msg is None:
             continue
@@ -126,7 +149,7 @@ class Watcher:
             return False
         try:
             self.proc = subprocess.Popen(
-                [exe, "--session", "type='method_call',interface='org.freedesktop.Notifications',member='Notify'"],
+                [exe, "--session", *MONITOR],
                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, text=True,
                 errors="replace", bufsize=1)
         except OSError:

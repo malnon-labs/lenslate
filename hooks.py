@@ -69,8 +69,8 @@ def _backup(path):
         os.remove(path + BACKUP)
 
 
-def _read_text(path):
-    with open(path, encoding="utf-8-sig") as f:
+def _read_text(path, newline=None):
+    with open(path, encoding="utf-8-sig", newline=newline) as f:
         return f.read()
 
 
@@ -200,7 +200,7 @@ XUNITY_CODES = {"zh": "zh-CN"}
 
 def _ini_section(text, section):
     """(start, end) of a section's body, or None."""
-    sec = re.search(r"^\[%s\]\s*$" % re.escape(section), text, re.M)
+    sec = re.search(r"^\[%s\][ \t]*(?=\r?$)" % re.escape(section), text, re.M)    # (the line end stays)
     if not sec:
         return None
     nxt = re.search(r"^\[", text[sec.end():], re.M)
@@ -247,12 +247,12 @@ def _install_unity(folder, game, progress=print):
         progress("installed: %s" % ", ".join(got))
     if loader_disabled(folder):        # switched off earlier (e.g. for screen-reading tests): switch it back on
         p = _doorstop(folder)
-        text = open(p, encoding="utf-8-sig", errors="ignore").read()
-        with open(p, "w", encoding="utf-8") as f:
+        text = open(p, encoding="utf-8-sig", errors="ignore", newline="").read()
+        with open(p, "w", encoding="utf-8", newline="") as f:
             f.write(re.sub(r"^(\s*enabled\s*=\s*)false(\s*)$", r"\1true\2", text, flags=re.M | re.I))
     ini = _xunity_ini(folder) or os.path.join(folder, "BepInEx", "config", "AutoTranslatorConfig.ini")
     os.makedirs(os.path.dirname(ini), exist_ok=True)
-    text = _read_text(ini) if os.path.exists(ini) else ""
+    text = _read_text(ini, newline="") if os.path.exists(ini) else ""
     if not _OUR_URL.search(text):
         _backup(ini)
     url = "http://127.0.0.1:%d/g/%s/translate" % (cfgmod.get("hook.port"), game)
@@ -268,7 +268,7 @@ def _remove_unity(folder):
     if ini:
         backup = ini + BACKUP
         if os.path.exists(backup) and os.path.exists(ini):
-            before, now = _read_text(backup), _read_text(ini)
+            before, now = _read_text(backup, newline=""), _read_text(ini, newline="")
             ours = before
             for sec, key in XUNITY_KEYS:
                 ours = _ini_set(ours, sec, key, _ini_get(now, sec, key))

@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import shutil
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -205,11 +206,34 @@ _OLLAMA = {}            # address -> (when asked, the models it listed)
 OLLAMA_KEEP = 30        # s; the settings window asks once per listed model, on the thread that draws it
 
 
+background = None       # set by a program with a window: called (from another thread) when the list changed
+_ASKING = set()         # addresses being asked in the background
+
+
 def ollama_models(fresh=False):
+    """The models Ollama has. With `background` set, the thread that draws the window never waits for the answer:
+    it gets the last one known and is told when a newer one differs."""
     url = _ollama_base()
     got = _OLLAMA.get(url)
     if not fresh and got and time.monotonic() - got[0] < OLLAMA_KEEP:
         return got[1]
+    if background is None or fresh or threading.current_thread() is not threading.main_thread():
+        return _ask_ollama(url)
+    last = got[1] if got else set()
+    if url not in _ASKING:
+        _ASKING.add(url)
+
+        def ask(told=background):
+            try:
+                if _ask_ollama(url) != last:
+                    told()
+            finally:
+                _ASKING.discard(url)
+        threading.Thread(target=ask, daemon=True).start()
+    return last
+
+
+def _ask_ollama(url):
     try:
         with urllib.request.urlopen(url + "/api/tags", timeout=1.5) as r:
             names = {m["name"] for m in json.load(r).get("models", [])}

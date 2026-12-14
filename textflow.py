@@ -808,7 +808,7 @@ class TextCache:
 
     JOURNAL_MIN = 256 * 1024
 
-    def __init__(self, path, cap=50000, stamp=None):
+    def __init__(self, path, cap=50000, stamp=None, stale=None):
         self.path, self.cap = os.path.abspath(os.path.expanduser(path)), cap
         self.log_path, self.lock_path = self.path + ".log", self.path + ".lock"
         self.fixed_path = self.path + ".fixed"   # keys corrected by hand (one JSON string per line)
@@ -820,6 +820,7 @@ class TextCache:
         self.checked = time.time()
         self.dirty = False
         self.retired = 0       # entries set aside because they were made by another model version or prompt
+        self.stale = stale     # which lines a changed stamp sets aside (None: all of them)
         if stamp:
             self._check_stamp(stamp)
         self._load()
@@ -845,7 +846,8 @@ class TextCache:
             if old is not None:
                 data, _m, _p = self._read_all()
                 self._load_fixed()
-                keep = {k: v for k, v in data.items() if k in self.fixed}
+                stale = self.stale(old, stamp) if self.stale else None
+                keep = {k: v for k, v in data.items() if k in self.fixed or (stale and not stale(k))}
                 self.retired = len(data) - len(keep)
                 if self.retired:
                     with open(self.path + ".old", "w", encoding="utf-8") as f:
@@ -1669,7 +1671,8 @@ class Translator:
         overlay's main thread reads it while the translating thread runs)."""
         path = cache_file(self.cache_path, kind, self.model)
         if path not in self.caches:
-            c = self.caches[path] = TextCache(path, stamp=cache_stamp(kind, self.model))
+            c = self.caches[path] = TextCache(path, stamp=cache_stamp(kind, self.model),
+                                             stale=stale_entries(kind, self.target))
             if c.retired and self.debug:
                 print("[lenslate] %s: %d cached lines were made by another model version or prompt; kept in %s.old, "
                       "translated again as they appear" % (os.path.basename(path), c.retired, path), flush=True)
@@ -1958,6 +1961,27 @@ def cache_stamp(kind, model):
         return "%s %s v%d" % (kind, " ".join("%s@%s" % (n, models.revision(models.BY_NAME[n].repo)[:12])
                                              for n in names), MT_VERSION)
     return "%s v1" % kind
+
+
+def stale_entries(kind, target):
+    """For TextCache: which lines a changed stamp sets aside. A processor translator chains a few small models, so a
+    model moved to another version only touches the lines that pass through it (the stamp names them all, and one new
+    pin must not throw away every language's cache). -> fn(old, new) -> fn(line) -> bool, or None for every line."""
+    def changes(old, new):
+        a, b = old.split(), new.split()
+        if kind not in ("mt", "sugoi") or len(a) < 3 or len(b) < 3 or (a[0], a[-1]) != (b[0], b[-1]):
+            return None                  # another translator or a newer handling around the models: everything
+        pins_a, pins_b = (dict(p.partition("@")[::2] for p in parts[1:-1]) for parts in (a, b))
+        moved = {name for name, rev in pins_b.items() if name in pins_a and pins_a[name] != rev}
+
+        def stale(line):
+            src = langs.detect(line)
+            if src is None:
+                return bool(moved)
+            sources = {src, "ja"} if src == "zh" else {src}       # kanji alone may be either
+            return any(hop in moved for s in sources for hop in mt_route(kind, s, target))
+        return stale
+    return changes
 
 
 def cache_files(folder, prefix="translations"):

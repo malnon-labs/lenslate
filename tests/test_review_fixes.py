@@ -272,6 +272,163 @@ class SettingsWindowClicks(unittest.TestCase):
         self.assertFalse(where[0])
 
 
+class SecondPass(unittest.TestCase):
+    def test_S13_the_debug_info_holds_no_screen_text_or_game_names(self):
+        import sys
+        import debuginfo
+        saved = debuginfo.CRASH_LOG
+        debuginfo.CRASH_LOG = os.path.join(cfgmod.CACHE_DIR, "s13-crash.log")
+        self.addCleanup(setattr, debuginfo, "CRASH_LOG", saved)
+        self.addCleanup(lambda: os.path.exists(os.path.join(cfgmod.CACHE_DIR, "s13-crash.log"))
+                        and os.remove(os.path.join(cfgmod.CACHE_DIR, "s13-crash.log")))
+        for exc in (ValueError("boom"), KeyError("Alice opened the door"),
+                    ValueError("no translation for 勇者は村へ戻った"),
+                    OSError(2, "No such file", "/mnt/games/Secret Quest/data/map.json"),
+                    ValueError('bad line "You are not alone"\nAlice whispers: \'run\''),
+                    AttributeError("module 'lenslate' has no attribute 'to_grey'")):
+            try:
+                raise exc
+            except Exception:  # noqa: BLE001
+                debuginfo.log_crash("test", *sys.exc_info(), name="overlay")
+        t = debuginfo.text()
+        for secret in ("Alice", "勇者", "Secret Quest", "not alone", "map.json\""):
+            self.assertNotIn(secret, t)
+        for kept in ("ValueError: boom", "no translation for", "No such file", "'lenslate'", "'to_grey'",
+                     "test_review_fixes.py\", line "):
+            self.assertIn(kept, t)
+        with open(debuginfo.CRASH_LOG, encoding="utf-8") as f:
+            self.assertIn("勇者", f.read())        # the file on this PC keeps everything
+
+    def test_40_gnome_app_notifications_are_watched_too(self):
+        import notifications
+        lines = """method call time=1.2 sender=:1.1 -> destination=org.gtk.Notifications serial=3 path=/org/gtk/Notifications; interface=org.gtk.Notifications; member=AddNotification
+   string "org.gnome.Geary"
+   string "mail-1"
+   array [
+      dict entry(
+         string "title"
+         variant             string "New mail from Sam"
+      )
+      dict entry(
+         string "body"
+         variant             string "Lunch at noon?
+Bring the "map""
+      )
+      dict entry(
+         string "priority"
+         variant             string "urgent"
+      )
+   ]
+""".split("\n")
+
+        def stream():
+            yield from lines[:-1]
+            raise AssertionError("waited for another message before reporting this one")
+        got = next(notifications.parse_monitor(stream()))
+        self.assertEqual((got["summary"], got["body"], got["urgency"]),
+                         ("New mail from Sam", 'Lunch at noon?\nBring the "map"', 2))
+        self.assertTrue(any("org.gtk.Notifications" in a for a in notifications.MONITOR))
+
+    def test_53_a_new_model_pin_sets_aside_only_the_lines_that_used_it(self):
+        import json
+        import tempfile
+        import textflow as tf
+        from tests import SCRATCH
+        path = os.path.join(tempfile.mkdtemp(dir=SCRATCH), "translations-spanish-mt.json")
+        old = "mt opus-en-ptbr@a quickmt-en-es@b quickmt-ja-en@c quickmt-ko-en@d v1"
+        lines = {"こんにちは": "Hola", "안녕하세요": "Hola 2", "勇者": "Héroe", "Привет": "Hola 3"}
+
+        def after(new):
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"version": 1, "entries": lines}, f)
+            with open(path + ".stamp", "w") as f:
+                f.write(old + "\n")
+            c = tf.TextCache(path, stamp=new, stale=tf.stale_entries("mt", "es"))
+            return sorted(k for k in lines if c.get(k) is not None)
+        self.assertEqual(after(old.replace("@c", "@z")), ["Привет", "안녕하세요"])     # kanji alone may be Japanese
+        self.assertEqual(after(old.replace("ptbr@a", "ptbr@z")), sorted(lines))       # not on the way to Spanish
+        self.assertEqual(after(old.replace("en-es@b", "en-es@z")), [])                # every line passes through it
+        self.assertEqual(after(old.replace(" v1", " v2")), [])
+
+    def test_19_the_window_is_built_again_when_ollama_has_answered(self):
+        import gui
+        import models
+        from tests import APP
+        rebuilt = []
+        real = models.background
+        self.addCleanup(setattr, models, "background", real)
+        window = []
+        news = gui.follow_ollama(APP, lambda: window[0])
+        self.addCleanup(news.deleteLater)
+        import threading
+        t = threading.Thread(target=models.background)          # it is called from the asking thread
+        t.start()
+        t.join()                                               # the answer is in before the window exists
+        window.append(type("Win", (), {"rebuild_pages": lambda self: rebuilt.append(1)})())
+        for _i in range(50):
+            APP.processEvents()
+            time.sleep(0.01)
+            if rebuilt:
+                break
+        self.assertEqual(rebuilt, [1])
+
+    def test_19_the_window_does_not_wait_for_ollama(self):
+        import threading
+        import models
+        release, news = threading.Event(), threading.Event()
+
+        def slow(*a, **k):
+            release.wait(5)
+            raise OSError("timed out")
+
+        def answering(*a, **k):
+            release.wait(5)
+            import io
+
+            class R(io.BytesIO):
+                def __enter__(self):
+                    return self
+            return R(b'{"models": [{"name": "qwen:4b"}]}')
+        real = models.urllib.request.urlopen, models.background
+        self.addCleanup(lambda: (setattr(models.urllib.request, "urlopen", real[0]),
+                                 setattr(models, "background", real[1]), models._OLLAMA.clear()))
+        models.urllib.request.urlopen = answering
+        models.background = news.set
+        models._OLLAMA.clear()
+        start = time.time()
+        self.assertEqual(models.ollama_models(), set())        # asked from the thread that draws the window
+        self.assertLess(time.time() - start, 1.0)
+        release.set()
+        self.assertTrue(news.wait(5))
+        self.assertEqual(models.ollama_models(), {"qwen:4b"})
+        models._OLLAMA.clear()                                  # off that thread (a download): the real answer
+        models.urllib.request.urlopen = answering
+        got = []
+        t = threading.Thread(target=lambda: got.append(models.ollama_models()))
+        t.start()
+        t.join(5)
+        self.assertEqual(got, [{"qwen:4b"}])
+
+    def test_the_unity_settings_keep_their_windows_line_ends(self):
+        import hooks
+        import tempfile
+        from tests import SCRATCH
+        d = tempfile.mkdtemp(dir=SCRATCH)
+        ini = os.path.join(d, "BepInEx", "config", "AutoTranslatorConfig.ini")
+        os.makedirs(os.path.dirname(ini))
+        with open(ini, "wb") as f:
+            f.write(b"[Service]\r\nEndpoint=GoogleTranslate\r\n\r\n[Other]\r\nX=1\r\n")
+        import unityloader
+        real = unityloader.install
+        unityloader.install = lambda *a, **k: []          # nothing is downloaded
+        self.addCleanup(setattr, unityloader, "install", real)
+        hooks._install_unity(d, "game", progress=lambda *a: None)
+        with open(ini, "rb") as f:
+            data = f.read()
+        self.assertIn(b"Endpoint=CustomTranslate\r\n", data)
+        self.assertEqual(data.count(b"\n"), data.count(b"\r\n"), data)
+
+
 class Speech(unittest.TestCase):
     def test_12_a_speech_service_that_hangs_does_not_break_stop(self):
         import speech

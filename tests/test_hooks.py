@@ -241,6 +241,12 @@ class RpgmPluginScript(unittest.TestCase):
                            text=True, timeout=30)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_translated_actor_names_do_not_go_into_save_files(self):
+        r = subprocess.run(["node", os.path.join(ROOT, "tests", "js", "rpgm_names_test.js")], capture_output=True,
+                           text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
 
 class RenpyHookTests(unittest.TestCase):
     def setUp(self):

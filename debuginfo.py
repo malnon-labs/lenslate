@@ -7,6 +7,7 @@ the DeepL key, game names, the text lenslate read and the user name (the home fo
 import datetime
 import os
 import platform
+import re
 import sys
 import traceback
 
@@ -78,6 +79,47 @@ def crash_tail(n=60):
         return ""
 
 
+_FRAME = re.compile(r'^(\s+File ")(.*)(", line \d+.*)$')
+_QUOTED = re.compile(r"""(?<!\w)(['"])((?:\\.|(?!\1).)*)\1(?!\w)""")
+
+
+def _message(line):
+    """An exception message without what could be read off the screen or name a game: quoted texts (names of
+    modules and attributes stay), paths, and anything not in plain ASCII (the games' languages)."""
+    def quoted(m):
+        word = m.group(2)
+        code = re.fullmatch(r"[a-z_][a-z0-9_.]*", word) and ("_" in word or "." in word or word in sys.modules)
+        return m.group(0) if code else m.group(1) + "…" + m.group(1)
+    line = _QUOTED.sub(quoted, line)
+    line = re.sub(r"(?<![\w.<])~?/[^:,)\]'\"]+", "<path>", line)
+    return re.sub(r"[^\x00-\x7f…]+", "…", line)
+
+
+def shareable(tail):
+    """The end of the crash log as it may be pasted into a bug report: where it failed and what kind of error, without
+    the texts a message can carry. (The file on this PC keeps everything.)"""
+    out, trace, said = [], False, False
+    for line in tail.split("\n"):
+        frame = _FRAME.match(line)
+        if line.startswith(("=== ", "During handling", "The above exception")) or not line:
+            out.append(line)
+            said = False if line.startswith("=== ") else said and not line
+        elif line.startswith("Traceback ("):
+            out.append(line)
+            trace, said = True, False
+        elif frame and not said:
+            where = "/".join(frame.group(2).split("/")[-2:])
+            out.append(frame.group(1) + where + frame.group(3))
+        elif trace and line.startswith(" "):
+            out.append(line)                       # a line of the program's own source
+        elif not said:
+            out.append(_message(line))
+            trace, said = False, True
+        elif out[-1] != "  …":
+            out.append("  …")                      # the rest of a long message
+    return "\n".join(out)
+
+
 def _distro():
     try:
         with open("/etc/os-release", encoding="utf-8") as f:
@@ -136,7 +178,7 @@ def text():
             pass
     tail = crash_tail()
     out.append("crash log (%s):" % scrub(CRASH_LOG).replace(os.path.expanduser("~"), "~"))
-    out.append(tail.rstrip() if tail else "  (empty)")
+    out.append(shareable(tail.rstrip()) if tail else "  (empty)")
     return scrub("\n".join(out)) + "\n"
 
 

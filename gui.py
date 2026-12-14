@@ -3413,6 +3413,20 @@ def move_window(win, pos):
                  "windowmove", str(pos.x()), str(pos.y()))
 
 
+class OllamaNews(QObject):
+    changed = Signal()      # emitted from the thread that asked; delivered on the window's
+
+
+def follow_ollama(parent, window):
+    """The window never waits for Ollama (a slow or dead address froze every page): it shows the last list known and
+    builds the page again when another one arrives. Called before window() exists, so that no answer is missed."""
+    import models
+    news = OllamaNews(parent)
+    news.changed.connect(lambda: window().rebuild_pages())
+    models.background = news.changed.emit
+    return news
+
+
 class MainWindow(Window):
     """The window comes back with the size and at the place it had when it was last closed."""
 
@@ -3472,6 +3486,7 @@ def main(args=()):
     app.setWindowIcon(app_icon())
     theme.install(app)        # colours and button roles (docs/dev/UX-GUIDE.md), light and dark
     app.setQuitOnLastWindowClosed(False)
+    follow_ollama(app, lambda: win)
     win = MainWindow()
     for a in args:   # --page=NAME: open on that page (home, games, pictures, translation, models, overlay, extras,
         if a.startswith("--page="):    # fixes, about; the old names work too: presets, files, names, advanced)
