@@ -1,5 +1,6 @@
 // Runs hooks/rpgm/Lenslate.js against a mocked RPG Maker: the game copies an actor's name, nickname and profile from
-// its database into the save file, so the database keeps the original and only what is shown is translated.
+// its database into the save file and compares names in event conditions, so every value the game reads stays the
+// original and only what is drawn is translated. (MV's name-input window reads actor.name() when it is made.)
 const fs = require("fs"), vm = require("vm"), assert = require("assert");
 const src = fs.readFileSync(__dirname + "/../../hooks/rpgm/Lenslate.js", "utf8")
   .replace("__LENSLATE_GAME__", "g").replace("__LENSLATE_PORT__", "1").replace("__LENSLATE_SRC__", "[\\u3040-\\u30ff]");
@@ -9,19 +10,14 @@ function Message() {}
 Message.prototype.allText = function () { return ""; };
 Message.prototype.setChoices = function () {};
 function Win() {}
-Win.prototype.drawText = function () {};
+Win.prototype.drawText = function (text) { this.drawn = text; };
 Win.prototype.drawTextEx = function () {};
+Win.prototype.actorName = function (n) { return ctx.$gameActors.actor(n).name(); };    // \N[n] in a message
 function Actor() {}
 Actor.prototype.setup = function (data) { this._name = data.name; this._nickname = data.nickname; this._profile = data.profile; };
 Actor.prototype.name = function () { return this._name; };
 Actor.prototype.nickname = function () { return this._nickname; };
 Actor.prototype.profile = function () { return this._profile; };
-function NameEdit() {}
-NameEdit.prototype.setup = function (actor) {
-  this._maxLength = 8;
-  this._name = this._defaultName = actor.name().slice(0, this._maxLength);
-};
-NameEdit.prototype.refresh = function () {};
 function Request() {}
 Request.prototype.open = function (method) { this.method = method; };
 Request.prototype.setRequestHeader = function () {};
@@ -29,7 +25,7 @@ Request.prototype.send = function (body) {
   this.status = 200;
   this.responseText = JSON.stringify({ out: JSON.parse(body).items.map((i) => EN[i.text] || null) });
 };
-const ctx = { Game_Message: Message, Window_Base: Win, Game_Actor: Actor, Window_NameEdit: NameEdit,
+const ctx = { Game_Message: Message, Window_Base: Win, Game_Actor: Actor,
               XMLHttpRequest: Request, DataManager: { onLoad() {} }, console };
 ctx.window = ctx;
 vm.createContext(ctx);
@@ -43,14 +39,16 @@ assert.strictEqual(ctx.$dataItems[1].name, "Herb");          // saves hold item 
 
 const actor = new Actor();
 actor.setup(ctx.$dataActors[1]);
-assert.strictEqual(JSON.stringify(actor), JSON.stringify({ _name: "はると", _nickname: "ゆうしゃ", _profile: "むらのこ" }),
-                   "the save file got translated text");
-assert.deepStrictEqual([actor.name(), actor.nickname(), actor.profile()], ["Haruto", "Hero", "A village child"]);
+ctx.$gameActors = { actor: () => actor };
+const original = ["はると", "ゆうしゃ", "むらのこ"];
+assert.deepStrictEqual([actor.name(), actor.nickname(), actor.profile()], original,
+                       "what the game saves and compares must stay the original");
+const win = new Win();
+for (const [value, shown] of [[actor.name(), "Haruto"], [actor.nickname(), "Hero"]]) {
+  win.drawText(value);
+  assert.strictEqual(win.drawn, shown);                       // translated the first time it is drawn
+}
+assert.strictEqual(win.actorName(1), "Haruto");               // and where a message names the actor
 actor._name = "Rin";                                          // a name the player chose
-assert.strictEqual(actor.name(), "Rin");
-actor._name = "はると";
-const edit = new NameEdit();
-edit.setup(actor);                                            // accepting the offered name must not save the translation
-assert.strictEqual(edit._name, "はると");
-assert.strictEqual(edit._defaultName, "はると");
+assert.strictEqual(win.actorName(1), "Rin");
 console.log("ok");

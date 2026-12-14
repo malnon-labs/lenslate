@@ -173,8 +173,9 @@
   };
 
   // -------------------------------------------------------------------------------- database and menus
-  // Actors are not in this list: the game copies their name, nickname and profile into the save file, so the database
-  // keeps the original and only what is shown is translated (below).
+  // Actors are not in this list: the game copies their name, nickname and profile into the save file and compares
+  // names in event conditions, so these stay the original everywhere the game reads them. They are translated where
+  // they are drawn (drawText, drawTextEx, actorName).
   var FIELDS = {
     $dataClasses: ["name"],
     $dataSkills: ["name", "description", "message1", "message2"], $dataItems: ["name", "description"],
@@ -193,19 +194,9 @@
     for (var i = 0; i < arr.length; i++) arr[i] = out[i];
   }
 
-  if (window.Game_Actor) {
-    ["name", "nickname", "profile"].forEach(function (f) {
-      var original = Game_Actor.prototype[f];
-      if (original) Game_Actor.prototype[f] = function () { return trBatch([original.call(this)], "name")[0]; };
-    });
-  }
-  if (window.Window_NameEdit) {      // the name offered for editing is saved: it stays the original
-    var _setup = Window_NameEdit.prototype.setup;
-    Window_NameEdit.prototype.setup = function (actor) {
-      _setup.apply(this, arguments);
-      this._name = this._defaultName = (actor._name || "").slice(0, this._maxLength);
-      this.refresh();
-    };
+  var _actorName = Window_Base.prototype.actorName;           // \N[n] in a message, the party member's name
+  if (_actorName) {
+    Window_Base.prototype.actorName = function (n) { return trBatch([_actorName.call(this, n)], "text")[0]; };
   }
 
   var _onLoad = DataManager.onLoad;
@@ -213,6 +204,11 @@
     _onLoad.call(this, object);
     try {
       for (var name in FIELDS) if (window[name] === object) translateObjects(object, FIELDS[name]);
+      if (object === window.$dataActors) {      // asked for ahead, so the first menu already shows them translated
+        var seen = [];
+        object.forEach(function (o) { if (o) seen.push(o.name, o.nickname, o.profile); });
+        trBatch(seen, "text");
+      }
       if (object === window.$dataSystem) {
         var t = object.terms;
         ["basic", "commands", "params"].forEach(function (k) { translateArray(t[k]); });

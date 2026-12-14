@@ -299,6 +299,36 @@ class SecondPass(unittest.TestCase):
         with open(debuginfo.CRASH_LOG, encoding="utf-8") as f:
             self.assertIn("勇者", f.read())        # the file on this PC keeps everything
 
+    def test_S13_long_tracebacks_keep_their_error_and_leak_nothing(self):
+        import sys
+        import debuginfo
+        saved = debuginfo.CRASH_LOG
+        path = os.path.join(cfgmod.CACHE_DIR, "s13-long.log")
+        debuginfo.CRASH_LOG = path
+        os.makedirs(cfgmod.CACHE_DIR, exist_ok=True)
+        self.addCleanup(setattr, debuginfo, "CRASH_LOG", saved)
+        self.addCleanup(lambda: os.path.exists(path) and os.remove(path))
+        with open(path, "w", encoding="utf-8") as f:
+            f.write('Alice whispers: run\n\n=== t  lenslate 0  overlay  (x) ===\nTraceback (most recent call last):\n'
+                    + '  File "/opt/app/lenslate.py", line 1, in f\n    step()\n' * 80
+                    + 'RuntimeError: model runner died\n\n'
+                    + '=== t  lenslate 0  overlay  (x) ===\nValueError: bad line "You are not alone\nrun"\n\n'
+                    + '=== t  lenslate 0  overlay  (x) ===\nOSError: cannot open data/Secret Quest/map.json\n\n')
+        t = debuginfo.text()
+        for secret in ("Alice", "not alone", "Secret Quest"):
+            self.assertNotIn(secret, t)
+        for kept in ("RuntimeError: model runner died", "ValueError: bad line", "OSError: cannot open"):
+            self.assertIn(kept, t)
+        os.remove(path)
+        read = "".join(("Al", "ice says hello\n")) * 20000      # (not spelled out in the source line shown)
+        try:                                   # longer than the whole log may be: the error is still told
+            raise RuntimeError("y" * 10 + "\n" + read)
+        except RuntimeError:
+            debuginfo.log_crash("test", *sys.exc_info(), name="overlay")
+        t = debuginfo.text()
+        self.assertNotIn("Alice", t)
+        self.assertIn("RuntimeError: yyyyyyyyyy", t)
+
     def test_40_gnome_app_notifications_are_watched_too(self):
         import notifications
         lines = """method call time=1.2 sender=:1.1 -> destination=org.gtk.Notifications serial=3 path=/org/gtk/Notifications; interface=org.gtk.Notifications; member=AddNotification
@@ -349,6 +379,21 @@ Bring the "map""
         self.assertEqual(after(old.replace("ptbr@a", "ptbr@z")), sorted(lines))       # not on the way to Spanish
         self.assertEqual(after(old.replace("en-es@b", "en-es@z")), [])                # every line passes through it
         self.assertEqual(after(old.replace(" v1", " v2")), [])
+        # a model replaced by one with another name
+        self.assertEqual(after(old.replace("quickmt-en-es@b", "opus-en-es@q")), sorted(lines))   # nothing routes there
+        self.assertEqual(after(old.replace("quickmt-ko-en@d", "quickmt-ko-en-2@d")), sorted(lines))
+        import textflow
+        self.addCleanup(textflow.MT_PAIRS.__setitem__, ("en", "es"), textflow.MT_PAIRS[("en", "es")])
+        textflow.MT_PAIRS[("en", "es")] = "opus-en-es"
+        self.assertEqual(after(old.replace("quickmt-en-es@b", "opus-en-es@q")), [])
+
+    def test_53_sugoi_menu_lines_follow_the_small_models(self):
+        import textflow as tf
+        stale = tf.stale_entries("sugoi", "en")("sugoi quickmt-ja-en@a sugoi-v4-ja-en@s v1",
+                                                "sugoi quickmt-ja-en@z sugoi-v4-ja-en@s v1")
+        self.assertTrue(stale("装備"))                                  # a menu word: quickmt translated it
+        self.assertTrue(stale("装備\x1fアリス=Alice"))
+        self.assertFalse(stale("今日はいい天気ですから、散歩に行きましょう。"))        # dialogue: Sugoi
 
     def test_19_the_window_is_built_again_when_ollama_has_answered(self):
         import gui
@@ -408,6 +453,31 @@ Bring the "map""
         t.start()
         t.join(5)
         self.assertEqual(got, [{"qwen:4b"}])
+
+    def test_19_offering_a_download_waits_for_ollama_first(self):
+        import io
+        import gui
+        import models
+        from PySide6.QtWidgets import QMessageBox
+        fresh_config(self, '[translator]\nkind = "llm"\nllm_backend = "ollama"\n')
+        name = models.find(cfgmod.get("translator.llm_model")).ollama
+
+        class R(io.BytesIO):
+            def __enter__(self):
+                return self
+        asked = []
+        real = models.urllib.request.urlopen, models.background, QMessageBox.question
+
+        def undo():
+            models.urllib.request.urlopen, models.background, QMessageBox.question = real
+            models._OLLAMA.clear()
+        self.addCleanup(undo)
+        models.urllib.request.urlopen = lambda *a, **k: R(('{"models": [{"name": "%s"}]}' % name).encode())
+        models.background = lambda: None
+        QMessageBox.question = lambda *a, **k: asked.append(a) or QMessageBox.No
+        models._OLLAMA.clear()
+        gui.MainWindow.offer_model(None)
+        self.assertEqual(asked, [])
 
     def test_the_unity_settings_keep_their_windows_line_ends(self):
         import hooks

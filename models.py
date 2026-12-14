@@ -74,10 +74,11 @@ class Model:
     def path(self):
         return os.path.join(cfgmod.models_dir(), self.name)
 
-    def installed(self):
+    def installed(self, wait=False):
+        """wait: a decision hangs on it (offering a download), so Ollama is waited for even by the window's thread."""
         if os.path.exists(os.path.join(self.path, ".complete")):
             return True
-        return bool(self.ollama) and self.ollama in ollama_models()
+        return bool(self.ollama) and self.ollama in ollama_models(wait=wait)
 
 
 CATALOG = [
@@ -210,14 +211,14 @@ background = None       # set by a program with a window: called (from another t
 _ASKING = set()         # addresses being asked in the background
 
 
-def ollama_models(fresh=False):
+def ollama_models(fresh=False, wait=False):
     """The models Ollama has. With `background` set, the thread that draws the window never waits for the answer:
     it gets the last one known and is told when a newer one differs."""
     url = _ollama_base()
     got = _OLLAMA.get(url)
     if not fresh and got and time.monotonic() - got[0] < OLLAMA_KEEP:
         return got[1]
-    if background is None or fresh or threading.current_thread() is not threading.main_thread():
+    if background is None or fresh or wait or threading.current_thread() is not threading.main_thread():
         return _ask_ollama(url)
     last = got[1] if got else set()
     if url not in _ASKING:

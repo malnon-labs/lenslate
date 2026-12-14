@@ -15,6 +15,7 @@ import config as cfgmod
 import version
 
 CRASH_LOG = os.path.join(cfgmod.CACHE_DIR, "crash.log")
+HERE = os.path.dirname(os.path.abspath(__file__))
 MAX_BYTES = 200_000
 # settings worth knowing in a bug report (never the DeepL key or the paths)
 SETTINGS = ("general.preset", "general.ui_language", "translator.kind", "translator.llm_model", "translator.llm_backend",
@@ -36,6 +37,8 @@ def log_crash(kind, exc_type, exc, tb, name=None):
         head = "=== %s  lenslate %s  %s  (%s) ===\n" % (datetime.datetime.now().isoformat(timespec="seconds"),
                                                       version.describe(), name or _installed["name"] or "?", kind)
         body = scrub("".join(traceback.format_exception(exc_type, exc, tb)))
+        if len(body) > MAX_BYTES // 2:          # its start and its end are kept, and so is the header above it
+            body = body[:MAX_BYTES // 4] + "\n  …\n" + body[-MAX_BYTES // 4:].split("\n", 1)[-1]
         old = ""
         try:
             with open(CRASH_LOG, encoding="utf-8", errors="replace") as f:
@@ -88,10 +91,15 @@ def _message(line):
     modules and attributes stay), paths, and anything not in plain ASCII (the games' languages)."""
     def quoted(m):
         word = m.group(2)
-        code = re.fullmatch(r"[a-z_][a-z0-9_.]*", word) and ("_" in word or "." in word or word in sys.modules)
+        code = re.fullmatch(r"[a-z_][a-z0-9_.]*", word) and (
+            "_" in word or "." in word or word in sys.modules or os.path.exists(os.path.join(HERE, word + ".py")))
         return m.group(0) if code else m.group(1) + "…" + m.group(1)
+    # a quote that closes on a later line: everything after it is cut
+    open_quote = re.search(r"""(?<!\w)['"]""", _QUOTED.sub(lambda m: " " * len(m.group(0)), line))
+    if open_quote:
+        line = line[:open_quote.start()] + "…"
     line = _QUOTED.sub(quoted, line)
-    line = re.sub(r"(?<![\w.<])~?/[^:,)\]'\"]+", "<path>", line)
+    line = re.sub(r"""[^\s:,'"()\[\]<>]*/[^:,)\]'"<]*""", "<path>", line)      # relative paths too
     return re.sub(r"[^\x00-\x7f…]+", "…", line)
 
 
@@ -99,7 +107,8 @@ def shareable(tail):
     """The end of the crash log as it may be pasted into a bug report: where it failed and what kind of error, without
     the texts a message can carry. (The file on this PC keeps everything.)"""
     out, trace, said = [], False, False
-    for line in tail.split("\n"):
+    start = tail.find("=== ")          # what comes before the first whole entry could be the middle of a message
+    for line in tail[max(start, 0):].split("\n"):
         frame = _FRAME.match(line)
         if line.startswith(("=== ", "During handling", "The above exception")) or not line:
             out.append(line)
@@ -176,9 +185,10 @@ def text():
             out.append("  %s = %s" % (k, val))
         except Exception:  # noqa: BLE001
             pass
-    tail = crash_tail()
+    tail = crash_tail(10 ** 9)          # redacted as whole entries, shortened afterwards
+    tail = "\n".join(shareable(tail).rstrip().split("\n")[-60:])
     out.append("crash log (%s):" % scrub(CRASH_LOG).replace(os.path.expanduser("~"), "~"))
-    out.append(shareable(tail.rstrip()) if tail else "  (empty)")
+    out.append(tail if tail else "  (empty)")
     return scrub("\n".join(out)) + "\n"
 
 

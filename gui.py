@@ -1242,7 +1242,7 @@ class Window(QWidget):
         if cfgmod.get("translator.kind") != "llm":
             return
         m = models.find(cfgmod.get("translator.llm_model"))
-        if m is None or m.installed():
+        if m is None or m.installed(wait=True):
             return
         r = QMessageBox.question(self, _("Download the language model?"),
                                  _("This preset translates with %s (%.1f GB download, about %.1f GB of GPU memory).\n\n"
@@ -1912,7 +1912,7 @@ class Window(QWidget):
                 return
         if key == "translator.kind" and value == "sugoi":
             m = models.BY_NAME["sugoi-v4-ja-en"]
-            if not m.installed():
+            if not m.installed(wait=True):
                 if QMessageBox.question(self, _("Download Sugoi?"), _(
                         "Visual novel (quickmt + Sugoi) needs Sugoi (1.1 GB, NTT non-commercial licence).\n\n"
                         "Download it now?")) != QMessageBox.Yes:

@@ -462,7 +462,7 @@ class DownloadsPage(QWizardPage):
         rows = []   # (key, title, GB, licence, why, checked, installed)
         for m in need["models"]:
             mm = models.BY_NAME[m]
-            rows.append((m, _(mm.title), mm.size_gb, _(mm.license), _("needed by %s") % plabel, True, mm.installed()))
+            rows.append((m, _(mm.title), mm.size_gb, _(mm.license), _("needed by %s") % plabel, True, mm.installed(wait=True)))
         if need["ocr_gpu"]:
             rows.append(("ocr-gpu", _("Reading on the graphics card (CUDA runtime)"), hwcheck.OCR_GPU_DL_GB,
                          "NVIDIA CUDA EULA", _("needed by %s") % plabel, True, ocrgpu.installed()))
@@ -471,11 +471,11 @@ class DownloadsPage(QWizardPage):
                 mm = models.BY_NAME[m]
                 rows.append((m, _(mm.title), mm.size_gb, _(mm.license), _("always installed for your languages: "
                              "small, on the processor, and the backup when the language model is missing or busy"),
-                             True, mm.installed()))
+                             True, mm.installed(wait=True)))
         if "ja" in langs.sources(src) and "sugoi-v4-ja-en" not in need["models"]:
             mm = models.BY_NAME["sugoi-v4-ja-en"]
             rows.append((mm.name, _(mm.title), mm.size_gb, _(mm.license), _("optional: the Visual novel translator "
-                         "on the processor (Visual novel translator)"), False, mm.installed()))
+                         "on the processor (Visual novel translator)"), False, mm.installed(wait=True)))
         for i, (key, title, gb, lic, why, checked, installed) in enumerate(rows):
             cb = QCheckBox(title)
             cb.setChecked(checked and not installed)
@@ -629,7 +629,7 @@ class DownloadsPage(QWizardPage):
         src, tgt = self.wiz.sources(), self.wiz.target()
         names = [m for m in hwcheck.language_models(src, tgt, "mt") if m]
         names += hwcheck.preset_needs(self.wiz.preset(), src, tgt, llm=self.wiz.llm())["models"]
-        return any(models.BY_NAME[n].installed() for n in names if n in models.BY_NAME)
+        return any(models.BY_NAME[n].installed(wait=True) for n in names if n in models.BY_NAME)
 
 
 # ------------------------------------------------------------------------------------------------------- 4. done

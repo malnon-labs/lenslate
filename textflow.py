@@ -1967,14 +1967,16 @@ def stale_entries(kind, target):
         if kind not in ("mt", "sugoi") or len(a) < 3 or len(b) < 3 or (a[0], a[-1]) != (b[0], b[-1]):
             return None                  # another translator or a newer handling around the models: everything
         pins_a, pins_b = (dict(p.partition("@")[::2] for p in parts[1:-1]) for parts in (a, b))
-        moved = {name for name, rev in pins_b.items() if name in pins_a and pins_a[name] != rev}
+        moved = {name for name, rev in pins_b.items() if pins_a.get(name) != rev}     # a new name counts too
 
-        def stale(line):
+        def stale(key):
+            line = key.split("\x1f")[0]                      # without the names used for it
+            via = "mt" if kind == "sugoi" and is_ui_text(line) else kind      # as _translate_batch chooses
             src = langs.detect(line)
             if src is None:
                 return bool(moved)
             sources = {src, "ja"} if src == "zh" else {src}       # kanji alone may be either
-            return any(hop in moved for s in sources for hop in mt_route(kind, s, target))
+            return any(hop in moved for s in sources for hop in mt_route(via, s, target))
         return stale
     return changes
 
