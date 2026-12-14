@@ -396,6 +396,53 @@ class SecondPass(unittest.TestCase):
         self.assertNotIn("(empty)", t)
         self.assertIn("lenslate debug-info crash-log", t)
 
+    def test_S13_the_crash_logs_cope_with_hard_cases(self):
+        import sys
+        import debuginfo
+        saved = debuginfo.CRASH_LOG
+        path = os.path.join(cfgmod.CACHE_DIR, "s13-hard.log")
+        os.makedirs(cfgmod.CACHE_DIR, exist_ok=True)
+        debuginfo.CRASH_LOG = path
+        self.addCleanup(setattr, debuginfo, "CRASH_LOG", saved)
+        self.addCleanup(lambda: [os.remove(p) for p in (path, debuginfo.CRASH_LOG + ".share") if os.path.exists(p)])
+
+        def crash(fn):
+            try:
+                fn()
+            except BaseException:  # noqa: BLE001
+                debuginfo.log_crash("test", *sys.exc_info(), name="overlay")
+
+        def full():
+            with open(path, encoding="utf-8") as f:
+                return f.read()
+
+        def fail(exc):
+            def raiser():
+                raise exc
+            return raiser
+
+        def deep():
+            deep()
+        crash(fail(ValueError("bad name \udcff")))              # a file name that is not UTF-8
+        self.assertIn("ValueError: bad name", full())
+        crash(deep)
+        crash(fail(RuntimeError("y" * 30 + "\n" + "z\n" * 200000)))
+        self.assertIn("RuntimeError: " + "y" * 30, full())       # a huge message: its error and place are kept
+        self.assertIn("Traceback (", full())
+        self.assertIn("ValueError: bad name", full())            # and the entries before it
+        shared = debuginfo.crash_tail(10 ** 6, debuginfo.share_log())
+        self.assertIn("repeated", shared)
+        self.assertLess(shared.count("in deep"), 10)
+        code = compile("def f():\n    raise KeyError(1)\nf()", "/home/alice/tool.py", "exec")
+        crash(lambda: exec(code, {}))
+        crash(lambda: compile("x = (", "/opt/app/broken.py", "exec"))
+        shared = debuginfo.crash_tail(10 ** 6, debuginfo.share_log())
+        self.assertNotIn("alice", shared)
+        self.assertIn('File "~/tool.py"', shared)
+        self.assertIn('File "app/broken.py", line 1', shared)
+        os.remove(path)                                          # "delete the crash log" clears what is shown
+        self.assertIn("(empty)", debuginfo.text())
+
     def test_S13_long_tracebacks_keep_their_error_and_leak_nothing(self):
         import sys
         import debuginfo

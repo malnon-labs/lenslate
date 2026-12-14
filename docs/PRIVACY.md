@@ -14,10 +14,12 @@ translate only if you turn on an online translator yourself, and to look for a n
   before shows up instantly.
 - **Your settings, name lists and corrections** (`~/.config/lenslate/`).
 - **A crash log**, `~/.cache/lenslate/crash.log` (under 200 KB): when lenslate hits an unexpected error, the error
-  and where it happened are appended there, with your home folder written as `~`. It is never sent anywhere.
-  The **Copy debug info** button (Help & about page) and `lenslate debug-info` put the version, desktop, PC parts,
-  main settings and the end of this log on the clipboard / screen so you can paste them into a bug report; they
-  hold no game names, read text or keys.
+  and where it happened are appended there, with your home folder written as `~`. It is never sent anywhere. The full
+  error message is kept in that file, so it can hold text from your screen or a game's name; next to it,
+  `crash.log.share` keeps the same crashes without the messages. The **Copy debug info** button (Help & about page)
+  and `lenslate debug-info` put the version, desktop, PC parts, main settings and the end of `crash.log.share` on the
+  clipboard / screen so you can paste them into a bug report; they hold no game names, read text or keys. Deleting
+  `crash.log` clears both.
 - **The game hooks.** `lenslate serve` answers only programs on your own PC (127.0.0.1), and it turns away
   requests that come from web pages.
 

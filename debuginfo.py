@@ -1,8 +1,9 @@
 """A local crash log and a "debug info" text to paste into a bug report (`lenslate debug-info`, the Help & about page).
 
-Nothing is sent anywhere. The crash log is a plain file, ~/.cache/lenslate/crash.log (kept below 200 KB); the debug
-info holds the version, the desktop, the PC's parts, the main settings and the end of the crash log. It leaves out
-the DeepL key, game names, the text lenslate read and the user name (the home folder is written as ~).
+Nothing is sent anywhere. The crash log is a plain file, ~/.cache/lenslate/crash.log (kept below 200 KB). Next to it,
+crash.log.share holds the same crashes without the texts of their messages; the debug info holds the version, the
+desktop, the PC's parts, the main settings and the end of that second file. It leaves out the DeepL key, game names,
+the text lenslate read and the user name (the home folder is written as ~). Deleting crash.log clears both.
 """
 import ast
 import datetime
@@ -37,14 +38,19 @@ def share_log():
 
 
 def _append(path, entry):
-    """entry added to a log that keeps its newest MAX_BYTES."""
+    """entry added to a log that keeps its newest MAX_BYTES. A huge entry keeps its start (where and what) and its
+    end. Written to the side and swapped in: a failure never leaves the log empty."""
+    if len(entry) > MAX_BYTES // 2:
+        entry = entry[:MAX_BYTES // 4] + "\n  …\n" + entry[-MAX_BYTES // 4:]
     try:
         with open(path, encoding="utf-8", errors="replace") as f:
             old = f.read()
     except OSError:
         old = ""
-    with open(path, "w", encoding="utf-8") as f:
+    tmp = "%s.tmp.%d" % (path, os.getpid())
+    with open(tmp, "w", encoding="utf-8", errors="replace") as f:      # a file name that is not UTF-8
         f.write((old + entry)[-MAX_BYTES:])
+    os.replace(tmp, path)
 
 
 def log_crash(kind, exc_type, exc, tb, name=None):
@@ -167,6 +173,12 @@ def _message(text):
     return "…"
 
 
+def _where(path):
+    """The last two parts of a source file's path, the home folder (anyone's) as ~."""
+    short = re.sub(r"^/(?:var/)?home/[^/]+/", "~/", scrub(path))
+    return "/".join(short.split("/")[-2:])
+
+
 def _report(exc, seen=None):
     """The lines of a traceback for a bug report: where it failed and what kind of error, without the texts a message
     can carry (the full log on this PC keeps everything)."""
@@ -178,11 +190,23 @@ def _report(exc, seen=None):
         out += _report(before, seen) + ["", "which led to:", ""]
     if exc.__traceback__ is not None:
         out.append("Traceback (most recent call last):")
-        for frame in traceback.extract_tb(exc.__traceback__):
-            out.append('  File "%s", line %s, in %s' % ("/".join(frame.filename.split("/")[-2:]), frame.lineno,
-                                                        frame.name))
-            if frame.line:
-                out.append("    " + frame.line)         # the program's own source
+        last, again, more = None, 0, 0
+        for frame in traceback.extract_tb(exc.__traceback__) + [None]:
+            here = frame and (frame.filename, frame.lineno, frame.name)
+            again = again + 1 if here == last else 0
+            if again < 3:
+                if here != last and last and more:
+                    out.append("  [the line above repeated %d more times]" % more)
+                more = 0
+            else:
+                more += 1
+            last = here
+            if frame and again < 3:
+                out.append('  File "%s", line %s, in %s' % (_where(frame.filename), frame.lineno, frame.name))
+                if frame.line:
+                    out.append("    " + frame.line)         # the program's own source
+    if isinstance(exc, SyntaxError) and exc.filename:       # where the broken file is: not part of the traceback
+        out.append('  File "%s", line %s' % (_where(exc.filename), exc.lineno))
     kind = type(exc)
     module = "" if kind.__module__ in ("builtins", "__main__") else kind.__module__ + "."
     try:
@@ -252,7 +276,7 @@ def text():
             out.append("  %s = %s" % (k, val))
         except Exception:  # noqa: BLE001
             pass
-    tail = crash_tail(path=share_log())
+    tail = crash_tail(path=share_log()) if os.path.exists(CRASH_LOG) else ""     # deleting the log clears both
     out.append("crash log (%s):" % scrub(CRASH_LOG).replace(os.path.expanduser("~"), "~"))
     older = "  (entries from before this version: `lenslate debug-info crash-log` shows them)"
     out.append(tail.rstrip() if tail else older if crash_tail(1) else "  (empty)")
