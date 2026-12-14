@@ -161,17 +161,19 @@
   // ------------------------------------------------- any other single-line text (HUDs, custom plugin windows)
   // Only translations lenslate already has are used (no waiting while the game draws); new texts are queued and
   // appear the next time that window is drawn.
-  var NOT_LATIN = /[\u0400-\u04ff\u1100-\u11ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+  var NOT_LATIN = /[\u0400-\u04ff\u1100-\u11ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uff66-\uff9f]/;
   var actorValues = [];     // the database's actor names and nicknames: the game builds lines from them
 
-  // "はると" + " attacks!" -> "Haruto attacks!"; unchanged when Japanese would still be left
+  // "はると" + " attacks!" -> "Haruto attacks!"; unchanged when Japanese (or another non-Latin script) would be left.
+  // English left over where English is translated too is asked for on its own, the name already in place.
   function named(text) {
     var out = text;
     actorValues.forEach(function (v) {
       if (out.indexOf(v) >= 0) out = out.split(v).join(trBatch([v], "text")[0]);
     });
     // Not SRC_RE: "Haruto attacks!" matches it when English is one of the languages translated
-    return NOT_LATIN.test(out) ? text : out;
+    if (NOT_LATIN.test(out)) return text;
+    return out !== text && SRC_RE.test(out) ? trBatch([out], "text")[0] : out;
   }
   var picking = 0;          // > 0 while the name-entry screen draws its characters: those stay characters
   function shown(text) {

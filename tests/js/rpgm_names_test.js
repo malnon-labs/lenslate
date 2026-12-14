@@ -11,7 +11,7 @@ for (const scripts of ["[\\u3040-\\u30ff]", "[\\u3040-\\u30ff\\u3400-\\u9fffA-Za
 function run(scripts) {
 const src = hook.replace("__LENSLATE_SRC__", scripts);
 
-const EN = {"けってい": "OK", "は": "ha", "はると": "Haruto", "ゆうしゃ": "Hero", "むらのこ": "A village child", "やくそう": "Herb"};
+const EN = {"Haruto runs": "Haruto corre", "けってい": "OK", "は": "ha", "はると": "Haruto", "ゆうしゃ": "Hero", "むらのこ": "A village child", "やくそう": "Herb"};
 function Message() {}
 Message.prototype.allText = function () { return ""; };
 Message.prototype.setChoices = function () {};
@@ -73,7 +73,9 @@ assert.strictEqual(win.actorName(1), "Haruto");               // and where a mes
 // the battle log and HUDs build their lines from the name
 win.drawTextEx(actor.name() + " attacks!");
 assert.strictEqual(win.drawnEx, "Haruto attacks!");
-assert.ok(!asked.includes("はると attacks!") && !asked.includes("Haruto attacks!"), "asked " + asked);
+assert.ok(!asked.includes("はると attacks!"), "asked " + asked);      // the Japanese name is never sent along
+win.drawText(actor.name() + " runs");      // English left over: translated on, where English is translated
+assert.strictEqual(win.drawn, scripts.includes("A-Z") ? "Haruto corre" : "Haruto runs");
 win.drawText(actor.name() + "のへや");                        // Japanese left after the name: asked for whole
 assert.strictEqual(win.drawn, "はるとのへや");
 assert.ok(asked.includes("はるとのへや"));
