@@ -1853,7 +1853,8 @@ class Window(QWidget):
                     now = text
                     now_label = label
                 group.addButton(b)
-                if val != cur or cur != cfgmod.get(key):   # ("reader" shows as CPU, which must still save it)
+                # ("reader" shows as CPU, which must still save it; CPU also calls off a graphics-card check)
+                if val != cur or cur != cfgmod.get(key) or key == "ocr.gpu":
                     b.clicked.connect(lambda _c=False, k=key, v=val: self.set_step(k, v))
             theme.segment_row(buttons)
             return buttons, now, now_label
@@ -1937,6 +1938,8 @@ class Window(QWidget):
         self._click_log("click %s=%s (was %s)" % (key, value, cfgmod.get(key)))
         QTimer.singleShot(0, lambda: self._click_log("  saved %s=%s" % (key, cfgmod.get(key))))
         import models
+        if key == "ocr.gpu" and checked is None:
+            self._gpu_wanted = value      # the newest choice: a check still running for an older one is dropped
         if key == "ocr.gpu" and value == "all":
             import ocrgpu
             if not ocrgpu.allowed():
@@ -1949,7 +1952,8 @@ class Window(QWidget):
                 if "ocrgpu-check" in self.tasks:
                     return
                 job = self.start_job(Job(lambda _progress: ocrgpu.installed()), "ocrgpu-check")
-                job.finished_ok.connect(lambda ok: self.set_step(key, value, checked=bool(ok)))
+                job.finished_ok.connect(lambda ok: self.set_step(key, value, checked=bool(ok))
+                                        if self._gpu_wanted == value else self.rebuild_pages())
                 job.failed.connect(lambda e: (self.error(_("Graphics-card reader: %s") % e), self.rebuild_pages()))
                 job.start()
                 return
@@ -1996,7 +2000,8 @@ class Window(QWidget):
             "Switch to it?")) == QMessageBox.Yes
 
     def tray_translator(self, kind):
-        """A translator picked in the tray menu: the same checks as on the Translation page."""
+        """A translator picked in the tray menu: the checks of the Translation page, and a question before text goes
+        online (the page says so beside its button; a menu entry says nothing)."""
         if kind == cfgmod.get("translator.kind"):
             return
         why = option_blocks().get(("translator.kind", kind))

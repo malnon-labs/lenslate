@@ -207,6 +207,41 @@ class SettingsWindowClicks(unittest.TestCase):
             b.click()
         self.pump(lambda: cfgmod.get("ocr.gpu") == "off")
 
+    def test_choosing_cpu_while_the_graphics_reader_is_checked_stays_on_cpu(self):
+        import threading
+        import ocrgpu
+        from PySide6.QtWidgets import QMessageBox
+        fresh_config(self, "")
+        release, asked = threading.Event(), []
+        real = ocrgpu.allowed, ocrgpu.installed, QMessageBox.question
+
+        def undo():
+            ocrgpu.allowed, ocrgpu.installed, QMessageBox.question = real
+        self.addCleanup(undo)
+        ocrgpu.allowed = lambda: True
+        ocrgpu.installed = lambda: release.wait(5) and True
+        QMessageBox.question = lambda *a, **k: asked.append(a) or QMessageBox.No
+        self.win.show_page("Translation")
+        self.win.rebuild_pages()
+        self.app.processEvents()
+        self.win.set_step("ocr.gpu", "all")      # the card may be greyed out on this PC: not through its button
+        self.app.processEvents()
+        self.win.set_step("ocr.gpu", "off")
+        release.set()
+        self.pump(lambda: "ocrgpu-check" not in self.win.tasks)
+        for _i in range(20):
+            self.app.processEvents()
+        self.assertEqual((cfgmod.get("ocr.gpu"), asked), ("off", []))
+        clicked = []
+        self.win.set_step = lambda key, value, checked=None: clicked.append((key, value))
+        self.addCleanup(self.win.__dict__.pop, "set_step", None)
+        self.win.rebuild_pages()
+        self.app.processEvents()
+        for b in self.buttons("CPU"):            # the current choice must still answer a click
+            if b.isEnabled():
+                b.click()
+        self.assertIn(("ocr.gpu", "off"), clicked)
+
     def test_14_the_tray_asks_before_screen_text_goes_online(self):
         fresh_config(self, "")
         asked, answer = [], [False]
@@ -487,6 +522,15 @@ class Desktop(unittest.TestCase):
         with open(src, "w") as f:
             f.write('msgid ""\nmsgstr "Language: pt_BR\\n"\n')
         self.assertEqual(popo.merge_po(src, write=False)[0], "pt")
+        for other in ("zh_TW", "zh-HK", "zh_Hant", "pt_PT"):     # not the Chinese / Portuguese we ship
+            with open(src, "w") as f:
+                f.write('msgid ""\nmsgstr "Language: %s\\n"\n' % other)
+            with self.assertRaises(ValueError, msg=other):
+                popo.merge_po(src, write=False)
+        for ours, lang in (("zh_CN", "zh"), ("zh-Hans", "zh"), ("ja_JP", "ja")):
+            with open(src, "w") as f:
+                f.write('msgid ""\nmsgstr "Language: %s\\n"\n' % ours)
+            self.assertEqual(popo.merge_po(src, write=False)[0], lang, ours)
 
     def test_53_cache_review_finds_the_target_and_journal_only_caches(self):
         import cachereview
@@ -520,6 +564,13 @@ class Files(unittest.TestCase):
         import tempfile
         from tests import SCRATCH
         self.dir = tempfile.mkdtemp(dir=SCRATCH)
+
+    def test_two_pictures_that_differ_only_in_type_get_their_own_lists(self):
+        import batch
+        picture(os.path.join(self.dir, "a.png"))
+        picture(os.path.join(self.dir, "a.jpg"))
+        found = batch.collect([self.dir])
+        self.assertEqual(len({batch.output_names(rel, "es")[1] for _p, rel in found}), 2, found)
 
     def test_41_a_picture_named_like_a_language_is_still_an_input(self):
         import batch
@@ -630,6 +681,20 @@ class Packaging(unittest.TestCase):
         with open(os.path.join(hotkeys.APPS, "x.desktop")) as f:
             self.assertIn("Exec=/opt/lenslate select\n", f.read())
 
+    def test_a_shortcut_file_made_by_the_installer_is_left_alone(self):
+        import hotkeys
+        real = hotkeys.APPS
+        hotkeys.APPS = os.path.join(self.dir, "apps")
+        self.addCleanup(setattr, hotkeys, "APPS", real)
+        os.makedirs(hotkeys.APPS)
+        path = os.path.join(hotkeys.APPS, "x.desktop")
+        mine = '[Desktop Entry]\nExec=env A=1 "/home/a/.local/bin/lenslate" select\nName=lenslate: select\n'
+        with open(path, "w") as f:
+            f.write(mine)
+        hotkeys._kde_desktop_file("select", "x.desktop", "/opt/lenslate", real=False)
+        with open(path) as f:
+            self.assertEqual(f.read(), mine)
+
     def test_51_a_wrong_key_is_a_message_not_a_traceback(self):
         import contextlib
         import io
@@ -722,6 +787,17 @@ class Security(unittest.TestCase):
         with self.assertRaises(portalcap.PortalError):
             s._play(Gst, "x")
         self.assertEqual(stopped, [1])
+
+    def test_53_stopping_a_screen_share_closes_its_descriptor(self):
+        import portalcap
+        s = portalcap.Stream()
+        r, w = os.pipe()
+        self.addCleanup(os.close, w)
+        s._fd = r
+        s.stop()
+        with self.assertRaises(OSError):
+            os.fstat(r)
+        s.stop()          # a second stop closes nothing again
 
     def test_53_no_lines_to_read_is_not_an_error(self):
         import numpy as np

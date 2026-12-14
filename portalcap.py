@@ -75,6 +75,7 @@ class Stream:
         self.sample_at = 0.0
         self.error = None           # why the stream ended, once it has
         self._ctx = None            # where the desktop's "session closed" signal arrives
+        self._fd = None
         self._conn = None
         self._session = None
 
@@ -155,7 +156,7 @@ class Stream:
                 "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
                 "org.freedesktop.portal.ScreenCast", "OpenPipeWireRemote",
                 GLib.Variant("(oa{sv})", (session, {})), None, Gio.DBusCallFlags.NONE, 5000, None, None)
-            fd = fds.get(ret.unpack()[0])
+            fd = self._fd = fds.get(ret.unpack()[0])
         except GLib.Error as e:
             self.stop()
             raise PortalError("screen-sharing portal: %s" % e.message) from None
@@ -237,6 +238,9 @@ class Stream:
             pipeline.set_state(self._Gst.State.NULL)
             with self.lock:
                 self.sample = None
+        fd, self._fd = self._fd, None
+        if fd is not None:               # (after the pipeline: pipewiresrc works on its own copy of it)
+            os.close(fd)
         if self._conn is not None and self._session:
             try:
                 self._conn.call_sync("org.freedesktop.portal.Desktop", self._session,

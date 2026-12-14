@@ -41,17 +41,18 @@ def collect(paths, out_suffix_langs=(), left_out=None):
     """[(source file, path relative to its root)] for every image under the given files / folders, sorted.
     Files lenslate wrote itself (name.<lang>.png) are left out of a folder, so a run in the same folder never feeds
     on its own output; left_out (a list) gets their names. A file named by itself is always taken."""
-    found, taken = [], set()
+    found, taken = [], set()      # names without their type: a.png and a.jpg would share the list a.es.json
 
     def add(full, rel, root):
-        if rel in taken:      # the same name under two given folders: the folder's own name keeps both
-            rel = os.path.join(os.path.basename(root), rel)
-        n = 2
-        while rel in taken:
-            stem, ext = os.path.splitext(rel)
-            rel, n = "%s-%d%s" % (stem, n, ext), n + 1
-        taken.add(rel)
-        found.append((full, rel))
+        stem, ext = os.path.splitext(rel)
+        if stem in taken:     # the same name under two given folders: the folder's own name keeps both
+            if any(r == rel for _f, r in found):
+                stem = os.path.join(os.path.basename(root), stem)
+        n, free = 2, stem
+        while free in taken:
+            free, n = "%s-%d" % (stem, n), n + 1
+        taken.add(free)
+        found.append((full, free + ext))
     for p in paths:
         p = os.path.abspath(p)
         if os.path.isfile(p):

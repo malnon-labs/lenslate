@@ -40,6 +40,7 @@ KEYS = ["Z", "X", "C", "V"]                       # same order as ACTIONS: the k
 # Ctrl+Alt+arrows (the keys before 0.1.0) switch workspaces on GNOME, Cinnamon, MATE and Xfce.
 KEY_SETS = [(("Ctrl", "Alt"), KEYS), (("Ctrl", "Alt", "Shift"), ["F9", "F10", "F11", "F12"])]
 MARK = "lenslate: "                                 # every shortcut lenslate writes has a name starting with this
+OWN = "X-Lenslate-Hotkeys=true"                    # in the KDE files written here (install.sh's carry MARK too)
 
 GS = {  # desktops whose custom shortcuts are a gsettings list
     "cinnamon": {"schema": "org.cinnamon.desktop.keybindings", "list": "custom-list",
@@ -542,14 +543,14 @@ def _kde_owners(code, bus=_bus):
 def _kde_desktop_file(action, f, cmd, real=True):
     path = os.path.join(APPS, f)
     text = ("[Desktop Entry]\nExec=%s %s\nName=%s%s\nNoDisplay=true\nStartupNotify=false\nType=Application\n"
-            "X-KDE-GlobalAccel-CommandShortcut=true\n" % (desktop_exec(cmd), action, MARK, dict(ACTIONS)[action]))
+            "X-KDE-GlobalAccel-CommandShortcut=true\n%s\n" % (desktop_exec(cmd), action, MARK, dict(ACTIONS)[action], OWN))
     try:
         with open(path) as fh:
             old = fh.read()
     except OSError:
         old = None
     # lenslate's own file is brought up to date (lenslate may have moved); one you or install.sh made is left alone
-    if old == text or (old is not None and MARK not in old):
+    if old == text or (old is not None and OWN not in old):
         return
     os.makedirs(APPS, exist_ok=True)
     with open(path, "w") as fh:

@@ -17,7 +17,7 @@ Fixes from a second code review:
 - Settings: a date typed by hand into `config.toml` no longer breaks saving, two windows saving at once no longer
   undo each other, and empty `XDG_*` variables are ignored.
 - The graphics-card reading of Japanese no longer runs separate items together when a line is read again.
-- Choosing online translation from the tray asks first, as the settings window does.
+- Choosing online translation from the tray asks first: the menu entry does not say that the text is sent away.
 - Installed Ollama models are looked up less often, so the settings window stalls less.
 - Reading aloud: a hung speech program no longer stops later lines, and lenslate no longer closes other programs'
   `espeak-ng`.
