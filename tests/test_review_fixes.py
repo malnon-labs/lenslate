@@ -665,3 +665,66 @@ class Packaging(unittest.TestCase):
         import dictionary
         with self.assertRaisesRegex(ValueError, "larger"):
             dictionary._gunzip(gzip.compress(b"0" * 100000), cap=1000)
+
+
+class Security(unittest.TestCase):
+    def test_S2_a_model_without_a_known_checksum_is_not_downloaded(self):
+        import llm
+        import models
+        real = llm.server_binary, models._tree, models._ollama_blob, models._download
+
+        def undo():
+            llm.server_binary, models._tree, models._ollama_blob, models._download = real
+        self.addCleanup(undo)
+        llm.server_binary = lambda: "/bin/true"
+        models._ollama_blob = lambda _name: None
+
+        def busy(_repo):
+            raise OSError("429")
+        models._tree = busy
+        fetched = []
+        models._download = lambda *a, **k: fetched.append(a)
+        m = next(m for m in models.CATALOG if m.gguf)
+        with self.assertRaisesRegex(RuntimeError, "checksum"):
+            models._download_gguf(m, lambda *a: None)
+        self.assertEqual(fetched, [])
+
+    def test_S12_another_users_program_on_the_runner_port_gets_nothing(self):
+        import llm
+        table = ("  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n"
+                 "   0: 0100007F:1F90 00000000:0000 0A 00000000:00000000 00:00000000 00000000  4242        0 1\n")
+        path = os.path.join(cfgmod.CACHE_DIR, "tcp")
+        os.makedirs(cfgmod.CACHE_DIR, exist_ok=True)
+        with open(path, "w") as f:
+            f.write(table)
+        self.assertEqual(llm.port_owner(8080, (path,)), 4242)
+        self.assertIsNone(llm.port_owner(8081, (path,)))
+
+    def test_S12_only_lenslates_own_runner_is_ever_stopped(self):
+        import llm
+        own = subprocess.Popen(["sh", "-c", "sleep 5; true", "lenslate-runner"])
+        users = subprocess.Popen(["sh", "-c", "sleep 5; true", "llama-server"])
+        self.addCleanup(own.kill)
+        self.addCleanup(users.kill)
+        time.sleep(0.1)
+        self.assertEqual((llm._is_runner(own.pid), llm._is_runner(users.pid)), (True, False))
+
+    def test_53_a_failed_screen_share_pipeline_closes_the_share(self):
+        import portalcap
+        stopped = []
+        s = portalcap.Stream.__new__(portalcap.Stream)
+        s.stop = lambda: stopped.append(1)
+
+        class Gst:
+            @staticmethod
+            def parse_launch(_desc):
+                raise RuntimeError("no element")
+        with self.assertRaises(portalcap.PortalError):
+            s._play(Gst, "x")
+        self.assertEqual(stopped, [1])
+
+    def test_53_no_lines_to_read_is_not_an_error(self):
+        import numpy as np
+        import fixedshape
+        rec = fixedshape.FixedRec(lambda x: x, lambda: None, lambda: (lambda x: "cpu %d" % len(x)))
+        self.assertEqual(rec(np.zeros((0, 3, 48, 100), np.float32)), "cpu 0")

@@ -176,6 +176,7 @@ class Stream:
         try:
             self.pipeline = Gst.parse_launch(desc)
         except Exception as e:  # noqa: BLE001 - GLib.Error
+            self.stop()          # the desktop's share stayed open, its descriptor too
             raise PortalError("PipeWire stream: %s" % e) from None
         self.sink = self.pipeline.get_by_name("sink")
         self.sink.connect("new-sample", self._on_sample)

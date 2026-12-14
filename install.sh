@@ -180,7 +180,14 @@ fi
 # --------------------------------------------------------------------------------------------- 2. uv
 if ! command -v uv >/dev/null; then
   say "installing uv (Python environment manager) into ~/.local/bin"
-  curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh
+  # a set version, checked before it runs
+  UV_VERSION=0.13.15
+  UV_SHA256=5a0906a450d34d1fe2a5436538ca85129d0bd906a358aad064e0a4936ea4c277
+  uv_script="$(mktemp)"
+  curl -LsSf "https://astral.sh/uv/$UV_VERSION/install.sh" -o "$uv_script"
+  echo "$UV_SHA256  $uv_script" | sha256sum -c --quiet - || { rm -f "$uv_script"; die "the uv installer is not the expected file"; }
+  env UV_NO_MODIFY_PATH=1 sh "$uv_script"
+  rm -f "$uv_script"
   export PATH="$HOME/.local/bin:$PATH"
 fi
 

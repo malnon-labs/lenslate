@@ -136,6 +136,9 @@ def cli(args):
             print("GPU OCR: %s, setting [ocr] gpu = %s" % ("installed" if installed() else "not installed",
                                                           cfgmod.get("ocr.gpu")))
             print("usage: lenslate ocr-gpu install | remove | status")
+    except FileNotFoundError as e:
+        print("lenslate: %s is not installed (lenslate's installer sets up uv)" % (e.filename or "a needed program"))
+        return 1
     except (RuntimeError, subprocess.CalledProcessError) as e:
         print("lenslate: %s" % e)
         return 1

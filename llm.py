@@ -122,6 +122,21 @@ def resolve(model):
     return "ollama", model
 
 
+def port_owner(port, tables=("/proc/net/tcp", "/proc/net/tcp6")):
+    """The user id listening on a local port, or None."""
+    for table in tables:
+        try:
+            with open(table) as f:
+                rows = f.read().splitlines()[1:]
+        except OSError:
+            continue
+        for row in rows:
+            cols = row.split()
+            if len(cols) > 7 and cols[3] == "0A" and int(cols[1].rsplit(":", 1)[1], 16) == port:
+                return int(cols[7])
+    return None
+
+
 class Runner:
     """One llama-server for this process. Several lenslate processes (overlay, hook server) share it: whoever
     needs it first starts it; the others find it on the port and use it."""
@@ -150,6 +165,9 @@ class Runner:
 
     def ensure(self, gguf):
         with self.lock:
+            if port_owner(self.port) not in (None, os.getuid()):   # it would get the text from your screen
+                raise RuntimeError("another user's program holds port %d; pick another with [translator] runner_port"
+                                   % self.port)
             serving = self._serving()
             if serving is not None and (serving == "?" or os.path.realpath(serving) == os.path.realpath(gguf)):
                 self.model = gguf
@@ -169,6 +187,7 @@ class Runner:
             # after a crash or kill -9 (atexit does not run then): an orphaned server kept 1.7-3 GB of GPU memory.
             self.proc = subprocess.Popen(["sh", "-c", WATCHDOG, "lenslate-runner", str(os.getpid())] + cmd,
                                          stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env)
+            log.close()          # the server has its own handle
             self.model = gguf
             for _ in range(600):   # loading a 3 GB model onto the GPU takes a few seconds
                 if self.proc.poll() is not None:
@@ -271,7 +290,7 @@ def _is_runner(pid):
             cmd = f.read()
     except OSError:
         return False
-    return b"lenslate-runner" in cmd or b"llama-server" in cmd
+    return b"lenslate-runner" in cmd      # (a llama-server of your own is not ours to stop)
 
 
 # sh -c WATCHDOG lenslate-runner <lenslate pid> <server command...>: runs the server, ends it when lenslate is gone

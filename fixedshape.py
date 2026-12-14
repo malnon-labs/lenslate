@@ -52,7 +52,7 @@ class FixedRec(_Fixed):
     def __call__(self, x):
         n, c, h, w = x.shape
         width = next((v for v in self.widths if w <= v), None)
-        if width is None:           # an uncut wide line: squeezed, it would read as garbage
+        if width is None or n == 0:     # no lines, or an uncut wide line: squeezed, it would read as garbage
             return self.cpu(x)
         session = self._session(width)
         out = []

@@ -511,6 +511,9 @@ def _download_gguf(m, progress):
         pass
     sizes = _sizes_of(tree)
     size, sha = tree.get(fname, (0, None))
+    if not sha:     # several GB taken on trust, and marked complete: no
+        raise RuntimeError("could not get the checksum of %s from Hugging Face (busy or offline): try again later"
+                           % fname)
     same = (os.path.basename(blob).replace("sha256-", "").replace("sha256:", "") == sha) if (blob and sha) else \
         (blob and (not sizes.get(fname) or os.path.getsize(blob) == sizes[fname]))
     if blob and same:
