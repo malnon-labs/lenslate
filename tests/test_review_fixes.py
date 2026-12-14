@@ -442,6 +442,10 @@ class SecondPass(unittest.TestCase):
         self.assertIn('File "app/broken.py", line 1', shared)
         os.remove(path)                                          # "delete the crash log" clears what is shown
         self.assertIn("(empty)", debuginfo.text())
+        crash(fail(OSError("later")))                            # ... for good, also after the next crash
+        t = debuginfo.text()
+        self.assertIn("OSError: later", t)
+        self.assertNotIn("tool.py", t)
 
     def test_S13_long_tracebacks_keep_their_error_and_leak_nothing(self):
         import sys
