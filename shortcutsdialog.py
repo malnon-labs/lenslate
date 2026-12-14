@@ -129,7 +129,7 @@ class ShortcutsDialog(QDialog):
         for a, note in self.notes.items():
             w = bad.get(a)
             if w:
-                note.setText(w if w.startswith(("needs", "also", "unknown", "empty")) else "taken by " + w)
+                note.setText(w if w.startswith(("needs", "also", "unknown", "empty")) else _("taken by %s") % w)
                 note.setProperty("state", "error")
             else:
                 note.setText("" if keys[a] else _("no key"))

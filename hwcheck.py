@@ -51,9 +51,12 @@ def gpus():
             out = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total,memory.used",
                                   "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=5).stdout
             for line in out.strip().splitlines():
-                name, total, used = [x.strip() for x in line.split(",")]
-                found.append({"vendor": "NVIDIA", "name": name, "vram_mb": int(total), "used_mb": int(used),
-                              "dedicated": True})
+                parts = [x.strip() for x in line.split(",")]
+                if len(parts) != 3:
+                    continue
+                name, total, used = parts          # a figure the driver cannot give reads "[N/A]"
+                found.append({"vendor": "NVIDIA", "name": name, "vram_mb": int(total) if total.isdigit() else 0,
+                              "used_mb": int(used) if used.isdigit() else None, "dedicated": True})
         except (OSError, ValueError, subprocess.SubprocessError):
             pass
     seen_nvidia = any(g["vendor"] == "NVIDIA" for g in found)
@@ -212,7 +215,7 @@ def check(name, info=None, sources=None, target=None, downloads=True, llm=None):
     g = best_gpu(info)
     out = []
     src = langs.sources(sources if sources is not None else cfgmod.get("translator.sources"))
-    if cfgmod.PRESETS.get(name, {}).get("values", {}).get("translator.kind") == "mt" and src & set(langs.OWN_READER):
+    if cfgmod.values_of(name).get("translator.kind") == "mt" and src & set(langs.OWN_READER):
         out.append(_("It translates on the processor: for Korean and Russian that translator is literal and weak on "
                    "lone words (menus come from the ready-made lists); the language model reads more naturally."))
     if need["nvidia"] and not (g and g["vendor"] == "NVIDIA"):

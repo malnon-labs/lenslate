@@ -637,6 +637,7 @@ class DonePage(QWizardPage):
     def __init__(self, wiz):
         super().__init__()
         self.wiz = wiz
+        self._asked = False
         self.setTitle(_("Ready"))
         self.setSubTitle(_("lenslate is set up. Here is how to use it."))
         self.lay = QVBoxLayout(self)
@@ -677,9 +678,11 @@ class DonePage(QWizardPage):
             "button below changes them). "
             "Hover over anything in the settings window for an explanation. Run this setup again from the "
             "Translation page.</p>")
-            % (p["label"], " / ".join(langs.ALL_SOURCES[c] for c in sorted(langs.sources(self.wiz.sources()))),
-               self.wiz.target(), ", ".join(k for k in shortcutsdialog.keys_now().values() if k) or "none set yet"))
-        self.measure.setChecked(bench.load() is None)
+            % (p["label"], " / ".join(_(langs.ALL_SOURCES[c]) for c in sorted(langs.sources(self.wiz.sources()))),
+               self.wiz.target(), ", ".join(k for k in shortcutsdialog.keys_now().values() if k) or _("none set yet")))
+        if not self._asked:   # drawn again after the shortcuts dialog: your choice stays
+            self.measure.setChecked(bench.load() is None)
+            self._asked = True
 
 
 def run(parent=None):

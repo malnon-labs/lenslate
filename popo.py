@@ -155,6 +155,8 @@ def merge_po(src, lang=None, write=True):
     """Merge the translated, valid entries of `src` into i18n/<lang>.po. Returns (lang, accepted, refused)."""
     head, new = read(src)
     lang = lang or head.get("Language") or os.path.splitext(os.path.basename(src))[0]
+    if lang not in i18n.LANGS:
+        lang = lang.split("_")[0].split("-")[0]     # Poedit and Weblate write pt_BR
     if lang not in i18n.LANGS or lang == "en":
         raise ValueError("unknown language %r (the file's Language header or its name)" % lang)
     msgs = i18n.entries()

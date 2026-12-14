@@ -24,7 +24,7 @@ _LONE = re.compile(r"^[\W_]{1,3}$|^[A-Za-z0-9]$")   # punctuation only, or a sin
 
 def target_of(path):
     """The target language code a cache file belongs to (translations-<language name>-...)."""
-    m = re.match(r"translations-([a-z]+(?:-[a-z]+)*?)(?:-(?:mt|sugoi|online|[a-z0-9_.]+))?\.json$", os.path.basename(path))
+    m = re.match(r"translations-([a-z]+(?:-[a-z]+)*?)(?:-(?:mt|sugoi|online(?:-[a-z]+)?|[A-Za-z0-9_.]+))?\.json$", os.path.basename(path))
     name = (m.group(1) if m else "english").replace("-", " ")
     for full, code in langs.TARGET_CODES.items():
         if re.sub(r"[^a-z]+", " ", full).strip().startswith(name.split()[0]):
@@ -129,7 +129,7 @@ def cli(args):
         files = default_files("--all" in args)
     total = 0
     for path in files:
-        if not os.path.exists(path):
+        if not os.path.exists(path) and not os.path.exists(path + ".log"):   # a young cache is only a journal
             print("%s: no such cache" % path)
             continue
         cache = tf.TextCache(path)

@@ -219,7 +219,8 @@ class _WheelGuard(QObject):
             w = w.parentWidget()
         if w is not None:
             bar = w.verticalScrollBar()
-            bar.setValue(bar.value() - ev.angleDelta().y() // 120 * bar.singleStep() * 3)
+            # (a touchpad sends small steps: divided first, they were 0 upwards and three lines downwards)
+            bar.setValue(bar.value() - int(ev.angleDelta().y() * bar.singleStep() * 3 / 120))
         return True
 
 

@@ -562,7 +562,7 @@ msgstr "适用于屏幕上的任何内容：游戏、浏览器、视频播放器
 msgid "See and change the hotkeys of Pick area, Translate now, Keep translating and Show / hide. lenslate checks that a key is free before it uses it."
 msgstr "查看并修改“选择区域”“立即翻译”“持续自动翻译”和“显示 / 隐藏”的快捷键。lenslate 会先确认按键未被占用。"
 
-#: gui.py:1425 firstrun.py:658
+#: gui.py:1425 firstrun.py:659
 msgid "Keyboard shortcuts…"
 msgstr "键盘快捷键…"
 
@@ -2149,38 +2149,42 @@ msgstr "所有下载已完成。"
 msgid "<span style='%s'>⚠ Nothing is ticked or installed that can translate your languages, so lenslate could only read the text. Tick a translator above, or press Next again to continue anyway (the Models page can download one later, or pick Online on the Translation page).</span>"
 msgstr "<span style='%s'>⚠ 没有勾选或安装任何能翻译你所选语言的翻译器，lenslate 只能识别文字。请在上方勾选一个翻译器，或再次按下一步仍然继续（之后可在「模型」页下载，或在「翻译」页选择在线）。</span>"
 
-#: firstrun.py:640
+#: firstrun.py:641
 msgid "Ready"
 msgstr "准备就绪"
 
-#: firstrun.py:641
+#: firstrun.py:642
 msgid "lenslate is set up. Here is how to use it."
 msgstr "lenslate 已设置完成。使用方法如下。"
 
-#: firstrun.py:645
+#: firstrun.py:646
 msgid "Measure this PC's speed now (about 15-40 seconds)"
 msgstr "现在测量这台电脑的速度（约 15-40 秒）"
 
-#: firstrun.py:646
+#: firstrun.py:647
 msgid "Reads and translates a sample dialogue box with each installed method, so the Translation page can show real numbers for your processor and graphics card. The processor is busy for a moment."
 msgstr "用每种已安装的方式识别并翻译一个示例对话框，让“翻译”页面显示你的处理器和显卡的真实数据。处理器会忙碌片刻。"
 
-#: firstrun.py:652
+#: firstrun.py:653
 msgid "Add lenslate to the app menu"
 msgstr "把 lenslate 添加到应用菜单"
 
-#: firstrun.py:655
+#: firstrun.py:656
 msgid "Puts lenslate in your desktop's app menu, with its icon. The entry starts this AppImage file where it is now: after moving the file, add it again (Help & about page)."
 msgstr "把 lenslate 连同图标放进桌面的应用菜单。该条目会启动这个 AppImage 文件当前所在的位置：移动文件后请重新添加（「帮助与关于」页）。"
 
-#: firstrun.py:659
+#: firstrun.py:660
 msgid "See and change the four hotkeys. lenslate checks that a key is free before it uses it."
 msgstr "查看并修改四个快捷键。lenslate 会先确认按键未被占用。"
 
-#: firstrun.py:670
+#: firstrun.py:671
 #, python-format
 msgid "<p>Preset: <b>%s</b> · translating %s into <b>%s</b>.</p><p><b>How to use it:</b> open the settings window (or the tray icon's menu) and use its buttons:</p><ul><li><b>Pick window or area…</b>: click your game to translate all of it, or drag a box around just the text</li><li><b>Translate now</b>: translate that area again</li><li><b>Keep translating automatically</b>: new text is translated as it appears</li><li><b>Show / hide</b>: the translations</li></ul><p>The same four have keyboard shortcuts for use inside a game: %s (the Keyboard shortcuts button below changes them). Hover over anything in the settings window for an explanation. Run this setup again from the Translation page.</p>"
 msgstr "<p>预设：<b>%s</b> · 将 %s 翻译为 <b>%s</b>。</p><p><b>使用方法：</b>打开设置窗口（或托盘图标的菜单），使用其中的按钮：</p><ul><li><b>选择窗口或区域…</b>：单击游戏即可翻译整个画面，或只拖框选中文字</li><li><b>立即翻译</b>：重新翻译该区域</li><li><b>持续自动翻译</b>：新文字出现时自动翻译</li><li><b>显示 / 隐藏</b>：译文</li></ul><p>这四个功能也有可在游戏中使用的快捷键：%s（下方的“键盘快捷键”按钮可修改）。将鼠标悬停在设置窗口的任何项目上可查看说明。可在“翻译”页面重新运行此设置向导。</p>"
+
+#: firstrun.py:682
+msgid "none set yet"
+msgstr "尚未设置"
 
 #: shortcutsdialog.py:39
 msgid "Pick the area to translate"
@@ -2233,6 +2237,11 @@ msgstr "关闭"
 msgid "Could not check the keys: %s"
 msgstr "无法检查按键：%s"
 
+#: shortcutsdialog.py:132
+#, python-format
+msgid "taken by %s"
+msgstr "已被 %s 占用"
+
 #: shortcutsdialog.py:135
 msgid "no key"
 msgstr "无按键"
@@ -2247,88 +2256,88 @@ msgstr "未做任何更改：%s"
 msgid "Saved: %s."
 msgstr "已保存：%s。"
 
-#: hwcheck.py:162
+#: hwcheck.py:165
 msgid "Japanese into English: the most natural dialogue, little GPU memory"
 msgstr "日语译成英语：对话最自然，占用显存少"
 
-#: hwcheck.py:163
+#: hwcheck.py:166
 msgid "handles every language you chose"
 msgstr "可处理你选择的所有语言"
 
-#: hwcheck.py:216
+#: hwcheck.py:219
 msgid "It translates on the processor: for Korean and Russian that translator is literal and weak on lone words (menus come from the ready-made lists); the language model reads more naturally."
 msgstr "它在处理器上翻译：对韩语和俄语来说，这个翻译器很直译，单个词较弱（菜单来自现成的词表）；语言模型读起来更自然。"
 
-#: hwcheck.py:219
+#: hwcheck.py:222
 msgid "It reads text on the graphics card, which needs an NVIDIA card; none was found (the processor would read instead)."
 msgstr "它在显卡上识别文字，这需要 NVIDIA 显卡；没有找到（会改用处理器识别）。"
 
-#: hwcheck.py:222
+#: hwcheck.py:225
 #, python-format
 msgid "It needs a graphics card with its own memory (about %.1f GB). This PC has %s: the language model would run on the processor instead, about 1-3 s per line."
 msgstr "它需要带独立显存的显卡（约 %.1f GB）。此电脑：%s，语言模型会改在处理器上运行，每行约 1-3 秒。"
 
-#: hwcheck.py:224
+#: hwcheck.py:227
 #, python-format
 msgid "only integrated %s graphics"
 msgstr "只有集成 %s 显卡"
 
-#: hwcheck.py:224
+#: hwcheck.py:227
 msgid "no graphics card"
 msgstr "没有显卡"
 
-#: hwcheck.py:228
+#: hwcheck.py:231
 #, python-format
 msgid "It needs about %.1f GB of GPU memory; your %s has %.1f GB in total, which leaves little for a game (games often need %.1f GB or more). A game may stutter, or lenslate may be pushed onto the processor (slow)."
 msgstr "它需要约 %.1f GB GPU 显存；你的 %s 共有 %.1f GB，留给游戏的很少（游戏通常需要 %.1f GB 或更多）。游戏可能卡顿，或 lenslate 被挤到处理器上（慢）。"
 
-#: hwcheck.py:232
+#: hwcheck.py:235
 #, python-format
 msgid "Right now only %.1f GB of GPU memory is free (another program, maybe a game, is using it); this preset needs about %.1f GB. It will work once that program is closed."
 msgstr "当前只有 %.1f GB GPU 显存空闲（另一个程序，可能是游戏，正在使用）；此预设需要约 %.1f GB。关闭那个程序后就能使用。"
 
-#: hwcheck.py:236
+#: hwcheck.py:239
 #, python-format
 msgid "It uses about %.1f GB of memory (RAM); this PC has %.0f GB in total, so a game and lenslate together may run short."
 msgstr "它大约使用 %.1f GB 内存（RAM）；此电脑共有 %.0f GB，游戏和 lenslate 同时运行时可能不够。"
 
-#: hwcheck.py:242
+#: hwcheck.py:245
 #, python-format
 msgid "It needs %.1f GB of downloads, but only %.1f GB of disk space is free."
 msgstr "它需要下载 %.1f GB，但磁盘只剩 %.1f GB 空闲。"
 
-#: hwcheck.py:246
+#: hwcheck.py:249
 msgid "Its reader (meikiocr) only reads Japanese; your source languages would be read badly. Quick reading reads every language."
 msgstr "它的识别器（meikiocr）只能读日文；你的源语言会被识别得很差。快速识别可以读所有语言。"
 
-#: hwcheck.py:249
+#: hwcheck.py:252
 msgid "Its reader (meikiocr) only reads Japanese: Chinese text is read wrong (English is read by the normal reader). Quick reading reads every language."
 msgstr "它的识别器（meikiocr）只能读日文：中文会被识别错（英文由普通识别器读取）。快速识别可以读所有语言。"
 
-#: hwcheck.py:255
+#: hwcheck.py:258
 msgid "Its dialogue translator (Sugoi) only knows Japanese; your languages would all use the plain processor translator, the same as No GPU."
 msgstr "它的对话翻译器（Sugoi）只懂日语；你的所有语言都会使用普通的处理器翻译器，与无 GPU 相同。"
 
-#: hwcheck.py:258
+#: hwcheck.py:261
 #, python-format
 msgid "Sugoi translates Japanese into English only; for %s each line is then translated again on the processor (a little slower, wording a bit stiffer)."
 msgstr "Sugoi 只把日语翻译成英语；要译成%s，每行之后还会在处理器上再翻译一次（稍慢，措辞稍生硬）。"
 
-#: hwcheck.py:272
+#: hwcheck.py:275
 #, python-format
 msgid "your %s has %.0f GB of memory: enough for the language model next to a game"
 msgstr "你的 %s 有 %.0f GB 显存：足够在游戏旁边运行语言模型"
 
-#: hwcheck.py:274
+#: hwcheck.py:277
 #, python-format
 msgid "your %s has only %.0f GB of memory, which a game needs"
 msgstr "你的 %s 只有 %.0f GB 显存，游戏需要它"
 
-#: hwcheck.py:275
+#: hwcheck.py:278
 msgid "no graphics card with its own memory was found"
 msgstr "未找到带独立显存的显卡"
 
-#: hwcheck.py:276
+#: hwcheck.py:279
 msgid "; No GPU runs everything on the processor"
 msgstr "；无 GPU 预设全部在处理器上运行"
 
@@ -2464,6 +2473,10 @@ msgstr "简体中文"
 #: i18n.py:EXTRA
 msgid "Japanese"
 msgstr "日文"
+
+#: i18n.py:EXTRA
+msgid "Chinese"
+msgstr "中文"
 
 #: i18n.py:EXTRA
 msgid "Chinese (Simplified and Traditional)"

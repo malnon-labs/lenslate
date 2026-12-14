@@ -65,6 +65,10 @@ def parse_monitor(lines):
         top = line.startswith("   ") and not line.startswith("    ")
         if not top and cur is None and not line.startswith(" "):
             continue
+        # a line of a string still open may start with three spaces too: a new argument only after the closing quote
+        if top and cur is not None and not (cur[-1].rstrip().endswith('"') and
+                                            line[3:].startswith(("string ", "uint32 ", "int32 ", "array"))):
+            top = False
         if not top:
             if cur is not None and len(msg["args"]) < 5:      # a line of a multi-line string
                 cur.append(line)

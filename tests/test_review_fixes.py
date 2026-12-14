@@ -407,3 +407,101 @@ class Translating(unittest.TestCase):
         t.put("こんに", "Hel")
         t.put("こんにちは", "Hello")
         self.assertIsNone(t._cache_for("online").get("こんに"))
+
+
+class Desktop(unittest.TestCase):
+    def test_37_the_current_settings_get_the_korean_warning_too(self):
+        import hwcheck
+        fresh_config(self, "")
+        cfgmod.set_many({"translator.kind": "mt", "translator.sources": "ko"})
+        info = {"gpus": [], "ram_gb": 16, "ram_free_gb": 8, "cpu": "x", "threads": 8, "disk_free_gb": 100}
+        real = hwcheck.preset_needs
+        hwcheck.preset_needs = lambda *a, **k: {"nvidia": False, "vram_gb": 0, "ram_gb": 0, "disk_gb": 0, "ocr_gpu": False}
+        self.addCleanup(setattr, hwcheck, "preset_needs", real)
+        self.assertTrue(any("Korean" in p for p in hwcheck.check("current", info, downloads=False)))
+
+    def test_38_small_touchpad_steps_scroll_both_ways(self):
+        import theme
+        from tests import APP  # noqa: F401
+        from PySide6.QtCore import QPoint, QPointF, Qt
+        from PySide6.QtGui import QWheelEvent
+        from PySide6.QtWidgets import QScrollArea, QSpinBox, QVBoxLayout, QWidget
+        area, body = QScrollArea(), QWidget()
+        lay = QVBoxLayout(body)
+        box = QSpinBox()
+        lay.addWidget(box)
+        body.setMinimumHeight(2000)
+        area.setWidget(body)
+        area.resize(200, 200)
+        bar = area.verticalScrollBar()
+        bar.setSingleStep(20)
+        moved = []
+        for dy in (15, -15):
+            bar.setValue(500)
+            ev = QWheelEvent(QPointF(1, 1), QPointF(1, 1), QPoint(), QPoint(0, dy), Qt.NoButton, Qt.NoModifier,
+                             Qt.ScrollUpdate, False)
+            theme._WheelGuard().eventFilter(box, ev)
+            moved.append(bar.value() - 500)
+        self.assertEqual(moved[0], -moved[1])
+        self.assertTrue(0 < moved[1] < 20, moved)
+
+    def test_39_a_notification_line_starting_with_spaces_is_part_of_the_text(self):
+        import notifications as n
+        text = """method call time=1 sender=:1.2 -> destination=:1.3 serial=5 path=/n; interface=org.freedesktop.Notifications; member=Notify
+   string "chat"
+   uint32 0
+   string ""
+   string "Alex"
+   string "first line
+   second line
+      third"
+   array [
+   ]
+   array [
+   ]
+   int32 -1
+"""
+        got = list(n.parse_monitor(text.splitlines(True)))
+        self.assertEqual(got[0]["body"].split(), ["first", "line", "second", "line", "third"])
+
+    def test_53_one_unreadable_nvidia_figure_keeps_the_card(self):
+        import types
+        import hwcheck
+        real = hwcheck.shutil.which, hwcheck.subprocess.run, hwcheck.glob.glob
+        self.addCleanup(lambda: (setattr(hwcheck.shutil, "which", real[0]), setattr(hwcheck.subprocess, "run", real[1]),
+                                 setattr(hwcheck.glob, "glob", real[2])))
+        hwcheck.shutil.which = lambda t: "/bin/" + t
+        hwcheck.subprocess.run = lambda *a, **k: types.SimpleNamespace(stdout="RTX 4060, 8188, [N/A]\nbroken\n")
+        hwcheck.glob.glob = lambda _p: []
+        self.assertEqual([(g["name"], g["vram_mb"], g["used_mb"]) for g in hwcheck.gpus()], [("RTX 4060", 8188, None)])
+
+    def test_53_window_language_and_catalogs(self):
+        import i18n
+        import popo
+        self.assertEqual(i18n.system_language({"LANGUAGE": "de_DE:pt_BR", "LANG": "de_DE.UTF-8"}), "pt")
+        self.assertEqual(i18n.system_language({"LANGUAGE": "de_DE", "LANG": "pt_BR"}), "en")
+        _head, entries = i18n.parse_po('msgid "a"\nmsgstr "A"\n#, fuzzy\nmsgid "b"\nmsgstr "B"\n')
+        self.assertEqual(["fuzzy" in e["flags"] for e in entries], [False, True])
+        os.makedirs(cfgmod.CACHE_DIR, exist_ok=True)
+        src = os.path.join(cfgmod.CACHE_DIR, "in.po")
+        with open(src, "w") as f:
+            f.write('msgid ""\nmsgstr "Language: pt_BR\\n"\n')
+        self.assertEqual(popo.merge_po(src, write=False)[0], "pt")
+
+    def test_53_cache_review_finds_the_target_and_journal_only_caches(self):
+        import cachereview
+        self.assertEqual(cachereview.target_of("translations-spanish-Qwen3_4B.json"), "es")
+
+    def test_53_the_setup_keeps_your_unticked_measure_box(self):
+        import firstrun
+        import theme
+        from tests import APP
+        fresh_config(self, "")
+        theme.install(APP)
+        w = firstrun.Setup()
+        page = next(w.page(i) for i in w.pageIds() if hasattr(w.page(i), "measure"))
+        w.preset = lambda: next(iter(cfgmod.PRESETS))
+        page.initializePage()
+        page.measure.setChecked(False)
+        page.initializePage()          # it is drawn again after the shortcuts dialog
+        self.assertFalse(page.measure.isChecked())

@@ -43,8 +43,9 @@ def system_language(env=None):
             code = part.split(".")[0].split("_")[0].split("-")[0].lower()
             if code in LANGS:
                 return code
-            if code and code not in ("c", "posix"):
-                return "en"
+        # LANGUAGE is a list of choices ("de_DE:pt_BR"): the whole of it before giving up
+        if any(p.split(".")[0].lower() not in ("", "c", "posix") for p in (env.get(var) or "").split(":")):
+            return "en"
     return "en"
 
 
@@ -97,6 +98,9 @@ def parse_po(text):
             continue
         if line.startswith("#~"):
             continue
+        if line.startswith("#") and (cur["str"] is not None or cur["strs"]):   # no blank line between two entries
+            flush()
+            cur, key = new(), None
         if line.startswith("#,"):
             cur["flags"].update(f.strip() for f in line[2:].split(","))
             continue
@@ -241,7 +245,7 @@ SHOWN = {"_", "N_", "QAction", "explain", "section_label", "note", "hint", "chip
 FILES = ("gui.py", "firstrun.py", "shortcutsdialog.py", "hwcheck.py", "lenslate.py", "config.py")
 TABLES = {"STEPS", "PLAIN"}
 # shown, but kept in tuples and dicts the extractor does not follow (language names, a suffix)
-EXTRA = ["Spanish", "Portuguese (Brazil)", "Chinese (Simplified)", "%s only", "%s (and English)", "Japanese", "Chinese (Simplified and Traditional)", "English", "Korean", "Russian",
+EXTRA = ["Spanish", "Portuguese (Brazil)", "Chinese (Simplified)", "%s only", "%s (and English)", "Japanese", "Chinese", "Chinese (Simplified and Traditional)", "English", "Korean", "Russian",
          " (your own choice)"]
 
 
