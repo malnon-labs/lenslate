@@ -8,6 +8,7 @@ Google, Bing and Yandex use the same unofficial endpoints their own web pages/ap
 change or rate-limit at any time (a provider that answers "too many requests" is skipped for a few minutes).
 DeepL needs a free API key from deepl.com (500,000 characters a month), set in [translator] deepl_key.
 """
+import http.client
 import json
 import re
 import time
@@ -32,11 +33,15 @@ _bing = {}              # cached page tokens
 
 
 class OnlineError(RuntimeError):
-    pass
+    def __init__(self, text, status=None):
+        super().__init__(text)
+        self.status = status
 
 
 def lang_code(name):
-    return LANG_CODES.get(name.strip().lower(), name.strip().lower()[:2])
+    import langs
+    n = name.strip().lower()
+    return langs.TARGET_CODES.get(n) or LANG_CODES.get(n) or n[:2]
 
 
 def _req(url, data=None, headers=None, timeout=15):
@@ -48,9 +53,9 @@ def _req(url, data=None, headers=None, timeout=15):
             return r.read().decode("utf-8", "ignore")
     except urllib.error.HTTPError as e:
         if e.code in (429, 403):
-            raise OnlineError("rate limited (HTTP %d)" % e.code) from e
-        raise OnlineError("HTTP %d" % e.code) from e
-    except OSError as e:
+            raise OnlineError("rate limited (HTTP %d)" % e.code, e.code) from e
+        raise OnlineError("HTTP %d" % e.code, e.code) from e
+    except (OSError, http.client.HTTPException) as e:    # (the second: a reply cut off half way)
         raise OnlineError("network: %s" % e) from e
 
 
@@ -114,8 +119,15 @@ def deepl(text, src, dst):
     if src != "auto":                    # without source_lang DeepL detects it ("AUTO" is not a value it accepts)
         req["source_lang"] = src.upper()
     data = json.dumps(req).encode()
-    body = json.loads(_req("https://%s/v2/translate" % host, data,
-                           {"Content-Type": "application/json", "Authorization": "DeepL-Auth-Key " + key}))
+    try:
+        body = json.loads(_req("https://%s/v2/translate" % host, data,
+                               {"Content-Type": "application/json", "Authorization": "DeepL-Auth-Key " + key}))
+    except OnlineError as e:    # DeepL's own meanings of these
+        if e.status == 403:
+            raise OnlineError("DeepL refused the API key ([translator] deepl_key)", 403) from e
+        if e.status == 456:
+            raise OnlineError("DeepL's monthly quota is used up", 456) from e
+        raise
     return body["translations"][0]["text"]
 
 
@@ -136,7 +148,7 @@ def translate(text, provider=None, src=None, dst=None):
     try:
         out = FUNCS[provider](text, src, dst).strip()
     except OnlineError as e:
-        if "rate limited" in str(e):
+        if "rate limited" in str(e) or e.status in (403, 456):
             _blocked[provider] = time.time() + COOLDOWN
         elif str(e).startswith("network"):
             _blocked[provider] = time.time() + NET_COOLDOWN

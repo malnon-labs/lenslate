@@ -305,3 +305,105 @@ class Speech(unittest.TestCase):
                 ended.append(self)
         cardtext.to_clipboard("x", which=lambda t: "/bin/" + t if t == cardtext.TOOLS[0][0] else None, popen=Hangs)
         self.assertEqual(len(ended), 1)
+
+
+class Translating(unittest.TestCase):
+    def translator(self, kind="mt", **settings):
+        import textflow as tf
+        fresh_config(self, "")
+        cfgmod.set_many(dict({"translator.seed_packs": False}, **settings))
+        base = os.path.join(cfgmod.CACHE_DIR, "review-%s.json" % self.id().split(".")[-1])
+        return tf.Translator(ROOT, base, "English", "gemma-4-e2b", "http://127.0.0.1:9", kind)
+
+    def test_29_a_damaged_cache_file_is_skipped_line_by_line(self):
+        import textflow as tf
+        os.makedirs(cfgmod.CACHE_DIR, exist_ok=True)
+        for i, snapshot in enumerate(("[1, 2]", '{"entries": 5}', '{"entries": {"a": 7, "b": "B"}}')):
+            path = os.path.join(cfgmod.CACHE_DIR, "damaged%d.json" % i)
+            with open(path, "w") as f:
+                f.write(snapshot)
+            with open(path + ".log", "w") as f:
+                f.write('[["a"], "b"]\n["c", ["d"]]\n7\n["ok", "fine"]\n')
+            cache = tf.TextCache(path, stamp="x")
+            self.assertEqual(cache.get("ok"), "fine")
+            self.assertIsNone(cache.get("a"))
+
+    def test_30_language_names_have_the_right_codes(self):
+        import online
+        for name, code in (("Brazilian Portuguese", "pt"), ("Simplified Chinese", "zh"), ("German", "de"),
+                           ("Spanish", "es")):
+            self.assertEqual(online.lang_code(name), code, name)
+
+    def test_31_deepl_errors_say_what_is_wrong(self):
+        import io
+        import online
+        fresh_config(self, "")
+        cfgmod.set("translator.deepl_key", "k:fx")
+        real = online.urllib.request.urlopen
+        self.addCleanup(setattr, online.urllib.request, "urlopen", real)
+        self.addCleanup(online._blocked.clear)
+        for code, word in ((403, "key"), (456, "quota")):
+            online._blocked.clear()
+
+            def refuse(req, timeout=0, code=code):
+                raise online.urllib.error.HTTPError(req.full_url, code, "no", {}, io.BytesIO())
+            online.urllib.request.urlopen = refuse
+            with self.assertRaisesRegex(online.OnlineError, word):
+                online.translate("x", "deepl", "ja", "en")
+            self.assertGreater(online._blocked.get("deepl", 0), time.time(), code)
+
+    def test_32_a_connection_cut_mid_reply_is_a_network_error(self):
+        import http.client
+        import online
+        real = online.urllib.request.urlopen
+        self.addCleanup(setattr, online.urllib.request, "urlopen", real)
+
+        def cut(req, timeout=0):
+            raise http.client.IncompleteRead(b"half")
+        online.urllib.request.urlopen = cut
+        with self.assertRaisesRegex(online.OnlineError, "network"):
+            online._req("http://127.0.0.1:9/")
+
+    def test_33_context_does_not_carry_over_to_another_language(self):
+        t = self.translator()
+        t.dialogue = [("こんにちは。", "Hello.")]
+        t.recent = [(time.time(), "こんに")]
+        t.set_language("Spanish")
+        self.assertEqual((t.dialogue, t.recent), ([], []))
+
+    def test_34_the_processor_translator_warms_the_model_of_your_language(self):
+        t = self.translator(**{"translator.sources": "en"})
+        t.set_language("Spanish")
+        self.assertEqual(os.path.basename(t.mt.model), "quickmt-en-es")
+        cfgmod.set("translator.sources", "ko,en")
+        self.assertIn("ko", os.path.basename(t.mt.model))
+
+    def test_35_stopping_a_starting_helper_is_reported_as_stopped(self):
+        import textflow as tf
+        c = tf.MtClient(ROOT, False, "/nowhere")
+
+        class Proc:                  # stop() from another thread while the request is being sent
+            class stdin:
+                @staticmethod
+                def write(_line):
+                    c.stop()
+                    raise AttributeError("'NoneType' object has no attribute 'stdin'")
+
+            stdout = None
+
+            def kill(self):
+                pass
+
+            def wait(self, _t):
+                pass
+        Proc.stdin.close = lambda: None
+        c._start = lambda: setattr(c, "proc", Proc())
+        with self.assertRaisesRegex(RuntimeError, "stopped"):
+            c._call({})
+
+    def test_53_a_half_typed_line_is_dropped_from_the_cache_it_went_to(self):
+        t = self.translator()
+        t.fallback_texts.add("こんに")
+        t.put("こんに", "Hel")
+        t.put("こんにちは", "Hello")
+        self.assertIsNone(t._cache_for("online").get("こんに"))

@@ -217,7 +217,7 @@ class HelperClient:
                             continue                     # not an answer (a library printed something)
                         if isinstance(resp, dict) and resp.get("id", rid) == rid:
                             break                        # (an answer without "id" = an older helper: take it)
-                except (BrokenPipeError, OSError):
+                except (BrokenPipeError, OSError, AttributeError):   # (AttributeError: stop() took self.proc away)
                     if self.epoch != epoch:              # stop() was called while this request ran: no restart
                         raise RuntimeError(self.NAME + " helper was stopped") from None
                     self._crashed()
@@ -243,7 +243,8 @@ class HelperClient:
                 pass
             for f in (proc.stdin, proc.stdout):
                 try:
-                    f.close()
+                    if f is not None:
+                        f.close()
                 except (OSError, ValueError):
                     pass
 
@@ -878,7 +879,8 @@ class TextCache:
         for raw in chunk[:end].splitlines():
             try:
                 k, v = json.loads(raw)
-                ops.append((k, v))
+                if isinstance(k, str) and (v is None or isinstance(v, str)):
+                    ops.append((k, v))
             except (ValueError, TypeError):
                 continue
         return ops, start + end
@@ -895,7 +897,10 @@ class TextCache:
         mtime = self._snap_mtime()
         try:
             with open(self.path, encoding="utf-8") as f:
-                data = json.load(f).get("entries", {})
+                got = json.load(f)
+            got = got.get("entries") if isinstance(got, dict) else None
+            if isinstance(got, dict):     # a damaged file: what can be read is kept, the rest is translated again
+                data = {k: v for k, v in got.items() if isinstance(v, str)}
         except (OSError, ValueError):
             pass
         ops, pos = self._journal()
@@ -1595,10 +1600,13 @@ class Translator:
 
     @property
     def mt(self):
-        """The CPU model used first for Japanese (warmed up ahead of the first line), or None."""
+        """The CPU model used first for the language you translate from (Japanese when it is one of them), warmed up
+        ahead of the first line, or None."""
         if self.kind not in ("mt", "sugoi"):
             return None
-        hops = [h for h in self._route() if h]
+        srcs = langs.sources(cfgmod.get("translator.sources")) - {self.target}
+        src = next((c for c in ("ja", "zh", "ko", "ru", "en") if c in srcs), "ja")
+        hops = [h for h in self._route(src) if h]
         return self._client(hops[0]) if hops else None
 
     def label(self):
@@ -1613,6 +1621,7 @@ class Translator:
         self.lang = lang
         self.cache_path = cfgmod.cache_path()
         self.failed.clear()   # lines that failed in the old language get their chance at once
+        self.dialogue, self.recent = [], []   # context in the old language made models answer in it
         return self.missing_note(self.kind)
 
     def missing_models(self, kind):
@@ -1688,8 +1697,11 @@ class Translator:
             self.model = model or self.default_model
         if old_kind == "llm" and (kind != "llm" or self.model != old_model):
             unload_model(old_model)   # give the VRAM back (to the game, or to the next model)
-        keep = set(mt_route(kind, "ja", self.target) + mt_route(kind, "zh", self.target)) if kind in ("mt", "sugoi") else set()
-        for name, c in self.mt_clients.items():
+        keep = set()
+        if kind in ("mt", "sugoi"):
+            for src in langs.sources(cfgmod.get("translator.sources")) or {"ja"}:
+                keep.update(mt_route(kind, src, self.target))
+        for name, c in list(self.mt_clients.items()):   # (the translating thread may be adding one)
             if name not in keep:
                 c.stop()
         return note
@@ -1757,15 +1769,15 @@ class Translator:
         now = time.time()
         flat = re.sub(r"\s+", "", text)
         keep = []
-        for t, prev in self.recent:
+        for t, prev, where in self.recent:
             if now - t > self.PARTIAL_WINDOW:
                 continue
             pflat = re.sub(r"\s+", "", prev)
             if len(pflat) >= 2 and pflat != flat and flat.startswith(pflat):
-                cache.delete(self._key(prev))
+                where.delete(self._key(prev))
                 continue
-            keep.append((t, prev))
-        self.recent = (keep + [(now, text)])[-20:]
+            keep.append((t, prev, where))
+        self.recent = (keep + [(now, text, cache)])[-20:]
 
     def save(self):
         for c in list(self.caches.values()):
