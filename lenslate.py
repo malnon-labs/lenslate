@@ -1614,14 +1614,20 @@ def sample_colors(crop, rect):
     """Background = average of a thin ring just outside the text box; text = contrasting."""
     pad = 4
     r = rect.adjusted(-pad, -pad, pad, pad).intersected(crop.rect())
-    rs = gs = bs = n = 0
     step = max(1, min(r.width(), r.height()) // 24)
-    for x in range(r.left(), r.right() + 1, step):
-        for y in (r.top(), r.bottom()):
-            c = QColor(crop.pixel(x, y)); rs += c.red(); gs += c.green(); bs += c.blue(); n += 1
-    for y in range(r.top(), r.bottom() + 1, step):
-        for x in (r.left(), r.right()):
-            c = QColor(crop.pixel(x, y)); rs += c.red(); gs += c.green(); bs += c.blue(); n += 1
+    rs = gs = bs = n = 0
+    if not r.isEmpty():
+        # read straight from the picture's memory: a QColor per pixel was up to a third of a refresh
+        img = crop if crop.format() in (QImage.Format_RGB32, QImage.Format_ARGB32) \
+            else crop.convertToFormat(QImage.Format_ARGB32)
+        px = np.frombuffer(img.constBits(), np.uint8, count=img.bytesPerLine() * img.height())
+        px = px.reshape(img.height(), img.bytesPerLine() // 4, 4)          # B, G, R, A in memory
+        xs = np.arange(r.left(), r.right() + 1, step)
+        ys = np.arange(r.top(), r.bottom() + 1, step)
+        ring = np.concatenate([px[[r.top(), r.bottom()]][:, xs].reshape(-1, 4),
+                               px[ys][:, [r.left(), r.right()]].reshape(-1, 4)])
+        bs, gs, rs = (int(v) for v in ring[:, :3].sum(axis=0, dtype=np.int64))
+        n = len(ring)
     n = max(n, 1)
     bg = QColor(rs // n, gs // n, bs // n)
     lum = 0.299 * bg.red() + 0.587 * bg.green() + 0.114 * bg.blue()
