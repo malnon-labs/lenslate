@@ -22,7 +22,9 @@ export HF_HUB_CACHE="$HERE/usr/hf" HF_HUB_OFFLINE=1
 note() { printf 'lenslate: %s\n' "$*" >&2; }
 
 GUI="$PYB"
-GUI_ENV=(env LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}")
+# the bundled Python reads only what is in the image: your own pip packages or PYTHONPATH would mix two Qt builds
+PYB_ENV=(env -u PYTHONPATH -u PYTHONHOME PYTHONNOUSERSITE=1)
+GUI_ENV=("${PYB_ENV[@]}" LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}")
 if [ -n "${WAYLAND_DISPLAY:-}" ]; then
   SYS="$(command -v python3 || true)"
   if [ -n "$SYS" ] && "$SYS" -c 'import PySide6.QtQuick, numpy' 2>/dev/null; then
@@ -32,7 +34,7 @@ if [ -n "${WAYLAND_DISPLAY:-}" ]; then
     msg="On Wayland the translation overlay needs your distro's Python Qt packages (PySide6 with QtQuick, NumPy) and layer-shell-qt - for example: Fedora: sudo dnf install python3-pyside6 python3-numpy layer-shell-qt; Arch: sudo pacman -S pyside6 python-numpy layer-shell-qt; Debian/Ubuntu: see README. Running through XWayland until then."
     note "$msg"
     command -v notify-send >/dev/null && notify-send -a lenslate "lenslate" "$msg" 2>/dev/null || true
-    GUI_ENV=(env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=xcb XDG_SESSION_TYPE=x11 LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}")
+    GUI_ENV=(env -u PYTHONPATH -u PYTHONHOME -u WAYLAND_DISPLAY PYTHONNOUSERSITE=1 QT_QPA_PLATFORM=xcb XDG_SESSION_TYPE=x11 LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}")
   fi
 fi
 
@@ -61,8 +63,12 @@ first_start() {
         "$lib/lenslate-python" > "$apps/net.local.lenslate-capture.desktop"
   fi
 }
-# (marker "appimage2": runs once more for everyone, to replace a launcher written without the quoting)
-[ -e "$DATA/.appimage2-$(basename "$SELF")" ] || { first_start; touch "$DATA/.appimage2-$(basename "$SELF")"; }
+# again whenever the file was moved or the session changed (a first start on X11 makes no KWin capture permission)
+started="$SELF | $GUI | ${XDG_SESSION_TYPE:-}"
+if [ "$(cat "$DATA/.appimage-started" 2>/dev/null)" != "$started" ]; then
+  first_start
+  printf '%s\n' "$started" > "$DATA/.appimage-started"
+fi
 if [ "$GUI" != "$PYB" ] && [ -x "$HOME/.local/libexec/lenslate/lenslate-python" ] && [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]]; then
   # the copy starts only with the libpython of the Python it came from: after a distro upgrade (3.14 -> 3.15) it
   # could not start. Copy it again when the distro's Python changed; if that fails, run the distro's Python itself.

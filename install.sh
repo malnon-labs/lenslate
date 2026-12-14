@@ -262,7 +262,7 @@ if [ "${XDG_SESSION_TYPE:-}" = wayland ] && [[ "${XDG_CURRENT_DESKTOP:-}" == *KD
 Type=Application
 Name=lenslate screen capture
 Comment=Private Python interpreter for lenslate; allowed to use KWin's screenshot interface (window capture without the overlay)
-Exec=$RUNPY
+Exec="$RUNPY"
 NoDisplay=true
 X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2
 EOF
@@ -297,7 +297,7 @@ if [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]] && command -v kwriteconfig6 >/dev/n
     f="net.local.lenslate-$cmd.desktop"
     cat > "$APPS/$f" <<EOF
 [Desktop Entry]
-Exec=$BIN/lenslate $cmd
+Exec="$BIN/lenslate" $cmd
 Name=$name
 NoDisplay=true
 StartupNotify=false
@@ -319,7 +319,7 @@ EOF
     fi
   done
   # the old toggle file name (it was called "clear" before)
-  [ -f "$APPS/net.local.lenslate-clear.desktop" ] && sed -i "s|^Exec=.*|Exec=$BIN/lenslate toggle|" "$APPS/net.local.lenslate-clear.desktop"
+  [ -f "$APPS/net.local.lenslate-clear.desktop" ] && sed -i "s|^Exec=.*|Exec=\"$BIN/lenslate\" toggle|" "$APPS/net.local.lenslate-clear.desktop"
   command -v kbuildsycoca6 >/dev/null && kbuildsycoca6 >/dev/null 2>&1 || true
 else
   # other desktops: `lenslate hotkeys` prints the lines for this desktop's settings (and writes them itself on
@@ -336,7 +336,7 @@ Type=Application
 Name=lenslate
 GenericName=Screen and game translator
 Comment=Translate text on screen and in games with local models
-Exec=$BIN/lenslate gui
+Exec="$BIN/lenslate" gui
 Icon=lenslate
 Categories=Utility;Game;
 Keywords=translate;ocr;overlay;japanese;chinese;game;

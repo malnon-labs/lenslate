@@ -18,13 +18,20 @@ async function toBase64(url) {
 
 api.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId !== "lenslate-image" || !info.srcUrl) return;
-  const show = (message) => api.scripting.executeScript({ target: { tabId: tab.id }, func: (m) => alert(m), args: [message] });
+  // the frame the picture is in (comic readers often show theirs in one)
+  const target = info.frameId ? { tabId: tab.id, frameIds: [info.frameId] } : { tabId: tab.id };
+  const show = (message) => api.scripting.executeScript({ target, func: (m) => alert(m), args: [message] });
+  let image;
   try {
-    const image = await toBase64(info.srcUrl);
+    image = await toBase64(info.srcUrl);
+  } catch (e) {
+    return show("lenslate: could not load the picture from the page. " + e);
+  }
+  try {
     const answer = await api.runtime.sendNativeMessage(HOST, { id: 1, type: "translate", image });
     if (!answer || !answer.ok) return show("lenslate: " + ((answer && answer.error) || "no answer"));
     await api.scripting.executeScript({
-      target: { tabId: tab.id },
+      target,
       func: (src, data) => {
         for (const img of document.images) {
           if (img.currentSrc === src || img.src === src) { img.removeAttribute("srcset"); img.src = data; }

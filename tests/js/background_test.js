@@ -12,11 +12,12 @@ function sandbox({ native, bytes }) {
     contextMenus: { create: (m) => calls.menus.push(m), onClicked: { addListener: (f) => (onClicked = f) } },
     scripting: { executeScript: async (o) => { calls.scripts.push(o); } },
   };
-  const ctx = { chrome: api, fetch: async () => ({ blob: async () => ({ arrayBuffer: async () => Uint8Array.from(bytes).buffer }) }),
+  let broken = false;
+  const ctx = { chrome: api, fetch: async () => broken ? Promise.reject(new Error("403")) : ({ blob: async () => ({ arrayBuffer: async () => Uint8Array.from(bytes).buffer }) }),
                 btoa: (s) => Buffer.from(s, "binary").toString("base64"), Uint8Array, String, console };
   vm.createContext(ctx);
   vm.runInContext(src, ctx);
-  return { calls, click: (info) => onClicked(info, { id: 7 }), install: () => onInstalled() };
+  return { calls, failFetch: () => (broken = true), click: (info) => onClicked(info, { id: 7 }), install: () => onInstalled() };
 }
 
 (async () => {
@@ -60,5 +61,15 @@ function sandbox({ native, bytes }) {
   s = sandbox({ native: { ok: true, image: "data:," }, bytes: new Array(70000).fill(65) });
   await s.click({ menuItemId: "lenslate-image", srcUrl: "https://x/big.png" });
   assert.strictEqual(Buffer.from(s.calls.native[0][1].image, "base64").length, 70000);
+  // a picture inside a frame (comic readers): the script runs in that frame (review finding 49)
+  s = sandbox({ native: { ok: true, image: "data:," }, bytes: [1] });
+  await s.click({ menuItemId: "lenslate-image", srcUrl: "https://x/p.png", frameId: 42 });
+  same(s.calls.scripts[0].target, { tabId: 7, frameIds: [42] });
+
+  // a picture that cannot be fetched is not a set-up problem
+  s = sandbox({ native: { ok: true }, bytes: [1] });
+  s.failFetch();
+  await s.click({ menuItemId: "lenslate-image", srcUrl: "https://x/p.png" });
+  assert.ok(/could not load the picture/.test(s.calls.scripts[0].args[0]), s.calls.scripts[0].args[0]);
   console.log("background.js: all checks passed");
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -35,6 +35,15 @@ _LINE = re.compile(r"^(\S+) (\S+) \[([^\]]*)\] /(.*)/\s*$")
 _TONE = {"a": "āáǎà", "e": "ēéěè", "i": "īíǐì", "o": "ōóǒò", "u": "ūúǔù", "ü": "ǖǘǚǜ"}
 
 
+def _gunzip(raw, cap=600 << 20):
+    """gzip.decompress with an end: a download that unpacks to far more than a dictionary is refused."""
+    with gzip.GzipFile(fileobj=io.BytesIO(raw)) as f:
+        data = f.read(cap + 1)
+    if len(data) > cap:
+        raise ValueError("the download unpacks to something larger than a dictionary")
+    return data
+
+
 def tone_marks(syllable):
     """'hao3' -> 'hǎo', 'lu:4' -> 'lǜ', 'ma5' -> 'ma'. The mark goes on a, e, or the o of ou, else the last vowel."""
     m = re.match(r"^([A-Za-züÜ:]+?)([1-5])?$", syllable)
@@ -283,7 +292,7 @@ def install_ja(opener=urllib.request.urlopen, dest=None):
     with opener(req, timeout=120) as r:
         raw = r.read(60 * 1024 * 1024)
     digest = hashlib.sha256(raw).hexdigest()
-    xml = (gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw).decode("utf-8")
+    xml = (_gunzip(raw) if raw[:2] == b"\x1f\x8b" else raw).decode("utf-8")
     lines = parse_jmdict(xml)
     if len(lines) < 10:
         raise ValueError("the download is not a JMdict file")
@@ -311,7 +320,7 @@ def install(opener=urllib.request.urlopen, dest=None):
             name = next(n for n in z.namelist() if n.endswith(".u8"))
             text = z.read(name)
     elif raw[:2] == b"\x1f\x8b":
-        text = gzip.decompress(raw)
+        text = _gunzip(raw)
     else:
         text = raw
     if not parse(text.decode("utf-8")):

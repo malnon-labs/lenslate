@@ -582,3 +582,86 @@ class Files(unittest.TestCase):
         got = dictionary.SqlDict(path, "ja")
         self.assertEqual(got.db.execute("select name from sqlite_master").fetchall(), [("t",)])
         self.assertEqual(os.listdir(self.dir), ["a#b?c"])
+
+
+class Packaging(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from tests import SCRATCH
+        self.dir = tempfile.mkdtemp(dir=SCRATCH)
+
+    def apprun(self, image, **extra):
+        """AppRun with a stand-in bundled Python that prints the environment it got."""
+        import shutil
+        app = os.path.join(self.dir, "img")
+        os.makedirs(os.path.join(app, "usr", "python", "bin"), exist_ok=True)
+        shutil.copy(os.path.join(ROOT, "packaging", "AppRun"), os.path.join(app, "AppRun"))
+        py = os.path.join(app, "usr", "python", "bin", "python3")
+        with open(py, "w") as f:
+            f.write('#!/bin/sh\necho "PYTHONPATH=${PYTHONPATH-unset} NOUSER=${PYTHONNOUSERSITE-unset}"\n')
+        os.chmod(py, 0o755)
+        env = dict({"PATH": "/usr/bin:/bin", "HOME": os.path.join(self.dir, "home"), "APPIMAGE": image}, **extra)
+        return subprocess.run(["bash", os.path.join(app, "AppRun"), "--version"], env=env, capture_output=True,
+                              text=True, timeout=20, check=True).stdout
+
+    def test_48_a_moved_appimage_gets_its_launcher_again(self):
+        cmd = os.path.join(self.dir, "home", ".local", "bin", "lenslate")
+        for folder in ("a", "b", "a"):
+            image = os.path.join(self.dir, folder, "lenslate.AppImage")
+            self.apprun(image)
+            with open(cmd) as f:
+                self.assertIn("exec %s " % image, f.read(), folder)
+
+    def test_S10_the_bundled_python_does_not_read_your_own_packages(self):
+        out = self.apprun(os.path.join(self.dir, "x.AppImage"), PYTHONPATH="/somewhere")
+        self.assertEqual(out.strip(), "PYTHONPATH=unset NOUSER=1")
+
+    def test_S9_shortcut_commands_with_spaces_are_quoted(self):
+        import hotkeys
+        self.assertEqual(hotkeys.shell_command("/home/a b/.local/bin/lenslate"), "'/home/a b/.local/bin/lenslate'")
+        self.assertEqual(hotkeys.shell_command("/home/a/.local/bin/lenslate"), "/home/a/.local/bin/lenslate")
+        real = hotkeys.APPS
+        hotkeys.APPS = os.path.join(self.dir, "apps")
+        self.addCleanup(setattr, hotkeys, "APPS", real)
+        hotkeys._kde_desktop_file("select", "x.desktop", "/home/a b/50%/lenslate", real=False)
+        with open(os.path.join(hotkeys.APPS, "x.desktop")) as f:
+            self.assertIn('Exec="/home/a b/50%%/lenslate" select\n', f.read())
+        hotkeys._kde_desktop_file("select", "x.desktop", "/opt/lenslate", real=False)    # it moved
+        with open(os.path.join(hotkeys.APPS, "x.desktop")) as f:
+            self.assertIn("Exec=/opt/lenslate select\n", f.read())
+
+    def test_51_a_wrong_key_is_a_message_not_a_traceback(self):
+        import contextlib
+        import io
+        import hotkeys
+        out = io.StringIO()
+        real = hotkeys.desktop
+        hotkeys.desktop = lambda *a, **k: "other"
+        self.addCleanup(setattr, hotkeys, "desktop", real)
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(hotkeys.cli(["set", "select=Ctrl+Nonsense+Z"]), 1)
+        self.assertIn("nothing changed", out.getvalue())
+
+    def test_S14_a_voice_download_that_fails_leaves_nothing_behind(self):
+        import io
+        import tempfile
+        import voices
+
+        class Big(io.BytesIO):
+            def __enter__(self):
+                return self
+        dest = os.path.join(self.dir, "v.onnx")
+        with self.assertRaises(ValueError):
+            voices._get("http://127.0.0.1:9/v", dest, lambda *a, **k: Big(b"x" * 100), 10)
+        self.assertEqual(os.listdir(self.dir), [])
+        before = set(os.listdir(tempfile.gettempdir()))
+        with self.assertRaises(ValueError):
+            voices.install("en", os.path.join(self.dir, "voices"), lambda *a, **k: Big(b"x"), say=lambda _m: None,
+                           pins={voices.PIPER_URL: "0" * 64})
+        self.assertEqual(set(os.listdir(tempfile.gettempdir())) - before, set())
+
+    def test_S14_a_dictionary_that_unpacks_without_end_is_refused(self):
+        import gzip
+        import dictionary
+        with self.assertRaisesRegex(ValueError, "larger"):
+            dictionary._gunzip(gzip.compress(b"0" * 100000), cap=1000)

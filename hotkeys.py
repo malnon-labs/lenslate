@@ -19,6 +19,7 @@ The paste-ready lines for the other desktops follow their documented formats and
 """
 import ast
 import os
+import shlex
 import shutil
 import subprocess
 
@@ -84,6 +85,18 @@ def command():
     """The lenslate command as a desktop should run it (full path: a desktop's shortcut runner may not have
     ~/.local/bin in its PATH)."""
     return shutil.which("lenslate") or os.path.expanduser("~/.local/bin/lenslate")
+
+
+def shell_command(path):
+    """A program's path inside a command line a desktop keeps: quoted only when it has to be."""
+    return shlex.quote(path)
+
+
+def desktop_exec(path):
+    """The same for the Exec line of a .desktop file (quoted as the desktop entry spec wants it; % is %%)."""
+    import appmenu
+    plain = shlex.quote(path) == path
+    return path if plain else appmenu._quote(path).replace("%", "%%")
 
 
 def gtk_key(mods, key):
@@ -369,7 +382,7 @@ def install(desk, gs=_gs, cmd=None):
         item = _item(spec, ident)
         binding = gtk_key(mods, key)
         gs("set", item, "name", MARK + what)
-        gs("set", item, "command", "%s %s" % (cmd, action))
+        gs("set", item, "command", "%s %s" % (shell_command(cmd), action))
         gs("set", item, "binding", "['%s']" % binding if spec["array"] else binding)
         ids.append(ident)
         out.append("  %-22s %s %s" % ("+".join(mods) + "+" + key, cmd, action))
@@ -528,12 +541,19 @@ def _kde_owners(code, bus=_bus):
 
 def _kde_desktop_file(action, f, cmd, real=True):
     path = os.path.join(APPS, f)
-    if os.path.exists(path):
+    text = ("[Desktop Entry]\nExec=%s %s\nName=%s%s\nNoDisplay=true\nStartupNotify=false\nType=Application\n"
+            "X-KDE-GlobalAccel-CommandShortcut=true\n" % (desktop_exec(cmd), action, MARK, dict(ACTIONS)[action]))
+    try:
+        with open(path) as fh:
+            old = fh.read()
+    except OSError:
+        old = None
+    # lenslate's own file is brought up to date (lenslate may have moved); one you or install.sh made is left alone
+    if old == text or (old is not None and MARK not in old):
         return
     os.makedirs(APPS, exist_ok=True)
     with open(path, "w") as fh:
-        fh.write("[Desktop Entry]\nExec=%s %s\nName=%s%s\nNoDisplay=true\nStartupNotify=false\nType=Application\n"
-                 "X-KDE-GlobalAccel-CommandShortcut=true\n" % (cmd, action, MARK, dict(ACTIONS)[action]))
+        fh.write(text)
     if real and shutil.which("kbuildsycoca6"):
         subprocess.run(["kbuildsycoca6"], capture_output=True, timeout=60)
 
@@ -584,7 +604,7 @@ def apply(desk, keys, gs=_gs, bus=_bus, cmd=None):
         item = _item(spec, ident)
         binding = gtk_key(*parse(want[a]))
         gs("set", item, "name", MARK + what)
-        gs("set", item, "command", "%s %s" % (cmd, a))
+        gs("set", item, "command", "%s %s" % (shell_command(cmd), a))
         gs("set", item, "binding", "['%s']" % binding if spec["array"] else binding)
         ids.append(ident)
     gs("set", spec["schema"], spec["list"], str(ids))
@@ -623,16 +643,17 @@ def cli(args):
         if not keys:
             print("usage: lenslate hotkeys set select=Ctrl+Alt+Z now=Ctrl+Alt+X auto=Ctrl+Alt+C toggle=Ctrl+Alt+V")
             return 1
-        if not writable(desk):
-            print("lenslate cannot change shortcuts on %s itself; add these by hand:\n" % NAMES[desk])
-            for head, body in lines(desk, keys=dict(current(desk) or DEFAULTS, **{k: v for k, v in keys.items() if v})):
-                print(head)
-                for ln in body:
-                    print("  " + ln)
-            return 1
         try:
+            if not writable(desk):
+                print("lenslate cannot change shortcuts on %s itself; add these by hand:\n" % NAMES[desk])
+                by_hand = lines(desk, keys=dict(current(desk) or DEFAULTS, **{k: v for k, v in keys.items() if v}))
+                for head, body in by_hand:
+                    print(head)
+                    for ln in body:
+                        print("  " + ln)
+                return 1
             print(apply(desk, keys))
-        except (RuntimeError, ValueError) as e:
+        except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as e:
             print("nothing changed: %s" % e)
             return 1
         return 0

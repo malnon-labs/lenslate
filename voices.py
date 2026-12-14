@@ -10,6 +10,7 @@ as a program, so it needs no Python package. The voices are the Piper project's,
 card (linked below): read it before you use a voice for anything but yourself. `lenslate speak` prefers a Piper voice
 for the target language when one is installed and falls back to speech-dispatcher / espeak-ng otherwise.
 """
+import contextlib
 import hashlib
 import json
 import os
@@ -104,14 +105,19 @@ def _get(url, dest, opener, limit, sha256=None):
     req = urllib.request.Request(url, headers={"User-Agent": "lenslate"})
     tmp = dest + ".part"
     os.makedirs(os.path.dirname(dest), exist_ok=True)
-    with opener(req, timeout=120) as r, open(tmp, "wb") as f:
-        size = 0
-        while chunk := r.read(1 << 20):
-            size += len(chunk)
-            if size > limit:
-                raise ValueError("download is larger than expected")
-            h.update(chunk)
-            f.write(chunk)
+    try:
+        with opener(req, timeout=120) as r, open(tmp, "wb") as f:
+            size = 0
+            while chunk := r.read(1 << 20):
+                size += len(chunk)
+                if size > limit:
+                    raise ValueError("download is larger than expected")
+                h.update(chunk)
+                f.write(chunk)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.remove(tmp)
+        raise
     if sha256 and h.hexdigest() != sha256:
         os.remove(tmp)
         raise ValueError("%s does not match its known checksum (got %s): refused" % (url.rsplit("/", 1)[-1], h.hexdigest()[:16]))
@@ -142,12 +148,12 @@ def install(code, base=None, opener=urllib.request.urlopen, say=print, pins=None
         raise ValueError("no voice for %r (known: %s)" % (code, ", ".join(VOICES)))
     if not piper_path(base):
         say("Downloading Piper (MIT) from %s" % PIPER_URL)
-        tgz = os.path.join(tempfile.mkdtemp(), "piper.tar.gz")
-        say("  sha256 %s" % _get(PIPER_URL, tgz, opener, 80 << 20, pins.get(PIPER_URL)))
-        with tarfile.open(tgz) as t:
-            check_members(t)
-            t.extractall(base, filter="data")   # no absolute paths, no links out of the folder
-        os.remove(tgz)
+        with tempfile.TemporaryDirectory() as tmp:
+            tgz = os.path.join(tmp, "piper.tar.gz")
+            say("  sha256 %s" % _get(PIPER_URL, tgz, opener, 80 << 20, pins.get(PIPER_URL)))
+            with tarfile.open(tgz) as t:
+                check_members(t)
+                t.extractall(base, filter="data")   # no absolute paths, no links out of the folder
         if not piper_path(base):
             raise ValueError("the Piper download has no 'piper' program")
     name, path = VOICES[code]

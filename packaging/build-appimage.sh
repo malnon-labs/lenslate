@@ -55,7 +55,7 @@ tar -xzf "$DL/python.tar.gz" -C "$DIR/usr"          # -> usr/python
 PYB="$DIR/usr/python/bin/python3"
 
 say "Qt and the engine packages"
-"$PYB" -m pip install -q --no-cache-dir --upgrade pip
+"$PYB" -m pip install -q --no-cache-dir pip==26.3.1
 "$PYB" -m pip install -q --no-cache-dir -r requirements-gui.txt -r requirements-engine.txt
 
 say "the app"
@@ -72,10 +72,13 @@ export HF_HUB_CACHE="$DIR/usr/hf"
 "$PYB" -c 'from PIL import Image, ImageDraw; i = Image.new("RGB", (320, 64)); ImageDraw.Draw(i).text((10, 20), "Hello 123", fill=(255, 255, 255)); i.save(__import__("sys").argv[1])' "$WORK/probe.png"
 # a real read (full and quick path) in every reader mode: some models load only on their first use
 for mode in "LENSLATE_OCR_SCRIPT=cjk" "LENSLATE_OCR_SCRIPT=korean" "LENSLATE_OCR_SCRIPT=eslav" "LENSLATE_OCR_READER=meiki"; do
-  printf '{"path": "%s"}\n{"op": "detect", "path": "%s"}\n{"op": "read_lines", "path": "%s", "boxes": [[0, 0, 320, 64]]}\n' \
+  # a helper that crashes says nothing at all: it must answer all three, without an error
+  answers="$(printf '{"path": "%s"}\n{"op": "detect", "path": "%s"}\n{"op": "read_lines", "path": "%s", "boxes": [[0, 0, 320, 64]]}\n' \
     "$WORK/probe.png" "$WORK/probe.png" "$WORK/probe.png" |
-    env LENSLATE_OCR_GPU=off "$mode" "$PYB" -I "$APP/ocr_server.py" 2>/dev/null | grep -q '"error"' &&
-    { echo "OCR helper failed in $mode" >&2; exit 1; }
+    env LENSLATE_OCR_GPU=off "$mode" "$PYB" -I "$APP/ocr_server.py" 2>/dev/null)" || answers=""
+  if [ "$(printf '%s\n' "$answers" | grep -c '^{')" -lt 3 ] || printf '%s' "$answers" | grep -q '"error"'; then
+    echo "OCR helper failed in $mode" >&2; exit 1
+  fi
 done
 
 say "libxcb-cursor (Qt's X11 plugin)"
