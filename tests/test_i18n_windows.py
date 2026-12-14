@@ -45,7 +45,7 @@ def leftover(text):
     """The English words of a text that a translation should have changed (empty: nothing to translate)."""
     if text in OWN_NAMES:
         return []
-    t = re.sub(r"\b\w*\d\w*\b|https?://\S+|~?/[\w./*-]+|\[[\w.]+\]|\b[\w-]+\.(json|toml|py|log|gguf|sh|desktop)\b|`[^`]*`|"
+    t = re.sub(r"\b\w*\d\w*\b|\([0-9a-f]{7,40}\)|https?://\S+|~?/[\w./*-]+|\[[\w.]+\]|\b[\w-]+\.(json|toml|py|log|gguf|sh|desktop)\b|`[^`]*`|"
                r"\b[\w.]+=\S*|\b[a-z_]+\.[a-z_.]+\b|%[-.0-9]*[sdfr]", " ", text)
     words = re.findall(r"[A-Za-z][A-Za-z']+", t)
     return [w for w in words if w not in NAMES and len(w) > 1 and not re.fullmatch(r"[A-Z0-9]+", w)]
