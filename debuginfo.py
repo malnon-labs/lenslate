@@ -4,6 +4,7 @@ Nothing is sent anywhere. The crash log is a plain file, ~/.cache/lenslate/crash
 info holds the version, the desktop, the PC's parts, the main settings and the end of the crash log. It leaves out
 the DeepL key, game names, the text lenslate read and the user name (the home folder is written as ~).
 """
+import ast
 import datetime
 import os
 import platform
@@ -83,24 +84,70 @@ def crash_tail(n=60):
 
 
 _FRAME = re.compile(r'^(\s+File ")(.*)(", line \d+.*)$')
-_QUOTED = re.compile(r"""(?<!\w)(['"])((?:\\.|(?!\1).)*)\1(?!\w)""")
+# An exception message can carry anything, the words read off the screen included, and nothing tells them apart from
+# ordinary English. So only wording known in advance is shown: lenslate's own messages with their variable parts left
+# out, and a few standard Python ones whose variable parts are names in the code.
+_NAME = r"'[A-Za-z_][\w.]*'"
+_STANDARD = [re.compile(p) for p in (
+    r"(?:module|type object) %s has no attribute %s" % (_NAME, _NAME), r"%s object has no attribute %s" % (_NAME, _NAME),
+    r"%s object is not (?:subscriptable|iterable|callable)" % _NAME, r"cannot import name %s from %s" % (_NAME, _NAME),
+    r"No module named %s" % _NAME, r"name %s is not defined" % _NAME, r"(?:list|tuple|string) index out of range",
+    r"(?:integer )?(?:division|modulo)(?: or modulo)? by zero", r"maximum recursion depth exceeded", r"timed out",
+    r"\[Errno \d+\] [A-Za-z ,'-]+?(?=:|$)",                  # the system's own words; the file named after them is not
+    r"[a-z_]{1,20}",                                          # one bare word ("boom", "timeout")
+)]
+_TYPE = re.compile(r"(?:\w+\.)*\w*(?i:error|exception|warning|exit|interrupt|expired|iteration|group)")
+_PLACEHOLDER = re.compile(r"%(?:\(\w+\))?[-#0 +]*\d*(?:\.\d+)?[sdrifxg]|\{[^{}]*\}")
+_OWN = []
+
+
+def _own_messages():
+    """(pattern, safe text) for every message lenslate raises, read from its own source; longest wording first."""
+    if not _OWN:
+        found = {}
+        for name in os.listdir(HERE):
+            if not name.endswith(".py"):
+                continue
+            try:
+                with open(os.path.join(HERE, name), encoding="utf-8") as f:
+                    tree = ast.parse(f.read())
+            except (OSError, ValueError, SyntaxError):
+                continue
+            for node in ast.walk(tree):
+                if not (isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call) and node.exc.args):
+                    continue
+                arg = node.exc.args[0]
+                if isinstance(arg, ast.BinOp) and isinstance(arg.op, ast.Mod):
+                    arg = arg.left
+                if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                    parts = _PLACEHOLDER.split(arg.value.split("\n")[0])
+                elif isinstance(arg, ast.JoinedStr):
+                    parts = ["".join(v.value if isinstance(v, ast.Constant) else "\0" for v in arg.values)]
+                    parts = parts[0].split("\n")[0].split("\0")
+                else:
+                    continue
+                words = sum(c.isalpha() for c in "".join(parts))
+                if words >= 4:
+                    found[".*?".join(map(re.escape, parts))] = ("…".join(parts), words)
+        _OWN.extend((re.compile(k), v[0]) for k, v in sorted(found.items(), key=lambda kv: -kv[1][1]))
+    return _OWN
 
 
 def _message(line):
-    """An exception message without what could be read off the screen or name a game: quoted texts (names of
-    modules and attributes stay), paths, and anything not in plain ASCII (the games' languages)."""
-    def quoted(m):
-        word = m.group(2)
-        code = re.fullmatch(r"[a-z_][a-z0-9_.]*", word) and (
-            "_" in word or "." in word or word in sys.modules or os.path.exists(os.path.join(HERE, word + ".py")))
-        return m.group(0) if code else m.group(1) + "…" + m.group(1)
-    # a quote that closes on a later line: everything after it is cut
-    open_quote = re.search(r"""(?<!\w)['"]""", _QUOTED.sub(lambda m: " " * len(m.group(0)), line))
-    if open_quote:
-        line = line[:open_quote.start()] + "…"
-    line = _QUOTED.sub(quoted, line)
-    line = re.sub(r"""[^\s:,'"()\[\]<>]*/[^:,)\]'"<]*""", "<path>", line)      # relative paths too
-    return re.sub(r"[^\x00-\x7f…]+", "…", line)
+    """The first line of an exception as it may be shared: its type, and its message only where the wording is known."""
+    head, colon, rest = line.partition(": ")
+    if not _TYPE.fullmatch(head):
+        return "  …"
+    if not colon:
+        return head
+    for pattern, safe in _own_messages():
+        if pattern.fullmatch(rest):
+            return "%s: %s" % (head, safe)
+    for pattern in _STANDARD:
+        m = pattern.match(rest)
+        if m and (m.end() == len(rest) or rest[m.end()] == ":"):
+            return "%s: %s%s" % (head, m.group(0), ": …" if m.end() < len(rest) else "")
+    return head + ": …"
 
 
 def shareable(tail):
@@ -110,6 +157,10 @@ def shareable(tail):
     start = tail.find("=== ")          # what comes before the first whole entry could be the middle of a message
     for line in tail[max(start, 0):].split("\n"):
         frame = _FRAME.match(line)
+        if line.lstrip().startswith(("|", "+")):    # the parts of an exception group, messages included
+            if not out or out[-1] != "  …":
+                out.append("  …")
+            continue
         if line.startswith(("=== ", "During handling", "The above exception")) or not line:
             out.append(line)
             said = False if line.startswith("=== ") else said and not line

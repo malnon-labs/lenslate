@@ -20,8 +20,8 @@ Fixes from a second code review:
 - The graphics-card reading of Japanese no longer runs separate items together when a line is read again.
 - Choosing online translation from the tray asks first: the menu entry does not say that the text is sent away.
 - The settings window no longer waits for Ollama: a slow or unreachable one stalled every page.
-- `lenslate debug-info` leaves out quoted texts, file paths and Japanese, Chinese, Korean or Russian text from error
-  messages before you paste it anywhere.
+- `lenslate debug-info` shows the text of an error only when it is lenslate's own wording or a standard Python one,
+  so nothing read off your screen is pasted with it. The full text stays in `lenslate debug-info crash-log`.
 - GNOME and Flatpak apps' notifications are left out of the reading too.
 - The RPG Maker hook no longer writes translated character names into save files. Reinstall the hook to get this.
 - A translation model moved to a new version no longer throws away the cached lines that never used it.

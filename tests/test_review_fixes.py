@@ -293,11 +293,45 @@ class SecondPass(unittest.TestCase):
         t = debuginfo.text()
         for secret in ("Alice", "勇者", "Secret Quest", "not alone", "map.json\""):
             self.assertNotIn(secret, t)
-        for kept in ("ValueError: boom", "no translation for", "No such file", "'lenslate'", "'to_grey'",
+        self.assertNotIn("no translation for", t)          # not one of lenslate's own messages: left out whole
+        for kept in ("ValueError: boom", "No such file", "'lenslate'", "'to_grey'",
                      "test_review_fixes.py\", line "):
             self.assertIn(kept, t)
         with open(debuginfo.CRASH_LOG, encoding="utf-8") as f:
             self.assertIn("勇者", f.read())        # the file on this PC keeps everything
+
+    def test_S13_unquoted_english_is_left_out_and_lenslates_own_wording_stays(self):
+        import sys
+        import debuginfo
+        import dictionary
+        import gzip
+        saved = debuginfo.CRASH_LOG
+        path = os.path.join(cfgmod.CACHE_DIR, "s13-plain.log")
+        os.makedirs(cfgmod.CACHE_DIR, exist_ok=True)
+        debuginfo.CRASH_LOG = path
+        self.addCleanup(setattr, debuginfo, "CRASH_LOG", saved)
+        self.addCleanup(lambda: os.path.exists(path) and os.remove(path))
+
+        def crash(fn):
+            try:
+                fn()
+            except Exception:  # noqa: BLE001
+                debuginfo.log_crash("test", *sys.exc_info(), name="overlay")
+
+        def fail(exc):
+            def raiser():
+                raise exc
+            return raiser
+        read = " ".join(("Al" + "ice", "opened", "the", "door"))
+        for exc in (ValueError(read), RuntimeError("model said: " + read), Exception(read), KeyError(read),
+                    OSError(2, "No such file or directory"), ExceptionGroup("g", [ValueError(read)])):
+            crash(fail(exc))
+        crash(lambda: dictionary._gunzip(gzip.compress(b"0" * 5000), cap=100))     # one of lenslate's own messages
+        t = debuginfo.text()
+        self.assertNotIn("Alice", t)
+        self.assertNotIn("opened the door", t)
+        for kept in ("ValueError: …", "RuntimeError: …", "[Errno 2] No such file or directory", "larger"):
+            self.assertIn(kept, t)
 
     def test_S13_long_tracebacks_keep_their_error_and_leak_nothing(self):
         import sys
@@ -317,17 +351,17 @@ class SecondPass(unittest.TestCase):
         t = debuginfo.text()
         for secret in ("Alice", "not alone", "Secret Quest"):
             self.assertNotIn(secret, t)
-        for kept in ("RuntimeError: model runner died", "ValueError: bad line", "OSError: cannot open"):
+        for kept in ("RuntimeError: …", "ValueError: …", "OSError: …"):
             self.assertIn(kept, t)
         os.remove(path)
         read = "".join(("Al", "ice says hello\n")) * 20000      # (not spelled out in the source line shown)
         try:                                   # longer than the whole log may be: the error is still told
-            raise RuntimeError("y" * 10 + "\n" + read)
+            raise RuntimeError("y" * 30 + "\n" + read)
         except RuntimeError:
             debuginfo.log_crash("test", *sys.exc_info(), name="overlay")
         t = debuginfo.text()
         self.assertNotIn("Alice", t)
-        self.assertIn("RuntimeError: yyyyyyyyyy", t)
+        self.assertIn("RuntimeError: …", t)
 
     def test_40_gnome_app_notifications_are_watched_too(self):
         import notifications
