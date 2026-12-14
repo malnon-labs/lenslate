@@ -25,4 +25,8 @@ Needs Rust (1.85 or newer) and maturin:
 To run lenslate without the module while it is installed, set `LENSLATE_NO_NATIVE=1` (the test suite clears
 `LENSLATE_*` variables, so the tests switch it with `textflow.native` instead).
 
-Not wired into install.sh or the AppImage yet.
+## In the app
+
+The AppImage has it built in. `./install.sh` builds it when Rust is installed (`cargo`), and carries on without it
+otherwise. Both use `native/build.sh <app folder> [python]`, which also works by hand in a checkout
+(`native/build.sh . python3`). `lenslate debug-info` says whether it is in use.

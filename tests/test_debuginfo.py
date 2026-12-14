@@ -48,6 +48,17 @@ class DebugInfoTests(unittest.TestCase):
         self.assertLessEqual(os.path.getsize(debuginfo.CRASH_LOG), debuginfo.MAX_BYTES + 4)
         self.assertIn("399", open(debuginfo.CRASH_LOG, encoding="utf-8").read())   # the newest is kept
 
+    def test_says_whether_the_native_module_is_in_use(self):
+        import textflow
+        saved = textflow.native
+        try:
+            textflow.native = None
+            self.assertIn("native speed-ups (Rust): no", debuginfo.text())
+            textflow.native = object()
+            self.assertIn("native speed-ups (Rust): yes", debuginfo.text())
+        finally:
+            textflow.native = saved
+
     def test_text_has_the_basics_and_no_secrets(self):
         self._crash("boom")
         t = debuginfo.text()

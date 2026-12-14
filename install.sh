@@ -215,6 +215,11 @@ else
   elif [ -d "$SRC/.git" ] && command -v git >/dev/null; then git -C "$SRC" rev-parse --short HEAD > "$APP.new/COMMIT" 2>/dev/null || true; fi
   rm -rf "$APP"; mv "$APP.new" "$APP"
 fi
+# optional speed-ups written in Rust: built when Rust is installed; lenslate does the same without them, slower
+if command -v cargo >/dev/null && [ -f "$SRC/native/build.sh" ]; then
+  say "native speed-ups (Rust)"
+  bash "$SRC/native/build.sh" "$APPDIR" "$PY" || warn "could not build them; lenslate works without them"
+fi
 
 # --------------------------------------------------------------------------------------------- 3. engine
 say "engine environment (OCR + CPU translators): $ENGINE"

@@ -42,6 +42,23 @@ jobs:
       - run: python -m unittest discover -s tests -t .
         env:
           QT_QPA_PLATFORM: offscreen
+  # the optional Rust module: it builds, loads, and the whole suite passes with it (tests/test_native.py compares it
+  # with the Python)
+  native:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Qt runtime libraries (offscreen)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
+      - run: pip install PySide6-Essentials numpy
+      - run: bash native/build.sh . python
+      - run: python -c 'import textflow; assert textflow.native, "the module was not loaded"'
+      - run: python -m unittest discover -s tests -t .
+        env:
+          QT_QPA_PLATFORM: offscreen
   lint:
     runs-on: ubuntu-24.04
     steps:
@@ -53,9 +70,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: syntax
-        run: bash -n install.sh && bash -n packaging/build-appimage.sh && bash -n packaging/AppRun
+        run: bash -n install.sh && bash -n packaging/build-appimage.sh && bash -n packaging/AppRun && bash -n native/build.sh
       - name: shellcheck (warnings and errors)
-        run: shellcheck -S warning install.sh packaging/build-appimage.sh packaging/AppRun
+        run: shellcheck -S warning install.sh packaging/build-appimage.sh packaging/AppRun native/build.sh
       - name: every Python file compiles
         run: python3 -m compileall -q .
   metadata:

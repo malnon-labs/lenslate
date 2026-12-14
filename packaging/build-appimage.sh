@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build lenslate's AppImages (run by .github/workflows/release.yml on a v* tag; works on any x86-64 Linux with
-# curl, tar and python3; build on an old distro - the CI uses Ubuntu 22.04 - so the result runs on older glibc too).
+# curl, tar, python3 and Rust; build on an old distro - the CI uses Ubuntu 22.04 - so the result runs on older glibc too).
 #
 #   packaging/build-appimage.sh            dist/lenslate-<version>-x86_64.AppImage
 #   packaging/build-appimage.sh --offline  dist/lenslate-<version>-offline-x86_64.AppImage: the same, plus an offline
@@ -63,6 +63,9 @@ APP="$DIR/usr/share/lenslate/app"
 mkdir -p "$APP"
 cp -r ./*.py ./*.qml requirements-engine.txt requirements-gui.txt README.md install.sh LICENSE NOTICE.md CHANGELOG.md seeds i18n samples hooks packaging "$APP"/
 git rev-parse --short=12 HEAD > "$APP/COMMIT" 2>/dev/null || true
+
+say "native speed-ups (Rust)"
+bash native/build.sh "$APP" "$PYB"
 
 say "OCR models (into the image: it is read-only later)"
 export HF_HUB_CACHE="$DIR/usr/hf"

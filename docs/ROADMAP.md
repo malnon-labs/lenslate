@@ -33,6 +33,19 @@ read at once only when the same game is in front). Tried on a real Cinnamon desk
 - **Code optimizations, possibly in other languages.** Measure first (capture, change grid, reading, layout, the
   overlay), then move the hot parts where it pays: numpy / a small native module (Rust or C++) for the image work,
   keeping Python for the app. No rewrite for its own sake.
+  - Written and tested, not shipped yet: finding the text box behind a line in Rust (`native/`), about 10 times
+    faster. Still to do: build it in the installer and the AppImage.
+  - **Try the other rewrites too, even where the prediction is "little gain", and measure them** (owner,
+    2026-12-10): small savings add up, most of all on a fullscreen wall of text. Each one is compared with the Python
+    on the same pictures (`tests/bench/bench_hotpaths.py`) and kept if it is faster and gives the same result.
+    Candidates, most promising first:
+    1. the colour sampling around each card (a Python loop over single pixels);
+    2. finding the changed areas when a video or particles move behind the text (23-62 ms in the worst case);
+    3. converting the screen to grey once per update instead of twice (a Python fix, no Rust needed);
+    4. shrinking the screen to the change-detection grid (Qt does it now, in C++; a Rust version may round
+       differently, so the threshold would need checking on games);
+    5. grouping text fragments into blocks (only slow with hundreds of fragments);
+    6. laying out the cards (most of the time is inside Qt's text measuring, so caching may beat a rewrite).
 - **"What are you playing?" game kinds.** Pick the kind of game (visual novel, side-scroller / action, RPG, menus
   and strategy, …) and lenslate suggests the settings that suit it: a visual novel waits longer between automatic
   reads (2-3 s instead of 1 s) and turns on the typewriter wait with settings for text that types itself out; a
@@ -57,6 +70,9 @@ read at once only when the same game is in front). Tried on a real Cinnamon desk
   remembered per game; possibly also noticing by itself that a line has not changed since the last reading.
 - **Pictures in the setup window** (owner's request, 2026-12-10). A screenshot on each setup step showing what it is
   about, above all on the last page: where the four buttons are and what picking a window looks like.
+- **Open the debug folders from the app** (owner's request, 2026-12-10). Buttons in the settings window that open the
+  debug recordings, the debug logs and the testbench output, ideally showing how much disk space each takes. Today you
+  have to know they are in `~/.cache/lenslate/`.
 
 ### Getting the word out (2026-12-10)
 lenslate is a niche tool, so the plan is to go where Linux players already are, and to be upfront that it is early.

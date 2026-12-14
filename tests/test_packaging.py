@@ -23,6 +23,34 @@ class PackagingTests(unittest.TestCase):
             with open(os.path.join(ROOT, name), encoding="utf-8") as f:
                 self.assertIsNone(re.search(r"PySide6-Essentials==", f.read()), name)
 
+    def test_the_installer_and_the_appimage_build_the_native_module(self):
+        for name in ("install.sh", os.path.join("packaging", "build-appimage.sh")):
+            with open(os.path.join(ROOT, name), encoding="utf-8") as f:
+                self.assertIn("native/build.sh", f.read(), name)
+
+    def test_native_build_puts_the_module_next_to_the_app(self):
+        # a stand-in cargo and python: the real build needs Rust and the network
+        with tempfile.TemporaryDirectory() as d:
+            bin_dir, app, target = (os.path.join(d, n) for n in ("bin", "app", "target"))
+            os.makedirs(bin_dir)
+            os.makedirs(app)
+            for name, script in (("cargo", 'mkdir -p "$CARGO_TARGET_DIR/release"\n'
+                                           'echo built > "$CARGO_TARGET_DIR/release/liblenslate_native.so"\n'),
+                                 ("py-ok", "exit 0\n"), ("py-broken", "exit 1\n")):
+                with open(os.path.join(bin_dir, name), "w", encoding="utf-8") as f:
+                    f.write("#!/bin/sh\n" + script)
+                os.chmod(os.path.join(bin_dir, name), 0o755)
+            env = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ["PATH"], CARGO_TARGET_DIR=target)
+            script = os.path.join(ROOT, "native", "build.sh")
+            out = os.path.join(app, "lenslate_native.abi3.so")
+            subprocess.run(["bash", script, app, "py-ok"], env=env, check=True, capture_output=True)
+            with open(out, encoding="utf-8") as f:
+                self.assertEqual(f.read(), "built\n")
+            # a module this Python cannot load is not left behind
+            r = subprocess.run(["bash", script, app, "py-broken"], env=env, capture_output=True)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertEqual(os.listdir(app), [])
+
     def test_metainfo_lists_the_current_release_and_the_appimage_ships_it(self):
         import xml.etree.ElementTree as ET
         import version

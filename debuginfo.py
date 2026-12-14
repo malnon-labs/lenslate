@@ -97,6 +97,14 @@ def _qt():
         return "not importable"
 
 
+def _native():
+    try:
+        import textflow
+        return "yes" if textflow.native else "no"
+    except Exception as e:  # noqa: BLE001 - a broken install still gets a report
+        return "unknown (%s)" % e
+
+
 def text():
     """The debug info as plain text."""
     import captureinfo
@@ -108,7 +116,8 @@ def text():
                env("XDG_CURRENT_DESKTOP", "?"), env("XDG_SESSION_TYPE", "?"), "yes" if env("WAYLAND_DISPLAY") else "no",
                "yes" if env("DISPLAY") else "no"),
            "capture method: %s" % captureinfo.platform(),
-           "python %s, PySide6 %s%s" % (platform.python_version(), _qt(), ", AppImage" if env("APPIMAGE") else "")]
+           "python %s, PySide6 %s%s" % (platform.python_version(), _qt(), ", AppImage" if env("APPIMAGE") else ""),
+           "native speed-ups (Rust): %s" % _native()]
     try:
         hw = hwcheck.summary()
         out.append("processor: %s (%s threads), RAM %.1f GB (%.1f free)" % (hw["cpu"], hw["threads"], hw["ram_gb"],

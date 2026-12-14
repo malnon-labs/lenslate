@@ -11,3 +11,6 @@ __pycache__/
 # build output (packaging/build-appimage.sh)
 build/
 dist/
+# the optional Rust module (native/build.sh)
+native/target/
+*.so

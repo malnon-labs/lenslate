@@ -64,6 +64,7 @@ jobs:
           chmod +x "$A"
           "$A" --appimage-extract >/dev/null
           QT_QPA_PLATFORM=offscreen ./squashfs-root/AppRun --version
+          squashfs-root/usr/python/bin/python3 -c 'import sys; sys.path.insert(0, "squashfs-root/usr/share/lenslate/app"); import lenslate_native'
           printf '{"path": "%s"}\n' "$PWD/samples/testbench/3-dialogue.png" |
             HF_HUB_CACHE=squashfs-root/usr/hf HF_HUB_OFFLINE=1 LENSLATE_OCR_GPU=off \
             squashfs-root/usr/python/bin/python3 -I squashfs-root/usr/share/lenslate/app/ocr_server.py | tail -1 | grep -q '"lines"'

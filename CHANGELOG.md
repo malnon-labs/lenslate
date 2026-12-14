@@ -3,6 +3,12 @@
 Newest first. The version is in `version.py` (`lenslate --version`). Dates are year-month-day.
 Lines marked *(cache)* make lenslate translate cached lines again: the old ones are kept in `<cache file>.old`.
 
+## Unreleased
+
+- Finding the text box behind each line is about 10 times faster, with a small part written in Rust, so a screen
+  update takes less time, most of all with many lines of text. The AppImage includes it; `./install.sh` builds it
+  when Rust is installed. Without it lenslate works the same, only slower. `lenslate debug-info` says which you have.
+
 ## 0.4.1 - 2026-12-10
 
 Fixes from a code review after 0.4.0.
