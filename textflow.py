@@ -1144,7 +1144,7 @@ def _ask(messages, model, max_tokens, stop, on_text=None):
     return llm.chat(model, messages, max_tokens=max_tokens, temperature=0.0, stop=stop, on_text=on_text)
 
 
-def translate_one(text, lang, model, url, stop=lambda: False, names="", on_partial=None, context=()):
+def translate_one(text, lang, model, stop=lambda: False, names="", on_partial=None, context=()):
     """One request per text block: a numbered batch let the 4B model skip a number, which shifted every later
     translation onto the wrong block. Returns None if the model would not translate it (not cached then)."""
     max_tokens = 64 + 4 * len(text)
@@ -1169,6 +1169,8 @@ def translate_one(text, lang, model, url, stop=lambda: False, names="", on_parti
 
 def num_ctx():
     return cfgmod.get("translator.num_ctx")
+
+
 ECHO = re.compile(r"reply with|translation only|native speaker|sentence type|faithfully|on-screen text"
                   # an assistant's answer instead of a translation (Gemma, en -> zh, the lone word "English":
                   # "请提供需要翻译的英文文本。" - "please give me the English text to translate")
@@ -1204,7 +1206,7 @@ def suspicious(src, tr):
     return bool(ECHO.search(tr)) or len(tr) > 8 * len(src) + 40
 
 
-def translate_batch(texts, lang, model, url, on_item=None, stop=lambda: False, hints=None, on_partial=None,
+def translate_batch(texts, lang, model, on_item=None, stop=lambda: False, hints=None, on_partial=None,
                     context_for=None):
     """Translate texts one by one (see translate_one); on_item(index, translation) as each one finishes.
     hints[i]: extra prompt line for text i (character names). context_for(text): earlier lines for it, asked just
@@ -1213,7 +1215,7 @@ def translate_batch(texts, lang, model, url, on_item=None, stop=lambda: False, h
     for i, t in enumerate(texts):
         if stop():
             break
-        tr = translate_one(t, lang, model, url, stop, hints[i] if hints else "",
+        tr = translate_one(t, lang, model, stop, hints[i] if hints else "",
                            (lambda so_far, i=i: on_partial(i, so_far)) if on_partial else None,
                            context_for(t) if context_for else ())
         if tr is not None:
@@ -1830,7 +1832,7 @@ class Translator:
             if self.kind == "llm":
                 hints = [nm.NameBook.prompt_hint(m) + (PLACEHOLDER_HINT if PLACEHOLDER.search(t) else "")
                          for t, m in zip(texts, found)]
-                out = translate_batch(texts, self.lang, self.model, self.url, on_item, stop, hints, on_partial,
+                out = translate_batch(texts, self.lang, self.model, on_item, stop, hints, on_partial,
                                       self.context)
             elif self.kind == "online":
                 out = self._online(texts, found, range(len(texts)), on_item, stop)

@@ -1,7 +1,7 @@
 """`lenslate testbench`: run test screens through every preset, time each step and preview the translations.
 
     lenslate testbench                  all presets, the built-in test screens + your own screenshots
-    lenslate testbench --presets light,fast   only these presets
+    lenslate testbench --presets nogpu,fastest   only these presets
     lenslate testbench my1.png my2.jpg  only these images (plus nothing else)
     lenslate testbench --4k             also 4K versions (built-in screens drawn at 4K, your screenshots enlarged)
     lenslate testbench --half           read big text at half size ([ocr] big_text = half, the 4K option)
