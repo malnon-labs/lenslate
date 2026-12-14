@@ -2,10 +2,16 @@
 // its database into the save file and compares names in event conditions, so every value the game reads stays the
 // original and only what is drawn is translated. (MV's name-input window reads actor.name() when it is made.)
 const fs = require("fs"), vm = require("vm"), assert = require("assert");
-const src = fs.readFileSync(__dirname + "/../../hooks/rpgm/Lenslate.js", "utf8")
-  .replace("__LENSLATE_GAME__", "g").replace("__LENSLATE_PORT__", "1").replace("__LENSLATE_SRC__", "[\\u3040-\\u30ff]");
+const hook = fs.readFileSync(__dirname + "/../../hooks/rpgm/Lenslate.js", "utf8")
+  .replace("__LENSLATE_GAME__", "g").replace("__LENSLATE_PORT__", "1");
 
-const EN = {"は": "ha", "はると": "Haruto", "ゆうしゃ": "Hero", "むらのこ": "A village child", "やくそう": "Herb"};
+// kana only, and the default "Translate from: ja, zh, en", where the English translation still counts as source text
+for (const scripts of ["[\\u3040-\\u30ff]", "[\\u3040-\\u30ff\\u3400-\\u9fffA-Za-z]"]) run(scripts);
+
+function run(scripts) {
+const src = hook.replace("__LENSLATE_SRC__", scripts);
+
+const EN = {"けってい": "OK", "は": "ha", "はると": "Haruto", "ゆうしゃ": "Hero", "むらのこ": "A village child", "やくそう": "Herb"};
 function Message() {}
 Message.prototype.allText = function () { return ""; };
 Message.prototype.setChoices = function () {};
@@ -23,7 +29,7 @@ function SpriteName() {}                                      // MZ: the name in
 SpriteName.prototype.name = function () { return this._battler.name(); };
 function NameInput() {}                                        // the keyboard of the name-entry screen
 NameInput.prototype = Object.create(Win.prototype);
-NameInput.prototype.drawItem = function () { this.drawText("は"); };
+NameInput.prototype.drawItem = function (i) { this.drawText(i === 1 ? "けってい" : "は"); };
 function NameEdit() {}                                         // and the name being typed, a character at a time
 NameEdit.prototype = Object.create(Win.prototype);
 NameEdit.prototype.drawChar = function () { this.drawText("は"); };
@@ -32,9 +38,11 @@ function Request() {}
 Request.prototype.open = function (method) { this.method = method; };
 Request.prototype.setRequestHeader = function () {};
 const asked = [];
+let failing = false, posts = 0;
 Request.prototype.send = function (body) {
+  posts++;
   asked.push(...JSON.parse(body).items.map((i) => i.text));
-  this.status = 200;
+  this.status = failing ? 500 : 200;
   this.responseText = JSON.stringify({ out: JSON.parse(body).items.map((i) => EN[i.text] || null) });
 };
 const ctx = { Game_Message: Message, Window_Base: Win, Game_Actor: Actor, Sprite_Name: SpriteName,
@@ -78,8 +86,18 @@ for (const w of [new NameInput(), new NameEdit()]) {          // the characters 
   if (w.refresh) w.refresh(); else w.drawItem(0);
   assert.strictEqual(w.drawn, "は");
 }
+const keys = new NameInput();
+keys.drawItem(1);
+assert.strictEqual(keys.drawn, "OK");                         // its buttons are words: translated
 win.drawText("は");
 assert.strictEqual(win.drawn, "ha");                          // (elsewhere it is translated as before)
+failing = true;                                               // a server answering with an error
+sprite._battler = { name: () => "みお" };
+posts = 0;
+for (let frame = 0; frame < 30; frame++) sprite.name();       // the status window asks every frame
+assert.strictEqual(posts, 1, "asked " + posts + " times");
+failing = false;
 actor._name = "Rin";                                          // a name the player chose
 assert.strictEqual(win.actorName(1), "Rin");
 console.log("ok");
+}
