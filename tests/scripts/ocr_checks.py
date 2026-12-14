@@ -46,4 +46,13 @@ res["col_join"] = o._merge_tiles([[2200, 200, 2236, 500], [2201, 450, 2235, 680]
 res["logo_join"] = o.join_row_boxes([[662, 338, 1080, 637], [1200, 299, 1884, 400], [1104, 435, 1858, 498],
                                      [1097, 476, 1560, 556], [1104, 600, 1944, 654], [1100, 647, 1842, 712]])
 res["word_join"] = o.join_row_boxes([[100, 100, 180, 130], [190, 102, 300, 128]])
+# the re-read of single Latin boxes (finding 9): two boxes on one row, each must get its own text back
+two = Image.new("RGB", (420, 90), (255, 255, 255))
+d = ImageDraw.Draw(two)
+d.text((20, 25), "Load", fill=(0, 0, 0), font_size=36)
+d.text((124, 25), "Game", fill=(0, 0, 0), font_size=36)
+tp = os.path.join(out, "two.png")
+two.save(tp)
+pair = [[16, 22, 108, 70], [120, 22, 230, 70]]
+res["apart"] = [ln["box"] for ln in o.read_lines(tp, pair, join=False)]
 print(json.dumps(res, ensure_ascii=False))

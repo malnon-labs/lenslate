@@ -90,5 +90,5 @@ def _from_picture(text, gray):
     pieces = ["".join(chars[a:b]) for a, b in zip([0] + cuts, cuts + [n])]
     out = pieces[0]
     for p in pieces[1:]:     # the empty room beside a comma or a bracket is no word break
-        out += p if out[-1] in PUNCT or p[0] in PUNCT else " " + p
+        out += p if (out[-1] in PUNCT and out[-1] != "ー") or p[0] in PUNCT else " " + p   # (ー ends words: パワー)
     return out

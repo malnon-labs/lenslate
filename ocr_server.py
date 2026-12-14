@@ -116,7 +116,7 @@ class Engine:
     that big from then on; smaller ones stay on the graphics card."""
 
     def __init__(self, params, gpu, cap_mb=None):
-        if cap_mb is None:    # MB per engine; finders get a smaller share (LENSLATE_OCR_GPU_CAP = engine,finder)
+        if cap_mb is None:    # MB per engine (LENSLATE_OCR_GPU_CAP = engine,finder); the finders' is the larger by default
             cap_mb = int(os.environ.get("LENSLATE_OCR_GPU_CAP", "384,640").split(",")[1 if "Global.use_rec" in params else 0])
         self.params, self.gpu = params, gpu and _CUDA is not None
         if OLD_CARD and "Global.use_rec" not in params:
@@ -386,12 +386,13 @@ def join_row_boxes(boxes):
     return sorted(out, key=lambda b: (b[1], b[0]))
 
 
-def read_lines(path, boxes, latin_matters=True):
+def read_lines(path, boxes, latin_matters=True, join=True):
     """Read the given line boxes ([x1,y1,x2,y2] in the image) with the recogniser only, all in one batch. Pieces of
     one line are joined first (join_row_boxes)."""
     import numpy as np
     from rapidocr.ch_ppocr_rec import TextRecInput
-    boxes = join_row_boxes(boxes)
+    if join:          # (a re-read of chosen boxes must give back those very boxes)
+        boxes = join_row_boxes(boxes)
     rec = _rec_engine._load_rec_model()
     img = np.array(_open(path))
     H, W = img.shape[:2]
@@ -654,7 +655,7 @@ def meiki_read_lines(path, boxes):
              if sum(c.isascii() and c.isalpha() for c in t) >= 0.5 * max(1, sum(c.isalpha() for c in t))
              and sum(c.isalpha() for c in t) >= 2]
     if latin:
-        redo = read_lines(path, [boxes[li] for li in latin], False)
+        redo = read_lines(path, [boxes[li] for li in latin], False, join=False)
         by_box = {tuple(r["box"]): r for r in redo}
         for li in latin:
             r = by_box.get(tuple(float(v) for v in boxes[li]))

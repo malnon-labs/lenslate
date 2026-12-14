@@ -40,6 +40,9 @@ class OcrEngine(unittest.TestCase):
         self.assertEqual(len(self.res["logo_join"]), 6, self.res["logo_join"])
         self.assertEqual(len(self.res["word_join"]), 1, self.res["word_join"])   # pieces of one line still join
 
+    def test_boxes_to_be_read_one_by_one_are_not_joined(self):
+        self.assertEqual(self.res["apart"], [[16.0, 22.0, 108.0, 70.0], [120.0, 22.0, 230.0, 70.0]])
+
     def test_helper_runs_isolated_from_another_folder(self):
         """lenslate starts the helper with `python -I` from anywhere: its own modules must still import."""
         # Qt, not Pillow: the app's own Python has PySide6 but no Pillow (Pillow lives in the engine)

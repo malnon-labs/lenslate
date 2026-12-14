@@ -46,6 +46,10 @@ class KanaSpaces(unittest.TestCase):
         self.assertEqual(kanaspace.word_spaces("そうだね、いこうか", img), "そうだね、いこうか")
         self.assertEqual(kanaspace.word_spaces("Hello world", img), "Hello world")
 
+    def test_a_word_ending_in_a_long_vowel_mark_gets_its_space(self):
+        # review finding 44: パワー を あげる lost the space after パワー
+        self.assertEqual(kanaspace.word_spaces("パワーをあげる", drawn_line([3, 1, 3])), "パワー を あげる")
+
     def test_mismatch_is_left_alone(self):
         img = drawn_line([1, 1, 1, 1, 1, 1])   # six words but only five letters read
         self.assertEqual(kanaspace.word_spaces("あいうえお", img), "あいうえお")
