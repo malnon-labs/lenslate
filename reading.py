@@ -150,10 +150,6 @@ def line_reading(text):
     return pinyin_of(text)
 
 
-def has_reading(text):
-    return bool(KANA.search(text) or HANGUL.search(text))
-
-
 def japanese(text):
     """Kana, or kanji with nothing that says Chinese (戦闘): worth looking up in the Japanese dictionary."""
     import langs

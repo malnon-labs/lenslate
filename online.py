@@ -19,7 +19,6 @@ import uuid
 
 import config as cfgmod
 
-PROVIDERS = ("google", "bing", "yandex", "deepl")
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"}
 LANG_CODES = {"english": "en", "russian": "ru", "german": "de", "french": "fr", "spanish": "es", "italian": "it",
               "portuguese": "pt", "portuguese (brazil)": "pt", "polish": "pl", "romanian": "ro", "ukrainian": "uk", "chinese": "zh",

@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 from PySide6.QtCore import QPoint, QRect, QSize, QEvent, QObject, QThread, QTimer, Qt, Signal
-from PySide6.QtGui import QAction, QActionGroup, QColor, QFont, QGuiApplication, QIcon, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtGui import QAction, QActionGroup, QColor, QFont, QGuiApplication, QIcon, QPainter, QPixmap
 from PySide6.QtNetwork import QLocalSocket
 from PySide6.QtWidgets import (QListWidgetItem, QToolButton, QLayout, QBoxLayout, QApplication, QButtonGroup, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog,
                                QDialog, QFormLayout, QFrame, QHBoxLayout, QHeaderView,
@@ -523,7 +523,6 @@ def framed(title, about, body):
 # ------------------------------------------------------------------------------------------ presets page parts
 
 
-OCR_GPU_GB = 3.4    # CUDA build of the OCR runtime + NVIDIA libraries (lenslate ocr-gpu install)
 
 # The steps on the Translation page. Each text says HOW the option works, with costs measured on my PC
 # (Ryzen 5 5500, RTX 4060; `Measure again` on whole 1080p screens, 2026-11-10).
@@ -734,44 +733,6 @@ def llm_description():
     cost = "%.1f GB of graphics memory" % m.vram_gb if m.vram_gb else "its own memory"
     speed = " ~0.15 s a line." if m.name == "gemma-4-e2b" else ""
     return "%s on the graphics card %s%s %s." % (short_title(m.title), what, speed, cost[0].upper() + cost[1:])
-
-
-def dots(n):
-    return "●" * n + "○" * (5 - n)
-
-
-class Spark(QWidget):
-    """A small live line graph (last 60 samples, 0-100)."""
-    def __init__(self, color):
-        super().__init__()
-        self.vals, self.color = [], QColor(color)
-        self.setMinimumHeight(42)
-
-    def push(self, v):
-        self.vals = (self.vals + [max(0.0, min(100.0, v))])[-60:]
-        self.update()
-
-    def paintEvent(self, _e):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        r = self.rect().adjusted(1, 1, -1, -1)
-        t = theme.tokens()
-        # a filled strip with a faint outline and a baseline: a graph, not an empty text field
-        p.setPen(QPen(QColor(t["border_subtle"]), 1))
-        p.setBrush(QColor(t["surface_card"]))
-        p.drawRoundedRect(r, 4, 4)
-        p.setPen(QPen(QColor(t["border_subtle"]), 1, Qt.DashLine))
-        p.drawLine(r.left() + 4, r.bottom() - 2, r.right() - 4, r.bottom() - 2)
-        if len(self.vals) < 2:
-            return
-        path = QPainterPath()
-        n = len(self.vals)
-        for i, v in enumerate(self.vals):
-            x = r.right() - r.width() * (n - 1 - i) / 59
-            y = r.bottom() - r.height() * v / 100.0
-            path.moveTo(x, y) if i == 0 else path.lineTo(x, y)
-        p.setPen(QPen(self.color, 2))
-        p.drawPath(path)
 
 
 class CpuMeter:
@@ -1141,7 +1102,7 @@ class Window(QWidget):
                         lab.cap = CONTENT_W if narrow else LABEL_W
                         lab.updateGeometry()
 
-    def set_nav_collapsed(self, collapsed, by_user=False):
+    def set_nav_collapsed(self, collapsed):
         """Icons-only sidebar (True) or names (False), whatever the width; None goes back to following the width."""
         self.nav_forced = None if collapsed is None else ("medium" if collapsed else "wide")
         self.nav_mode = None
@@ -1209,34 +1170,6 @@ class Window(QWidget):
                 b.verticalScrollBar().setValue(pos)
         QTimer.singleShot(0, restore)
         QTimer.singleShot(60, restore)     # again once the page has its final height
-
-    def rebuild_all_pages(self):
-        """After a preset: build the pages again so every control shows the new settings."""
-        cur = self.pages.currentIndex()
-        pos = []
-        for i in range(self.pages.count()):
-            a = self.pages.widget(i).findChild(QScrollArea)
-            pos.append(a.verticalScrollBar().value() if a is not None else 0)
-        while self.pages.count():
-            w = self.pages.widget(0)
-            self.pages.removeWidget(w)
-            w.deleteLater()
-        self.pages.blockSignals(True)
-        for name, builder, about in self.page_specs:
-            self.pages.addWidget(framed(_(name), _(about), builder()))
-        self.pages.setCurrentIndex(cur)
-        self.pages.blockSignals(False)
-        self.fit_forms()
-
-        def restore():
-            for i, v in enumerate(pos):
-                if i < self.pages.count():
-                    a = self.pages.widget(i).findChild(QScrollArea)
-                    if a is not None:
-                        a.verticalScrollBar().setValue(v)
-        QTimer.singleShot(0, restore)
-        QTimer.singleShot(60, restore)     # again once the new page has its final height
-        self.refresh_status()
 
     def pick_preset(self, name, check=True):
         self._click_log("preset %s" % name)

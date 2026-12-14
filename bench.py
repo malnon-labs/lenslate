@@ -330,13 +330,3 @@ def cpu_work(preset, data):
     ocr = data.get(_ocr_key(v, "cpu"))
     tr = data.get("cpu_" + v["translator.kind"], 0.0)
     return None if ocr is None else ocr + (tr or 0.0)
-
-
-def needed_model(preset):
-    """Catalog name of the model a preset needs (None = ships with lenslate)."""
-    kind = cfgmod.values_of(preset)["translator.kind"]
-    if kind == "llm":
-        return cfgmod.values_of(preset).get("translator.llm_model") or cfgmod.get("translator.llm_model")
-    if kind == "sugoi":
-        return "sugoi-v4-ja-en"
-    return None

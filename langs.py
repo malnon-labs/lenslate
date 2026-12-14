@@ -88,7 +88,7 @@ def source_of(text, enabled):
         return "zh"
     if time.time() - _last_kana[0] < KANA_SEEN_FOR:
         return "ja"          # kana on this screen: a long kanji-only row (a date, a form entry) belongs to it too
-    return "zh" if len(HAN.findall(text)) >= 8 else lang
+    return "zh"
 
 
 def target_code(language):

@@ -882,13 +882,6 @@ def cli(args):
         if cfgmod.PRESETS[p]["values"].get("ocr.gpu") == "all" and not ocrgpu.installed():
             print("  skipping %s: reading on the graphics card is not installed (lenslate ocr-gpu install)" % p)
             continue
-        if p == "quality" and "balanced" in [r["preset"] for r in results]:
-            # identical on still images (the typewriter wait only acts on text that is still being typed)
-            q = json.loads(json.dumps(next(r for r in results if r["preset"] == "balanced")))
-            q.update(preset="quality", label=cfgmod.PRESETS["quality"]["label"],
-                     note="same as Balanced on still images (+ up to 0.8 s typewriter wait live)")
-            results.append(q)
-            continue
         print("preset %s ..." % p, flush=True)
         r = run_preset(p, images, out, lambda s: print(s, flush=True))
         if big:   # 4K: a second pass with its own empty cache (the same text was just translated at 1080p)

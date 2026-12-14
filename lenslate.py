@@ -1997,7 +1997,6 @@ LOG = None   # created by the daemon only (the short-lived client never logs)
 HARMONY = 1.15
 
 
-STYLES = ("cover", "erase", "above")
 
 
 def above_place(rect, lh, others, region, prefer=None):

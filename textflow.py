@@ -43,7 +43,6 @@ FULL_FRACTION = 0.5  # more than this share of the region changed -> just read t
 HISTORY = 5        # frames remembered for "back to a screen seen a moment ago"
 
 # characters that mark text worth translating (kana, kanji, half-width katakana, hangul)
-SOURCE_CHARS = re.compile(r"[぀-ヿ㐀-鿿豈-﫿ｦ-ﾟ가-힯]")
 NO_SPACE_CHARS = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff66-\uff9f]")   # scripts written without spaces (Korean has them)
 
 
@@ -1076,11 +1075,6 @@ PROMPT = ("You translate on-screen text from a {src} video game into {lang}. The
 STRICT = ("Translate this {src} text into {lang}. Reply with {lang} only, no {src} words, no notes:{names}\n\n{text}")
 
 
-def source_ratio(text):
-    letters = [c for c in text if LETTER.match(c)]
-    return sum(1 for c in letters if SOURCE_CHARS.match(c)) / max(1, len(letters))
-
-
 HY_PROMPT = ("Translate the following text into {lang}. Note that you should only output the translated result "
              "without any additional explanation:\n\n{text}")
 
@@ -1558,7 +1552,6 @@ def mt_route(kind, src, tgt):
     if cur != tgt:
         hops.append(MT_PAIRS.get((cur, tgt)))
     return hops
-DEFAULT_LLM = "qwen3-vl:4b-instruct"
 
 
 class Translator:

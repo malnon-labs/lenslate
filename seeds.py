@@ -137,17 +137,3 @@ def _lookup(text, src, tgt):
     if tgt in LATIN_TARGETS and len(letters) >= 2 and all(c.isupper() for c in letters):
         tr = tr.upper()      # INVENTORY -> INVENTÁRIO
     return tr
-
-
-def available():
-    """[(src, tgt, number of lines)] of every pack found."""
-    pairs = set()
-    for d in DIRS:
-        try:
-            for fn in os.listdir(d):
-                m = re.fullmatch(r"([a-z]+)-([a-z]+)\.tsv", fn)
-                if m:
-                    pairs.add((m.group(1), m.group(2)))
-        except OSError:
-            pass
-    return sorted((s, t, sum(1 for k in pack(s, t) if k.startswith("="))) for s, t in pairs)
