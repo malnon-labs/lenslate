@@ -9,16 +9,17 @@ Hand edits are picked up while lenslate runs (the daemon checks the file's time 
 Pure standard library (tomllib), so helper processes in other environments can use it too.
 """
 import contextlib
+import datetime
 import json
 import os
 import sys
 import threading
 import tomllib
 
-CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "lenslate")
+CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "lenslate")
 CONFIG_PATH = os.path.join(CONFIG_DIR, "config.toml")
-DATA_DIR = os.path.join(os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")), "lenslate")
-CACHE_DIR = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "lenslate")
+DATA_DIR = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "lenslate")
+CACHE_DIR = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "lenslate")
 
 
 class S:
@@ -310,7 +311,7 @@ def _keep_good(content):
 
 
 @contextlib.contextmanager
-def _repair_lock():
+def _file_lock():
     import fcntl
     with open(CONFIG_PATH + ".lock", "a") as f:
         fcntl.flock(f, fcntl.LOCK_EX)
@@ -326,7 +327,7 @@ def repair():
     if not _cache["error"]:
         return None
     try:
-        with _repair_lock():
+        with _file_lock():
             _cache["mtime"] = object()
             _read()                      # another lenslate may have repaired it while we waited
             if not _cache["error"]:
@@ -431,6 +432,13 @@ def set(key, value):   # noqa: A001 - config.set reads naturally
 
 
 def set_many(values):
+    os.makedirs(CONFIG_DIR, exist_ok=True)
+    with _file_lock():   # the settings window and the overlay both save: one reads and writes at a time
+        _set_many(values)
+
+
+def _set_many(values):
+    _cache["mtime"] = object()      # what is on disk now, however close together two writes were
     data = {sec: dict(v) if isinstance(v, dict) else v for sec, v in _read().items()}
     if _cache["error"]:   # writing now would replace everything in the file with the defaults
         raise ConfigError("nothing was saved, because %s has an error: %s. Restart lenslate to go back to the last "
@@ -452,6 +460,8 @@ def _toml(v):
         return repr(v)
     if isinstance(v, str):   # JSON's escapes are TOML's too, except that TOML also wants DEL escaped
         return json.dumps(v, ensure_ascii=False).replace("\x7f", "\\u007f")
+    if isinstance(v, (datetime.date, datetime.time)):   # (datetime is a date)
+        return v.isoformat()
     if isinstance(v, list):
         return "[%s]" % ", ".join(_toml(x) for x in v)
     raise TypeError("cannot write %r to config.toml" % (v,))
