@@ -124,6 +124,7 @@ def stop(which=shutil.which, run=subprocess.run):
             proc.terminate()
     _PROC[:] = []
     if which("spd-say"):
-        run(["spd-say", "--cancel"], capture_output=True, timeout=3)
-    elif which("pkill"):
-        run(["pkill", "-x", "espeak-ng"], capture_output=True, timeout=3)
+        try:
+            run(["spd-say", "--cancel"], capture_output=True, timeout=3)
+        except (OSError, subprocess.SubprocessError):   # a hung speech service; our own process is ended above
+            pass

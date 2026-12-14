@@ -199,14 +199,21 @@ def say(text, code, base=None, which=shutil.which, run=subprocess.run, popen=sub
     mine = _generation
     if _last_dir:
         shutil.rmtree(_last_dir, ignore_errors=True)   # the previous sentence is over (or cut off by this one)
-    _last_dir = tempfile.mkdtemp(prefix="lenslate-voice-")
-    wav = os.path.join(_last_dir, "say.wav")
-    r = run(synth_command(code, wav, base), input=text.encode("utf-8"), capture_output=True, timeout=120)
-    if r.returncode != 0 or not os.path.exists(wav):
-        return False
+        _last_dir = None
+    folder = tempfile.mkdtemp(prefix="lenslate-voice-")   # this sentence's own until it plays
+    wav = os.path.join(folder, "say.wav")
+    try:
+        r = run(synth_command(code, wav, base), input=text.encode("utf-8"), capture_output=True, timeout=120)
+        ok = r.returncode == 0 and os.path.exists(wav)
+    except BaseException:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise
     with _lock:
-        if mine != _generation:  # stop() (or a newer sentence) came while the sound was being made
-            return True
+        if mine != _generation or not ok:
+            shutil.rmtree(folder, ignore_errors=True)
+            # stop() (or a newer sentence) came while the sound was being made: not a failure to speak
+            return mine != _generation
+        _last_dir = folder
         _playing = popen(play + [wav], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return True
 

@@ -61,6 +61,7 @@ def to_clipboard(text, which=shutil.which, popen=subprocess.Popen, qt=None):
     and a false "failed"). So their output goes to /dev/null and only the parent process is waited for."""
     for name, cmd in TOOLS:
         if which(name):
+            p = None
             try:
                 p = popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 p.stdin.write(text.encode("utf-8"))
@@ -68,6 +69,12 @@ def to_clipboard(text, which=shutil.which, popen=subprocess.Popen, qt=None):
                 if p.wait(timeout=3) == 0:
                     return name
             except (OSError, subprocess.SubprocessError):
+                if p is not None and hasattr(p, "kill"):
+                    p.kill()
+                    try:
+                        p.wait(timeout=1)
+                    except (OSError, subprocess.SubprocessError):
+                        pass
                 continue
     if qt is not None:
         qt(text)

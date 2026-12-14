@@ -235,3 +235,73 @@ class SettingsWindowClicks(unittest.TestCase):
         gate.set()
         self.pump(lambda: cfgmod.get("ocr.gpu") == "all")
         self.assertFalse(where[0])
+
+
+class Speech(unittest.TestCase):
+    def test_12_a_speech_service_that_hangs_does_not_break_stop(self):
+        import speech
+
+        def hangs(cmd, **kw):
+            raise subprocess.TimeoutExpired(cmd, 3)
+        speech.stop(which=lambda t: "/usr/bin/" + t, run=hangs)
+        ran = []
+        speech.stop(which=lambda t: "/usr/bin/pkill" if t == "pkill" else None, run=lambda c, **k: ran.append(c))
+        self.assertEqual(ran, [], "other programs' espeak-ng must not be killed")
+
+    def test_26_a_second_sentence_does_not_delete_the_first_one_being_made(self):
+        import types
+        import voices
+        real = voices.available
+        voices.available = lambda code, base=None: True
+        self.addCleanup(setattr, voices, "available", real)
+        entered, gate, played, results = threading.Event(), threading.Event(), [], {}
+
+        def run(cmd, **kw):
+            out = cmd[cmd.index("--output_file") + 1]
+            if kw["input"] == b"first":
+                entered.set()
+                gate.wait(5)
+            try:
+                with open(out, "wb") as f:
+                    f.write(b"RIFF")
+            except OSError:
+                return types.SimpleNamespace(returncode=1)
+            return types.SimpleNamespace(returncode=0)
+
+        class Player:
+            def __init__(self, cmd, **kw):
+                played.append(cmd[-1])
+
+            def poll(self):
+                return 0
+
+        def say(text):
+            results[text] = voices.say(text, "en", which=lambda t: "/bin/" + t, run=run, popen=Player)
+        a = threading.Thread(target=say, args=("first",))
+        a.start()
+        entered.wait(5)
+        say("second")
+        gate.set()
+        a.join()
+        # the first is superseded, not failed: "failed" made the system voice read it and end the second
+        self.assertEqual(results, {"first": True, "second": True})
+        self.assertEqual(len(played), 1)
+        self.assertTrue(os.path.exists(played[0]))
+
+    def test_53_a_clipboard_tool_that_hangs_is_ended(self):
+        import io
+        import cardtext
+        ended = []
+
+        class Hangs:
+            def __init__(self, cmd, **kw):
+                self.stdin = io.BytesIO()
+
+            def wait(self, timeout=None):
+                if not ended:
+                    raise subprocess.TimeoutExpired("x", timeout)
+
+            def kill(self):
+                ended.append(self)
+        cardtext.to_clipboard("x", which=lambda t: "/bin/" + t if t == cardtext.TOOLS[0][0] else None, popen=Hangs)
+        self.assertEqual(len(ended), 1)
