@@ -61,7 +61,10 @@ def log_crash(kind, exc_type, exc, tb, name=None):
                                                       version.describe(), name or _installed["name"] or "?", kind)
         body = scrub("".join(traceback.format_exception(exc_type, exc, tb)))
         if not os.path.exists(CRASH_LOG) and os.path.exists(share_log()):
-            os.remove(share_log())              # the log was deleted: its crashes must not come back in the report
+            try:                                # the log was deleted: its crashes must not come back in the report
+                os.remove(share_log())
+            except OSError:                     # another process got there first: this crash is still logged
+                pass
         _append(CRASH_LOG, head + body + "\n")
         # what `debug-info` shows: written from the error's parts, so no message has to be picked out of a text later
         _append(share_log(), head + scrub("\n".join(_report(exc))) + "\n\n")

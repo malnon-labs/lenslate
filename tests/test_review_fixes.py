@@ -447,6 +447,30 @@ class SecondPass(unittest.TestCase):
         self.assertIn("OSError: later", t)
         self.assertNotIn("tool.py", t)
 
+    def test_S13_a_crash_is_logged_even_if_the_old_copy_is_already_gone(self):
+        import sys
+        import debuginfo
+        saved, real = debuginfo.CRASH_LOG, os.remove
+        path = os.path.join(cfgmod.CACHE_DIR, "s13-race.log")
+        os.makedirs(cfgmod.CACHE_DIR, exist_ok=True)
+        debuginfo.CRASH_LOG = path
+        self.addCleanup(setattr, debuginfo, "CRASH_LOG", saved)
+        self.addCleanup(lambda: [real(p) for p in (path, path + ".share") if os.path.exists(p)])
+        with open(path + ".share", "w") as f:
+            f.write("old\n")
+
+        def taken(p):                        # another lenslate process removed it a moment before
+            real(p)
+            raise FileNotFoundError(p)
+        os.remove = taken
+        self.addCleanup(setattr, os, "remove", real)
+        try:
+            raise OSError("boom")
+        except OSError:
+            debuginfo.log_crash("test", *sys.exc_info(), name="overlay")
+        with open(path, encoding="utf-8") as f:
+            self.assertIn("OSError: boom", f.read())
+
     def test_S13_long_tracebacks_keep_their_error_and_leak_nothing(self):
         import sys
         import debuginfo
