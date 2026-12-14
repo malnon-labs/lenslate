@@ -126,5 +126,70 @@ class FindPanelSame(unittest.TestCase):
             self.assertEqual(native_panel(arr, (20, 45, 60, 55), 10), python_panel(arr, (20, 45, 60, 55), 10))
 
 
+def both(fn, *args, **kw):
+    """(what the Python gives, what the module gives)."""
+    saved = tf.native
+    try:
+        tf.native = None
+        want = fn(*args, **kw)
+        tf.native = NATIVE
+        return want, fn(*args, **kw)
+    finally:
+        tf.native = saved
+
+
+def cells(rng):
+    """A change mask: empty, scattered cells, solid patches, or everything."""
+    rows, cols = int(rng.integers(1, 70)), int(rng.integers(1, 120))
+    kind = rng.integers(0, 4)
+    m = rng.random((rows, cols)) < (0.0 if kind == 0 else rng.random() ** 2 if kind == 1 else 0.02)
+    if kind == 2:
+        for _ in range(rng.integers(1, 6)):
+            r, c = rng.integers(0, rows), rng.integers(0, cols)
+            m[r:r + rng.integers(1, 9), c:c + rng.integers(1, 30)] = True
+    if kind == 3:
+        m[:] = rng.random((rows, cols)) < 0.9
+    return m
+
+
+@unittest.skipIf(getattr(NATIVE, "mask_rects", None) is None, "the native module is not built (native/build.sh)")
+class ChangedAreasSame(unittest.TestCase):
+    def test_mask_rects(self):
+        rng = np.random.default_rng(11)
+        for _ in range(3000):
+            m = cells(rng)
+            rows, cols = m.shape
+            w, h = cols * tf.CELL - int(rng.integers(0, tf.CELL)), rows * tf.CELL - int(rng.integers(0, tf.CELL))
+            want, got = both(tf.mask_rects, m, w, h)
+            self.assertEqual(got, want, (m.shape, w, h))
+            self.assertTrue(all(type(v) is int for r in got for v in r))
+
+    def test_blinking(self):
+        rng = np.random.default_rng(12)
+        for _ in range(3000):
+            mask = cells(rng)
+            blink = (rng.random(mask.shape) * float(rng.choice([1.5, 2.5, 6.0]))).astype(np.float32)
+            if rng.random() < 0.5:
+                blink *= cells_like(rng, mask.shape)
+            kw = {} if rng.random() < 0.5 else {"max_cells": int(rng.integers(0, 30)), "hits": float(rng.uniform(0, 3))}
+            want, got = both(tf.blinking, blink, mask, **kw)
+            np.testing.assert_array_equal(got, want)
+            self.assertEqual(got.dtype, bool)
+
+    def test_a_cut_out_of_a_bigger_mask(self):
+        m = np.zeros((20, 40), bool)
+        m[3:5, 2:20] = True
+        want, got = both(tf.mask_rects, m[1:, ::2], 320, 304)      # not one block of memory
+        self.assertEqual(got, want)
+
+
+def cells_like(rng, shape):
+    out = np.zeros(shape, bool)
+    for _ in range(rng.integers(1, 8)):
+        r, c = rng.integers(0, shape[0]), rng.integers(0, shape[1])
+        out[r:r + rng.integers(1, 4), c:c + rng.integers(1, 5)] = True
+    return out
+
+
 if __name__ == "__main__":
     unittest.main()

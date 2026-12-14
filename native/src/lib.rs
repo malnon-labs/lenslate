@@ -2,7 +2,8 @@
 //! the same name in textflow.py (tests/test_native.py runs both on many pictures); the Python stays the reference
 //! and is used whenever this module is not installed.
 
-use numpy::{PyReadonlyArray2, PyUntypedArrayMethods};
+use numpy::ndarray::Array2;
+use numpy::{IntoPyArray, PyArray2, PyReadonlyArray2, PyUntypedArrayMethods};
 use pyo3::prelude::*;
 
 /// 25th / 50th / 75th percentiles of some grey levels, as numpy.percentile(..., method="linear") gives them
@@ -289,8 +290,114 @@ fn find_panel(
     Ok(py.detach(|| panel(px, h, w, (x1, y1, x2, y2), lh, &others, reach, jump)))
 }
 
+/// Walk the cells that are on, group by connected group (8 neighbours), groups in the order of their first cell
+/// (row by row). seed: where a group may start; each group is given to `each` as cell indices.
+fn groups(on: &[bool], seed: &[bool], rows: usize, cols: usize, mut each: impl FnMut(&[usize])) {
+    let mut seen = vec![false; on.len()];
+    let mut group: Vec<usize> = Vec::new();
+    for start in 0..on.len() {
+        if !seed[start] || seen[start] {
+            continue;
+        }
+        seen[start] = true;
+        group.clear();
+        group.push(start);
+        let mut next = 0;
+        while next < group.len() {
+            let (r, c) = (group[next] / cols, group[next] % cols);
+            next += 1;
+            for rr in r.saturating_sub(1)..(r + 2).min(rows) {
+                for cc in c.saturating_sub(1)..(c + 2).min(cols) {
+                    let i = rr * cols + cc;
+                    if on[i] && !seen[i] {
+                        seen[i] = true;
+                        group.push(i);
+                    }
+                }
+            }
+        }
+        each(&group);
+    }
+}
+
+/// textflow.mask_rects: connected groups of changed cells (after a 1-cell dilation) as pixel rects.
+#[pyfunction]
+fn mask_rects(
+    mask: PyReadonlyArray2<'_, bool>,
+    width: i64,
+    height: i64,
+    cell: i64,
+) -> PyResult<Vec<[i64; 4]>> {
+    let (rows, cols) = (mask.shape()[0], mask.shape()[1]);
+    let m = mask.as_slice()?;
+    let mut tall = m.to_vec();
+    for i in 0..m.len() {
+        if m[i] {
+            if i >= cols {
+                tall[i - cols] = true;
+            }
+            if i + cols < m.len() {
+                tall[i + cols] = true;
+            }
+        }
+    }
+    let mut wide = tall.clone();
+    for i in 0..tall.len() {
+        if tall[i] {
+            if i % cols > 0 {
+                wide[i - 1] = true;
+            }
+            if i % cols + 1 < cols {
+                wide[i + 1] = true;
+            }
+        }
+    }
+    let mut rects = Vec::new();
+    groups(&wide, &wide, rows, cols, |g| {
+        let (mut r1, mut r2, mut c1, mut c2) = (rows, 0, cols, 0);
+        for &i in g {
+            let (r, c) = (i / cols, i % cols);
+            (r1, r2, c1, c2) = (r1.min(r), r2.max(r), c1.min(c), c2.max(c));
+        }
+        let (r1, r2, c1, c2) = (r1 as i64, r2 as i64, c1 as i64, c2 as i64);
+        rects.push([
+            ((c1 - 1) * cell).max(0),
+            ((r1 - 1) * cell).max(0),
+            ((c2 + 2) * cell).min(width),
+            ((r2 + 2) * cell).min(height),
+        ]);
+    });
+    Ok(rects)
+}
+
+/// The inner part of textflow.blinking: the cells of mask that belong to a small spot (at most max_cells connected
+/// hot cells) that keeps changing.
+#[pyfunction]
+fn small_spots<'py>(
+    py: Python<'py>,
+    hot: PyReadonlyArray2<'_, bool>,
+    mask: PyReadonlyArray2<'_, bool>,
+    max_cells: i64,
+) -> PyResult<Bound<'py, PyArray2<bool>>> {
+    let (rows, cols) = (hot.shape()[0], hot.shape()[1]);
+    let (h, m) = (hot.as_slice()?, mask.as_slice()?);
+    let seed: Vec<bool> = h.iter().zip(m).map(|(&a, &b)| a && b).collect();
+    let mut out = Array2::from_elem((rows, cols), false);
+    let flat = out.as_slice_mut().expect("a new array is one block");
+    groups(h, &seed, rows, cols, |g| {
+        if g.len() as i64 <= max_cells {
+            for &i in g {
+                flat[i] = m[i];
+            }
+        }
+    });
+    Ok(out.into_pyarray(py))
+}
+
 #[pymodule]
 fn lenslate_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(find_panel, m)?)?;
+    m.add_function(wrap_pyfunction!(mask_rects, m)?)?;
+    m.add_function(wrap_pyfunction!(small_spots, m)?)?;
     Ok(())
 }

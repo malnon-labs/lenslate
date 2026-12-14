@@ -1369,6 +1369,8 @@ def blinking(blink, mask, max_cells=BLINK_CELLS, hits=BLINK_HITS):
     hot = blink >= hits
     if not (hot & mask).any():
         return out
+    if getattr(native, "small_spots", None) is not None:
+        return native.small_spots(np.ascontiguousarray(hot, bool), np.ascontiguousarray(mask, bool), int(max_cells))
     rows, cols = hot.shape
     seen = np.zeros_like(hot)
     for r0, c0 in zip(*np.nonzero(hot & mask)):
@@ -1394,6 +1396,8 @@ def blinking(blink, mask, max_cells=BLINK_CELLS, hits=BLINK_HITS):
 def mask_rects(mask, width, height):
     """Connected groups of changed cells (8-neighbour, after a 1-cell dilation) -> pixel rects (x1,y1,x2,y2),
     padded by one cell and clipped to the region."""
+    if getattr(native, "mask_rects", None) is not None:
+        return native.mask_rects(np.ascontiguousarray(mask, bool), int(width), int(height), CELL)
     rows, cols = mask.shape
     m = mask.copy()
     m[1:, :] |= mask[:-1, :]; m[:-1, :] |= mask[1:, :]
