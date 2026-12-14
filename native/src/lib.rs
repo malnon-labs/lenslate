@@ -3,7 +3,8 @@
 //! and is used whenever this module is not installed.
 
 use numpy::ndarray::Array2;
-use numpy::{IntoPyArray, PyArray2, PyReadonlyArray2, PyUntypedArrayMethods};
+use numpy::{IntoPyArray, PyArray2, PyReadonlyArray1, PyReadonlyArray2, PyUntypedArrayMethods};
+use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 
 /// 25th / 50th / 75th percentiles of some grey levels, as numpy.percentile(..., method="linear") gives them
@@ -394,10 +395,38 @@ fn small_spots<'py>(
     Ok(out.into_pyarray(py))
 }
 
+/// The grey level of every pixel of an RGB32 picture, looked up in a table of all 2^24 colours. The table comes
+/// from Qt's own conversion (lenslate.py), so the result is Qt's, only faster: Qt does colour-space maths on every
+/// pixel. The rows are padded to 4 bytes, as a QImage wants them.
+#[pyfunction]
+fn to_grey<'py>(
+    py: Python<'py>,
+    pixels: PyReadonlyArray2<'_, u32>,
+    table: PyReadonlyArray1<'_, u8>,
+) -> PyResult<Bound<'py, PyArray2<u8>>> {
+    let (h, w) = (pixels.shape()[0], pixels.shape()[1]);
+    let (px, lut) = (pixels.as_slice()?, table.as_slice()?);
+    let lut: &[u8; 1 << 24] = lut
+        .try_into()
+        .map_err(|_| PyValueError::new_err("the table must have 2^24 entries"))?;
+    let stride = (w + 3) & !3;
+    let mut out = Array2::<u8>::zeros((h, stride));
+    let flat = out.as_slice_mut().expect("a new array is one block");
+    if w > 0 {
+        for (row, to) in px.chunks_exact(w).zip(flat.chunks_exact_mut(stride)) {
+            for (&p, g) in row.iter().zip(to) {
+                *g = lut[(p & 0xff_ffff) as usize];
+            }
+        }
+    }
+    Ok(out.into_pyarray(py))
+}
+
 #[pymodule]
 fn lenslate_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(find_panel, m)?)?;
     m.add_function(wrap_pyfunction!(mask_rects, m)?)?;
     m.add_function(wrap_pyfunction!(small_spots, m)?)?;
+    m.add_function(wrap_pyfunction!(to_grey, m)?)?;
     Ok(())
 }

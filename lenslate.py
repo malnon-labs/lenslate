@@ -68,7 +68,7 @@ import urllib.request
 
 import numpy as np
 from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QLockFile, QObject, QPoint, QRect, QThread, QTimer, QUrl, Qt, Signal, qVersion
-from PySide6.QtGui import QColor, QFont, QGuiApplication, QImage, QPainter
+from PySide6.QtGui import QColor, QColorSpace, QFont, QGuiApplication, QImage, QPainter
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtQml import QQmlApplicationEngine
 
@@ -899,8 +899,31 @@ def sig_diff(a, b):
     return sum(abs(x - y) for x, y in zip(a, b)) / len(a)
 
 
+_GREY_TABLE = []
+
+
+def grey_table():
+    """Qt's grey level of all 2^24 colours (16 MB, made once: about 0.1 s)."""
+    if not _GREY_TABLE:
+        every = np.arange(1 << 24, dtype=np.uint32) | 0xff000000
+        g = QImage(every.data, 4096, 4096, 4 * 4096, QImage.Format_RGB32).convertToFormat(QImage.Format_Grayscale8)
+        _GREY_TABLE.append(np.frombuffer(g.constBits(), np.uint8, count=1 << 24).copy())
+    return _GREY_TABLE[0]
+
+
 def to_grey(img):
-    return img.convertToFormat(QImage.Format_Grayscale8)
+    """img as Format_Grayscale8, byte for byte as Qt converts it. With the native module the grey levels of a plain
+    screen picture are looked up instead of computed: it was most of the time of the change check every tick."""
+    space = img.colorSpace()
+    if (getattr(tf.native, "to_grey", None) is None or img.format() != QImage.Format_RGB32 or img.isNull()
+            or (space.isValid() and space != QColorSpace(QColorSpace.SRgb))):
+        return img.convertToFormat(QImage.Format_Grayscale8)
+    w, h = img.width(), img.height()
+    px = np.frombuffer(img.constBits(), np.uint32, count=w * h).reshape(h, w)     # RGB32 rows have no padding
+    grey = tf.native.to_grey(px, grey_table())
+    out = QImage(grey.data, w, h, grey.shape[1], QImage.Format_Grayscale8).copy()     # its own memory
+    out.setColorSpace(space)
+    return out
 
 
 def qimage_grid(img):

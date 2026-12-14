@@ -191,5 +191,37 @@ def cells_like(rng, shape):
     return out
 
 
+@unittest.skipIf(getattr(NATIVE, "to_grey", None) is None, "the native module is not built (native/build.sh)")
+class ToGreySame(unittest.TestCase):
+    """lenslate.to_grey gives the bytes Qt's own conversion gives, for whatever Qt is installed."""
+
+    def check(self, img):
+        import lenslate as ls
+        want, got = both(ls.to_grey, img)
+        self.assertEqual(got.format(), want.format())
+        self.assertEqual(got.size(), want.size())
+        np.testing.assert_array_equal(tf.gray_array(got), tf.gray_array(want))
+
+    def test_every_colour(self):
+        from PySide6.QtGui import QImage
+        v = np.arange(1 << 24, dtype=np.uint32) | 0xff000000
+        self.check(QImage(v.data, 4096, 4096, 4 * 4096, QImage.Format_RGB32))
+
+    def test_sizes_formats_and_colour_spaces(self):
+        from PySide6.QtGui import QColorSpace, QImage
+        rng = np.random.default_rng(13)
+        for w, h in ((1, 1), (2, 3), (3, 2), (5, 7), (127, 31), (1919, 41)):
+            a = rng.integers(0, 256, (h, w, 4)).astype(np.uint8)
+            img = QImage(a.data, w, h, 4 * w, QImage.Format_RGB32).copy()
+            self.check(img)
+            for fmt in (QImage.Format_ARGB32, QImage.Format_ARGB32_Premultiplied, QImage.Format_RGB888,
+                        QImage.Format_Grayscale8):
+                self.check(img.convertToFormat(fmt))
+            for space in (QColorSpace.SRgb, QColorSpace.DisplayP3, QColorSpace.SRgbLinear):
+                tagged = img.copy()
+                tagged.setColorSpace(QColorSpace(space))
+                self.check(tagged)
+
+
 if __name__ == "__main__":
     unittest.main()
