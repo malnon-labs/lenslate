@@ -72,6 +72,7 @@ from PySide6.QtGui import QColor, QFont, QGuiApplication, QImage, QPainter
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtQml import QQmlApplicationEngine
 
+import config as cfgmod
 import names as nm
 import notifications as notif
 import textflow as tf
@@ -80,7 +81,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 APP_ID = "lenslate"
 # the command socket: a full path in the user's own runtime folder (a bare name would land in the shared /tmp,
 # where another user could take the name first); the lock file sits next to it
-SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir(), "lenslate-%d" % os.getuid())
+SOCK = os.path.join(cfgmod.runtime_dir(), "lenslate-%d" % os.getuid())
 
 
 def already_running():
@@ -93,7 +94,6 @@ def already_running():
     return True
 
 
-import config as cfgmod  # noqa: E402
 
 cfgmod.migrate()   # old config.json -> config.toml, once
 # A mistake in config.toml: back to the last settings that worked, before anything reads them. Only when lenslate
@@ -175,7 +175,7 @@ def wanted_translator():
 
 def clamp_opacity(v):
     return max(0.1, min(1.0, float(v)))
-RUNTIME = os.environ.get("XDG_RUNTIME_DIR", tempfile.gettempdir())
+RUNTIME = cfgmod.runtime_dir()
 CACHE_PATH = cfgmod.cache_path()
 
 PROMPT = (
@@ -589,11 +589,17 @@ def kwin_windows(timeout=2.0):
             None, None)
         got = []
 
-        def call(_c, _sender, _path, _iface, _method, params, inv):
+        kwin = conn.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "GetNameOwner",
+                              GLib.Variant("(s)", ("org.kde.KWin",)), None, 0, 2000, None).unpack()[0]
+
+        def call(_c, sender, _path, _iface, _method, params, inv):
+            if sender != kwin:          # any program of this session could call: only KWin's list counts
+                inv.return_value(None)
+                return
             got.append(params.unpack()[0])
             inv.return_value(None)
         reg = conn.register_object("/lenslate/kwin", Gio.DBusNodeInfo.new_for_xml(xml).interfaces[0], call, None, None)
-        fd, path = tempfile.mkstemp(prefix="lenslate-windows-", suffix=".js", dir=os.environ.get("XDG_RUNTIME_DIR"))
+        fd, path = tempfile.mkstemp(prefix="lenslate-windows-", suffix=".js", dir=RUNTIME)
         with os.fdopen(fd, "w") as f:
             f.write(_KWIN_LIST_JS % conn.get_unique_name())
         plugin = "lenslate-windows-%d" % os.getpid()
@@ -802,6 +808,8 @@ def cover_notifications(crop, region):
     or records it: with the same spot of the area's previous picture when there is one (nothing changes there while
     the notification is up, and the game's text under it is read again once it goes), else with a flat colour."""
     key = region.getRect()
+    for old in [k for k in _CLEAN if k != key]:   # one whole-screen picture is some 8 MB: only this area's
+        del _CLEAN[old]
     hit = [r.adjusted(-NOTIF_PAD, -NOTIF_PAD, NOTIF_PAD, NOTIF_PAD).intersected(region) for r in notification_rects()]
     hit = [r for r in hit if not r.isEmpty()]
     if not hit:
@@ -997,7 +1005,7 @@ class Pipeline(QThread):
             sig = signature(crop)
             dbg("crop %dx%d window=%s" % (crop.width(), crop.height(), self.win_rect))
             if DEBUG:
-                crop.save(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "lenslate-last-crop.png"))
+                crop.save(os.path.join(RUNTIME, "lenslate-last-crop.png"))
             diff = sig_diff(sig, self.last_sig)
             dbg("picture change %.2f" % diff)
             if not self.force and diff < 2.0:
@@ -1243,6 +1251,7 @@ class OcrPipeline(QThread):
                 if batch is None:
                     return
                 if self.cancelled:
+                    work.task_done()
                     continue
                 last = [0.0]
 
@@ -1527,7 +1536,7 @@ class OcrPipeline(QThread):
                 # a line was cut by the band edge: widen the band by a line and read it again
                 rect = [rect[0], max(0, rect[1] - ext[0]), rect[2], min(H, rect[3] + ext[1])]
                 dbg("band cut a line; re-reading %s" % rect)
-                got, s = self.read_rect(crop, rect, scale)
+                got, s = self.read_rect(crop, rect, self.rect_scale(rect, scale, known))
                 if got is None:
                     return None, secs
                 secs += s
@@ -2462,7 +2471,8 @@ class Daemon(QObject):
         self.server = QLocalServer(self)
         QLocalServer.removeServer(SOCK)
         self.server.setSocketOptions(QLocalServer.UserAccessOption)   # only this user may send commands
-        self.server.listen(SOCK)
+        if not self.server.listen(SOCK):
+            print("lenslate: cannot take commands (%s): %s" % (SOCK, self.server.errorString()), file=sys.stderr, flush=True)
         self.server.newConnection.connect(self.on_conn)
 
     def _warm_ocr(self):
@@ -2477,7 +2487,7 @@ class Daemon(QObject):
     def on_conn(self):
         s = self.server.nextPendingConnection()
         s.waitForReadyRead(500)
-        cmd = bytes(s.readAll()).decode().strip()
+        cmd = bytes(s.readAll()).decode("utf-8", "replace").strip()
         t0 = time.time()
         try:
             reply = self.handle(cmd)
@@ -2819,7 +2829,7 @@ class Daemon(QObject):
             self._pick_screens[i] = sc
             g = sc.geometry()
             frame = crop_screen_region(img, bounds, g, QRect(0, 0, g.width(), g.height()))
-            path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "lenslate-frame-%d-%d.png" % (os.getpid(), i))
+            path = os.path.join(RUNTIME, "lenslate-frame-%d-%d.png" % (os.getpid(), i))
             frame.save(path, "PNG")
             self._frame_paths.append(path)
             w.set("frame", QUrl.fromLocalFile(path))

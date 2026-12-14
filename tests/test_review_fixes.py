@@ -65,3 +65,37 @@ class Config(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Daemon(unittest.TestCase):
+    def test_6_the_runtime_folder_is_private_even_without_xdg_runtime_dir(self):
+        for value in (None, ""):
+            env = dict(os.environ)
+            env.pop("XDG_RUNTIME_DIR", None)
+            if value is not None:
+                env["XDG_RUNTIME_DIR"] = value
+            code = ("import config, gui, lenslate, os; d = config.runtime_dir(); "
+                    "print(d, oct(os.stat(d).st_mode & 0o777), lenslate.SOCK == gui.SOCK, "
+                    "os.path.dirname(lenslate.SOCK) == d, lenslate.RUNTIME == d)")
+            out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True)
+            self.assertEqual(out.stdout.split()[1:], ["0o700", "True", "True", "True"], out.stdout + out.stderr)
+            self.assertTrue(out.stdout.startswith(cfgmod.CACHE_DIR), out.stdout)
+
+    def test_5_only_the_current_areas_picture_is_kept(self):
+        import lenslate
+        from PySide6.QtCore import QRect
+        from PySide6.QtGui import QImage
+        real = lenslate.notification_rects
+        lenslate.notification_rects = lambda: []
+        self.addCleanup(setattr, lenslate, "notification_rects", real)
+        for i in range(5):
+            lenslate.cover_notifications(QImage(64, 64, QImage.Format_RGB32), QRect(i, 0, 64, 64))
+        self.assertEqual(list(lenslate._CLEAN), [(4, 0, 64, 64)])
+
+    def test_13_a_box_outside_the_picture_has_no_panel(self):
+        import numpy as np
+        import textflow as tf
+        gray = np.zeros((100, 200), np.uint8)
+        gray[40:80, 20:180] = 200
+        for box in ([-3, 10, -2, 20], [200, 10, 220, 20], [10, 100, 20, 120], [10, -20, 20, -5]):
+            self.assertIsNone(tf.find_panel(gray, box, 10), box)

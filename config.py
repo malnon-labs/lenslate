@@ -22,6 +22,19 @@ DATA_DIR = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~
 CACHE_DIR = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "lenslate")
 
 
+def runtime_dir():
+    """Where the command socket and short-lived pictures of the screen go: the desktop's per-user runtime folder.
+    Without one (su, cron), a private folder of lenslate's own - never the shared /tmp, where others could read
+    the pictures or take the socket's name first."""
+    d = os.environ.get("XDG_RUNTIME_DIR")
+    if d:
+        return d
+    d = os.path.join(CACHE_DIR, "run")
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    os.chmod(d, 0o700)
+    return d
+
+
 class S:
     def __init__(self, key, default, env, label, help, choices=None, lo=None, hi=None, aliases=None):
         self.key, self.default, self.env, self.label, self.help = key, default, env, label, help

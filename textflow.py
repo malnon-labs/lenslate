@@ -1250,11 +1250,13 @@ def find_panel(gray, box, lh, others=(), reach=PANEL_REACH, jump=PANEL_JUMP):
     None when the edges hug the line on every side (text over a busy picture): there is no box to keep to."""
     H, W = gray.shape
     x1, y1, x2, y2 = [int(round(v)) for v in box]
-    x1, y1, x2, y2 = max(0, x1), max(0, y1), min(W, max(x1 + 1, x2)), min(H, max(y1 + 1, y2))
+    if x1 >= W or y1 >= H or max(x2, x1 + 1) <= 0 or max(y2, y1 + 1) <= 0:
+        return None                       # a box outside the picture has no panel
+    x1, y1 = max(0, x1), max(0, y1)
+    x2, y2 = min(W, max(x1 + 1, x2)), min(H, max(y1 + 1, y2))
     lh = max(4, int(lh))
     others = [[int(round(v)) for v in o] for o in others]
-    if native is not None and x1 < x2 and y1 < y2 and gray.dtype == np.uint8 and gray.flags.c_contiguous:
-        # (a box outside the picture is left to the Python, which treats it the same way as before)
+    if native is not None and gray.dtype == np.uint8 and gray.flags.c_contiguous:
         return native.find_panel(gray, x1, y1, x2, y2, lh, [tuple(o[:4]) for o in others], int(reach), float(jump))
 
     def walk(prof, ignore, low, high):

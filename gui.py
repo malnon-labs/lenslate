@@ -12,7 +12,6 @@ import os
 import shutil
 import subprocess
 import sys
-import tempfile
 
 from PySide6.QtCore import QPoint, QRect, QSize, QEvent, QObject, QThread, QTimer, Qt, Signal
 from PySide6.QtGui import QAction, QActionGroup, QColor, QFont, QGuiApplication, QIcon, QPainter, QPainterPath, QPen, QPixmap
@@ -60,7 +59,7 @@ def page_icons(spec):
     """{page: emoji} -> {page: QIcon}. Colour emojis on every desktop: icon themes mix flat monochrome icons with
     coloured ones (Breeze), and some setups have no icon theme at all."""
     return {page: emoji_icon(ch) for page, ch in spec.items()}
-SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir(), "lenslate-%d" % os.getuid())  # = lenslate.SOCK
+SOCK = os.path.join(cfgmod.runtime_dir(), "lenslate-%d" % os.getuid())  # = lenslate.SOCK
 LENSLATE = os.path.expanduser("~/.local/bin/lenslate")
 
 
@@ -280,6 +279,12 @@ def language_picker(combo):
     update()
     box.combo, box.note = combo, note
     return box
+
+
+def in_reports(path):
+    """The overlay answers with the folder to open: only one inside the reports folder is opened."""
+    import report
+    return os.path.realpath(path).startswith(os.path.realpath(report.REPORTS) + os.sep)
 
 
 def save(key, value, on_error):
@@ -3158,7 +3163,7 @@ class Window(QWidget):
         reply = send("report", 4000)
         if reply is None:
             self.error(_("The overlay is not running: start it first."))
-        elif not reply.startswith("saved: "):
+        elif not reply.startswith("saved: ") or not in_reports(reply[len("saved: "):]):
             self.error(_("Nothing is translated on screen yet: translate something first."))
         else:
             subprocess.Popen(["xdg-open", reply[len("saved: "):]])
