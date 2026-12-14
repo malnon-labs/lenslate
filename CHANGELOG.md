@@ -14,6 +14,7 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 Fixes from a second code review:
 
+- Cards no longer come out too narrow for their text on desktops set to full font hinting.
 - Settings: a date typed by hand into `config.toml` no longer breaks saving, two windows saving at once no longer
   undo each other, and empty `XDG_*` variables are ignored.
 - The graphics-card reading of Japanese no longer runs separate items together when a line is read again.

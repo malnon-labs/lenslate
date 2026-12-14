@@ -1697,6 +1697,7 @@ def _lay_out(text, font, width, anywhere):
     lay = QTextLayout(text.replace("\r\n", "\n").replace("\n", "\u2028"), font)
     opt = QTextOption()
     opt.setWrapMode(QTextOption.WrapAtWordBoundaryOrAnywhere if anywhere else QTextOption.WordWrap)
+    opt.setUseDesignMetrics(True)    # as QML Text does: hinted widths were up to 5 px short (DejaVu, full hinting)
     lay.setTextOption(opt)
     lay.beginLayout()
     w = h = 0.0
