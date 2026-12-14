@@ -8,6 +8,26 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 - Finding the text box behind each line is about 10 times faster, with a small part written in Rust, so a screen
   update takes less time, most of all with many lines of text. The AppImage includes it; `./install.sh` builds it
   when Rust is installed. Without it lenslate works the same, only slower. `lenslate debug-info` says which you have.
+- A screen update is faster: after a new line of dialogue lenslate's own work takes about half to a third of what it
+  did (reading and translating take the same as before). Card colours, the check for what changed, grouping the text
+  and laying out the cards were all sped up, with the same results.
+
+Fixes from a second code review:
+
+- Settings: a date typed by hand into `config.toml` no longer breaks saving, two windows saving at once no longer
+  undo each other, and empty `XDG_*` variables are ignored.
+- The graphics-card reading of Japanese no longer runs separate items together when a line is read again.
+- Choosing online translation from the tray asks first, as the settings window does.
+- Installed Ollama models are looked up less often, so the settings window stalls less.
+- Reading aloud: a hung speech program no longer stops later lines, and lenslate no longer closes other programs'
+  `espeak-ng`.
+- A change of "Translate from" or "Translate into" no longer leaves earlier lines of the old language behind.
+- Online translation says when the DeepL key is wrong or the month's characters are used up.
+- Translating a folder of pictures names the files it left out, and a file you name yourself is always translated.
+- The AppImage and `./install.sh` check more of what they download, and `lenslate` no longer uses a translation
+  server started by another user of the computer.
+- The browser extension translates pictures inside frames.
+- Many smaller fixes (setup window, shortcuts, translated window texts, the RPG Maker and Ren'Py hooks).
 
 ## 0.4.1 - 2026-12-10
 

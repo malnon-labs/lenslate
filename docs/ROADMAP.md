@@ -35,17 +35,20 @@ read at once only when the same game is in front). Tried on a real Cinnamon desk
   keeping Python for the app. No rewrite for its own sake.
   - Written and tested, not shipped yet: finding the text box behind a line in Rust (`native/`), about 10 times
     faster. Still to do: build it in the installer and the AppImage.
-  - **Try the other rewrites too, even where the prediction is "little gain", and measure them** (owner,
-    2026-12-10): small savings add up, most of all on a fullscreen wall of text. Each one is compared with the Python
-    on the same pictures (`tests/bench/bench_hotpaths.py`) and kept if it is faster and gives the same result.
-    Candidates, most promising first:
-    1. the colour sampling around each card (a Python loop over single pixels);
-    2. finding the changed areas when a video or particles move behind the text (23-62 ms in the worst case);
-    3. converting the screen to grey once per update instead of twice (a Python fix, no Rust needed);
-    4. shrinking the screen to the change-detection grid (Qt does it now, in C++; a Rust version may round
-       differently, so the threshold would need checking on games);
-    5. grouping text fragments into blocks (only slow with hundreds of fragments);
-    6. laying out the cards (most of the time is inside Qt's text measuring, so caching may beat a rewrite).
+  - **The other rewrites** (done 2026-12-15). Each was compared with the Python on the same pictures
+    (`tests/bench/bench_hotpaths.py`, and `tests/test_hotpaths.py` / `tests/test_native.py` for "same result"). A
+    screen update after a line of dialogue changes went from 30 to 14 ms at 1920x1080 and from 62 to 20 ms at
+    3072x1728 (without the Rust module: 25 and 58 ms). That is lenslate's own work only; reading and translating
+    take far longer.
+    - Colours round each card: numpy was enough, no Rust (10 to under 1 ms for nine cards).
+    - Changed areas with video or particles behind the text: Rust (11-78 ms to under 0.5 ms in the worst cases).
+    - Screen to grey: once per update instead of twice, and in Rust looked up in a table made from Qt's own
+      conversion, so the bytes are the same (7.2 to 1.8 ms median on 300 game screenshots).
+    - Grouping fragments: a fragment's place is checked before its text is read (16 to 3 ms with 200 fragments).
+    - Laying out cards: measured texts are remembered, so laying the same cards out again takes less than half the
+      time (25 to 10 ms for 40 cards). The first layout of new text costs what it did.
+    - Shrinking the screen to the change-detection grid: left to Qt (1-4 ms; a Rust version would round differently
+      and need its thresholds checked on games again).
 - **"What are you playing?" game kinds.** Pick the kind of game (visual novel, side-scroller / action, RPG, menus
   and strategy, …) and lenslate suggests the settings that suit it: a visual novel waits longer between automatic
   reads (2-3 s instead of 1 s) and turns on the typewriter wait with settings for text that types itself out; a
