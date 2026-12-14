@@ -97,8 +97,23 @@ _STANDARD = [re.compile(p) for p in (
     r"[a-z_]{1,20}",                                          # one bare word ("boom", "timeout")
 )]
 _TYPE = re.compile(r"(?:\w+\.)*\w*(?i:error|exception|warning|exit|interrupt|expired|iteration|group)")
+_HEADER = re.compile(r"^=== [^\n]*lenslate [^\n]*\([^()\n]*\) ===$", re.M)   # an entry of the crash log
+_GROUP = re.compile(r"^(\s*(?:\+ |\| ?|\+-))(.*)$")                           # the frame of an exception group
 _PLACEHOLDER = re.compile(r"%(?:\(\w+\))?[-#0 +]*\d*(?:\.\d+)?[sdrifxg]|\{[^{}]*\}")
 _OWN = []
+
+
+def _literal(node):
+    """The wording of a message as written in the source, with \\0 wherever something is put in at run time."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod):
+        return _PLACEHOLDER.sub("\0", _literal(node.left))
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        return _literal(node.left) + _literal(node.right)
+    if isinstance(node, ast.JoinedStr):
+        return "".join(_literal(v) for v in node.values)
+    return "\0"
 
 
 def _own_messages():
@@ -116,16 +131,7 @@ def _own_messages():
             for node in ast.walk(tree):
                 if not (isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call) and node.exc.args):
                     continue
-                arg = node.exc.args[0]
-                if isinstance(arg, ast.BinOp) and isinstance(arg.op, ast.Mod):
-                    arg = arg.left
-                if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
-                    parts = _PLACEHOLDER.split(arg.value.split("\n")[0])
-                elif isinstance(arg, ast.JoinedStr):
-                    parts = ["".join(v.value if isinstance(v, ast.Constant) else "\0" for v in arg.values)]
-                    parts = parts[0].split("\n")[0].split("\0")
-                else:
-                    continue
+                parts = _literal(node.exc.args[0]).split("\n")[0].split("\0")
                 words = sum(c.isalpha() for c in "".join(parts))
                 if words >= 4:
                     found[".*?".join(map(re.escape, parts))] = ("…".join(parts), words)
@@ -133,10 +139,11 @@ def _own_messages():
     return _OWN
 
 
-def _message(line):
-    """The first line of an exception as it may be shared: its type, and its message only where the wording is known."""
+def _message(line, sure):
+    """The first line of an exception as it may be shared: its type, and its message only where the wording is known.
+    sure: the line is where a traceback names the error, so whatever stands there is a type."""
     head, colon, rest = line.partition(": ")
-    if not _TYPE.fullmatch(head):
+    if not (re.fullmatch(r"(?:(?:\w+|<locals>)\.)*\w+", head) if sure else _TYPE.fullmatch(head)):
         return "  …"
     if not colon:
         return head
@@ -145,38 +152,53 @@ def _message(line):
             return "%s: %s" % (head, safe)
     for pattern in _STANDARD:
         m = pattern.match(rest)
-        if m and (m.end() == len(rest) or rest[m.end()] == ":"):
-            return "%s: %s%s" % (head, m.group(0), ": …" if m.end() < len(rest) else "")
+        if not m:
+            continue
+        after = rest[m.end():]
+        if not after:
+            return "%s: %s" % (head, m.group(0))
+        if after.startswith(":"):
+            return "%s: %s: …" % (head, m.group(0))
+        if after.startswith((" (", ". Did you mean")):         # where from, or a suggestion: left out
+            return "%s: %s …" % (head, m.group(0))
     return head + ": …"
 
 
 def shareable(tail):
     """The end of the crash log as it may be pasted into a bug report: where it failed and what kind of error, without
     the texts a message can carry. (The file on this PC keeps everything.)"""
-    out, trace, said = [], False, False
-    start = tail.find("=== ")          # what comes before the first whole entry could be the middle of a message
-    for line in tail[max(start, 0):].split("\n"):
+    out, trace, said, group = [], False, False, False
+    first = _HEADER.search(tail)        # what comes before the first whole entry could be the middle of a message
+    for line in tail[first.start() if first else 0:].split("\n"):
+        prefix = ""
+        if _HEADER.match(line):
+            group = False
+        elif not said and line.lstrip().startswith("+ Exception Group"):
+            group = True
+        inside = group and _GROUP.match(line)
+        if inside:
+            prefix, line = inside.group(1), inside.group(2)
+            if prefix.endswith("+-") or not line.strip("-+ "):       # a rule between the errors of the group
+                out.append(prefix + line)
+                trace, said = True, False
+                continue
         frame = _FRAME.match(line)
-        if line.lstrip().startswith(("|", "+")):    # the parts of an exception group, messages included
-            if not out or out[-1] != "  …":
-                out.append("  …")
-            continue
-        if line.startswith(("=== ", "During handling", "The above exception")) or not line:
-            out.append(line)
-            said = False if line.startswith("=== ") else said and not line
-        elif line.startswith("Traceback ("):
-            out.append(line)
+        if _HEADER.match(line) or line.startswith(("During handling", "The above exception")) or not line:
+            said = said and not line and not _HEADER.match(line)
+        elif line.startswith(("Traceback (", "Exception Group Traceback (")):
             trace, said = True, False
         elif frame and not said:
-            where = "/".join(frame.group(2).split("/")[-2:])
-            out.append(frame.group(1) + where + frame.group(3))
+            line = frame.group(1) + "/".join(frame.group(2).split("/")[-2:]) + frame.group(3)
         elif trace and line.startswith(" "):
-            out.append(line)                       # a line of the program's own source
+            pass                                                    # a line of the program's own source
         elif not said:
-            out.append(_message(line))
+            line = _message(line, first is not None)
             trace, said = False, True
-        elif out[-1] != "  …":
-            out.append("  …")                      # the rest of a long message
+        else:
+            line = "  …"                                            # the rest of a long message
+            if out and out[-1] == prefix + line:
+                continue
+        out.append(prefix + line)
     return "\n".join(out)
 
 

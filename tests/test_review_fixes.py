@@ -333,6 +333,41 @@ class SecondPass(unittest.TestCase):
         for kept in ("ValueError: …", "RuntimeError: …", "[Errno 2] No such file or directory", "larger"):
             self.assertIn(kept, t)
 
+    def test_S13_the_kind_of_error_is_always_told(self):
+        import sys
+        import zipfile
+        import debuginfo
+        saved = debuginfo.CRASH_LOG
+        path = os.path.join(cfgmod.CACHE_DIR, "s13-kinds.log")
+        os.makedirs(cfgmod.CACHE_DIR, exist_ok=True)
+        debuginfo.CRASH_LOG = path
+        self.addCleanup(setattr, debuginfo, "CRASH_LOG", saved)
+        self.addCleanup(lambda: os.path.exists(path) and os.remove(path))
+        read = "".join(("Al", "ice says hello"))
+        with open(path, "w", encoding="utf-8") as f:          # the cut start of a trimmed log
+            f.write("a message cut here === Chapter: %s ===\n%s\n\n" % (read, read))
+
+        class Fail(Exception):
+            pass
+
+        def crash(exc):
+            try:
+                raise exc
+            except BaseException:  # noqa: BLE001
+                debuginfo.log_crash("test", *sys.exc_info(), name="overlay")
+        for exc in (zipfile.BadZipFile(read), Fail(read),
+                    ImportError("cannot import name 'x' from 'os' (/mnt/games/Secret Quest/os.py)"),
+                    AttributeError("'str' object has no attribute 'uper'. Did you mean: 'upper'?"),
+                    RuntimeError("quickmt helper failed to start"),
+                    ExceptionGroup(read, [ValueError(read), KeyError(read)])):
+            crash(exc)
+        t = debuginfo.text()
+        for secret in ("Alice", "Secret Quest"):
+            self.assertNotIn(secret, t)
+        for kept in ("BadZipFile: …", "Fail: …", "cannot import name 'x' from 'os' …", "has no attribute 'uper' …",
+                     "helper failed to start", "ExceptionGroup: …", "ValueError: …", "KeyError: …"):
+            self.assertIn(kept, t)
+
     def test_S13_long_tracebacks_keep_their_error_and_leak_nothing(self):
         import sys
         import debuginfo

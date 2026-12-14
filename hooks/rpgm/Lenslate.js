@@ -159,23 +159,51 @@
   // ------------------------------------------------- any other single-line text (HUDs, custom plugin windows)
   // Only translations lenslate already has are used (no waiting while the game draws); new texts are queued and
   // appear the next time that window is drawn.
+  var actorValues = [];     // the database's actor names and nicknames: the game builds lines from them
+
+  // "はると" + " attacks!" -> "Haruto attacks!"; unchanged when Japanese would still be left
+  function named(text) {
+    var out = text;
+    actorValues.forEach(function (v) {
+      if (out.indexOf(v) >= 0) out = out.split(v).join(trBatch([v], "text")[0]);
+    });
+    return SRC_RE.test(out) ? text : out;
+  }
+  var picking = 0;          // > 0 while the name-entry screen draws its characters: those stay characters
+  function shown(text) {
+    if (picking || typeof text !== "string" || !SRC_RE.test(text)) return text;
+    if (memo["text\u0001" + text] !== undefined) return memo["text\u0001" + text];
+    var out = named(text);
+    return out !== text ? out : trBatch([text], "text")[0];
+  }
+  [[window.Window_NameInput, ["refresh", "drawItem"]], [window.Window_NameEdit, ["refresh", "drawItem", "drawChar"]]]
+    .forEach(function (pair) {
+      if (!pair[0]) return;
+      pair[1].forEach(function (f) {
+        var original = pair[0].prototype[f];
+        if (original) pair[0].prototype[f] = function () {
+          picking++;
+          try { return original.apply(this, arguments); } finally { picking--; }
+        };
+      });
+    });
+
   var _drawText = Window_Base.prototype.drawText;
   Window_Base.prototype.drawText = function (text, x, y, maxWidth, align) {
-    if (typeof text === "string" && SRC_RE.test(text)) text = trBatch([text], "text")[0];
-    return _drawText.call(this, text, x, y, maxWidth, align);
+    return _drawText.call(this, shown(text), x, y, maxWidth, align);
   };
   // drawTextEx: text with escape codes (help windows, HUD plugins). Message windows don't use it, so no line is
   // translated twice; database texts are already English by then and skipped by the Japanese check.
   var _drawTextEx = Window_Base.prototype.drawTextEx;
   Window_Base.prototype.drawTextEx = function (text, x, y, width) {
-    if (typeof text === "string" && SRC_RE.test(text)) text = trBatch([text], "text")[0];
+    text = shown(text);
     return _drawTextEx.apply(this, [text, x, y, width].concat([].slice.call(arguments, 4)));
   };
 
   // -------------------------------------------------------------------------------- database and menus
   // Actors are not in this list: the game copies their name, nickname and profile into the save file and compares
   // names in event conditions, so these stay the original everywhere the game reads them. They are translated where
-  // they are drawn (drawText, drawTextEx, actorName).
+  // they are drawn (drawText, drawTextEx, actorName, partyMemberName, Sprite_Name).
   var FIELDS = {
     $dataClasses: ["name"],
     $dataSkills: ["name", "description", "message1", "message2"], $dataItems: ["name", "description"],
@@ -194,10 +222,13 @@
     for (var i = 0; i < arr.length; i++) arr[i] = out[i];
   }
 
-  var _actorName = Window_Base.prototype.actorName;           // \N[n] in a message, the party member's name
-  if (_actorName) {
-    Window_Base.prototype.actorName = function (n) { return trBatch([_actorName.call(this, n)], "text")[0]; };
+  function translatedValue(owner, f) {      // a method whose result is only ever drawn
+    var original = owner && owner.prototype[f];
+    if (original) owner.prototype[f] = function () { return trBatch([original.apply(this, arguments)], "text")[0]; };
   }
+  translatedValue(Window_Base, "actorName");           // \N[n] in a message
+  translatedValue(Window_Base, "partyMemberName");     // \P[n]
+  translatedValue(window.Sprite_Name, "name");         // MZ: the battle status window draws it straight on a bitmap
 
   var _onLoad = DataManager.onLoad;
   DataManager.onLoad = function (object) {
@@ -208,6 +239,11 @@
         var seen = [];
         object.forEach(function (o) { if (o) seen.push(o.name, o.nickname, o.profile); });
         trBatch(seen, "text");
+        actorValues = [];
+        object.forEach(function (o) {
+          if (o) [o.name, o.nickname].forEach(function (v) { if (v && SRC_RE.test(v)) actorValues.push(v); });
+        });
+        actorValues.sort(function (a, b) { return b.length - a.length; });     // the longer name first
       }
       if (object === window.$dataSystem) {
         var t = object.terms;
