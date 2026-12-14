@@ -899,10 +899,15 @@ def sig_diff(a, b):
     return sum(abs(x - y) for x, y in zip(a, b)) / len(a)
 
 
+def to_grey(img):
+    return img.convertToFormat(QImage.Format_Grayscale8)
+
+
 def qimage_grid(img):
     """Grayscale change-detection grid of the crop: one SAMPLES x SAMPLES patch per CELL x CELL cell."""
     rows, cols = tf.grid_shape(img.width(), img.height())
-    g = img.convertToFormat(QImage.Format_Grayscale8).scaled(
+    grey = img if img.format() == QImage.Format_Grayscale8 else to_grey(img)
+    g = grey.scaled(
         cols * tf.SAMPLES, rows * tf.SAMPLES, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
     arr = np.frombuffer(g.constBits(), np.uint8, count=g.bytesPerLine() * g.height())
     return arr.reshape(g.height(), g.bytesPerLine())[:, :g.width()].astype(np.int16)
@@ -1068,7 +1073,7 @@ class OcrPipeline(QThread):
         self.captured.emit()
         W, H = crop.width(), crop.height()
         ps = pixel_scale(crop, self.region)   # captured pixels per logical pixel (display scale), for the cards
-        g = qimage_grid(crop)
+        g = qimage_grid(self.grey(crop))
         if DEBUG:
             crop.save(os.path.join(RUNTIME, "lenslate-last-crop.png"))
 
@@ -1343,7 +1348,7 @@ class OcrPipeline(QThread):
                 new = []
                 here = []      # card rects made from this area
                 if gray is None:
-                    gray = tf.gray_array(crop)
+                    gray = tf.gray_array(self.grey(crop))
                 line_boxes = [ln["box"] for ln in got]
                 for b in [b for b in tf.group_blocks(tf.merge_rows(got)) if tf.wants_translation(b["text"])]:
                     blocks.append(b)
@@ -1455,6 +1460,14 @@ class OcrPipeline(QThread):
             return False
         return not (d & ~tf.blinking(self.mem.get("blink"), d)).any()
 
+    def grey(self, img):
+        """img in grey levels, converted once per picture (the change grid and the text boxes both need it; 8-23 ms
+        each time on a big screen)."""
+        kept = getattr(self, "_grey", None)
+        if kept is None or kept[0] != img.cacheKey():
+            kept = self._grey = (img.cacheKey(), to_grey(img))
+        return kept[1]
+
     def settle(self, crop, g, rects, lh):
         """Re-capture every settle_step() s until nothing NEW is drawn in the text areas (or settle_max() passes).
         "New" = cells that had not changed yet during this wait: a typewriter keeps writing into fresh cells, while
@@ -1477,7 +1490,7 @@ class OcrPipeline(QThread):
             if self.cancelled:
                 return None
             c2 = self.grab()
-            g2 = qimage_grid(c2)
+            g2 = qimage_grid(self.grey(c2))
             m = tf.changed_cells(g2, prev)
             if m is None:            # window resized: read what we have
                 return last, g, rects

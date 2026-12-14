@@ -46,6 +46,29 @@ class SampleColors(unittest.TestCase):
                 bg, fg = ls.sample_colors(img, box)
                 self.assertEqual((bg.red(), bg.green(), bg.blue()), ring_colors(img, box), (fmt, box))
 
+class OneGreyPicture(unittest.TestCase):
+    """The change grid and the text-box search both need the picture in grey: it is converted once."""
+
+    def test_same_grid_and_grey_from_an_already_grey_picture(self):
+        img = noise(np.random.default_rng(3), 1919, 1083)
+        grey = img.convertToFormat(QImage.Format_Grayscale8)
+        np.testing.assert_array_equal(ls.qimage_grid(img), ls.qimage_grid(grey))
+        np.testing.assert_array_equal(tf.gray_array(img), tf.gray_array(grey))
+
+    def test_a_refresh_converts_its_picture_to_grey_once(self):
+        from tests import test_refresh as r
+        converted = []
+        real = ls.to_grey
+
+        def counted(img):
+            converted.append(img.cacheKey())
+            return real(img)
+        ls.to_grey = counted
+        self.addCleanup(setattr, ls, "to_grey", real)
+        cards, _state = r.run([([100, 100, 600, 130], "こんにちは、元気ですか。")], 40, [])
+        self.assertTrue(cards)
+        self.assertEqual(len(converted), 1, converted)
+
 
 if __name__ == "__main__":
     unittest.main()
