@@ -31,6 +31,22 @@ def scrub(text):
     return text.replace(home, "~") if home and home != "/" else text
 
 
+def share_log():
+    """The crash log without message texts, next to the full one."""
+    return CRASH_LOG + ".share"
+
+
+def _append(path, entry):
+    """entry added to a log that keeps its newest MAX_BYTES."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            old = f.read()
+    except OSError:
+        old = ""
+    with open(path, "w", encoding="utf-8") as f:
+        f.write((old + entry)[-MAX_BYTES:])
+
+
 def log_crash(kind, exc_type, exc, tb, name=None):
     """Append one traceback to the crash log (never raises: a crash handler must not crash)."""
     try:
@@ -38,17 +54,9 @@ def log_crash(kind, exc_type, exc, tb, name=None):
         head = "=== %s  lenslate %s  %s  (%s) ===\n" % (datetime.datetime.now().isoformat(timespec="seconds"),
                                                       version.describe(), name or _installed["name"] or "?", kind)
         body = scrub("".join(traceback.format_exception(exc_type, exc, tb)))
-        if len(body) > MAX_BYTES // 2:          # its start and its end are kept, and so is the header above it
-            body = body[:MAX_BYTES // 4] + "\n  …\n" + body[-MAX_BYTES // 4:].split("\n", 1)[-1]
-        old = ""
-        try:
-            with open(CRASH_LOG, encoding="utf-8", errors="replace") as f:
-                old = f.read()
-        except OSError:
-            pass
-        text = (old + head + body + "\n")[-MAX_BYTES:]
-        with open(CRASH_LOG, "w", encoding="utf-8") as f:
-            f.write(text)
+        _append(CRASH_LOG, head + body + "\n")
+        # what `debug-info` shows: written from the error's parts, so no message has to be picked out of a text later
+        _append(share_log(), head + scrub("\n".join(_report(exc))) + "\n\n")
     except Exception:  # noqa: BLE001
         pass
 
@@ -75,19 +83,20 @@ def install(name):
     threading.excepthook = thread_hook
 
 
-def crash_tail(n=60):
+def crash_tail(n=60, path=None):
     try:
-        with open(CRASH_LOG, encoding="utf-8", errors="replace") as f:
+        with open(path or CRASH_LOG, encoding="utf-8", errors="replace") as f:
             return "".join(f.readlines()[-n:])
     except OSError:
         return ""
 
 
-_FRAME = re.compile(r'^(\s+File ")(.*)(", line \d+.*)$')
 # An exception message can carry anything, the words read off the screen included, and nothing tells them apart from
 # ordinary English. So only wording known in advance is shown: lenslate's own messages with their variable parts left
 # out, and a few standard Python ones whose variable parts are names in the code.
 _NAME = r"'[A-Za-z_][\w.]*'"
+# what Python adds after these (where an import looked, a "Did you mean"), left out
+_ADDS_MORE = ("cannot import name", "has no attribute", "is not defined")
 _STANDARD = [re.compile(p) for p in (
     r"(?:module|type object) %s has no attribute %s" % (_NAME, _NAME), r"%s object has no attribute %s" % (_NAME, _NAME),
     r"%s object is not (?:subscriptable|iterable|callable)" % _NAME, r"cannot import name %s from %s" % (_NAME, _NAME),
@@ -96,9 +105,6 @@ _STANDARD = [re.compile(p) for p in (
     r"\[Errno \d+\] [A-Za-z ,'-]+?(?=:|$)",                  # the system's own words; the file named after them is not
     r"[a-z_]{1,20}",                                          # one bare word ("boom", "timeout")
 )]
-_TYPE = re.compile(r"(?:\w+\.)*\w*(?i:error|exception|warning|exit|interrupt|expired|iteration|group)")
-_HEADER = re.compile(r"^=== [^\n]*lenslate [^\n]*\([^()\n]*\) ===$", re.M)   # an entry of the crash log
-_GROUP = re.compile(r"^(\s*(?:\+ |\| ?|\+-))(.*)$")                           # the frame of an exception group
 _PLACEHOLDER = re.compile(r"%(?:\(\w+\))?[-#0 +]*\d*(?:\.\d+)?[sdrifxg]|\{[^{}]*\}")
 _OWN = []
 
@@ -139,67 +145,55 @@ def _own_messages():
     return _OWN
 
 
-def _message(line, sure):
-    """The first line of an exception as it may be shared: its type, and its message only where the wording is known.
-    sure: the line is where a traceback names the error, so whatever stands there is a type."""
-    head, colon, rest = line.partition(": ")
-    if not (re.fullmatch(r"(?:(?:\w+|<locals>)\.)*\w+", head) if sure else _TYPE.fullmatch(head)):
-        return "  …"
-    if not colon:
-        return head
+def _message(text):
+    """An exception message as it may be shared: only where its wording is known."""
+    if not text:
+        return ""
+    first, more = text.split("\n")[0], "\n" in text
     for pattern, safe in _own_messages():
-        if pattern.fullmatch(rest):
-            return "%s: %s" % (head, safe)
+        if pattern.fullmatch(first):
+            return safe + (" …" if more else "")
     for pattern in _STANDARD:
-        m = pattern.match(rest)
+        m = pattern.match(first)
         if not m:
             continue
-        after = rest[m.end():]
-        if not after:
-            return "%s: %s" % (head, m.group(0))
+        after = first[m.end():]
+        if not after and not more:
+            return m.group(0)
         if after.startswith(":"):
-            return "%s: %s: …" % (head, m.group(0))
-        if after.startswith((" (", ". Did you mean")):         # where from, or a suggestion: left out
-            return "%s: %s …" % (head, m.group(0))
-    return head + ": …"
+            return m.group(0) + ": …"
+        if after.startswith((" (", ". Did you mean")) and any(k in m.group(0) for k in _ADDS_MORE):
+            return m.group(0) + " …"
+    return "…"
 
 
-def shareable(tail):
-    """The end of the crash log as it may be pasted into a bug report: where it failed and what kind of error, without
-    the texts a message can carry. (The file on this PC keeps everything.)"""
-    out, trace, said, group = [], False, False, False
-    first = _HEADER.search(tail)        # what comes before the first whole entry could be the middle of a message
-    for line in tail[first.start() if first else 0:].split("\n"):
-        prefix = ""
-        if _HEADER.match(line):
-            group = False
-        elif not said and line.lstrip().startswith("+ Exception Group"):
-            group = True
-        inside = group and _GROUP.match(line)
-        if inside:
-            prefix, line = inside.group(1), inside.group(2)
-            if prefix.endswith("+-") or not line.strip("-+ "):       # a rule between the errors of the group
-                out.append(prefix + line)
-                trace, said = True, False
-                continue
-        frame = _FRAME.match(line)
-        if _HEADER.match(line) or line.startswith(("During handling", "The above exception")) or not line:
-            said = said and not line and not _HEADER.match(line)
-        elif line.startswith(("Traceback (", "Exception Group Traceback (")):
-            trace, said = True, False
-        elif frame and not said:
-            line = frame.group(1) + "/".join(frame.group(2).split("/")[-2:]) + frame.group(3)
-        elif trace and line.startswith(" "):
-            pass                                                    # a line of the program's own source
-        elif not said:
-            line = _message(line, first is not None)
-            trace, said = False, True
-        else:
-            line = "  …"                                            # the rest of a long message
-            if out and out[-1] == prefix + line:
-                continue
-        out.append(prefix + line)
-    return "\n".join(out)
+def _report(exc, seen=None):
+    """The lines of a traceback for a bug report: where it failed and what kind of error, without the texts a message
+    can carry (the full log on this PC keeps everything)."""
+    seen = set() if seen is None else seen
+    seen.add(id(exc))
+    out = []
+    before = exc.__cause__ or (None if exc.__suppress_context__ else exc.__context__)
+    if before is not None and id(before) not in seen:
+        out += _report(before, seen) + ["", "which led to:", ""]
+    if exc.__traceback__ is not None:
+        out.append("Traceback (most recent call last):")
+        for frame in traceback.extract_tb(exc.__traceback__):
+            out.append('  File "%s", line %s, in %s' % ("/".join(frame.filename.split("/")[-2:]), frame.lineno,
+                                                        frame.name))
+            if frame.line:
+                out.append("    " + frame.line)         # the program's own source
+    kind = type(exc)
+    module = "" if kind.__module__ in ("builtins", "__main__") else kind.__module__ + "."
+    try:
+        text = str(exc)
+    except Exception:  # noqa: BLE001
+        text = ""
+    message = _message(text)
+    out.append(module + kind.__qualname__ + (": " + message if message else ""))
+    for part in getattr(exc, "exceptions", ()) if isinstance(exc, BaseExceptionGroup) else ():
+        out += ["  | " + line for line in _report(part, seen)]
+    return out
 
 
 def _distro():
@@ -258,10 +252,10 @@ def text():
             out.append("  %s = %s" % (k, val))
         except Exception:  # noqa: BLE001
             pass
-    tail = crash_tail(10 ** 9)          # redacted as whole entries, shortened afterwards
-    tail = "\n".join(shareable(tail).rstrip().split("\n")[-60:])
+    tail = crash_tail(path=share_log())
     out.append("crash log (%s):" % scrub(CRASH_LOG).replace(os.path.expanduser("~"), "~"))
-    out.append(tail if tail else "  (empty)")
+    older = "  (entries from before this version: `lenslate debug-info crash-log` shows them)"
+    out.append(tail.rstrip() if tail else older if crash_tail(1) else "  (empty)")
     return scrub("\n".join(out)) + "\n"
 
 

@@ -330,6 +330,7 @@ class SecondPass(unittest.TestCase):
         t = debuginfo.text()
         self.assertNotIn("Alice", t)
         self.assertNotIn("opened the door", t)
+        t += debuginfo.crash_tail(10 ** 6, debuginfo.share_log())
         for kept in ("ValueError: …", "RuntimeError: …", "[Errno 2] No such file or directory", "larger"):
             self.assertIn(kept, t)
 
@@ -344,9 +345,6 @@ class SecondPass(unittest.TestCase):
         self.addCleanup(setattr, debuginfo, "CRASH_LOG", saved)
         self.addCleanup(lambda: os.path.exists(path) and os.remove(path))
         read = "".join(("Al", "ice says hello"))
-        with open(path, "w", encoding="utf-8") as f:          # the cut start of a trimmed log
-            f.write("a message cut here === Chapter: %s ===\n%s\n\n" % (read, read))
-
         class Fail(Exception):
             pass
 
@@ -361,12 +359,42 @@ class SecondPass(unittest.TestCase):
                     RuntimeError("quickmt helper failed to start"),
                     ExceptionGroup(read, [ValueError(read), KeyError(read)])):
             crash(exc)
-        t = debuginfo.text()
-        for secret in ("Alice", "Secret Quest"):
+        import threading                                     # a thread's name has brackets of its own
+
+        def work():
+            import queue
+            raise queue.Empty
+        hook = threading.excepthook
+        threading.excepthook = lambda a: debuginfo.log_crash("thread %s" % a.thread.name, a.exc_type, a.exc_value,
+                                                             a.exc_traceback, name="overlay")
+        self.addCleanup(setattr, threading, "excepthook", hook)
+        for exc in (ExceptionGroup("g", [ValueError("first\n\n  " + read + "\n" + read.split()[0])]),
+                    ValueError("alice (%s) waits" % read), ValueError("x\nTraceback (\n  " + read)):
+            crash(exc)
+        worker = threading.Thread(target=work)
+        worker.start()
+        worker.join()
+        t = debuginfo.text() + debuginfo.crash_tail(10 ** 6, debuginfo.share_log())     # every entry, not the last 60
+        for secret in ("Alice", "alice", "Secret Quest"):
             self.assertNotIn(secret, t)
         for kept in ("BadZipFile: …", "Fail: …", "cannot import name 'x' from 'os' …", "has no attribute 'uper' …",
-                     "helper failed to start", "ExceptionGroup: …", "ValueError: …", "KeyError: …"):
+                     "helper failed to start", "ExceptionGroup: …", "ValueError: …", "KeyError: …", "Empty"):
             self.assertIn(kept, t)
+
+    def test_S13_older_crashes_are_pointed_to_not_called_empty(self):
+        import debuginfo
+        saved = debuginfo.CRASH_LOG
+        path = os.path.join(cfgmod.CACHE_DIR, "s13-old.log")
+        os.makedirs(cfgmod.CACHE_DIR, exist_ok=True)
+        debuginfo.CRASH_LOG = path
+        self.addCleanup(setattr, debuginfo, "CRASH_LOG", saved)
+        self.addCleanup(lambda: os.path.exists(path) and os.remove(path))
+        with open(path, "w", encoding="utf-8") as f:            # written by the version before
+            f.write("=== t  lenslate 0.4.1  overlay  (main thread) ===\nValueError: Alice\n\n")
+        t = debuginfo.text()
+        self.assertNotIn("Alice", t)
+        self.assertNotIn("(empty)", t)
+        self.assertIn("lenslate debug-info crash-log", t)
 
     def test_S13_long_tracebacks_keep_their_error_and_leak_nothing(self):
         import sys
@@ -377,18 +405,30 @@ class SecondPass(unittest.TestCase):
         os.makedirs(cfgmod.CACHE_DIR, exist_ok=True)
         self.addCleanup(setattr, debuginfo, "CRASH_LOG", saved)
         self.addCleanup(lambda: os.path.exists(path) and os.remove(path))
-        with open(path, "w", encoding="utf-8") as f:
-            f.write('Alice whispers: run\n\n=== t  lenslate 0  overlay  (x) ===\nTraceback (most recent call last):\n'
-                    + '  File "/opt/app/lenslate.py", line 1, in f\n    step()\n' * 80
-                    + 'RuntimeError: model runner died\n\n'
-                    + '=== t  lenslate 0  overlay  (x) ===\nValueError: bad line "You are not alone\nrun"\n\n'
-                    + '=== t  lenslate 0  overlay  (x) ===\nOSError: cannot open data/Secret Quest/map.json\n\n')
+        def crash(fn):
+            try:
+                fn()
+            except Exception:  # noqa: BLE001
+                debuginfo.log_crash("test", *sys.exc_info(), name="overlay")
+
+        def deep(n):
+            if n:
+                return deep(n - 1)
+            raise RuntimeError("model runner died")
+
+        def fail(exc):
+            def raiser():
+                raise exc
+            return raiser
+        secret = "".join(("Al", "ice"))
+        crash(lambda: deep(80))
+        crash(fail(ValueError('bad line "%s is not alone\nrun"' % secret)))
+        crash(fail(OSError("cannot open data/%s Quest/map.json" % secret)))
         t = debuginfo.text()
-        for secret in ("Alice", "not alone", "Secret Quest"):
-            self.assertNotIn(secret, t)
+        for hidden in ("Alice", "not alone", "Quest"):
+            self.assertNotIn(hidden, t)
         for kept in ("RuntimeError: …", "ValueError: …", "OSError: …"):
             self.assertIn(kept, t)
-        os.remove(path)
         read = "".join(("Al", "ice says hello\n")) * 20000      # (not spelled out in the source line shown)
         try:                                   # longer than the whole log may be: the error is still told
             raise RuntimeError("y" * 30 + "\n" + read)
