@@ -2338,81 +2338,81 @@ msgstr ""
 msgid "The shared window does not fill the screen. Your desktop does not tell lenslate where a window is, so make the game fullscreen or borderless - or run `lenslate share` and share the whole screen (the cards then blink while lenslate reads)."
 msgstr ""
 
-#: lenslate.py:2447
+#: lenslate.py:2503
 msgid "The language model is not downloaded, so lenslate translates with the fast processor translator (machine-like wording). Download it in lenslate's Models page for better translations."
 msgstr ""
 
-#: lenslate.py:2453
+#: lenslate.py:2509
 #, python-format
 msgid ""
 "New names to check: %s\n"
 "lenslate names %s"
 msgstr ""
 
-#: lenslate.py:2455
+#: lenslate.py:2511
 msgid "OCR helper not installed (ocr-venv); using the vision model"
 msgstr ""
 
-#: lenslate.py:2462 lenslate.py:2600
+#: lenslate.py:2518 lenslate.py:2656
 #, python-format
 msgid "Screen sharing: %s"
 msgstr ""
 
-#: lenslate.py:2537
+#: lenslate.py:2593
 msgid "auto on"
 msgstr ""
 
-#: lenslate.py:2537
+#: lenslate.py:2593
 msgid "auto off"
 msgstr ""
 
-#: lenslate.py:2580
+#: lenslate.py:2636
 #, python-format
 msgid "translator: %s"
 msgstr ""
 
-#: lenslate.py:2728
+#: lenslate.py:2784
 msgid "Translating the whole shared window. To read only part of it, pick an area again."
 msgstr ""
 
-#: lenslate.py:2743
+#: lenslate.py:2799
 msgid "Click a window to translate all of it, or drag a box around the text  ·  Esc or right-click to cancel"
 msgstr ""
 
-#: lenslate.py:2744
+#: lenslate.py:2800
 msgid "Click to translate this window"
 msgstr ""
 
-#: lenslate.py:2780
+#: lenslate.py:2836
 msgid "No window found there. Drag a box around the text instead."
 msgstr ""
 
-#: lenslate.py:2795
+#: lenslate.py:2851
 #, python-format
 msgid "Capture failed: %s"
 msgstr ""
 
-#: lenslate.py:2941
+#: lenslate.py:2997
 msgid "The monitors changed since last time: pick the area again."
 msgstr ""
 
-#: lenslate.py:2953
+#: lenslate.py:3009
 msgid "The area from last time: click the game to read it, or pick a new area"
 msgstr ""
 
-#: lenslate.py:2965 lenslate.py:2969
+#: lenslate.py:3021 lenslate.py:3025
 msgid "translating…"
 msgstr ""
 
-#: lenslate.py:3024
+#: lenslate.py:3080
 msgid "auto needs a shared window, not a whole screen (lenslate share)"
 msgstr ""
 
-#: lenslate.py:3202
+#: lenslate.py:3258
 msgid "This desktop does not tell where the mouse pointer is: all cards are shown"
 msgstr ""
 
-#: lenslate.py:3323
+#: lenslate.py:3379
 #, python-format
 msgid "error: %s"
 msgstr ""
