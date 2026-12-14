@@ -68,6 +68,13 @@ class Service:
         ~30 s very first start of the language model). The caches and name lists have their own locks; only a
         different game's name list needs the translation lock (switching it under a running translation would
         change that translation's key)."""
+        # a settings change is followed here too: a pre-translated game has no misses, and kept the old language.
+        # Not while a line is being translated (translate_key follows it then).
+        if cfgmod.mtime() != self.mtime and self.lock.acquire(blocking=False):
+            try:
+                self._follow_config()
+            finally:
+                self.lock.release()
         if self.tr.names.game == (game or "unknown"):
             return self.tr.get(key)
         with self.lock:

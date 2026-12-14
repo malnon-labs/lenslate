@@ -18,6 +18,8 @@
   var BASE = "http://127.0.0.1:__LENSLATE_PORT__/g/" + encodeURIComponent(GAME);
   var SRC_RE = new RegExp("__LENSLATE_SRC__");   // scripts of the languages lenslate translates (config sources)
   var memo = {};          // raw text -> translation (this session)
+  var later = {};         // raw text -> not asked again before this time (not translated yet, or it failed)
+  var RETRY = 10000;      // a HUD draws every frame, and each request stops the game until it is answered
   var down = 0;           // time until which the server is considered unreachable
 
   function available() { return Date.now() > down; }
@@ -41,8 +43,10 @@
     if (!text || !SRC_RE.test(text)) return text;
     var k = kind + "\u0001" + text;
     if (memo[k] !== undefined) return memo[k];
+    if (later["now" + k] > Date.now()) return text;
     var out = request("GET", BASE + "/translate?engine=rpgm&kind=" + kind + "&text=" + encodeURIComponent(text));
     if (out !== null) memo[k] = out;
+    else later["now" + k] = Date.now() + RETRY;
     return out === null ? text : out;
   }
 
@@ -51,13 +55,16 @@
     var todo = [], idx = [];
     for (var i = 0; i < list.length; i++) {
       var t = list[i];
-      if (t && SRC_RE.test(t) && memo[kind + "\u0001" + t] === undefined) { todo.push({text: t, kind: kind}); idx.push(i); }
+      if (t && SRC_RE.test(t) && memo[kind + "\u0001" + t] === undefined && !(later[kind + "\u0001" + t] > Date.now())) { todo.push({text: t, kind: kind}); idx.push(i); }
     }
     if (todo.length) {
       var res = request("POST", BASE + "/batch", JSON.stringify({items: todo, engine: "rpgm", wait: false}));
       if (res) {
         var out = JSON.parse(res).out;
-        for (var j = 0; j < out.length; j++) if (out[j] !== null) memo[kind + "\u0001" + todo[j].text] = out[j];
+        for (var j = 0; j < out.length; j++) {
+          if (out[j] !== null) memo[kind + "\u0001" + todo[j].text] = out[j];
+          else later[kind + "\u0001" + todo[j].text] = Date.now() + RETRY;
+        }
       }
     }
     return list.map(function (t) { var m = memo[kind + "\u0001" + t]; return m === undefined ? t : m; });

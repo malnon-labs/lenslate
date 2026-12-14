@@ -235,6 +235,12 @@ class RpgmPluginScript(unittest.TestCase):
                            text=True, timeout=30)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_a_line_without_a_translation_is_not_asked_for_on_every_redraw(self):
+        r = subprocess.run(["node", os.path.join(ROOT, "tests", "js", "rpgm_retry_test.js")], capture_output=True,
+                           text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
 
 class RenpyHookTests(unittest.TestCase):
     def setUp(self):

@@ -99,3 +99,37 @@ class Daemon(unittest.TestCase):
         gray[40:80, 20:180] = 200
         for box in ([-3, 10, -2, 20], [200, 10, 220, 20], [10, 100, 20, 120], [10, -20, 20, -5]):
             self.assertIsNone(tf.find_panel(gray, box, 10), box)
+
+
+class HookServer(unittest.TestCase):
+    def test_10_a_cached_line_follows_a_language_switch(self):
+        import hookserve
+        fresh_config(self, '[translator]\nlanguage = "English"\n')
+
+        class Translator:
+            kind, model, lang = None, None, "English"
+            names = type("N", (), {"game": "g"})
+
+            def set_language(self, lang):
+                self.lang = lang
+                return ""
+
+            def set_kind(self, kind, llm, force):
+                self.kind, self.model = kind, llm
+                return ""
+
+            def set_game(self, game):
+                pass
+
+            def get(self, key):
+                return "%s in %s" % (key, self.lang)
+
+            def label(self):
+                return "fake"
+
+        svc = hookserve.Service.__new__(hookserve.Service)
+        svc.log, svc.lock, svc.tr, svc.mtime = (lambda _m: None), threading.Lock(), Translator(), cfgmod.mtime()
+        self.assertEqual(svc.lookup("x", "g"), "x in English")
+        time.sleep(0.02)
+        cfgmod.set("translator.language", "Spanish")
+        self.assertEqual(svc.lookup("x", "g"), "x in Spanish")

@@ -35,8 +35,9 @@ init -999 python:
         try:
             return _ls_text(_ls_urlopen(url, timeout=120).read().decode("utf-8"))
         except Exception as e:
-            if "Connection refused" in str(e) or "urlopen error" in str(e):
-                _ls_state["down"] = _ls_time.time() + 30      # lenslate not running: stop asking for 30 s
+            # not running, or it accepts and hangs: stop asking for 30 s (each try would stop the game again)
+            if "Connection refused" in str(e) or "urlopen error" in str(e) or "timed out" in str(e):
+                _ls_state["down"] = _ls_time.time() + 30
             return None
 
     def _ls_batch(texts, kind, wait=False):
