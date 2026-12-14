@@ -35,7 +35,8 @@ _GREETINGS = {"こんにちは": "konnichiwa", "こんばんは": "konbanwa"}
 
 
 def romanize_kana(text):
-    t = _kata_to_hira(text.replace("を", "\1"))   # \1 = hiragana を (katakana ヲ is a plain syllable)
+    # the small ヶ of counting (3ヶ月) is read ka
+    t = _kata_to_hira(text.replace("を", "\1").replace("ヶ", "か"))   # \1 = hiragana を (katakana ヲ is a plain syllable)
     for k, v in _GREETINGS.items():
         t = t.replace(k, "\0" + v + "\0")
     out, i, geminate = [], 0, False
@@ -63,8 +64,8 @@ def romanize_kana(text):
             if c in "しじちぢ":
                 r = _PALATAL[c] + _COMBO[nxt][1:]
             i += 2
-        elif c in _BASE and nxt in _SMALL_V and c in "ふうてでつ":
-            base = {"ふ": "f", "う": "w", "て": "t", "で": "d", "つ": "ts"}.get(c, _BASE[c][:-1])
+        elif c in _BASE and nxt in _SMALL_V and c in "ゔふうてでつ":
+            base = {"ゔ": "v", "ふ": "f", "う": "w", "て": "t", "で": "d", "つ": "ts"}.get(c, _BASE[c][:-1])
             r = base + _SMALL_V[nxt]
             i += 2
         elif c in "しじち" and nxt in _SMALL_V:   # シェ -> she, ジェ -> je, チェ -> che

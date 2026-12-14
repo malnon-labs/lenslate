@@ -19,6 +19,7 @@ import os
 import re
 import sqlite3
 import threading
+import urllib.parse
 import urllib.request
 import zipfile
 
@@ -129,7 +130,7 @@ class SqlDict:
 
     def __init__(self, path, kind):
         self.kind = kind          # "zh": (pinyin, [meanings]); "ja": (reading, meaning)
-        self.db = sqlite3.connect("file:%s?mode=ro" % path, uri=True, check_same_thread=False)
+        self.db = sqlite3.connect("file:%s?mode=ro" % urllib.parse.quote(os.path.abspath(path)), uri=True, check_same_thread=False)
         self.lock = threading.Lock()
         self.memo = {}
 

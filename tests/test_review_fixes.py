@@ -505,3 +505,80 @@ class Desktop(unittest.TestCase):
         page.measure.setChecked(False)
         page.initializePage()          # it is drawn again after the shortcuts dialog
         self.assertFalse(page.measure.isChecked())
+
+
+def picture(path, w=120, h=60):
+    from PySide6.QtGui import QColor, QImage
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    img = QImage(w, h, QImage.Format_RGB32)
+    img.fill(QColor("#202020"))
+    assert img.save(path)
+
+
+class Files(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from tests import SCRATCH
+        self.dir = tempfile.mkdtemp(dir=SCRATCH)
+
+    def test_41_a_picture_named_like_a_language_is_still_an_input(self):
+        import batch
+        picture(os.path.join(self.dir, "menu.zh.png"))
+        picture(os.path.join(self.dir, "title.png"))
+        left = []
+        self.assertEqual([r for _p, r in batch.collect([self.dir], left_out=left)], ["title.png"])
+        self.assertEqual(left, ["menu.zh.png"])          # said, not dropped without a word
+        named = batch.collect([os.path.join(self.dir, "menu.zh.png")])
+        self.assertEqual([r for _p, r in named], ["menu.zh.png"])
+
+    def test_42_two_folders_with_the_same_file_names_keep_both(self):
+        import batch
+        for d in ("one", "two"):
+            picture(os.path.join(self.dir, d, "a.png"))
+        rels = [r for _p, r in batch.collect([os.path.join(self.dir, "one"), os.path.join(self.dir, "two")])]
+        self.assertEqual(len(set(rels)), 2, rels)
+
+    def test_43_one_damaged_list_does_not_stop_the_redraw(self):
+        import batch
+        out = os.path.join(self.dir, "out")
+        for n in ("a", "b", "c"):
+            picture(os.path.join(self.dir, "in", n + ".png"))
+        os.makedirs(out)
+        good = [{"rect": [10, 10, 60, 20], "orig": "x", "tr": "y"}]
+        with open(os.path.join(out, "a.en.json"), "w") as f:
+            f.write("{broken")
+        batch.write_list(os.path.join(out, "b.en.json"), "en", "b.png", [{"rect": [1], "tr": "y"}])
+        batch.write_list(os.path.join(out, "c.en.json"), "en", "c.png", good)
+        r = batch.apply_lists([os.path.join(self.dir, "in")], out, "en", progress=lambda _m: None)
+        self.assertEqual((r["redrawn"], sorted(n for n, _why in r["failed"])), (1, ["a.png", "b.png"]))
+
+    def test_53_a_box_sticking_out_of_the_picture_is_still_erased(self):
+        import batch
+        from PySide6.QtCore import QRect
+        from PySide6.QtGui import QColor, QImage, QPainter
+        img = QImage(100, 60, QImage.Format_RGB32)
+        img.fill(QColor("#000000"))
+        p = QPainter(img)
+        p.fillRect(QRect(0, 0, 20, 10), QColor("#ffffff"))
+        p.end()
+        out = batch.inpaint_text(img, [{"rect": [-5, -5, 40, 25], "tr": "x", "bg": "#000000", "fg": "#ffffff"}])
+        self.assertLess(out.pixelColor(5, 5).red(), 60)
+
+    def test_45_small_letters_in_romaji(self):
+        import reading
+        self.assertEqual(reading.romanize_kana("ヴァイオリン"), "vaiorin")
+        self.assertEqual(reading.romanize_kana("3ヶ月"), "3ka月")
+
+    def test_46_a_dictionary_in_a_folder_with_a_hash_or_question_mark(self):
+        import sqlite3
+        import dictionary
+        folder = os.path.join(self.dir, "a#b?c")
+        os.makedirs(folder)
+        path = os.path.join(folder, "d.db")
+        db = sqlite3.connect(path)
+        db.execute("create table t (x)")
+        db.commit()
+        db.close()
+        got = dictionary.SqlDict(path, "ja")
+        self.assertEqual(got.db.execute("select name from sqlite_master").fetchall(), [("t",)])
+        self.assertEqual(os.listdir(self.dir), ["a#b?c"])

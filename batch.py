@@ -37,16 +37,26 @@ MANIFEST = ".lenslate-batch.json"
 
 
 # ------------------------------------------------------------------------------------------------ files
-def collect(paths, out_suffix_langs=()):
+def collect(paths, out_suffix_langs=(), left_out=None):
     """[(source file, path relative to its root)] for every image under the given files / folders, sorted.
-    Files lenslate wrote itself (name.<lang>.png) are left out, so a run in the same folder never feeds on its own
-    output."""
-    found = []
+    Files lenslate wrote itself (name.<lang>.png) are left out of a folder, so a run in the same folder never feeds
+    on its own output; left_out (a list) gets their names. A file named by itself is always taken."""
+    found, taken = [], set()
+
+    def add(full, rel, root):
+        if rel in taken:      # the same name under two given folders: the folder's own name keeps both
+            rel = os.path.join(os.path.basename(root), rel)
+        n = 2
+        while rel in taken:
+            stem, ext = os.path.splitext(rel)
+            rel, n = "%s-%d%s" % (stem, n, ext), n + 1
+        taken.add(rel)
+        found.append((full, rel))
     for p in paths:
         p = os.path.abspath(p)
         if os.path.isfile(p):
-            if p.lower().endswith(IMG_EXT) and not _is_output(p, out_suffix_langs):
-                found.append((p, os.path.basename(p)))
+            if p.lower().endswith(IMG_EXT):   # asked for by name: a game's own menu.zh.png too
+                add(p, os.path.basename(p), os.path.dirname(p))
             continue
         for root, dirs, files in os.walk(p):
             # lenslate's own output folders (lenslate-<lang>, or a --out folder: it holds the manifest) are not input:
@@ -55,8 +65,12 @@ def collect(paths, out_suffix_langs=()):
                              and not os.path.exists(os.path.join(root, d, MANIFEST)))
             for f in sorted(files):
                 full = os.path.join(root, f)
-                if f.lower().endswith(IMG_EXT) and not _is_output(full, out_suffix_langs):
-                    found.append((full, os.path.relpath(full, p)))
+                if not f.lower().endswith(IMG_EXT):
+                    continue
+                if not _is_output(full, out_suffix_langs):
+                    add(full, os.path.relpath(full, p), p)
+                elif left_out is not None:
+                    left_out.append(os.path.relpath(full, p))
     return found
 
 
@@ -251,7 +265,7 @@ def inpaint_text(img, entries, pad=4, iterations=200):
         bg, fg = QColor(e.get("bg", "#000000")), QColor(e.get("fg", "#ffffff"))
         mask = text_mask(region, (bg.red(), bg.green(), bg.blue()), (fg.red(), fg.green(), fg.blue()))
         inner = np.zeros_like(mask)
-        inner[y - y0:y - y0 + h, x - x0:x - x0 + w] = True
+        inner[max(0, y - y0):max(0, y + h - y0), max(0, x - x0):max(0, x + w - x0)] = True
         mask &= inner                      # only inside the text's own box; the padding supplies the surroundings
         if mask.any():
             arr[y0:y1, x0:x1] = diffuse(region, mask, iterations)
@@ -306,7 +320,11 @@ def run(paths, out=None, text_only=False, force=False, lang=None, translate=None
     import config as cfgmod
     import langs
     lang = lang or langs.target_code(cfgmod.get("translator.language"))   # file names carry the code: photo.pt.png
-    files = collect(paths, [lang])
+    left = []
+    files = collect(paths, [lang], left)
+    if left:
+        progress("left out, they look like lenslate's own output (name one to translate it): %s%s"
+                 % (", ".join(left[:5]), " and %d more" % (len(left) - 5) if len(left) > 5 else ""))
     if preview:
         files = spread(files, preview)
     summary = {"done": 0, "skipped": 0, "failed": [], "empty": [], "stopped": False, "total": len(files)}
@@ -382,7 +400,7 @@ def apply_lists(paths, out=None, lang=None, progress=print, inpaint=False):
         first = os.path.abspath(paths[0])
         out = os.path.join(first if os.path.isdir(first) else os.path.dirname(first), "lenslate-" + lang)
     out = os.path.abspath(out)
-    redrawn, missing = 0, []
+    redrawn, missing, failed = 0, [], []
     for src, rel in collect(paths, [lang]):
         name_img, name_list = output_names(rel, lang)
         lst = os.path.join(out, name_list)
@@ -394,13 +412,18 @@ def apply_lists(paths, out=None, lang=None, progress=print, inpaint=False):
             continue
         alpha = orig.hasAlphaChannel()
         img = orig.convertToFormat(QImage.Format_ARGB32 if alpha else QImage.Format_RGB32)
-        _lang, _source, entries = read_list(lst)
         dst = os.path.join(out, name_img)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        if draw(img, entries, inpaint=inpaint and not alpha).save(dst):
+        try:            # a list edited by hand can be damaged: the other pictures are still redrawn
+            _lang, _source, entries = read_list(lst)
+            saved = draw(img, entries, inpaint=inpaint and not alpha).save(dst)
+        except Exception as e:  # noqa: BLE001
+            failed.append((rel, "%s: %s" % (type(e).__name__, e)))
+            continue
+        if saved:
             redrawn += 1
             progress("redrawn: " + rel)
-    return {"redrawn": redrawn, "missing": missing, "out": out}
+    return {"redrawn": redrawn, "missing": missing, "failed": failed, "out": out}
 
 
 def _helpers(game=None):
@@ -494,7 +517,9 @@ def cli(args):
         r = apply_lists(paths, o["out"], inpaint=o["inpaint"])
         print("%d redrawn from the lists in %s%s" % (r["redrawn"], r["out"], (", no list for: " + ", ".join(r["missing"]))
                                                     if r["missing"] else ""))
-        return 0 if r["redrawn"] else 1
+        for rel, why in r["failed"]:
+            print("not redrawn: %s (%s)" % (rel, why))
+        return 0 if r["redrawn"] and not r["failed"] else 1
     stopped = {"v": False}
     import signal
 

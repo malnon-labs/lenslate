@@ -582,12 +582,13 @@ def report(results, images, out, hw):
     # per image: previews + line-by-line translations
     for n in names:
         h.append("<h2>%s</h2><div class=grid><figure><a href='orig-%s'><img src='orig-%s' loading=lazy></a>"
-                 "<figcaption>original</figcaption></figure>" % (html.escape(n), html.escape(n), html.escape(n)))
+                 "<figcaption>original</figcaption></figure>" % (html.escape(n), html.escape(n, quote=True), html.escape(n, quote=True)))
         for r in results:
             d = r["images"].get(n, {})
             if d.get("preview"):
+                src = html.escape(d["preview"], quote=True)
                 h.append("<figure><a href='%s'><img src='%s' loading=lazy></a><figcaption><b>%s</b> · %.2f s · "
-                         "%d lines</figcaption></figure>" % (d["preview"], d["preview"], r["label"], d["total_s"],
+                         "%d lines</figcaption></figure>" % (src, src, html.escape(r["label"]), d["total_s"],
                                                             d["lines"]))
         h.append("</div>")
         origs = []
@@ -719,7 +720,11 @@ def run_ocr_model(model, reading, gpu, images, out, progress=print):
     for path in images:
         name = os.path.basename(path)
         progress("  %s %s %s: %s" % (model, reading, gpu, name))
-        img = QImage(path).convertToFormat(QImage.Format_RGB32)
+        img = QImage(path)
+        if img.isNull():          # one unreadable file must not end the comparison (and leave the helpers running)
+            res["images"][name] = {"error": "not a readable image"}
+            continue
+        img = img.convertToFormat(QImage.Format_RGB32)
         tf.langs._last_kana[0] = 0.0
         _read_once(img, ocr, tr)   # warm-up for this image size (first-shape cost of the runtime)
         c0 = bench._cpu_s(pid)
@@ -768,7 +773,7 @@ def ocr_report(results, images, out, hw):
          "".join("<th>%s<br><span class=mut>%s</span></th>" % (html.escape(n), "") for n in names) + "</tr>"]
     for r in results:
         row = "<tr><td>%s%s</td><td class=n>%.1f s</td><td class=n>%s</td>" % (
-            label(r), "<br><span class=slow>%s</span>" % r["note"] if r.get("note") else "", r["startup_s"],
+            label(r), "<br><span class=slow>%s</span>" % html.escape(r["note"]) if r.get("note") else "", r["startup_s"],
             "%d MB" % r["gpu_mb"] if r["gpu_mb"] else "—")
         for n in names:
             d = r["images"].get(n, {})
