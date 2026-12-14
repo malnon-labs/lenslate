@@ -1678,6 +1678,20 @@ SLACK = 2              # px kept free beside the text: QML draws a line up to ~1
 def measure_text(text, font, width, anywhere=False):
     """(widest line, height, lines) of text wrapped at width, laid out the way the overlay's QML Text does it
     (QTextLayout, the engine under QML Text; plain-text line breaks become line separators as in QML)."""
+    key = (text, font.key(), float(width), bool(anywhere))
+    got = _MEASURED.get(key)
+    if got is None:
+        if len(_MEASURED) >= 8192:
+            _MEASURED.clear()
+        got = _MEASURED[key] = _lay_out(text, font, width, anywhere)
+    return got
+
+
+# Fitting cards asks the same things again and again, and every partial translation lays all the cards out anew.
+_MEASURED = {}
+
+
+def _lay_out(text, font, width, anywhere):
     from PySide6.QtCore import QPointF
     from PySide6.QtGui import QTextLayout, QTextOption
     lay = QTextLayout(text.replace("\r\n", "\n").replace("\n", "\u2028"), font)

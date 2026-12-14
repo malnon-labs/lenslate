@@ -511,6 +511,10 @@ def merge_rows(lines):
             rh = ry2 - ry1
             overlap = min(y2, ry2) - max(y1, ry1)
             gap = x1 - rx2
+            # not on this row, or further than any reach below: decided before the text is read (16 -> 2 ms on a
+            # screen of 200 fragments)
+            if not (overlap >= 0.6 * min(h, rh) and -0.6 * min(h, rh) <= gap <= 2.5 * min(h, rh)):
+                continue
             # a numbers/symbols-only piece (line number, icon, counter) only joins when directly adjacent.
             # Gaps are measured in the SMALLER line height: one huge bogus box must not pull in text far away.
             # (2.5 for text: OCR splits a line at a wide "……" or a gap left by text still being typed out)
