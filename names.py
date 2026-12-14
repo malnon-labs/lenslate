@@ -102,6 +102,24 @@ def _field(text):
     return re.sub(r"\s+", " ", re.sub(r"[\t\r\n#]+", " ", str(text))).strip()
 
 
+def write_entries(game, rows):
+    """Replace the game's file with rows of (jp, en, "used" | "suggestion" | "rejected"), as edited in the settings
+    window. -> how many were written."""
+    lines = [HEADER.format(game=game).rstrip("\n")]
+    for jp, en, state in rows:
+        jp, en = _field(jp), _field(en)
+        if not jp:
+            continue
+        prefix = {"used": "", "suggestion": "?", "rejected": "-"}[state]
+        if not prefix and jp[0] in "?-":
+            prefix = " "          # "???" is a name too: only the first character of a line marks its state
+        lines.append("%s%s\t%s" % (prefix, jp, en))
+    os.makedirs(NAMES_DIR, exist_ok=True)
+    with open(os.path.join(NAMES_DIR, game + ".tsv"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+    return len(lines) - 1
+
+
 def append_entries(game, pairs, note=""):
     """Add suggestions/rejections ({jp: en or "-"}) to the game's file, keeping everything already there."""
     os.makedirs(NAMES_DIR, exist_ok=True)

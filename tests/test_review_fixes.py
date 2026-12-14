@@ -133,3 +133,105 @@ class HookServer(unittest.TestCase):
         time.sleep(0.02)
         cfgmod.set("translator.language", "Spanish")
         self.assertEqual(svc.lookup("x", "g"), "x in Spanish")
+
+
+class SettingsWindow(unittest.TestCase):
+    def test_11_a_name_list_saved_from_the_window_reads_back_as_written(self):
+        import names as nm
+        rows = [("?さん", "Who", "used"), ("-テスト", "Test", "used"), ("話", "Episode #1", "used"),
+                ("a\tb", "c\nd", "suggestion"), ("x", "", "rejected"), ("", "nothing", "used")]
+        self.addCleanup(os.remove, os.path.join(nm.NAMES_DIR, "review.tsv"))
+        self.assertEqual(nm.write_entries("review", rows), 5)
+        got = nm.read_file(os.path.join(nm.NAMES_DIR, "review.tsv"))
+        self.assertEqual(got, {"?さん": ("ok", "Who"), "-テスト": ("ok", "Test"), "話": ("ok", "Episode 1"),
+                               "a b": ("?", "c d"), "x": ("-", "")})
+
+    def test_16_a_newer_release_candidate_is_newer(self):
+        import updates
+        self.assertTrue(updates.is_newer("v0.5.0-rc2", "0.5.0-rc1"))
+        self.assertTrue(updates.is_newer("v0.5.0", "0.5.0-rc2"))
+        self.assertFalse(updates.is_newer("v0.5.0-rc1", "0.5.0"))
+        os.makedirs(os.path.dirname(updates.STATE), exist_ok=True)
+        self.addCleanup(os.remove, updates.STATE)
+        fresh_config(self, "[general]\ncheck_updates = true\n")
+        for text in ("[1, 2]", '{"time": "yesterday"}'):
+            with open(updates.STATE, "w") as f:
+                f.write(text)
+            self.assertTrue(updates.due(), text)
+
+    def test_19_a_slow_ollama_is_asked_once_not_once_a_model(self):
+        import models
+        calls = []
+
+        def slow(*a, **k):
+            calls.append(a)
+            raise OSError("timed out")
+        real = models.urllib.request.urlopen
+        models.urllib.request.urlopen = slow
+        self.addCleanup(setattr, models.urllib.request, "urlopen", real)
+        models._OLLAMA.clear()
+        self.addCleanup(models._OLLAMA.clear)
+        for _i in range(5):
+            self.assertEqual(models.ollama_models(), set())
+        self.assertEqual(len(calls), 1)
+        models.ollama_models(fresh=True)
+        self.assertEqual(len(calls), 2)
+
+
+class SettingsWindowClicks(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import gui
+        import theme
+        from tests import APP
+        theme.install(APP)
+        cls.app, cls.gui, cls.win = APP, gui, gui.MainWindow()
+
+    def buttons(self, text):
+        from PySide6.QtWidgets import QPushButton
+        return [b for b in self.win.findChildren(QPushButton) if b.text().removeprefix("✓ ") == text]
+
+    def pump(self, until, limit=5.0):
+        end = time.time() + limit
+        while not until() and time.time() < end:
+            self.app.processEvents()
+            time.sleep(0.01)
+        self.assertTrue(until())
+
+    def test_15_the_cpu_button_switches_back_from_reader_only(self):
+        fresh_config(self, '[ocr]\ngpu = "reader"\n')
+        self.win.show_page("Translation")
+        self.win.rebuild_pages()
+        self.app.processEvents()
+        for b in self.buttons("CPU"):
+            b.click()
+        self.pump(lambda: cfgmod.get("ocr.gpu") == "off")
+
+    def test_14_the_tray_asks_before_screen_text_goes_online(self):
+        fresh_config(self, "")
+        asked, answer = [], [False]
+        self.win.confirm_online = lambda: asked.append(1) or answer[0]
+        self.win.tray_translator("online")
+        self.assertEqual((len(asked), cfgmod.get("translator.kind") == "online"), (1, False))
+        answer[0] = True
+        self.win.tray_translator("online")
+        self.assertEqual(cfgmod.get("translator.kind"), "online")
+
+    def test_52_asking_about_the_graphics_reader_does_not_hold_up_the_window(self):
+        import ocrgpu
+        fresh_config(self, "")
+        gate, where = threading.Event(), []
+
+        def slow():
+            where.append(threading.current_thread() is threading.main_thread())
+            gate.wait(5)
+            return True
+        real = ocrgpu.installed, ocrgpu.allowed
+        ocrgpu.installed, ocrgpu.allowed = slow, lambda: True
+        self.addCleanup(lambda: (setattr(ocrgpu, "installed", real[0]), setattr(ocrgpu, "allowed", real[1])))
+        t0 = time.time()
+        self.win.set_step("ocr.gpu", "all")
+        self.assertLess(time.time() - t0, 2.0)
+        gate.set()
+        self.pump(lambda: cfgmod.get("ocr.gpu") == "all")
+        self.assertFalse(where[0])

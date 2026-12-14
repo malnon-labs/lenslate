@@ -21,12 +21,12 @@ EVERY = 24 * 3600
 
 
 def parse(v):
-    """'v0.2.0' / '0.3.0-rc1' -> (0, 2, 0) / (0, 3, 0, -1): a release candidate sorts before its release."""
+    """'v0.2.0' / '0.3.0-rc1' -> (0, 2, 0) / (0, 3, 0, -1, 1): a release candidate sorts before its release."""
     m = re.match(r"v?(\d+(?:\.\d+)*)(?:[-.]?(rc|beta|alpha|pre)\W*(\d*))?", (v or "").strip(), re.I)
     if not m:
         return None
     nums = tuple(int(x) for x in m.group(1).split("."))
-    return nums + ((-1,) if m.group(2) else ())
+    return nums + ((-1, int(m.group(3) or 0)) if m.group(2) else ())
 
 
 def newest(releases):
@@ -59,7 +59,8 @@ def fetch(opener=None):
 def _load():
     try:
         with open(STATE, encoding="utf-8") as f:
-            return json.load(f)
+            d = json.load(f)
+        return d if isinstance(d, dict) and isinstance(d.get("time", 0), (int, float)) else {}
     except (OSError, ValueError):
         return {}
 

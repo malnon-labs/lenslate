@@ -8,6 +8,7 @@ swaps back.
 import os
 import shutil
 import subprocess
+import time
 
 import config as cfgmod
 
@@ -25,6 +26,7 @@ def _uv(*args):
 
 
 _INSTALLED = [None]   # once found installed, it stays installed for this process (install()/remove() reset it)
+_NO_UNTIL = [0.0]     # a "no" is remembered for a moment: pages ask again each time they are drawn
 
 
 def installed():
@@ -32,6 +34,8 @@ def installed():
     when the PC is busy; a failure or timeout is retried once and never remembered as 'not installed')."""
     if _INSTALLED[0]:
         return True
+    if _INSTALLED[0] is False and time.monotonic() < _NO_UNTIL[0]:
+        return False
     for _attempt in range(2):
         try:
             out = subprocess.run([ENGINE_PY, "-I", "-c", "import onnxruntime as o; print(','.join(o.get_available_providers()))"],
@@ -40,6 +44,7 @@ def installed():
                 _INSTALLED[0] = True
                 return True
             if out.strip():          # the engine answered: really not installed
+                _INSTALLED[0], _NO_UNTIL[0] = False, time.monotonic() + 30
                 return False
         except (OSError, subprocess.SubprocessError):
             pass

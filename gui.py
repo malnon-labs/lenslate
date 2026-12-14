@@ -1853,7 +1853,7 @@ class Window(QWidget):
                     now = text
                     now_label = label
                 group.addButton(b)
-                if val != cur:
+                if val != cur or cur != cfgmod.get(key):   # ("reader" shows as CPU, which must still save it)
                     b.clicked.connect(lambda _c=False, k=key, v=val: self.set_step(k, v))
             theme.segment_row(buttons)
             return buttons, now, now_label
@@ -1928,7 +1928,7 @@ class Window(QWidget):
         except OSError:
             pass
 
-    def set_step(self, key, value):
+    def set_step(self, key, value, checked=None):
         """One step changed by hand: check what it needs (download, hardware), then save it."""
         if self.measuring():
             self._click_log("click %s=%s ignored: measuring" % (key, value))
@@ -1945,7 +1945,15 @@ class Window(QWidget):
                     "turn on “Graphics-card reading on older cards (experimental)” under Reading fine-tuning."))
                 self.rebuild_pages()
                 return
-            ok = ocrgpu.installed()
+            if checked is None:     # asking starts the engine's Python (up to a minute on a busy PC): not here
+                if "ocrgpu-check" in self.tasks:
+                    return
+                job = self.start_job(Job(lambda _progress: ocrgpu.installed()), "ocrgpu-check")
+                job.finished_ok.connect(lambda ok: self.set_step(key, value, checked=bool(ok)))
+                job.failed.connect(lambda e: (self.error(_("Graphics-card reader: %s") % e), self.rebuild_pages()))
+                job.start()
+                return
+            ok = checked
             self._click_log("  graphics-card reader installed: %s" % ok)
             if not ok:
                 if QMessageBox.question(self, _("Download the graphics-card reader?"), _(
@@ -1981,6 +1989,24 @@ class Window(QWidget):
             QTimer.singleShot(0, self.offer_model)   # the language model is not downloaded yet: offer it
         p = cfgmod.PRESETS.get(cfgmod.current_preset())
         self.say(_("Now: %s preset.") % _(p["label"]) if p else _("Now: Custom (your own combination)."))
+
+    def confirm_online(self):
+        return QMessageBox.question(self, _("Send text to an online service?"), _(
+            "With the online service, the text on your screen is sent to that company to be translated.\n\n"
+            "Switch to it?")) == QMessageBox.Yes
+
+    def tray_translator(self, kind):
+        """A translator picked in the tray menu: the same checks as on the Translation page."""
+        if kind == cfgmod.get("translator.kind"):
+            return
+        why = option_blocks().get(("translator.kind", kind))
+        if why:
+            self.showNormal()
+            self.error(why)
+            return
+        if kind == "online" and not self.confirm_online():
+            return
+        self.set_step("translator.kind", kind)
 
     def page_presets(self):
         """The Translation page: languages first (everything else depends on them), then the three steps with
@@ -3136,19 +3162,9 @@ class Window(QWidget):
     def save_names(self):
         import names as nm
         game = self.name_game.currentData()
-        lines = [nm.HEADER.format(game=game).rstrip("\n")]
-        for r in range(self.name_table.rowCount()):
-            jp = (self.name_table.item(r, 0).text() if self.name_table.item(r, 0) else "").strip()
-            en = (self.name_table.item(r, 1).text() if self.name_table.item(r, 1) else "").strip()
-            state = self.name_table.cellWidget(r, 2).currentData()
-            if not jp:
-                continue
-            prefix = {"used": "", "suggestion": "?", "rejected": "-"}[state]
-            lines.append("%s%s\t%s" % (prefix, jp, en))
-        os.makedirs(nm.NAMES_DIR, exist_ok=True)
-        with open(os.path.join(nm.NAMES_DIR, game + ".tsv"), "w", encoding="utf-8") as fh:
-            fh.write("\n".join(lines) + "\n")
-        n = len(lines) - 1
+        cell = lambda r, c: self.name_table.item(r, c).text() if self.name_table.item(r, c) else ""  # noqa: E731
+        n = nm.write_entries(game, [(cell(r, 0), cell(r, 1), self.name_table.cellWidget(r, 2).currentData())
+                                    for r in range(self.name_table.rowCount())])
         self.say(ngettext("Saved %s (%d entry).", "Saved %s (%d entries).", n) % (
             _("All games") if game == "global" else game, n))
 
@@ -3345,9 +3361,12 @@ def make_tray(app, win):
     for k, t in TRANSLATOR_NAMES.items():
         a = QAction(_(t), sub, checkable=True)
         a.setChecked(cfgmod.get("translator.kind") == k)
-        a.triggered.connect(lambda _c=False, k=k: save("translator.kind", k, win.error))
+        a.triggered.connect(lambda _c=False, k=k: win.tray_translator(k))
         grp.addAction(a)
         sub.addAction(a)
+        a.setData(k)
+    # the settings can change elsewhere: the tick shows what is set when the menu opens
+    sub.aboutToShow.connect(lambda: [a.setChecked(a.data() == cfgmod.get("translator.kind")) for a in grp.actions()])
     menu.addSeparator()
     a = QAction(_("Stop the overlay"), menu)
     a.triggered.connect(lambda: send("quit"))

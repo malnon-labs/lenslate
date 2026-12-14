@@ -201,12 +201,22 @@ def ollama_running():
         return False
 
 
-def ollama_models():
+_OLLAMA = {}            # address -> (when asked, the models it listed)
+OLLAMA_KEEP = 30        # s; the settings window asks once per listed model, on the thread that draws it
+
+
+def ollama_models(fresh=False):
+    url = _ollama_base()
+    got = _OLLAMA.get(url)
+    if not fresh and got and time.monotonic() - got[0] < OLLAMA_KEEP:
+        return got[1]
     try:
-        with urllib.request.urlopen(_ollama_base() + "/api/tags", timeout=3) as r:
-            return {m["name"] for m in json.load(r).get("models", [])}
+        with urllib.request.urlopen(url + "/api/tags", timeout=1.5) as r:
+            names = {m["name"] for m in json.load(r).get("models", [])}
     except (OSError, ValueError):
-        return set()
+        names = set()
+    _OLLAMA[url] = (time.monotonic(), names)
+    return names
 
 
 def ollama_pull(name, progress):
@@ -324,6 +334,7 @@ def _sizes_of(tree):
 
 def download(name, progress=None):
     """Install a model from the catalog. progress(done_bytes, total_bytes, status) is called as it goes."""
+    _OLLAMA.clear()      # what Ollama lists may be different after this
     m = BY_NAME[name]
     progress = progress or (lambda *a: None)
     builtin = m.kind == "llm" and m.gguf and cfgmod.get("translator.llm_backend") != "ollama"
@@ -335,6 +346,7 @@ def download(name, progress=None):
             if not ollama_running():
                 raise RuntimeError("Ollama is not running (needed for %s)." % m.title)
             ollama_pull(m.ollama, progress)
+            _OLLAMA.clear()
             return m
         return _download_gguf(m, progress)
     tree = _tree(m.repo)
@@ -516,6 +528,7 @@ def _download_gguf(m, progress):
 
 
 def remove(name):
+    _OLLAMA.clear()      # what Ollama lists may be different after this
     m = BY_NAME[name]
     if os.path.isdir(m.path):            # lenslate's own copy (or link)
         shutil.rmtree(m.path)
