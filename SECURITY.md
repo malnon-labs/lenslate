@@ -12,8 +12,11 @@ Only the newest release gets security fixes.
 ## Things worth knowing
 
 - **Window capture on KDE.** To read a game window without asking every time, the source install gives
-  lenslate a private copy of the Python interpreter, which KWin allows to take screenshots. Any script run with
-  that copy can take screenshots silently. To revoke it, delete
+  lenslate a small program of its own, which KWin allows to take screenshots. It runs lenslate and nothing else
+  (`packaging/launcher.c`). That keeps the permission from being there for any script to pick up; it is no barrier to
+  a program set on it, which can edit lenslate's files, or give itself the permission with a desktop file of its own.
+  Without a C compiler at install time, and in the AppImage, it is a copy of Python instead, and any script run with
+  that copy can take screenshots silently. To revoke the permission, delete
   `~/.local/share/applications/net.local.lenslate-capture.desktop` and `~/.local/libexec/lenslate/`. lenslate
   then falls back to Spectacle, which can only read the focused window. Details: [docs/USAGE.md](docs/USAGE.md#platforms).
 - **The hook server** (`lenslate serve`) listens on 127.0.0.1 only, and refuses requests that come from web pages.

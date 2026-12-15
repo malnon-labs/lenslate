@@ -333,11 +333,12 @@ Typewriter text
   above fullscreen games, and it uses Qt's *software* renderer on purpose (the GPU renderer silently draws nothing
   when the game and a model fill the graphics memory). Capture: KWin's window capture (~20 ms, works when the
   window is not focused, never contains the cards). KWin allows that interface only for programs listed in a
-  desktop file, so the installer gives lenslate a private copy of the Python interpreter
+  desktop file, so the installer builds lenslate a small program of its own
   (`~/.local/libexec/lenslate/lenslate-python`, `net.local.lenslate-capture.desktop` with
-  `X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2`). Any script run with that copy can take screenshots
-  silently; delete the desktop file and the copy to revoke it (lenslate then falls back to Spectacle: only the
-  focused window, auto-refresh pauses when unfocused). After a Python update, re-run the installer.
+  `X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2`) that runs lenslate and nothing else. It needs gcc;
+  without it (and in the AppImage) it is a copy of Python, and any script run with that copy can take screenshots
+  silently. Delete the desktop file and the program to revoke the permission (lenslate then falls back to Spectacle:
+  only the focused window, auto-refresh pauses when unfocused). After a Python update it is made again by itself.
 - **X11 sessions** (new 2026-11-11; tested on Linux Mint 22.3 Cinnamon with 125 % scaling, windowed and fullscreen
   test windows, Slay the Spire 2 fullscreen, and on a bare nested X server). `x11.py` takes the window you clicked
   in the picker (or, after a drawn box, the window on top of the area) and captures it through the Composite extension (the window's own picture: no cards in it, also when covered). The

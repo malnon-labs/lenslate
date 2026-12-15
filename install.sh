@@ -262,17 +262,20 @@ LENSLATE_OCR_GPU=off "$ENGINE/bin/python" -I -c 'import sys; sys.path.insert(0, 
 RUNPY="$PY"
 if [ "${XDG_SESSION_TYPE:-}" = wayland ] && [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]]; then
   say "KDE Wayland: allowing lenslate to capture game windows directly"
-  # KWin allows its screenshot interface only for programs listed in a desktop file. lenslate gets its own copy
-  # of the Python interpreter, so only lenslate (not every Python script) has that permission.
+  # KWin allows its screenshot interface only for programs listed in a desktop file. lenslate gets a program of its
+  # own that runs only lenslate (packaging/launcher.c); without a C compiler, its own copy of the Python interpreter.
   mkdir -p "$LIBEXEC"
-  cp "$(readlink -f "$PY")" "$LIBEXEC/lenslate-python"
+  if ! bash "$APPDIR/packaging/build-launcher.sh" "$LIBEXEC/lenslate-python" "$PY" "$APPDIR/lenslate.py"; then
+    warn "could not build the launcher: using a copy of Python, which any script run with it could use to take screenshots (with gcc installed, run ./install.sh again)"
+    cp "$(readlink -f "$PY")" "$LIBEXEC/lenslate-python"
+  fi
   readlink -f "$PY" > "$LIBEXEC/lenslate-python.source"
   RUNPY="$LIBEXEC/lenslate-python"
   cat > "$APPS/net.local.lenslate-capture.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=lenslate screen capture
-Comment=Private Python interpreter for lenslate; allowed to use KWin's screenshot interface (window capture without the overlay)
+Comment=lenslate's own program; allowed to use KWin's screenshot interface (window capture without the overlay)
 Exec="$RUNPY"
 NoDisplay=true
 X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2
@@ -281,15 +284,16 @@ fi
 
 cat > "$BIN/lenslate" <<EOF
 #!/bin/bash
-# lenslate (installed by install.sh). Runs on $( [ "$OWN_QT" = 1 ] && echo "its own Python environment with Qt from PyPI" || { [ "$RUNPY" = "$PY" ] && echo "the system Python" || echo "a private copy of the system Python that KWin lets capture windows"; } ).
+# lenslate (installed by install.sh). Runs on $( [ "$OWN_QT" = 1 ] && echo "its own Python environment with Qt from PyPI" || { [ "$RUNPY" = "$PY" ] && echo "the system Python" || echo "its own launcher that KWin lets capture windows"; } ).
 PY="$RUNPY"
 SYS="$PY"
 if [ "\$PY" != "\$SYS" ]; then
-  # the private copy only starts with the libpython of the Python it was copied from: after a distro upgrade
-  # (Fedora 44 -> 45: 3.14 -> 3.15) it could not start at all. Copy the system Python again when it changed.
+  # it only starts with the libpython of the Python it was made for: after a distro upgrade (Fedora 44 -> 45:
+  # 3.14 -> 3.15) it could not start at all. Make it again when the system Python changed.
   src="\$(readlink -f "\$SYS")"
   if [ ! -x "\$PY" ] || [ "\$(cat "\$PY.source" 2>/dev/null)" != "\$src" ]; then
-    if cp "\$src" "\$PY.new" 2>/dev/null && mv -f "\$PY.new" "\$PY"; then
+    if bash "$APPDIR/packaging/build-launcher.sh" "\$PY" "\$SYS" "$APPDIR/lenslate.py" >/dev/null 2>&1 ||
+       { cp "\$src" "\$PY.new" 2>/dev/null && mv -f "\$PY.new" "\$PY"; }; then
       echo "\$src" > "\$PY.source"
     else
       PY="\$SYS"
