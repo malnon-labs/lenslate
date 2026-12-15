@@ -334,7 +334,7 @@ Typewriter text
   when the game and a model fill the graphics memory). Capture: KWin's window capture (~20 ms, works when the
   window is not focused, never contains the cards). Up to Plasma 6.7, KWin allows that interface only for programs
   listed in a desktop file (6.8 allows every program), so the installer builds lenslate a small program of its own
-  (`~/.local/libexec/lenslate/lenslate-python`, `net.local.lenslate-capture.desktop` with
+  (`~/.local/libexec/lenslate/lenslate-python`, `net.local.lenslate-capture.desktop`, for the AppImage `net.local.lenslate-appimage-capture.desktop`, with
   `X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2`) that runs lenslate and nothing else. It needs gcc;
   without it (and in the AppImage) it is a copy of Python, and any script run with that copy can take screenshots
   silently. Delete the desktop file and the program to revoke the permission (lenslate then falls back to Spectacle:

@@ -18,7 +18,8 @@ Only the newest release gets security fixes.
   a program set on it, which can edit lenslate's files, or give itself the permission with a desktop file of its own.
   Without a C compiler at install time, and in the AppImage, it is a copy of Python instead, and any script run with
   that copy can take screenshots silently. To revoke the permission, delete
-  `~/.local/share/applications/net.local.lenslate-capture.desktop` and `~/.local/libexec/lenslate/`. lenslate
+  `~/.local/share/applications/net.local.lenslate-capture.desktop` (the AppImage's:
+  `net.local.lenslate-appimage-capture.desktop`) and `~/.local/libexec/lenslate/`. lenslate
   then falls back to Spectacle, which can only read the focused window. Details: [docs/USAGE.md](docs/USAGE.md#platforms).
 - **The hook server** (`lenslate serve`) listens on 127.0.0.1 only, and refuses requests that come from web pages.
   A local page (`file://`) or browser extension also needs the server's password, which only the game hooks lenslate
