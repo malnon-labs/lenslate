@@ -242,6 +242,29 @@ class SettingsWindowClicks(unittest.TestCase):
                 b.click()
         self.assertIn(("ocr.gpu", "off"), clicked)
 
+    def test_a_preset_picked_while_the_graphics_reader_is_checked_stays(self):
+        import ocrgpu
+        from PySide6.QtWidgets import QMessageBox
+        fresh_config(self, "")
+        release, asked = threading.Event(), []
+        real = ocrgpu.allowed, ocrgpu.installed, QMessageBox.question
+
+        def undo():
+            ocrgpu.allowed, ocrgpu.installed, QMessageBox.question = real
+        self.addCleanup(undo)
+        ocrgpu.allowed = lambda: True
+        ocrgpu.installed = lambda: release.wait(5) and True
+        QMessageBox.question = lambda *a, **k: asked.append(a) or QMessageBox.No
+        self.win.offer_model = lambda: None
+        self.addCleanup(self.win.__dict__.pop, "offer_model", None)
+        self.win.set_step("ocr.gpu", "all")
+        self.win.pick_preset("nogpu", check=False)
+        release.set()
+        self.pump(lambda: "ocrgpu-check" not in self.win.tasks)
+        for _i in range(20):
+            self.app.processEvents()
+        self.assertEqual((cfgmod.get("ocr.gpu"), cfgmod.get("general.preset"), asked), ("off", "nogpu", []))
+
     def test_14_the_tray_asks_before_screen_text_goes_online(self):
         fresh_config(self, "")
         asked, answer = [], [False]

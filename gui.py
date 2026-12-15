@@ -1179,6 +1179,7 @@ class Window(QWidget):
         if check and not self.preset_fits(name):
             self.rebuild_pages()   # the clicked button/card goes back to the current preset
             return
+        self._gpu_wanted = None        # a graphics-card reader check still running must not undo the preset
         try:
             cfgmod.apply_preset(name)
         except cfgmod.ConfigError as e:
@@ -1883,9 +1884,11 @@ class Window(QWidget):
             if checked is None:     # asking starts the engine's Python (up to a minute on a busy PC): not here
                 if "ocrgpu-check" in self.tasks:
                     return
+                before = cfgmod.get("ocr.gpu")       # (the setup window may change it while the check runs)
                 job = self.start_job(Job(lambda _progress: ocrgpu.installed()), "ocrgpu-check")
                 job.finished_ok.connect(lambda ok: self.set_step(key, value, checked=bool(ok))
-                                        if self._gpu_wanted == value else self.rebuild_pages())
+                                        if self._gpu_wanted == value and cfgmod.get("ocr.gpu") == before
+                                        else self.rebuild_pages())
                 job.failed.connect(lambda e: (self.error(_("Graphics-card reader: %s") % e), self.rebuild_pages()))
                 job.start()
                 return
