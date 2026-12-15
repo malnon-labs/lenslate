@@ -434,6 +434,8 @@ def writable(desk):
 
 
 def _bus(*args):
+    if args[0] == "owners":      # (not a D-Bus method: who has a key is asked as JSON)
+        return _who_has(args[1])
     r = subprocess.run(["busctl", "--user", "call", "org.kde.kglobalaccel", "/kglobalaccel", "org.kde.KGlobalAccel"]
                        + [str(a) for a in args], capture_output=True, text=True, timeout=10)
     if r.returncode != 0:
@@ -536,13 +538,10 @@ def conflicts(desk, keys, gs=_gs, bus=_bus):
     return out
 
 
-def _kde_owners(code, bus=_bus):
-    """[(component, "Friendly component: friendly action")] of KDE shortcuts on a key code."""
+def _who_has(code):
     r = subprocess.run(["busctl", "--user", "--json=short", "call", "org.kde.kglobalaccel", "/kglobalaccel",
                         "org.kde.KGlobalAccel", "getGlobalShortcutsByKey", "i", str(code)],
-                       capture_output=True, text=True, timeout=10) if bus is _bus else None
-    if r is None:
-        return bus("owners", code)
+                       capture_output=True, text=True, timeout=10)
     if r.returncode != 0:
         raise RuntimeError(r.stderr.strip())
     import json
@@ -550,6 +549,11 @@ def _kde_owners(code, bus=_bus):
     # each: [componentUnique, componentFriendly?, ...] - KGlobalShortcutInfo: (uniqueName, friendlyName,
     # componentUniqueName, componentFriendlyName, contextUniqueName, contextFriendlyName, keys, defaultKeys)
     return [(row[2], "%s: %s" % (row[3] or row[2], row[1] or row[0])) for row in data]
+
+
+def _kde_owners(code, bus=_bus):
+    """[(component, "Friendly component: friendly action")] of KDE shortcuts on a key code."""
+    return bus("owners", code)
 
 
 def _kde_desktop_file(action, f, cmd, real=True):
