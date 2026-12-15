@@ -1,5 +1,6 @@
 """The "Simplifications" of docs/review/2026-12-review.md (PR #1): the same results with less work, and the small
 fixes listed there."""
+import json
 import os
 import shutil
 import subprocess
@@ -73,6 +74,14 @@ class SmallFixes(unittest.TestCase):
             with mock.patch("os.listdir", return_value=order):
                 self.assertEqual(hooks.game_id("/games/x"), nm.game_id("a_game.exe"))
 
+    def test_a_game_keeps_the_id_its_hook_was_installed_with(self):
+        game = temp_dir(self)
+        for n in ("a_game.exe", "b_game.exe"):
+            open(os.path.join(game, n), "w").close()
+        with open(os.path.join(game, hooks.MARK), "w") as f:
+            json.dump({"game": "b-game"}, f)
+        self.assertEqual(hooks.game_id(game), "b-game")
+
     def test_counting_names_does_not_grow_without_end(self):
         n = nm.NameBook()
         many = [chr(0x30a1 + i % 80) + chr(0x30a1 + i // 80 % 80) + "ン" for i in range(nm.MAX_COUNTED + 500)]
@@ -104,6 +113,25 @@ class SmallFixes(unittest.TestCase):
             calls = f.read().split("\n")
         self.assertIn("native-host uninstall", calls)
         self.assertIn("hotkeys remove", calls)
+
+
+class Shortcuts(unittest.TestCase):
+    def test_a_key_another_program_has_is_still_found_through_the_dialogs_cache(self):
+        import hotkeys as hk
+
+        def busctl(argv, **kw):
+            owners = {"data": [[["app", "App", "other.desktop", "Other App", "c", "C", [], []]]]}
+            out = json.dumps(owners) if "getGlobalShortcutsByKey" in argv else "ai 0"
+            return subprocess.CompletedProcess(argv, 0, out, "")
+        asked = []
+
+        def cached(*args):                     # what ShortcutsDialog passes in place of hk._bus
+            asked.append(args)
+            return hk._bus(*args)
+        with mock.patch.object(subprocess, "run", side_effect=busctl):
+            bad = hk.conflicts("kde", {"select": "Ctrl+Alt+Z"}, bus=cached)
+        self.assertEqual(bad, {"select": "Other App: App"})
+        self.assertIn("owners", [a[0] for a in asked])         # and the answer can be kept
 
 
 class OcrHelper(unittest.TestCase):

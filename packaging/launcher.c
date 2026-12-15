@@ -16,7 +16,7 @@ int main(int argc, char **argv)
 {
     void *python = dlopen(LENSLATE_LIBPYTHON, RTLD_NOW | RTLD_GLOBAL);
     int (*run)(int, char **) = python ? (int (*)(int, char **))dlsym(python, "Py_BytesMain") : NULL;
-    char **args = calloc((size_t)argc + 5, sizeof *args);
+    char **args = calloc((size_t)argc + 4, sizeof *args);
     int n = 0, i = 1;
 
     if (!run || !args) {
@@ -25,7 +25,6 @@ int main(int argc, char **argv)
     }
     args[n++] = LENSLATE_PYTHON;        /* sys.executable: what lenslate starts its other scripts with */
     args[n++] = "-E";                   /* no PYTHONPATH, PYTHONSTARTUP ... */
-    args[n++] = "-s";                   /* no user site-packages */
     args[n++] = LENSLATE_SCRIPT;
     if (i < argc && strcmp(argv[i], LENSLATE_SCRIPT) == 0)      /* called like a Python: lenslate-python lenslate.py */
         i++;

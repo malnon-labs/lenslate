@@ -51,7 +51,7 @@ class Launcher(unittest.TestCase):
         argv, executable, no_user_site, own = self.run_it(self.script, "now")      # `lenslate-python lenslate.py now`
         self.assertEqual(argv, [self.script, "now"])
         self.assertEqual(os.path.realpath(executable), os.path.realpath(sys.executable))     # what it starts others with
-        self.assertEqual((no_user_site, own), (1, "own module"))
+        self.assertEqual((no_user_site, own), (0, "own module"))    # pip --user packages are seen
 
 
 class Wrapper(unittest.TestCase):

@@ -2358,11 +2358,11 @@ msgstr "ゲームを 1 回クリックしてください。lenslate が読むウ
 msgid "The shared window does not fill the screen. Your desktop does not tell lenslate where a window is, so make the game fullscreen or borderless - or run `lenslate share` and share the whole screen (the cards then blink while lenslate reads)."
 msgstr "共有したウィンドウが画面全体を覆っていません。デスクトップはウィンドウの位置を lenslate に伝えないため、ゲームをフルスクリーンかボーダーレスにするか、`lenslate share` を実行して画面全体を共有してください（その場合、読み取り中はカードが点滅します）。"
 
-#: lenslate.py:2514
+#: lenslate.py:2513
 msgid "The language model is not downloaded, so lenslate translates with the fast processor translator (machine-like wording). Download it in lenslate's Models page for better translations."
 msgstr "言語モデルがダウンロードされていないため、lenslate はプロセッサーの高速翻訳器で訳しています（機械的な言い回しになります）。より良い翻訳には lenslate の「モデル」ページでダウンロードしてください。"
 
-#: lenslate.py:2520
+#: lenslate.py:2519
 #, python-format
 msgid ""
 "New names to check: %s\n"
@@ -2371,89 +2371,89 @@ msgstr ""
 "確認が必要な新しい名前：%s\n"
 "lenslate names %s"
 
-#: lenslate.py:2522
+#: lenslate.py:2521
 msgid "OCR helper not installed (ocr-venv); using the vision model"
 msgstr "OCR ヘルパー（ocr-venv）がインストールされていません。画像モデルを使います"
 
-#: lenslate.py:2529 lenslate.py:2667
+#: lenslate.py:2528 lenslate.py:2666
 #, python-format
 msgid "Screen sharing: %s"
 msgstr "画面共有：%s"
 
-#: lenslate.py:2604
+#: lenslate.py:2603
 msgid "auto on"
 msgstr "自動 オン"
 
-#: lenslate.py:2604
+#: lenslate.py:2603
 msgid "auto off"
 msgstr "自動 オフ"
 
-#: lenslate.py:2647
+#: lenslate.py:2646
 #, python-format
 msgid "translator: %s"
 msgstr "翻訳エンジン：%s"
 
-#: lenslate.py:2795
+#: lenslate.py:2794
 msgid "Translating the whole shared window. To read only part of it, pick an area again."
 msgstr "共有中のウィンドウ全体を翻訳します。一部だけを読むには、もう一度範囲を選んでください。"
 
-#: lenslate.py:2810
+#: lenslate.py:2809
 msgid "Click a window to translate all of it, or drag a box around the text  ·  Esc or right-click to cancel"
 msgstr "ウィンドウをクリックすると全体を翻訳、ドラッグすると文字の範囲を指定  ·  Esc か右クリックで取消"
 
-#: lenslate.py:2811
+#: lenslate.py:2810
 msgid "Click to translate this window"
 msgstr "クリックでこのウィンドウを翻訳"
 
-#: lenslate.py:2847
+#: lenslate.py:2846
 msgid "No window found there. Drag a box around the text instead."
 msgstr "そこにウィンドウが見つかりません。代わりに文字をドラッグで囲んでください。"
 
-#: lenslate.py:2862
+#: lenslate.py:2861
 #, python-format
 msgid "Capture failed: %s"
 msgstr "キャプチャに失敗しました：%s"
 
-#: lenslate.py:3008
+#: lenslate.py:3007
 msgid "The monitors changed since last time: pick the area again."
 msgstr "前回からモニターが変わりました。範囲を選び直してください。"
 
-#: lenslate.py:3020
+#: lenslate.py:3019
 msgid "The area from last time: click the game to read it, or pick a new area"
 msgstr "前回の範囲です。ゲームをクリックすると読みます。新しい範囲を選ぶこともできます"
 
-#: lenslate.py:3032 lenslate.py:3036
+#: lenslate.py:3031 lenslate.py:3035
 msgid "translating…"
 msgstr "翻訳中…"
 
-#: lenslate.py:3091
+#: lenslate.py:3090
 msgid "auto needs a shared window, not a whole screen (lenslate share)"
 msgstr "自動翻訳には画面全体ではなく、共有したウィンドウが必要です（lenslate share）"
 
-#: lenslate.py:3269
+#: lenslate.py:3268
 msgid "This desktop does not tell where the mouse pointer is: all cards are shown"
 msgstr "このデスクトップはマウスポインターの位置を教えてくれません。すべてのカードを表示します"
 
-#: lenslate.py:3390
+#: lenslate.py:3389
 #, python-format
 msgid "error: %s"
 msgstr "エラー：%s"
 
-#: config.py:399
+#: config.py:402
 #, python-format
 msgid "Your settings file had a mistake in it, so lenslate went back to the last settings that worked. The file with the mistake was kept as %s."
 msgstr "設定ファイルに誤りがあったため、lenslate は最後に正しく動いた設定に戻しました。誤りのあるファイルは %s として保存されています。"
 
-#: config.py:402
+#: config.py:405
 #, python-format
 msgid "Your settings file had a mistake in it and there was no earlier copy, so lenslate started with the standard settings. The file with the mistake was kept as %s."
 msgstr "設定ファイルに誤りがあり、以前のコピーもなかったため、lenslate は標準の設定で起動しました。誤りのあるファイルは %s として保存されています。"
 
-#: config.py:542
+#: config.py:545
 msgid "lenslate settings. Lines starting with # are explanations or unchanged defaults: remove the # in front of a setting to change it. lenslate picks up changes while running."
 msgstr "lenslate の設定。# で始まる行は説明か、変更していない初期値です。設定の前の # を消すと変更できます。変更は lenslate の実行中に反映されます。"
 
-#: config.py:555
+#: config.py:558
 #, python-format
 msgid "one of: %s"
 msgstr "次のいずれか：%s"

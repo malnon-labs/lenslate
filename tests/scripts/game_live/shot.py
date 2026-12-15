@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Screenshot of one window on KDE Wayland through KWin (the same call lenslate's overlay uses), for live tests.
 
-Run it with lenslate's private interpreter, the only one KWin lets capture windows:
-  ~/.local/libexec/lenslate/lenslate-python tests/scripts/game_live/shot.py CLASS_OR_TITLE OUT.png [MAX_WIDTH]
-  ~/.local/libexec/lenslate/lenslate-python tests/scripts/game_live/shot.py --list
+KWin lets only programs named in a desktop file capture windows, and lenslate's own launcher runs only lenslate. So
+this script gets a launcher of its own (see README.md), then:
+  ~/.local/libexec/lenslate/shot CLASS_OR_TITLE OUT.png [MAX_WIDTH]
+  ~/.local/libexec/lenslate/shot --list
 
 CLASS_OR_TITLE: part of the window class or title, any case ("risk of rain"). The overlay's cards are never in the
 picture (they are a separate surface): to see the cards, use Spectacle (`spectacle -b -n -f -o out.png`), and never

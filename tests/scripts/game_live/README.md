@@ -3,9 +3,17 @@
 Helpers for driving a real game and lenslate together without a person at the keyboard. First used 2026-11-12 on
 Risk of Rain 2; everything below was measured in that session.
 
+For `shot.py`, once (from the repository; remove the two files afterwards to take the permission back):
+
+```sh
+packaging/build-launcher.sh ~/.local/libexec/lenslate/shot "$(command -v python3)" "$PWD/tests/scripts/game_live/shot.py"
+printf '[Desktop Entry]\nType=Application\nName=lenslate test screenshots\nExec=%s\nNoDisplay=true\nX-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2\n' \
+  "$HOME/.local/libexec/lenslate/shot" > ~/.local/share/applications/net.local.lenslate-shot.desktop
+```
+
 | File | What it does |
 |---|---|
-| `shot.py` | screenshot of one window through KWin (run with `~/.local/libexec/lenslate/lenslate-python`); no cards in it |
+| `shot.py` | screenshot of one window through KWin (its own launcher, below); no cards in it |
 | `screen.sh` | the primary monitor as the user sees it, cards included (Spectacle) |
 | `input.sh` | fake keys, clicks and pointer moves (ydotool), window focus (kdotool) |
 | `ror2_language.sh` | Risk of Rain 2: switch the game language from the main menu |
