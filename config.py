@@ -28,33 +28,29 @@ def hook_token():
     """The password of the hook server (`lenslate serve`) for requests from pages and extensions: made once, readable
     by this user only, and written into the game hooks that need it."""
     path = os.path.join(CONFIG_DIR, "hook-token")
-    for _attempt in range(3):
+
+    def read():
         try:
             with open(path, encoding="ascii", errors="replace") as f:
                 got = f.read().strip()
-            if len(got) >= 16 and all(c.isascii() and (c.isalnum() or c in "-_") for c in got):
-                return got
-            os.remove(path)                 # empty or damaged: made again
         except FileNotFoundError:
-            pass
-        os.makedirs(CONFIG_DIR, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(prefix="hook-token.", dir=CONFIG_DIR)      # (0600)
+            return None
+        return got if len(got) >= 16 and all(c.isascii() and (c.isalnum() or c in "-_") for c in got) else None
+
+    token = read()
+    if token:
+        return token
+    os.makedirs(CONFIG_DIR, exist_ok=True)
+    with _file_lock():                          # one process makes it; the others then read what it made
+        token = read()
+        if token:
+            return token
         token = secrets.token_urlsafe(18)
+        fd, tmp = tempfile.mkstemp(prefix="hook-token.", dir=CONFIG_DIR)      # (0600)
         with os.fdopen(fd, "w") as f:
             f.write(token)
-        try:
-            os.link(tmp, path)              # whole or not at all: another process never reads a half-made one
-        except FileExistsError:
-            pass                            # another process was first: its password is read
-        except OSError:                     # a disk without hard links (some network and FUSE mounts)
-            try:
-                with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
-                    f.write(token)
-            except FileExistsError:
-                pass
-        finally:
-            os.remove(tmp)
-    raise RuntimeError("could not make the hook server's password (%s)" % path)
+        os.replace(tmp, path)                   # whole or not at all: nobody reads a half-made one
+    return token
 
 
 

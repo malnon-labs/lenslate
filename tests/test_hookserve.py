@@ -2,7 +2,12 @@
 import http.client
 import json
 import os
+import shutil
+import subprocess
+import sys
+import tempfile
 import threading
+import time
 import unittest
 from unittest import mock
 from http.server import ThreadingHTTPServer
@@ -147,16 +152,6 @@ class ServerTests(unittest.TestCase):
         open(path, "w").close()
         self.assertGreaterEqual(len(cfgmod.hook_token()), 16)
         os.remove(path)
-        real = os.link
-
-        def beaten(src, dst):                  # another process made it a moment before
-            with open(dst, "w") as f:
-                f.write("theirs-theirs-theirs-24")
-            real(src, dst)
-        with mock.patch.object(os, "link", side_effect=beaten):
-            self.assertEqual(cfgmod.hook_token(), "theirs-theirs-theirs-24")
-        self.assertEqual([n for n in os.listdir(cfgmod.CONFIG_DIR) if n.startswith("hook-token")], ["hook-token"])
-        os.remove(path)
         self.assertIsNone(hookserve.unlocked({}, "/k//translate", "secret"))
 
     def test_a_damaged_password_is_made_again_and_a_disk_without_hard_links_works(self):
@@ -177,7 +172,25 @@ class ServerTests(unittest.TestCase):
         self.assertRegex(made, r"\A[A-Za-z0-9_-]{24}\Z")
         self.assertEqual(cfgmod.hook_token(), made)
         self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
-        self.assertEqual([n for n in os.listdir(cfgmod.CONFIG_DIR) if n.startswith("hook-token")], ["hook-token"])
+        self.assertEqual([n for n in os.listdir(cfgmod.CONFIG_DIR) if n.startswith("hook-token.")], [])
+
+    def test_processes_starting_together_get_the_same_password(self):
+        home = tempfile.mkdtemp()                     # a setup of its own: no password yet
+        self.addCleanup(shutil.rmtree, home, True)
+        env = dict(os.environ, XDG_CONFIG_HOME=home)
+        code = ("import os, sys, time\nsys.path.insert(0, %r)\nimport config\n"
+                "if os.environ.get('NO_LINKS'):\n    def no(*a): raise OSError(95, 'not supported')\n    os.link = no\n"
+                "time.sleep(max(0, %r - time.time()))\nprint(config.hook_token())\n")
+        for links in ("", "1"):
+            shutil.rmtree(os.path.join(home, "lenslate"), True)
+            go = time.time() + 1.5
+            runs = [subprocess.Popen([sys.executable, "-c", code % (ROOT, go)], stdout=subprocess.PIPE, text=True,
+                                     env=dict(env, NO_LINKS=links)) for _ in range(8)]
+            got = {p.communicate(timeout=60)[0].strip() for p in runs}
+            self.assertEqual(len(got), 1, got)
+            self.assertEqual(len(got.pop()), 24)
+            with open(os.path.join(home, "lenslate", "hook-token")) as f:
+                self.assertEqual(len(f.read()), 24)
 
     def test_with_the_password_the_path_means_what_it_did(self):
         k = "/k/" + cfgmod.hook_token()

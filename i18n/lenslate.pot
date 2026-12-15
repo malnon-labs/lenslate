@@ -2417,21 +2417,21 @@ msgstr ""
 msgid "error: %s"
 msgstr ""
 
-#: config.py:409
+#: config.py:405
 #, python-format
 msgid "Your settings file had a mistake in it, so lenslate went back to the last settings that worked. The file with the mistake was kept as %s."
 msgstr ""
 
-#: config.py:412
+#: config.py:408
 #, python-format
 msgid "Your settings file had a mistake in it and there was no earlier copy, so lenslate started with the standard settings. The file with the mistake was kept as %s."
 msgstr ""
 
-#: config.py:552
+#: config.py:548
 msgid "lenslate settings. Lines starting with # are explanations or unchanged defaults: remove the # in front of a setting to change it. lenslate picks up changes while running."
 msgstr ""
 
-#: config.py:565
+#: config.py:561
 #, python-format
 msgid "one of: %s"
 msgstr ""
