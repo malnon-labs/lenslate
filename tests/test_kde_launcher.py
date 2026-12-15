@@ -74,11 +74,18 @@ class Wrapper(unittest.TestCase):
         with open(os.path.join(self.app, "packaging", "build-launcher.sh"), "w") as f:
             f.write(build)
         cmd = os.path.join(self.dir, "lenslate")
+        bin_ = os.path.join(self.dir, "bin")
+        os.makedirs(bin_, exist_ok=True)
+        with open(os.path.join(bin_, "notify-send"), "w") as f:       # no real notification from a test
+            f.write('#!/bin/sh\necho "$@" >> "%s"\n' % os.path.join(self.dir, "notified"))
+        os.chmod(os.path.join(bin_, "notify-send"), 0o755)
         subprocess.run(["bash", "-c", self.heredoc], check=True,
                        env={"PATH": os.environ["PATH"], "BIN": self.dir, "RUNPY": self.own, "PY": sys.executable,
                             "APPDIR": self.app, "OWN_QT": "0"})
-        r = subprocess.run(["bash", cmd, "now"], capture_output=True, text=True, timeout=60)
+        r = subprocess.run(["bash", cmd, "now"], capture_output=True, text=True, timeout=60,
+                           env={"PATH": bin_ + os.pathsep + os.environ["PATH"]})
         self.assertEqual(r.stdout.strip(), "ran now", r.stderr)
+        return r.stderr
 
     def test_it_builds_the_launcher_again(self):
         self.wrapper('printf "#!/bin/sh\\nexec \\"%s\\" \\"\\$@\\"\\n" "$2" > "$1"; chmod +x "$1"; echo yes >> "$0.ran"')
@@ -87,7 +94,10 @@ class Wrapper(unittest.TestCase):
             self.assertEqual(f.read().strip(), os.path.realpath(sys.executable))
 
     def test_without_a_compiler_it_copies_python_as_before(self):
-        self.wrapper("exit 1")
+        said = self.wrapper("exit 1")
+        self.assertIn("screenshots", said)                        # the weaker permission is not silent
+        with open(os.path.join(self.dir, "notified")) as f:
+            self.assertIn("screenshots", f.read())
         with open(self.own, "rb") as a, open(os.path.realpath(sys.executable), "rb") as b:
             self.assertEqual(a.read(), b.read())
 

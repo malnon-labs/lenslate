@@ -294,7 +294,9 @@ if [ "\$PY" != "\$SYS" ]; then
   src="\$(readlink -f "\$SYS")"
   if [ ! -x "\$PY" ] || [ "\$(cat "\$PY.source" 2>/dev/null)" != "\$src" ]; then
     if bash "$APPDIR/packaging/build-launcher.sh" "\$PY" "\$SYS" "$APPDIR/lenslate.py" >/dev/null 2>&1 ||
-       { cp "\$src" "\$PY.new" 2>/dev/null && mv -f "\$PY.new" "\$PY"; }; then
+       { cp "\$src" "\$PY.new" 2>/dev/null && mv -f "\$PY.new" "\$PY" &&
+         msg="could not rebuild its screen-capture launcher: a copy of Python is used instead, and any script run with it can take screenshots (install gcc, then run ./install.sh again)" &&
+         echo "lenslate: \$msg" >&2 && { notify-send -a lenslate lenslate "\$msg" 2>/dev/null || true; }; }; then
       echo "\$src" > "\$PY.source"
     else
       PY="\$SYS"
