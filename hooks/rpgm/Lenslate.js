@@ -163,6 +163,7 @@
   // Only translations lenslate already has are used (no waiting while the game draws); new texts are queued and
   // appear the next time that window is drawn.
   var NOT_LATIN = /[\u0400-\u04ff\u1100-\u11ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uff66-\uff9f]/;
+  var LATIN = "A-Za-z0-9_\\u00c0-\\u024f";        // what a Latin word is made of, accented letters too
   var actorValues = [];     // the database's actor names and nicknames: the game builds lines from them
 
   // "はると" + " attacks!" -> "Haruto attacks!"; unchanged when Japanese (or another source in a non-Latin script)
@@ -172,11 +173,12 @@
     var out = text, rest = text;
     actorValues.forEach(function (v) {
       var name = v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");       // a Latin name is a whole word: not the "Al" of "Also"
-      var find = new RegExp(NOT_LATIN.test(v) ? name : "\\b" + name + "\\b", "g");
+      // (\b knows ASCII letters only, so "René" would never match)
+      var find = new RegExp(NOT_LATIN.test(v) ? "()" + name : "(^|[^" + LATIN + "])" + name + "(?![" + LATIN + "])", "g");
       if (rest.search(find) < 0) return;
       var shownAs = trBatch([v], "text")[0];
-      out = out.replace(find, function () { return shownAs; });
-      rest = rest.replace(find, "\u0002");
+      out = out.replace(find, function (_, before) { return before + shownAs; });
+      rest = rest.replace(find, "$1\u0002");
     });
     if (out === text) return text;
     if (!SRC_RE.test(rest)) return out;

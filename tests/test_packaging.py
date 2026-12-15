@@ -136,9 +136,14 @@ class AppImageStarts(unittest.TestCase):
         with open(self.cmd) as f:
             self.assertIn("# kept", f.read())
 
-    def old_capture(self, comment):
+    def old_capture(self, comment, stamped=False):
         os.makedirs(self.lib)
         os.makedirs(self.apps)
+        if stamped:                       # set up by the build before the old permission was taken back
+            data = os.path.join(self.home, ".local", "share", "lenslate")
+            os.makedirs(data)
+            with open(os.path.join(data, ".appimage-started"), "w") as f:
+                f.write("/apps/l.AppImage | bundled | x11 | 2\n")
         copy = os.path.join(self.lib, "lenslate-python")
         desktop = os.path.join(self.apps, "net.local.lenslate-capture.desktop")
         for path, body in ((copy, "x"), (copy + ".source", "x"),
@@ -150,6 +155,9 @@ class AppImageStarts(unittest.TestCase):
 
     def test_the_permission_an_earlier_appimage_gave_is_taken_back(self):
         self.assertEqual(self.old_capture(""), (False, False))
+
+    def test_an_appimage_updated_in_place_takes_it_back_too(self):
+        self.assertEqual(self.old_capture("", stamped=True), (False, False))
 
     def test_the_installers_permission_is_left_alone(self):
         self.assertEqual(self.old_capture("Comment=lenslate's own program\n"), (True, True))

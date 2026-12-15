@@ -74,7 +74,7 @@ first_start() {
 }
 # again whenever the file was moved or the session changed (a first start on X11 makes no KWin capture permission)
 # (CAPTURE_LAYOUT: raised when first_start makes other files; an AppImage updated in place keeps its path)
-CAPTURE_LAYOUT=2
+CAPTURE_LAYOUT=3
 # (the bundled Python is in the AppImage's mount folder, another one at every start: it is named by a word)
 gui_name="$GUI"
 [ "$GUI" = "$PYB" ] && gui_name=bundled

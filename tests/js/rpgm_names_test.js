@@ -115,7 +115,7 @@ console.log("ok");
 // Into Russian, from Japanese and English: the database's lines are in Russian once loaded, and the actor's name in
 // Cyrillic must not count as "left untranslated"; a Latin name is a whole word, not a piece of one.
 (function () {
-  const RU = { "はると": "Харуто", "Al": "Ал" };
+  const RU = { "はると": "Харуто", "Al": "Ал", "René": "Рене" };
   const sent = [];
   function Message() {}
   Message.prototype.allText = function () { return ""; };
@@ -137,10 +137,11 @@ console.log("ok");
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(hook.replace("__LENSLATE_SRC__", "[\\u3040-\\u30ff\\u3400-\\u9fffA-Za-z]"), ctx);
-  ctx.$dataActors = [null, { name: "はると", nickname: "", profile: "" }, { name: "Al", nickname: "", profile: "" }];
+  ctx.$dataActors = [null, { name: "はると", nickname: "", profile: "" }, { name: "Al", nickname: "", profile: "" },
+                     { name: "René", nickname: "", profile: "" }];
   ctx.DataManager.onLoad(ctx.$dataActors);
   const win = new Win();
-  for (const [line, shown] of [["はるとатакует!", "Харутоатакует!"], ["Al атакует!", "Ал атакует!"]]) {
+  for (const [line, shown] of [["はるとатакует!", "Харутоатакует!"], ["Al атакует!", "Ал атакует!"], ["René атакует!", "Рене атакует!"]]) {
     sent.length = 0;
     win.drawTextEx(line);
     assert.strictEqual(win.drawnEx, shown);
@@ -150,5 +151,8 @@ console.log("ok");
   win.drawText("Also");
   assert.strictEqual(win.drawn, "Also");                      // not "Алso"
   assert.deepStrictEqual(sent, ["Also"]);
+  sent.length = 0;
+  win.drawText("Alé");                                        // nor of a word going on with an accented letter
+  assert.deepStrictEqual(sent, ["Alé"]);
   console.log("ok ru");
 })();
