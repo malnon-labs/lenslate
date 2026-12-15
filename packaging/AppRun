@@ -54,13 +54,15 @@ first_start() {
     write_launcher "$SELF" "$cmd"
   fi
   # KDE Wayland: KWin lets only programs named in a desktop file use its screenshot interface (window capture);
-  # lenslate gets its own copy of the Python interpreter for that, like install.sh does
+  # lenslate gets its own copy of the Python interpreter for that. It has its own name: install.sh's lenslate-python is
+  # a launcher that runs only the installed lenslate
   if [ "$GUI" != "$PYB" ] && [ "${XDG_SESSION_TYPE:-}" = wayland ] && [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]]; then
     local lib="$HOME/.local/libexec/lenslate" apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
     mkdir -p "$lib" "$apps"
-    cp "$(readlink -f "$GUI")" "$lib/lenslate-python" 2>/dev/null && readlink -f "$GUI" > "$lib/lenslate-python.source" &&
+    cp "$(readlink -f "$GUI")" "$lib/lenslate-appimage-python" 2>/dev/null &&
+      readlink -f "$GUI" > "$lib/lenslate-appimage-python.source" &&
       printf '[Desktop Entry]\nType=Application\nName=lenslate screen capture\nExec=%s\nNoDisplay=true\nX-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2\n' \
-        "$lib/lenslate-python" > "$apps/net.local.lenslate-capture.desktop"
+        "$lib/lenslate-appimage-python" > "$apps/net.local.lenslate-appimage-capture.desktop"
   fi
 }
 # again whenever the file was moved or the session changed (a first start on X11 makes no KWin capture permission)
@@ -69,10 +71,10 @@ if [ "$(cat "$DATA/.appimage-started" 2>/dev/null)" != "$started" ]; then
   first_start
   printf '%s\n' "$started" > "$DATA/.appimage-started"
 fi
-if [ "$GUI" != "$PYB" ] && [ -x "$HOME/.local/libexec/lenslate/lenslate-python" ] && [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]]; then
+if [ "$GUI" != "$PYB" ] && [ -x "$HOME/.local/libexec/lenslate/lenslate-appimage-python" ] && [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]]; then
   # the copy starts only with the libpython of the Python it came from: after a distro upgrade (3.14 -> 3.15) it
   # could not start. Copy it again when the distro's Python changed; if that fails, run the distro's Python itself.
-  own="$HOME/.local/libexec/lenslate/lenslate-python" src="$(readlink -f "$GUI")"
+  own="$HOME/.local/libexec/lenslate/lenslate-appimage-python" src="$(readlink -f "$GUI")"
   if [ "$(cat "$own.source" 2>/dev/null)" = "$src" ] || { cp "$src" "$own.new" 2>/dev/null && mv -f "$own.new" "$own" &&
        echo "$src" > "$own.source"; }; then
     GUI="$own"

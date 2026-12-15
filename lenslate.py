@@ -625,7 +625,7 @@ def kwin_windows(timeout=2.0):
         ctx.pop_thread_default()
 
 
-OWN_CLASSES = ("lenslate", "lenslate-python")   # the settings window, and this process's overlay and picker
+OWN_CLASSES = ("lenslate", "lenslate-python", "lenslate-appimage-python")   # the settings window, and this process's overlay and picker
 
 
 def pick_windows():
@@ -2433,7 +2433,6 @@ class QmlWindow:
 class Daemon(QObject):
     whole = False          # the area is a whole window, picked with a click
 
-    whole = False           # the area is the whole game window
     _parked = False         # the cards are put away while another window covers the area
     _told_focus = False     # said once per area that the game window must be focused
 

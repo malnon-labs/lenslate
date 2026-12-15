@@ -86,5 +86,18 @@ class AppImageLauncher(unittest.TestCase):
                 self.assertEqual(appmenu.own_launcher(cmd), cmd)      # the settings window still knows it as ours
 
 
+class AppImageCapture(unittest.TestCase):
+    def test_the_appimage_leaves_the_installed_launcher_alone(self):
+        """install.sh's lenslate-python is a launcher that runs the installed lenslate only: the AppImage's copy of
+        Python needs its own name and desktop file."""
+        with open(os.path.join(ROOT, "packaging", "AppRun"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("lenslate-appimage-python", text)
+        self.assertNotIn('"$lib/lenslate-python"', text)
+        self.assertNotIn('own="$HOME/.local/libexec/lenslate/lenslate-python"', text)
+        self.assertIn("net.local.lenslate-appimage-capture.desktop", text)
+        with open(os.path.join(ROOT, "install.sh"), encoding="utf-8") as f:
+            self.assertIn("net.local.lenslate-appimage-capture.desktop", f.read())
+
 if __name__ == "__main__":
     unittest.main()
