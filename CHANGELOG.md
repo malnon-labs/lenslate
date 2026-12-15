@@ -21,6 +21,8 @@ pages and browser extensions for a password that only an installed hook carries.
 
 Fixes from a second code review:
 
+- The AppImage no longer redoes its first-start setup at every launch on X11, where that could make a hotkey do
+  nothing.
 - Cards no longer come out too narrow for their text on desktops set to full font hinting.
 - Settings: a date typed by hand into `config.toml` no longer breaks saving, two windows saving at once no longer
   undo each other, and empty `XDG_*` variables are ignored.

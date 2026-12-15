@@ -53,6 +53,13 @@ first_start() {
   if [ ! -e "$cmd" ] || grep -q "lenslate AppImage" "$cmd" 2>/dev/null; then
     write_launcher "$SELF" "$cmd"
   fi
+  # an earlier AppImage gave a full copy of Python this permission under install.sh's names: take it back (install.sh's
+  # desktop file has a Comment line, the AppImage's never had one)
+  local oldlib="$HOME/.local/libexec/lenslate/lenslate-python"
+  local olddesk="${XDG_DATA_HOME:-$HOME/.local/share}/applications/net.local.lenslate-capture.desktop"
+  if [ -f "$olddesk" ] && ! grep -q '^Comment=' "$olddesk" && grep -qxF "Exec=$oldlib" "$olddesk"; then
+    rm -f "$olddesk" "$oldlib" "$oldlib.source"
+  fi
   # KDE Wayland: KWin lets only programs named in a desktop file use its screenshot interface (window capture);
   # lenslate gets its own copy of the Python interpreter for that. It has its own name: install.sh's lenslate-python is
   # a launcher that runs only the installed lenslate
@@ -68,7 +75,10 @@ first_start() {
 # again whenever the file was moved or the session changed (a first start on X11 makes no KWin capture permission)
 # (CAPTURE_LAYOUT: raised when first_start makes other files; an AppImage updated in place keeps its path)
 CAPTURE_LAYOUT=2
-started="$SELF | $GUI | ${XDG_SESSION_TYPE:-} | $CAPTURE_LAYOUT"
+# (the bundled Python is in the AppImage's mount folder, another one at every start: it is named by a word)
+gui_name="$GUI"
+[ "$GUI" = "$PYB" ] && gui_name=bundled
+started="$SELF | $gui_name | ${XDG_SESSION_TYPE:-} | $CAPTURE_LAYOUT"
 if [ "$(cat "$DATA/.appimage-started" 2>/dev/null)" != "$started" ]; then
   first_start
   printf '%s\n' "$started" > "$DATA/.appimage-started"

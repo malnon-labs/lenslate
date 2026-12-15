@@ -101,5 +101,58 @@ class AppImageCapture(unittest.TestCase):
         # an AppImage updated in place has the same path: the start mark must change, so the new copy is made
         self.assertRegex(text, r'started="[^"]*\$CAPTURE_LAYOUT')
 
+class AppImageStarts(unittest.TestCase):
+    """AppRun run as an X11 AppImage: every start is mounted in another folder."""
+
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.dir = d.name
+        self.home = os.path.join(self.dir, "home")
+        self.cmd = os.path.join(self.home, ".local", "bin", "lenslate")
+        self.lib = os.path.join(self.home, ".local", "libexec", "lenslate")
+        self.apps = os.path.join(self.home, ".local", "share", "applications")
+
+    def start(self, mount):
+        here = os.path.join(self.dir, mount)
+        os.makedirs(os.path.join(here, "usr", "python", "bin"), exist_ok=True)
+        with open(os.path.join(ROOT, "packaging", "AppRun"), encoding="utf-8") as f:
+            text = f.read()
+        for name, body, path in (("AppRun", text, here),
+                                 ("python3", "#!/bin/sh\nexit 0\n", os.path.join(here, "usr", "python", "bin"))):
+            with open(os.path.join(path, name), "w", encoding="utf-8") as f:
+                f.write(body)
+            os.chmod(os.path.join(path, name), 0o755)
+        r = subprocess.run(["bash", os.path.join(here, "AppRun")], capture_output=True, text=True, timeout=60,
+                           env={"HOME": self.home, "PATH": os.environ["PATH"], "APPIMAGE": "/apps/l.AppImage",
+                                "XDG_SESSION_TYPE": "x11"})
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_the_setup_is_not_redone_because_the_mount_folder_changed(self):
+        self.start("mount_1")
+        with open(self.cmd, "a") as f:
+            f.write("# kept\n")
+        self.start("mount_2")
+        with open(self.cmd) as f:
+            self.assertIn("# kept", f.read())
+
+    def old_capture(self, comment):
+        os.makedirs(self.lib)
+        os.makedirs(self.apps)
+        copy = os.path.join(self.lib, "lenslate-python")
+        desktop = os.path.join(self.apps, "net.local.lenslate-capture.desktop")
+        for path, body in ((copy, "x"), (copy + ".source", "x"),
+                           (desktop, "[Desktop Entry]\n%sExec=%s\n" % (comment, copy))):
+            with open(path, "w") as f:
+                f.write(body)
+        self.start("mount_1")
+        return os.path.exists(copy), os.path.exists(desktop)
+
+    def test_the_permission_an_earlier_appimage_gave_is_taken_back(self):
+        self.assertEqual(self.old_capture(""), (False, False))
+
+    def test_the_installers_permission_is_left_alone(self):
+        self.assertEqual(self.old_capture("Comment=lenslate's own program\n"), (True, True))
+
 if __name__ == "__main__":
     unittest.main()
