@@ -1101,17 +1101,19 @@ class OcrPipeline(QThread):
             crop.save(os.path.join(RUNTIME, "lenslate-last-crop.png"))
 
         # closest of the remembered frames
-        base_i, mask = None, None
+        base_i, mask, since_last = None, None, None
         if not self.force:
             best = None
             for i, (hg, _cards) in enumerate(self.history):
                 m = tf.changed_cells(g, hg)
+                if i == 0:
+                    since_last = m
                 if m is not None and (best is None or m.sum() < best):
                     best, base_i, mask = int(m.sum()), i, m
         animated = 0
         if not self.force and self.history:
             # small spots that keep changing by themselves (a spinning "next" mark after the line) are no change
-            self.mem["blink"] = tf.note_blinks(self.mem.get("blink"), tf.changed_cells(g, self.history[0][0]))
+            self.mem["blink"] = tf.note_blinks(self.mem.get("blink"), since_last)
             if base_i is not None and mask.any():
                 still = tf.blinking(self.mem["blink"], mask)
                 animated = int(still.sum())
@@ -2332,8 +2334,12 @@ class QmlWindow:
             name = name.replace(".qml", "-x11.qml")
         before = len(engine.rootObjects())
         errors = []
-        engine.warnings.connect(lambda ws: errors.extend(w.toString() for w in ws))
+
+        def note(ws):
+            errors.extend(w.toString() for w in ws)
+        engine.warnings.connect(note)
         engine.load(QUrl.fromLocalFile(os.path.join(HERE, name)))
+        engine.warnings.disconnect(note)          # only the loading is asked about; each window left a handler behind
         if len(engine.rootObjects()) <= before:   # a missing QML module: say which, not an IndexError
             why = "; ".join(errors) or "unknown QML error"
             hint = (" The cards on Wayland need layer-shell-qt and its QML module (Debian/Ubuntu: "
@@ -2355,7 +2361,8 @@ class QmlWindow:
     def set(self, name, value):
         ok = self.root.setProperty(name, value)
         self.vals[name] = value
-        dbg("set", name, "->", ok, (str(value)[:60]))
+        if DEBUG or LOG is not None:          # (a list of cards is long to turn into text)
+            dbg("set", name, "->", ok, str(value)[:60])
         if self.cut and name in ("cards", "badge", "showCards", "regionX", "regionY", "visible"):
             self.remask()
             self.raise_()
@@ -2425,6 +2432,10 @@ class QmlWindow:
 
 class Daemon(QObject):
     whole = False          # the area is a whole window, picked with a click
+
+    whole = False           # the area is the whole game window
+    _parked = False         # the cards are put away while another window covers the area
+    _told_focus = False     # said once per area that the game window must be focused
 
     def __init__(self):
         super().__init__()
@@ -3042,7 +3053,7 @@ class Daemon(QObject):
             if top is not None and (act is None or top.uuid != act.uuid):
                 act = top
         win = None
-        if getattr(self, "whole", False) and cur is not None and covers(cur.rect, glob):
+        if self.whole and cur is not None and covers(cur.rect, glob):
             win = self.target = cur      # the window itself was picked: not swapped for whatever has the focus
         elif act is not None and covers(act.rect, glob):
             win = self.target = act
@@ -3051,7 +3062,7 @@ class Daemon(QObject):
         gen = self.gen
         if win is not None:
             self._told_focus = False
-            if getattr(self, "_parked", False):     # the game window is back over the area: its cards too
+            if self._parked:     # the game window is back over the area: its cards too
                 self._parked = False
                 self.overlay.set("showCards", True)
             game = window_game(win.uuid)
@@ -3068,13 +3079,13 @@ class Daemon(QObject):
             # No capturable window for the region. A full-screen capture would have to hide the cards around every
             # shot (they flashed on and off each interval), so auto-refresh waits instead.
             dbg("target window not capturable/focused: auto refresh skipped")
-            if self.cards and not getattr(self, "_parked", False):
+            if self.cards and not self._parked:
                 # another window sits over the area (a dialog, a menu) or the game moved away: the overlay is
                 # above every window, so its old cards were drawn over the other window, in the old places
                 # (seen on the X11 laptop with a tiling helper, 2026-11-21). Put them away until the game is back.
                 self._parked = True
                 self.overlay.set("showCards", False)
-            if not getattr(self, "_told_focus", False):
+            if not self._told_focus:
                 # say it once per area: otherwise auto mode looks broken while it waits for the game window
                 self._told_focus = True
                 self.badge(_("auto needs a shared window, not a whole screen (lenslate share)") if PORTAL
@@ -3083,7 +3094,7 @@ class Daemon(QObject):
                 self.clear_badge()
             return
         else:
-            if not PORTAL and not getattr(self, "_told_focus", False):
+            if not PORTAL and not self._told_focus:
                 # read once from the whole screen, and say what makes the next reads (and auto) work: the hint
                 # was only in the docs and the settings window (first-run review, 2026-11-20)
                 self._told_focus = True

@@ -58,6 +58,7 @@ class ShortcutsDialog(QDialog):
         grid = QGridLayout()
         grid.setColumnStretch(3, 1)
         self.edits, self.notes = {}, {}
+        self._asked = {}       # the desktop's answers, asked once and not on every key change
         start = keys_now(self.desk)
         for row, (action, what) in enumerate(hk.ACTIONS):
             grid.addWidget(QLabel(_(LABELS.get(action, what))), row, 0)
@@ -104,6 +105,14 @@ class ShortcutsDialog(QDialog):
         lay.addLayout(buttons)
         self.check()
 
+    def _once(self, ask):
+        def cached(*args):
+            key = (ask, args)
+            if key not in self._asked:
+                self._asked[key] = ask(*args)
+            return self._asked[key]
+        return cached
+
     def chosen(self):
         out = {}
         for a, e in self.edits.items():
@@ -121,7 +130,7 @@ class ShortcutsDialog(QDialog):
     def check(self):
         keys = self.chosen()
         try:
-            bad = hk.conflicts(self.desk, keys) if self.can_write else \
+            bad = hk.conflicts(self.desk, keys, self._once(hk._gs), self._once(hk._bus)) if self.can_write else \
                 {a: w for a, w in hk.conflicts("other", keys).items()}
         except Exception as e:  # noqa: BLE001
             bad = {}
@@ -129,7 +138,7 @@ class ShortcutsDialog(QDialog):
         for a, note in self.notes.items():
             w = bad.get(a)
             if w:
-                note.setText(w if w.startswith(("needs", "also", "unknown", "empty")) else _("taken by %s") % w)
+                note.setText(w if hk.is_reason(w) else _("taken by %s") % w)
                 note.setProperty("state", "error")
             else:
                 note.setText("" if keys[a] else _("no key"))
@@ -156,6 +165,7 @@ class ShortcutsDialog(QDialog):
             return
         finally:
             QApplication.restoreOverrideCursor()
+            self._asked.clear()                 # the desktop's keys may be others now
         self.status.setText(_("Saved: %s.") % msg)
         if self.on_saved:
             self.on_saved(self.chosen())

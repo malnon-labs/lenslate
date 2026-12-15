@@ -32,12 +32,16 @@ def _ink(gray):
 def _longest_runs(ink):
     """Per column: the longest unbroken vertical run of ink."""
     import numpy as np
-    H, w = ink.shape
-    best, cur = np.zeros(w, dtype=int), np.zeros(w, dtype=int)
-    for y in range(H):
-        cur = np.where(ink[y], cur + 1, 0)
-        best = np.maximum(best, cur)
-    return best
+    count = np.cumsum(ink, axis=0)
+    before = np.maximum.accumulate(np.where(ink, 0, count), axis=0)     # the count where the run last broke
+    return (count - before).max(axis=0, initial=0)
+
+
+def column_runs(on):
+    """[(start, end)] of the unbroken runs of True in a row of flags."""
+    import numpy as np
+    edge = np.diff(np.concatenate(([0], np.asarray(on, dtype=np.int8), [0])))
+    return list(zip(np.flatnonzero(edge == 1).tolist(), np.flatnonzero(edge == -1).tolist()))
 
 
 def pieces(gray, h=None):
@@ -57,15 +61,7 @@ def pieces(gray, h=None):
     h = float(band[-1] - band[0] + 1) if len(band) >= 3 else float(h or H)
     col = ink.sum(axis=0)
     letters = (col > 0) & ~bar
-    runs, start = [], None
-    for x in range(w):
-        if letters[x] and start is None:
-            start = x
-        elif not letters[x] and start is not None:
-            runs.append([start, x])
-            start = None
-    if start is not None:
-        runs.append([start, w])
+    runs = [list(r) for r in column_runs(letters)]
     if len(runs) < 2:
         return []
     # letters into words (gaps narrower than a word space), then words into items

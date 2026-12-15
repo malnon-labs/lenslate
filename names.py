@@ -30,6 +30,7 @@ CANDIDATES = [
     re.compile(r"(?:^|[\s」』）)])" + _NAME + r"(?=[「『])"),                   # ミナ「…」 speaker prefix
     re.compile(r"【" + _NAME + r"】"),                                          # 【加奈子】
 ]
+MAX_COUNTED = 5000      # candidates remembered while playing; the oldest are forgotten
 SEEN_TO_SUGGEST = 3     # a candidate seen this many times while playing is offered as a suggestion
 
 
@@ -56,10 +57,10 @@ JA_NOT_NAMES = {"旦那", "彼女", "彼氏", "奥様", "お客", "客様", "皆
 ZH_NOT_NAMES = {"这位", "那位", "這位", "各位", "诸位", "諸位", "我们", "我們", "你们", "你們", "他们", "他們", "大家"}
 
 
-def candidates(text):
+def candidates(text, lang=None):
     """Likely character names in a line, by the line's language (Japanese and Chinese have different signs)."""
     import langs
-    lang = langs.detect(text)
+    lang = lang or langs.detect(text)
     out = []
     if lang == "zh":
         for rx in ZH_CANDIDATES:
@@ -244,11 +245,15 @@ class NameBook:
         with self.lock:
             for t in texts:
                 lang = __import__("langs").detect(t)
-                for c in candidates(t):
-                    self.lang_of[c] = lang
+                for c in candidates(t, lang):
                     if c in self.known or c in self.asked:
                         continue
                     self.counts[c] = self.counts.get(c, 0) + 1
+                    self.lang_of[c] = lang
+                    if len(self.counts) > MAX_COUNTED:
+                        old = next(iter(self.counts))
+                        del self.counts[old]
+                        self.lang_of.pop(old, None)
                     if self.counts[c] >= SEEN_TO_SUGGEST:
                         self.asked.add(c)
                         ready.append(c)

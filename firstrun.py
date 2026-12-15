@@ -250,7 +250,7 @@ class LanguagesPage(QWizardPage):
 
     def codes(self):
         """The ticked languages that will be translated ("English" into English is nothing to do)."""
-        tgt = langs.TARGET_CODES.get(self.tgt.currentData().lower(), "en")
+        tgt = langs.target_code(self.tgt.currentData())
         return [c for c in langs.ALL_SOURCES if self.boxes[c].isChecked() and not (c == "en" and tgt == "en")]
 
     def refresh(self):

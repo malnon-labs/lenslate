@@ -215,13 +215,17 @@ def text_mask(region, bg, fg, grow=3):
 def _line_fill(out, known):
     """Each unknown pixel from a straight line between the known pixels left and right of it in its row (in place)."""
     import numpy as np
-    idx = np.arange(out.shape[1])
-    for y in range(out.shape[0]):
-        k = known[y]
-        if k.all() or not k.any():
-            continue
-        for ch in range(out.shape[2]):
-            out[y, ~k, ch] = np.interp(idx[~k], idx[k], out[y, k, ch])
+    h, w = known.shape
+    idx = np.arange(w)
+    left = np.maximum.accumulate(np.where(known, idx, -1), axis=1)             # the nearest known pixel on each side
+    right = np.minimum.accumulate(np.where(known, idx, w)[:, ::-1], axis=1)[:, ::-1]
+    y, x = np.nonzero(~known & known.any(axis=1)[:, None])
+    if not len(y):
+        return
+    a, b = left[y, x], right[y, x]
+    a, b = np.where(a < 0, b, a), np.where(b >= w, a, b)             # past the last known pixel: that one's colour
+    lo, hi = out[y, a].astype(np.float64), out[y, b].astype(np.float64)
+    out[y, x] = (hi - lo) / np.maximum(b - a, 1)[:, None] * (x - a)[:, None] + lo
 
 
 def diffuse(region, mask, iterations=200):

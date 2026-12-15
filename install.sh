@@ -55,8 +55,12 @@ HOTKEYS=("select:Ctrl+Alt+Z:lenslate: pick region"
 if [ "$UNINSTALL" = 1 ]; then
   say "removing lenslate"
   "$BIN/lenslate" quit >/dev/null 2>&1 || true
+  # what lenslate wrote outside its own folders, while it can still be asked: the browsers' manifests and (on
+  # Cinnamon and GNOME) the shortcuts
+  "$BIN/lenslate" native-host uninstall >/dev/null 2>&1 || true
+  "$BIN/lenslate" hotkeys remove >/dev/null 2>&1 || true
   rm -rf "$APP" "$ENGINE" "$LIBEXEC" "$DATA/gui"
-  rm -f "$BIN/lenslate" "$APPS/net.local.lenslate-capture.desktop" "$APPS/lenslate.desktop" \
+  rm -f "$BIN/lenslate" "$APPS/net.local.lenslate-capture.desktop" "$APPS/lenslate.desktop" "$APPS/net.local.lenslate-clear.desktop" \
     "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps/lenslate.svg"
   for h in "${HOTKEYS[@]}"; do rm -f "$APPS/net.local.lenslate-${h%%:*}.desktop"; done
   echo "kept: ~/.config/lenslate (settings, name lists), ~/.cache/lenslate (translations), $DATA/models"

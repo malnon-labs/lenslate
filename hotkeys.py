@@ -352,6 +352,23 @@ def check_store(spec, gs=_gs):
                            "different from the desktop's?); nothing was changed")
 
 
+def _write_entry(spec, ids, action, what, cmd, binding, gs):
+    """One new custom shortcut in gsettings, under a free id (added to ids; the list itself is written by the
+    caller)."""
+    if spec["ids"]:
+        n = 0
+        while "custom%d" % n in ids:
+            n += 1
+        ident = "custom%d" % n
+    else:
+        ident = spec["path"] % ("lenslate-" + action)
+    item = _item(spec, ident)
+    gs("set", item, "name", MARK + what)
+    gs("set", item, "command", "%s %s" % (shell_command(cmd), action))
+    gs("set", item, "binding", "['%s']" % binding if spec["array"] else binding)
+    ids.append(ident)
+
+
 def install(desk, gs=_gs, cmd=None):
     """Add lenslate's four shortcuts. Returns the text to print. Existing shortcuts are never changed: keys in use
     are skipped in favour of the next free set, and lenslate's own earlier entries are replaced."""
@@ -373,19 +390,7 @@ def install(desk, gs=_gs, cmd=None):
         out.append("Ctrl+Alt+Z/X/C/V are partly taken on this desktop: %s. Using %s instead."
                    % ("; ".join(busy), "+".join(mods) + "+" + "/".join(names)))
     for (action, what), key in zip(ACTIONS, names):
-        if spec["ids"]:
-            n = 0
-            while "custom%d" % n in ids:
-                n += 1
-            ident = "custom%d" % n
-        else:
-            ident = spec["path"] % ("lenslate-" + action)
-        item = _item(spec, ident)
-        binding = gtk_key(mods, key)
-        gs("set", item, "name", MARK + what)
-        gs("set", item, "command", "%s %s" % (shell_command(cmd), action))
-        gs("set", item, "binding", "['%s']" % binding if spec["array"] else binding)
-        ids.append(ident)
+        _write_entry(spec, ids, action, what, cmd, gtk_key(mods, key), gs)
         out.append("  %-22s %s %s" % ("+".join(mods) + "+" + key, cmd, action))
     gs("set", spec["schema"], spec["list"], str(ids))
     out.append("Change or remove them in %s, or with: lenslate hotkeys remove" % spec["where"])
@@ -412,6 +417,13 @@ def remove(desk, gs=_gs):
 KDE_FILES = {a: ["net.local.lenslate-%s.desktop" % a] for a, _w in ACTIONS}
 KDE_FILES["toggle"].append("net.local.lenslate-clear.desktop")    # its name before 0.1.0
 APPS = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "applications")
+
+
+REASONS = ("needs", "also", "unknown", "empty")    # how usable() and conflicts() start a reason that is not an owner
+
+
+def is_reason(why):
+    return why.startswith(REASONS)
 
 
 def writable(desk):
@@ -564,8 +576,7 @@ def apply(desk, keys, gs=_gs, bus=_bus, cmd=None):
     changed when a key is unusable or taken (RuntimeError says which). Returns a short report."""
     bad = conflicts(desk, keys, gs, bus)
     if bad:
-        raise RuntimeError("; ".join("%s: %s is %s" % (dict(ACTIONS)[a], keys[a], w if w.startswith(("needs", "also", "unknown", "empty"))
-                                                       else "already used by " + w) for a, w in bad.items()))
+        raise RuntimeError("; ".join("%s: %s is %s" % (dict(ACTIONS)[a], keys[a], w if is_reason(w) else "already used by " + w) for a, w in bad.items()))
     cmd = cmd or command()
     if desk == "kde":
         for a, _w in ACTIONS:
@@ -595,19 +606,7 @@ def apply(desk, keys, gs=_gs, bus=_bus, cmd=None):
     for a, what in ACTIONS:
         if not want[a]:
             continue
-        if spec["ids"]:
-            n = 0
-            while "custom%d" % n in ids:
-                n += 1
-            ident = "custom%d" % n
-        else:
-            ident = spec["path"] % ("lenslate-" + a)
-        item = _item(spec, ident)
-        binding = gtk_key(*parse(want[a]))
-        gs("set", item, "name", MARK + what)
-        gs("set", item, "command", "%s %s" % (shell_command(cmd), a))
-        gs("set", item, "binding", "['%s']" % binding if spec["array"] else binding)
-        ids.append(ident)
+        _write_entry(spec, ids, a, what, cmd, gtk_key(*parse(want[a])), gs)
     gs("set", spec["schema"], spec["list"], str(ids))
     return "saved in %s" % spec["where"]
 

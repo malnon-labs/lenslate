@@ -1046,7 +1046,8 @@ class TextCache:
         self._load_fixed()
         if len(data) <= self.cap:
             return
-        for k in [k for k in data if k not in self.fixed][:len(data) - self.cap]:
+        # only as far as needed: at the cap every put ran through all the keys
+        for k in list(itertools.islice((k for k in data if k not in self.fixed), len(data) - self.cap)):
             del data[k]
 
     def _fold(self):
@@ -1860,7 +1861,6 @@ class Translator:
                             # must not be translated on into Portuguese ("Entre em contato")
                             cur[k] = tidy(texts[idx[k]], " ".join(x.split()).strip())
                     for i, tr in zip(idx, cur):
-                        tr = tidy(texts[i], tr) if tr else tr   # (web furniture removed first: see _ZH_CRUMB)
                         if tr and langs.source_left(texts[i], tr, src_lang(texts[i]), self.target) < 0.2:
                             out[i] = tr
                             if on_item:

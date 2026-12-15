@@ -195,7 +195,6 @@ def _pad(img, pad):
     """Margin around a crop made by copying the edge pixels outward. A margin filled with one colour (the corner
     pixel) made the detector miss a small hint line near the edge of a test game's menu screen; copied edges keep
     the text near the border looking natural and still give English lines near the top the room they need."""
-    import numpy as np
     a = np.asarray(img)
     return Image.fromarray(np.pad(a, ((pad, pad), (pad, pad), (0, 0)), mode="edge"))
 
@@ -224,9 +223,24 @@ def _gate(side):
 SMOOTH = False     # set by each request: [ocr] pixel_font
 
 
+_picture = {}       # path -> the decoded picture of the request being answered
+
+
+def forget_picture():
+    """A new request: the file at the same path may hold another picture by now."""
+    _picture.clear()
+
+
+def _rgb(path):
+    """The file's picture, decoded once per request. (Callers never draw on it.)"""
+    if path not in _picture:
+        _picture[path] = Image.open(path).convert("RGB")
+    return _picture[path]
+
+
 def _open(path):
     """The picture to read, as RGB."""
-    img = Image.open(path).convert("RGB")
+    img = _rgb(path)
     return pixelfont.smooth(img) if SMOOTH else img
 
 
@@ -288,13 +302,12 @@ if OCR_GPU and OLD_CARD:
 MAX_RATIO = 9.0   # the recogniser fails on very wide line images (a 790x53 English line came back empty): cut them
 
 
-def _pieces(arr, h):
-    """Cut a line image (numpy, H x W x 3) into pieces no wider than MAX_RATIO * h. Each cut goes in the middle of
+def _pieces(arr, h, ratio=None):
+    """Cut a line image (numpy, H x W x 3) into pieces no wider than ratio (MAX_RATIO) * h. Each cut goes in the middle of
     the widest empty gap near it (between words, or between Chinese/Japanese characters).
     Returns [(start, end, gap_before_px)]: gap_before_px = width of the gap the piece was cut from."""
-    import numpy as np
     w = arr.shape[1]
-    target = int(MAX_RATIO * h)
+    target = int((ratio or MAX_RATIO) * h)
     if w <= target:
         return [(0, w, 0)]
     gray = arr.mean(axis=2)
@@ -389,7 +402,6 @@ def join_row_boxes(boxes):
 def read_lines(path, boxes, latin_matters=True, join=True):
     """Read the given line boxes ([x1,y1,x2,y2] in the image) with the recogniser only, all in one batch. Pieces of
     one line are joined first (join_row_boxes)."""
-    import numpy as np
     from rapidocr.ch_ppocr_rec import TextRecInput
     if join:          # (a re-read of chosen boxes must give back those very boxes)
         boxes = join_row_boxes(boxes)
@@ -490,7 +502,6 @@ def meiki():
 
 
 def _bgr(path):
-    import numpy as np
     return np.ascontiguousarray(np.array(_open(path))[:, :, ::-1])
 
 
@@ -600,7 +611,6 @@ def meiki_read_lines(path, boxes):
     m = meiki()
     img = _bgr(path)
     H, W = img.shape[:2]
-    rgb = np.ascontiguousarray(img[:, :, ::-1])
     boxes = split_stacked(img, boxes)
     pieces, owners, crops = [], [], []
     vert = []   # indexes (into pieces) of vertical columns: meikiocr's own vertical reader, no cutting
@@ -622,13 +632,7 @@ def meiki_read_lines(path, boxes):
         if cx2 - cx1 < 4 or cy2 - cy1 < 4:
             continue
         crops.append((li, (cx1, cy1, cx2, cy2)))
-        line = rgb[cy1:cy2, cx1:cx2]
-        global MAX_RATIO
-        keep, MAX_RATIO = MAX_RATIO, MEIKI_RATIO
-        try:
-            cuts = _pieces(line, cy2 - cy1)
-        finally:
-            MAX_RATIO = keep
+        cuts = _pieces(img[cy1:cy2, cx1:cx2], cy2 - cy1, MEIKI_RATIO)     # (only its grey is looked at)
         for a, b, gap in cuts:
             pieces.append({"bbox": [cx1 + a, cy1, cx1 + b, cy2]})
             owners.append((li, gap >= 0.25 * h))
@@ -677,8 +681,7 @@ def kana_spaces(path, lines):
     todo = [ln for ln in lines if kanaspace.kana_only(ln.get("text", "")) and not _is_column(ln["box"])]
     if not todo:
         return lines
-    img = Image.open(path).convert("L")
-    gray = np.asarray(img)
+    gray = np.asarray(_rgb(path).convert("L"))
     H, W = gray.shape
     for ln in todo:
         x1, y1, x2, y2 = ln["box"]
@@ -695,13 +698,13 @@ def split_gaps(path, lines):
     todo = [ln for ln in lines if len(ln.get("text", "").strip()) >= 2 and not _is_column(ln["box"])]
     if not todo:
         return lines
-    gray = np.asarray(Image.open(path).convert("L"))
+    gray = np.asarray(_rgb(path).convert("L"))
     H, W = gray.shape
-    out = []
+    out, wanted = [], {id(ln) for ln in todo}
     for ln in lines:
         x1, y1, x2, y2 = ln["box"]
         h = y2 - y1
-        if ln not in todo or h < 6 or x2 - x1 < 2 * h:
+        if id(ln) not in wanted or h < 6 or x2 - x1 < 2 * h:
             out.append(ln)
             continue
         m = gapsplit.MARGIN * h
@@ -722,6 +725,7 @@ def main():
         req = None
         try:
             req = json.loads(line)
+            forget_picture()
             SMOOTH = bool(req.get("smooth"))
             t = time.time()
             if req.get("op") == "read_lines":

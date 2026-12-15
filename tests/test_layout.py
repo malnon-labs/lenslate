@@ -143,7 +143,7 @@ class CardsWhenCovered(unittest.TestCase):
         sets, started = [], []
         d = types.SimpleNamespace(
             region=QRect(0, 0, 1536, 864), selecting=False, hidden=False, worker=None, pending=None, gen=1,
-            target=game, cards=[{"text": "x"}], _told_focus=True, _fresh=False,
+            target=game, cards=[{"text": "x"}], _told_focus=True, _parked=False, whole=False, _fresh=False,
             screen=types.SimpleNamespace(geometry=lambda: QRect(0, 0, 1536, 864)),
             overlay=types.SimpleNamespace(place=lambda s: None, set=lambda k, v: sets.append((k, v))),
             badge=lambda *a: None, clear_badge=lambda: None,

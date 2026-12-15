@@ -31,21 +31,15 @@ def kana_only(text):
 def ink_runs(gray):
     """(start, end) column runs holding ink in a grey line picture (2D array), background taken from the border."""
     import numpy as np
+
+    import gapsplit
     g = np.asarray(gray, dtype=float)
     if g.ndim != 2 or g.shape[1] < 2:
         return []
     border = np.concatenate([g[0], g[-1], g[:, 0], g[:, -1]])
     ink = (np.abs(g - np.median(border)) > 40).any(axis=0)
-    runs, start = [], None
-    for x, on in enumerate(ink):
-        if on and start is None:
-            start = x
-        elif not on and start is not None:
-            runs.append((start, x))
-            start = None
-    if start is not None:
-        runs.append((start, len(ink)))
-    return runs
+    return gapsplit.column_runs(ink)
+
 
 
 def word_spaces(text, gray):

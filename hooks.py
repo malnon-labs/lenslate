@@ -29,7 +29,7 @@ GENERIC_EXE = {"game", "nw", "launcher", "start", "play", "config", "setup", "se
 def game_id(folder):
     """Name-list / cache id of a game: its exe name, or the folder name when the exe is generic (Game.exe)."""
     folder = os.path.abspath(folder)
-    exes = [f for f in os.listdir(folder) if f.lower().endswith(".exe") and "crash" not in f.lower()
+    exes = [f for f in sorted(os.listdir(folder)) if f.lower().endswith(".exe") and "crash" not in f.lower()
             and not f.lower().startswith(("unins", "notification_helper")) and "mtool" not in f.lower()]
     for e in exes:
         if nm.game_id(e) not in GENERIC_EXE:

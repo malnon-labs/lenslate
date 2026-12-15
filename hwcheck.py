@@ -141,7 +141,7 @@ def language_models(sources=None, target=None, kind="mt"):
     import langs
     from textflow import mt_route
     sources = langs.sources(sources if sources is not None else cfgmod.get("translator.sources"))
-    target = langs.TARGET_CODES.get((target or cfgmod.get("translator.language")).lower(), "en")
+    target = langs.target_code(target or cfgmod.get("translator.language"))
     need = []
     for src in sorted(sources):
         for m in mt_route(kind, src, target):
@@ -160,7 +160,7 @@ def pick_llm(sources=None, target=None):
     or Russian). Rule since 2026-11-13."""
     import langs
     src = langs.sources(sources if sources is not None else cfgmod.get("translator.sources"))
-    tgt = langs.TARGET_CODES.get((target or cfgmod.get("translator.language")).lower(), "en")
+    tgt = langs.target_code(target or cfgmod.get("translator.language"))
     if tgt == "en" and src - {"en"} == {"ja"}:
         return "plamo-3-translate-0.8b", _("Japanese into English: the most natural dialogue, little GPU memory")
     return "gemma-4-e2b", _("handles every language you chose")

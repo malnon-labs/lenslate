@@ -40,9 +40,7 @@ def check(src, tr, target="en"):
         return ["empty translation"], ""
     if _LONE.match(src.strip()):
         reasons.append("a lone stray character was read as text")
-    # tidy() cuts repeated words to fix lone menu labels: on a sentence, or a source that repeats itself (ほらほら,
-    # ゴシゴシ), "look, look" is the right translation, so only the web leftovers are looked for there
-    tidy = tf.tidy(src, tr) if (len(src.strip()) <= 12 and not tf._SRC_AGAIN.search(src)) else _web_only(src, tr)
+    tidy = tf.tidy(src, tr)     # (it cuts repeated words only on short labels that do not repeat themselves)
     if tidy == "":
         reasons.append("web-page leftover instead of a translation")
         suggest = ""
@@ -59,15 +57,6 @@ def check(src, tr, target="en"):
         reasons.append("a word said again and again")
         suggest = suggest if suggest else tf._REPEATS.sub(lambda m: m.group(1), tr)
     return reasons, suggest
-
-
-def _web_only(src, tr):
-    t = tr.strip()
-    if langs.HAN.search(t) and not langs.HAN.search(src):
-        return "" if tf._ZH_WEB.match(t) else tr
-    if not re.search(r"[A-Za-z]{2}", src) and langs.LATIN.search(t) and tf._WEB_EN.match(t):
-        return ""
-    return tr
 
 
 def _letters(text):

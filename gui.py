@@ -1364,7 +1364,6 @@ class Window(QWidget):
         sl.setContentsMargins(0, 0, 0, 0)
         sl.addWidget(sec)
         sl.addStretch(1)
-        sl.addWidget(b_keys, 0, Qt.AlignBottom)
         sec_row.setMaximumWidth(CONTENT_W)
         # shown under the status bar while lenslate runs (the moment the player is about to use it), until "Got it"
         self.read_tip = QFrame()
@@ -2268,11 +2267,6 @@ class Window(QWidget):
         self.llm_combo.currentIndexChanged.connect(pick_model)
         explain(self.llm_combo, "%s: %s" % (_(cfgmod.BY_KEY["translator.llm_model"].label),
                                             _(cfgmod.BY_KEY["translator.llm_model"].help)), f)
-        self.llm_rows = QWidget()
-        self.llm_rows.setLayout(form([("Language model", self.llm_combo),
-                                      ("Model runner", setting_widget("translator.llm_backend", f, self.error)),
-                                      ("Show translation as it is written",
-                                       setting_widget("translator.stream", f, self.error))]))
 
         # Translate from: Auto (every supported language, recognised per line) or one language only
         self.src_combo = QComboBox()
@@ -2352,13 +2346,10 @@ class Window(QWidget):
         el.addWidget(service)
         el.addWidget(self.deepl_row)
         if current == "llm":
-            self.llm_rows = self._wrap(small_form([("Model", self.llm_combo),
-                                                   ("Runner", setting_widget("translator.llm_backend", f, self.error)),
-                                                   ("Show translation as it is written",
-                                                    setting_widget("translator.stream", f, self.error))]))
-            el.addWidget(self.llm_rows)
-        else:
-            self.llm_rows = QWidget()     # (kept for code that toggles it)
+            el.addWidget(self._wrap(small_form([("Model", self.llm_combo),
+                                                ("Runner", setting_widget("translator.llm_backend", f, self.error)),
+                                                ("Show translation as it is written",
+                                                 setting_widget("translator.stream", f, self.error))])))
 
         langs_box = QWidget()
         ll = QVBoxLayout(langs_box)
