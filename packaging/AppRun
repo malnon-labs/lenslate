@@ -66,7 +66,9 @@ first_start() {
   fi
 }
 # again whenever the file was moved or the session changed (a first start on X11 makes no KWin capture permission)
-started="$SELF | $GUI | ${XDG_SESSION_TYPE:-}"
+# (CAPTURE_LAYOUT: raised when first_start makes other files; an AppImage updated in place keeps its path)
+CAPTURE_LAYOUT=2
+started="$SELF | $GUI | ${XDG_SESSION_TYPE:-} | $CAPTURE_LAYOUT"
 if [ "$(cat "$DATA/.appimage-started" 2>/dev/null)" != "$started" ]; then
   first_start
   printf '%s\n' "$started" > "$DATA/.appimage-started"

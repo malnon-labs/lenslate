@@ -32,19 +32,26 @@ def hook_token():
         try:
             with open(path, encoding="ascii", errors="replace") as f:
                 got = f.read().strip()
-            if got:
+            if len(got) >= 16 and all(c.isascii() and (c.isalnum() or c in "-_") for c in got):
                 return got
-            os.remove(path)                 # empty (damaged): made again
+            os.remove(path)                 # empty or damaged: made again
         except FileNotFoundError:
             pass
         os.makedirs(CONFIG_DIR, exist_ok=True)
         fd, tmp = tempfile.mkstemp(prefix="hook-token.", dir=CONFIG_DIR)      # (0600)
+        token = secrets.token_urlsafe(18)
         with os.fdopen(fd, "w") as f:
-            f.write(secrets.token_urlsafe(18))
+            f.write(token)
         try:
             os.link(tmp, path)              # whole or not at all: another process never reads a half-made one
         except FileExistsError:
             pass                            # another process was first: its password is read
+        except OSError:                     # a disk without hard links (some network and FUSE mounts)
+            try:
+                with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+                    f.write(token)
+            except FileExistsError:
+                pass
         finally:
             os.remove(tmp)
     raise RuntimeError("could not make the hook server's password (%s)" % path)

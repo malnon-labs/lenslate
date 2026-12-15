@@ -98,6 +98,8 @@ class AppImageCapture(unittest.TestCase):
         self.assertIn("net.local.lenslate-appimage-capture.desktop", text)
         with open(os.path.join(ROOT, "install.sh"), encoding="utf-8") as f:
             self.assertIn("net.local.lenslate-appimage-capture.desktop", f.read())
+        # an AppImage updated in place has the same path: the start mark must change, so the new copy is made
+        self.assertRegex(text, r'started="[^"]*\$CAPTURE_LAYOUT')
 
 if __name__ == "__main__":
     unittest.main()

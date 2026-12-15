@@ -151,13 +151,33 @@ class ServerTests(unittest.TestCase):
 
         def beaten(src, dst):                  # another process made it a moment before
             with open(dst, "w") as f:
-                f.write("theirs-theirs-theirs")
+                f.write("theirs-theirs-theirs-24")
             real(src, dst)
         with mock.patch.object(os, "link", side_effect=beaten):
-            self.assertEqual(cfgmod.hook_token(), "theirs-theirs-theirs")
+            self.assertEqual(cfgmod.hook_token(), "theirs-theirs-theirs-24")
         self.assertEqual([n for n in os.listdir(cfgmod.CONFIG_DIR) if n.startswith("hook-token")], ["hook-token"])
         os.remove(path)
         self.assertIsNone(hookserve.unlocked({}, "/k//translate", "secret"))
+
+    def test_a_damaged_password_is_made_again_and_a_disk_without_hard_links_works(self):
+        path = os.path.join(cfgmod.CONFIG_DIR, "hook-token")
+        first = cfgmod.hook_token()
+
+        def write(data):
+            if os.path.exists(path):
+                os.remove(path)
+            with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT, 0o600), "wb") as f:
+                f.write(data)
+        self.addCleanup(write, first.encode())       # the running server of these tests holds it
+        write(b"\xff\xfe garbage")
+        self.assertRegex(cfgmod.hook_token(), r"\A[A-Za-z0-9_-]{24}\Z")
+        os.remove(path)
+        with mock.patch.object(os, "link", side_effect=OSError(95, "not supported")):
+            made = cfgmod.hook_token()
+        self.assertRegex(made, r"\A[A-Za-z0-9_-]{24}\Z")
+        self.assertEqual(cfgmod.hook_token(), made)
+        self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
+        self.assertEqual([n for n in os.listdir(cfgmod.CONFIG_DIR) if n.startswith("hook-token")], ["hook-token"])
 
     def test_with_the_password_the_path_means_what_it_did(self):
         k = "/k/" + cfgmod.hook_token()
