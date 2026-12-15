@@ -15,7 +15,7 @@
 (function () {
   "use strict";
   var GAME = "__LENSLATE_GAME__";
-  var BASE = "http://127.0.0.1:__LENSLATE_PORT__/g/" + encodeURIComponent(GAME);
+  var BASE = "http://127.0.0.1:__LENSLATE_PORT__/k/__LENSLATE_TOKEN__/g/" + encodeURIComponent(GAME);
   var SRC_RE = new RegExp("__LENSLATE_SRC__");   // scripts of the languages lenslate translates (config sources)
   var memo = {};          // raw text -> translation (this session)
   var later = {};         // raw text -> not asked again before this time (not translated yet, or it failed)

@@ -109,6 +109,7 @@ def _install_rpgm(folder, game):
     os.makedirs(os.path.join(jd, "plugins"), exist_ok=True)
     src = open(os.path.join(HERE, "hooks", "rpgm", "Lenslate.js"), encoding="utf-8").read()
     src = src.replace("__LENSLATE_GAME__", game).replace("__LENSLATE_PORT__", str(cfgmod.get("hook.port")))
+    src = src.replace("__LENSLATE_TOKEN__", cfgmod.hook_token())
     import langs
     src = src.replace("__LENSLATE_SRC__", langs.client_regex(langs.sources(cfgmod.get("translator.sources"))))
     with open(os.path.join(jd, "plugins", "Lenslate.js"), "w", encoding="utf-8") as f:

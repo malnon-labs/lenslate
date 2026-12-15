@@ -17,7 +17,9 @@ Only the newest release gets security fixes.
   `~/.local/share/applications/net.local.lenslate-capture.desktop` and `~/.local/libexec/lenslate/`. lenslate
   then falls back to Spectacle, which can only read the focused window. Details: [docs/USAGE.md](docs/USAGE.md#platforms).
 - **The hook server** (`lenslate serve`) listens on 127.0.0.1 only, and refuses requests that come from web pages.
-  Any program, local page (`file://`) or browser extension on this computer can use it: it has no password.
+  A local page (`file://`) or browser extension also needs the server's password, which only the game hooks lenslate
+  installs carry (`~/.config/lenslate/hook-token`, readable by you only). Programs on this computer need none: they
+  can read that file anyway.
 - **Downloads** of the translation models, llama.cpp and kdotool are pinned to one version and checked against a
   recorded checksum. The game-hook downloads (BepInEx, XUnity.AutoTranslator) are not checked yet.
 - **Online translators** send the text on screen to that service. They are off by default; see

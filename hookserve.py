@@ -16,6 +16,7 @@ Game side, BepInEx/config/AutoTranslatorConfig.ini:
     Url=http://127.0.0.1:14366/g/<game>/translate     (<game> = exe name, e.g. mygame; selects the
                                                       game's name list, see names.py; /translate = global list)
 """
+import hmac
 import json
 import re
 import signal
@@ -188,8 +189,34 @@ def allowed(headers):
     return not (dest and dest != "empty") and site in (None, "none", "same-origin")
 
 
+def unlocked(headers, path, token):
+    """The path without its /k/<password> part, or None where the password is needed and wrong. Games and tools send
+    no Origin (XUnity, Ren'Py) and need none; a local page or a browser extension does, and only an installed hook
+    knows it."""
+    if path.startswith("/k/"):
+        given, _slash, rest = path[3:].partition("/")
+        if not hmac.compare_digest(given.encode("utf-8"), token.encode("utf-8")):
+            return None
+        return "/" + rest
+    return None if headers.get("Origin") is not None else path
+
+
 def make_handler(svc):
+    token = cfgmod.hook_token()
+
     class H(BaseHTTPRequestHandler):
+        def _url(self):
+            """The request's address, once it may be answered; None after a refusal."""
+            u = urllib.parse.urlparse(self.path)
+            path = unlocked(self.headers, u.path, token) if allowed(self.headers) else None
+            if path is None:
+                if allowed(self.headers):
+                    svc.log("a local page or game asked without the password: install its hook again "
+                            "(lenslate hook install <game folder>)")
+                self._refuse()
+                return None
+            return u._replace(path=path)
+
         def log_message(self, *a):
             pass
 
@@ -213,8 +240,8 @@ def make_handler(svc):
             self.wfile.write(data)
 
         def do_OPTIONS(self):
-            if not allowed(self.headers):
-                return self._refuse()
+            if self._url() is None:
+                return
             self.send_response(204)
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
@@ -227,9 +254,9 @@ def make_handler(svc):
             return tf.nm.game_id(parts[1]) if len(parts) >= 3 and parts[0] == "g" else "unknown"
 
         def do_GET(self):
-            if not allowed(self.headers):
-                return self._refuse()
-            u = urllib.parse.urlparse(self.path)
+            u = self._url()
+            if u is None:
+                return
             q = urllib.parse.parse_qs(u.query, keep_blank_values=True)
             if u.path in ("/", "/status"):
                 return self._reply(200, json.dumps({"translator": svc.tr.label(), "queued": len(svc.pending),
@@ -251,9 +278,9 @@ def make_handler(svc):
         def do_POST(self):
             """POST /g/<game>/batch  {"items": [{"text": .., "kind": ..}], "engine": "rpgm", "wait": false}
             -> {"out": [translation or null]}. Without wait, missing ones are translated in the background."""
-            if not allowed(self.headers):
-                return self._refuse()
-            u = urllib.parse.urlparse(self.path)
+            u = self._url()
+            if u is None:
+                return
             if not u.path.endswith("/batch"):
                 return self._reply(404, "unknown")
             try:

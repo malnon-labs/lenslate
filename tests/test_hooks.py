@@ -69,6 +69,7 @@ class RpgmHookTests(unittest.TestCase):
         js = self.read(os.path.join(self.js, "plugins", "Lenslate.js"))
         self.assertNotIn("__LENSLATE_", js, "every placeholder is replaced")
         self.assertIn("mygame", js)
+        self.assertIn('/k/%s/g/' % hooks.cfgmod.hook_token(), js)      # the server's password for local pages
         self.assertTrue(os.path.exists(self.pj + ".lenslate-backup"))
         self.assertTrue(hooks.status(self.root)["installed"])
 

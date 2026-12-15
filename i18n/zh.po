@@ -2439,21 +2439,21 @@ msgstr "此桌面不提供鼠标指针的位置：显示所有卡片"
 msgid "error: %s"
 msgstr "错误：%s"
 
-#: config.py:373
+#: config.py:399
 #, python-format
 msgid "Your settings file had a mistake in it, so lenslate went back to the last settings that worked. The file with the mistake was kept as %s."
 msgstr "设置文件中有错误,因此 lenslate 已恢复到上次可用的设置。出错的文件保存为 %s。"
 
-#: config.py:376
+#: config.py:402
 #, python-format
 msgid "Your settings file had a mistake in it and there was no earlier copy, so lenslate started with the standard settings. The file with the mistake was kept as %s."
 msgstr "设置文件中有错误,且没有以前的副本,因此 lenslate 使用默认设置启动。出错的文件保存为 %s。"
 
-#: config.py:516
+#: config.py:542
 msgid "lenslate settings. Lines starting with # are explanations or unchanged defaults: remove the # in front of a setting to change it. lenslate picks up changes while running."
 msgstr "lenslate 设置。以 # 开头的行是说明或未改动的默认值：删除某个设置前面的 # 就能修改它。lenslate 运行时会自动应用修改。"
 
-#: config.py:529
+#: config.py:555
 #, python-format
 msgid "one of: %s"
 msgstr "可选值：%s"

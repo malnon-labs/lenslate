@@ -12,6 +12,9 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   did (reading and translating take the same as before). Card colours, the check for what changed, grouping the text
   and laying out the cards were all sped up, with the same results.
 
+**RPG Maker games:** install the hook again (`lenslate hook install <game folder>`). The hook server now asks local
+pages and browser extensions for a password that only an installed hook carries. Unity and Ren'Py hooks keep working.
+
 Fixes from a second code review:
 
 - Cards no longer come out too narrow for their text on desktops set to full font hinting.

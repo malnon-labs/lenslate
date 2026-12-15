@@ -12,6 +12,8 @@ import contextlib
 import datetime
 import json
 import os
+import time
+import secrets
 import sys
 import threading
 import tomllib
@@ -20,6 +22,30 @@ CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduse
 CONFIG_PATH = os.path.join(CONFIG_DIR, "config.toml")
 DATA_DIR = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "lenslate")
 CACHE_DIR = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "lenslate")
+
+
+def hook_token():
+    """The password of the hook server (`lenslate serve`) for requests from pages and extensions: made once, readable
+    by this user only, and written into the game hooks that need it."""
+    path = os.path.join(CONFIG_DIR, "hook-token")
+    for _attempt in range(2):
+        try:
+            with open(path, encoding="ascii") as f:
+                got = f.read().strip()
+            if got:
+                return got
+            os.remove(path)                 # empty: made again
+        except FileNotFoundError:
+            pass
+        os.makedirs(CONFIG_DIR, exist_ok=True)
+        try:
+            with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+                f.write(secrets.token_urlsafe(18))
+        except FileExistsError:             # another process made it just now: read that one
+            time.sleep(0.05)
+    with open(path, encoding="ascii") as f:
+        return f.read().strip()
+
 
 
 def runtime_dir():

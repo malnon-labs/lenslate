@@ -1,11 +1,13 @@
 """The local hook server: who may talk to it (not web pages), what it answers, and that bad input does not stop it."""
 import http.client
 import json
+import os
 import threading
 import unittest
 from http.server import ThreadingHTTPServer
 
 from tests import ROOT  # noqa: F401 - sets up the scratch folders first
+import config as cfgmod
 import hookserve
 
 
@@ -112,8 +114,30 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.svc.calls, [])
         self.assertTrue(any("refused" in m for m in self.svc.logs))
 
+    def test_a_local_page_or_extension_needs_the_password_an_installed_hook_carries(self):
+        for origin in ("file://", "chrome-extension://abc", "http://localhost:8000"):
+            for method, path in (("GET", "/translate?text=x"), ("POST", "/g/x/batch"), ("OPTIONS", "/g/x/batch"),
+                                 ("GET", "/status"), ("POST", "/k/wrong/g/x/batch"), ("GET", "/k/wrong/translate?text=x")):
+                st, _b, _r = self.req(method, path, "{}" if method == "POST" else None, {"Origin": origin})
+                self.assertEqual(st, 403, (origin, method, path))
+        self.assertEqual(self.svc.calls, [])
+        self.assertTrue(any("install" in m for m in self.svc.logs), self.svc.logs)    # says how an old hook is updated
+
+    def test_with_the_password_the_path_means_what_it_did(self):
+        k = "/k/" + cfgmod.hook_token()
+        st, out, _r = self.req("POST", k + "/g/mygame/batch", '{"items": [{"text": "a"}]}', {"Origin": "file://"})
+        self.assertEqual((st, json.loads(out)), (200, {"out": ["EN:a"]}))
+        self.assertEqual(self.svc.calls[0][1], "mygame")
+        self.assertEqual(self.req("GET", k + "/translate?text=ok", None, {"Origin": "file://"})[:2], (200, "EN:ok"))
+
+    def test_the_password_is_kept_private_and_stays_the_same(self):
+        t = cfgmod.hook_token()
+        self.assertGreaterEqual(len(t), 16)
+        self.assertEqual(cfgmod.hook_token(), t)
+        self.assertEqual(os.stat(os.path.join(cfgmod.CONFIG_DIR, "hook-token")).st_mode & 0o777, 0o600)
+
     def test_preflight_from_a_game_page_is_allowed(self):
-        st, _b, r = self.req("OPTIONS", "/g/x/batch", None, {"Origin": "file://"})
+        st, _b, r = self.req("OPTIONS", "/k/%s/g/x/batch" % cfgmod.hook_token(), None, {"Origin": "file://"})
         self.assertEqual(st, 204)
         self.assertIn("POST", r.getheader("Access-Control-Allow-Methods"))
 

@@ -2439,21 +2439,21 @@ msgstr "このデスクトップはマウスポインターの位置を教えて
 msgid "error: %s"
 msgstr "エラー：%s"
 
-#: config.py:373
+#: config.py:399
 #, python-format
 msgid "Your settings file had a mistake in it, so lenslate went back to the last settings that worked. The file with the mistake was kept as %s."
 msgstr "設定ファイルに誤りがあったため、lenslate は最後に正しく動いた設定に戻しました。誤りのあるファイルは %s として保存されています。"
 
-#: config.py:376
+#: config.py:402
 #, python-format
 msgid "Your settings file had a mistake in it and there was no earlier copy, so lenslate started with the standard settings. The file with the mistake was kept as %s."
 msgstr "設定ファイルに誤りがあり、以前のコピーもなかったため、lenslate は標準の設定で起動しました。誤りのあるファイルは %s として保存されています。"
 
-#: config.py:516
+#: config.py:542
 msgid "lenslate settings. Lines starting with # are explanations or unchanged defaults: remove the # in front of a setting to change it. lenslate picks up changes while running."
 msgstr "lenslate の設定。# で始まる行は説明か、変更していない初期値です。設定の前の # を消すと変更できます。変更は lenslate の実行中に反映されます。"
 
-#: config.py:529
+#: config.py:555
 #, python-format
 msgid "one of: %s"
 msgstr "次のいずれか：%s"
