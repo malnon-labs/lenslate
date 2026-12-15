@@ -13,7 +13,8 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   and laying out the cards were all sped up, with the same results.
 
 **KDE:** run `./install.sh` again (with gcc installed) to replace lenslate's copy of Python with a program that runs
-only lenslate, so the permission to take screenshots is no longer there for any script.
+only lenslate, so the permission to take screenshots is no longer there for any script (Plasma 6.7 and older; 6.8 lets every
+program take screenshots).
 
 **RPG Maker games:** install the hook again (`lenslate hook install <game folder>`). The hook server now asks local
 pages and browser extensions for a password that only an installed hook carries. Unity and Ren'Py hooks keep working.

@@ -11,7 +11,8 @@ Only the newest release gets security fixes.
 
 ## Things worth knowing
 
-- **Window capture on KDE.** To read a game window without asking every time, the source install gives
+- **Window capture on KDE.** Plasma 6.8 no longer checks this permission: there, any program you run can take
+  screenshots silently, whether lenslate is installed or not. The rest applies to Plasma 6.7 and older. To read a game window without asking every time, the source install gives
   lenslate a small program of its own, which KWin allows to take screenshots. It runs lenslate and nothing else
   (`packaging/launcher.c`). That keeps the permission from being there for any script to pick up; it is no barrier to
   a program set on it, which can edit lenslate's files, or give itself the permission with a desktop file of its own.
