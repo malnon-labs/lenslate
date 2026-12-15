@@ -4,6 +4,7 @@ import json
 import os
 import threading
 import unittest
+from unittest import mock
 from http.server import ThreadingHTTPServer
 
 from tests import ROOT  # noqa: F401 - sets up the scratch folders first
@@ -122,6 +123,41 @@ class ServerTests(unittest.TestCase):
                 self.assertEqual(st, 403, (origin, method, path))
         self.assertEqual(self.svc.calls, [])
         self.assertTrue(any("install" in m for m in self.svc.logs), self.svc.logs)    # says how an old hook is updated
+
+    def test_a_browser_without_an_origin_header_needs_it_too(self):
+        # an extension with access to 127.0.0.1 sends no Origin on a GET; browsers still mark their requests
+        for headers in ({"Sec-Fetch-Site": "none", "Sec-Fetch-Dest": "empty", "Sec-Fetch-Mode": "cors"},
+                        {"Sec-Fetch-Site": "same-origin"}):
+            self.assertEqual(self.req("GET", "/translate?text=x", None, headers)[0], 403, headers)
+        typed = {"Sec-Fetch-Site": "none", "Sec-Fetch-Mode": "navigate"}
+        self.assertEqual(self.req("GET", "/status", None, typed)[0], 200)     # (looking at it in a browser)
+        self.assertEqual(self.req("GET", "/translate?text=x", None, typed)[0], 403)
+        self.assertEqual(self.svc.calls, [])
+
+    def test_an_empty_or_half_made_password_is_never_used(self):
+        path = os.path.join(cfgmod.CONFIG_DIR, "hook-token")
+        first = cfgmod.hook_token()
+
+        def put_back():                        # the running server of these tests holds it
+            if os.path.exists(path):
+                os.remove(path)
+            with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
+                f.write(first)
+        self.addCleanup(put_back)
+        open(path, "w").close()
+        self.assertGreaterEqual(len(cfgmod.hook_token()), 16)
+        os.remove(path)
+        real = os.link
+
+        def beaten(src, dst):                  # another process made it a moment before
+            with open(dst, "w") as f:
+                f.write("theirs-theirs-theirs")
+            real(src, dst)
+        with mock.patch.object(os, "link", side_effect=beaten):
+            self.assertEqual(cfgmod.hook_token(), "theirs-theirs-theirs")
+        self.assertEqual([n for n in os.listdir(cfgmod.CONFIG_DIR) if n.startswith("hook-token")], ["hook-token"])
+        os.remove(path)
+        self.assertIsNone(hookserve.unlocked({}, "/k//translate", "secret"))
 
     def test_with_the_password_the_path_means_what_it_did(self):
         k = "/k/" + cfgmod.hook_token()

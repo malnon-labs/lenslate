@@ -195,10 +195,16 @@ def unlocked(headers, path, token):
     knows it."""
     if path.startswith("/k/"):
         given, _slash, rest = path[3:].partition("/")
-        if not hmac.compare_digest(given.encode("utf-8"), token.encode("utf-8")):
+        if not token or not hmac.compare_digest(given.encode("utf-8"), token.encode("utf-8")):
             return None
         return "/" + rest
-    return None if headers.get("Origin") is not None else path
+    if headers.get("Origin") is not None:
+        return None
+    # an extension's GET has no Origin, but a browser still says where it comes from; XUnity and Ren'Py say nothing.
+    # The front and status pages can still be looked at by typing the address.
+    if headers.get("Sec-Fetch-Site") is None and headers.get("Sec-Fetch-Mode") is None:
+        return path
+    return path if headers.get("Sec-Fetch-Mode") == "navigate" and path in ("/", "/status") else None
 
 
 def make_handler(svc):

@@ -12,7 +12,7 @@ import contextlib
 import datetime
 import json
 import os
-import time
+import tempfile
 import secrets
 import sys
 import threading
@@ -28,23 +28,26 @@ def hook_token():
     """The password of the hook server (`lenslate serve`) for requests from pages and extensions: made once, readable
     by this user only, and written into the game hooks that need it."""
     path = os.path.join(CONFIG_DIR, "hook-token")
-    for _attempt in range(2):
+    for _attempt in range(3):
         try:
-            with open(path, encoding="ascii") as f:
+            with open(path, encoding="ascii", errors="replace") as f:
                 got = f.read().strip()
             if got:
                 return got
-            os.remove(path)                 # empty: made again
+            os.remove(path)                 # empty (damaged): made again
         except FileNotFoundError:
             pass
         os.makedirs(CONFIG_DIR, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(prefix="hook-token.", dir=CONFIG_DIR)      # (0600)
+        with os.fdopen(fd, "w") as f:
+            f.write(secrets.token_urlsafe(18))
         try:
-            with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
-                f.write(secrets.token_urlsafe(18))
-        except FileExistsError:             # another process made it just now: read that one
-            time.sleep(0.05)
-    with open(path, encoding="ascii") as f:
-        return f.read().strip()
+            os.link(tmp, path)              # whole or not at all: another process never reads a half-made one
+        except FileExistsError:
+            pass                            # another process was first: its password is read
+        finally:
+            os.remove(tmp)
+    raise RuntimeError("could not make the hook server's password (%s)" % path)
 
 
 
