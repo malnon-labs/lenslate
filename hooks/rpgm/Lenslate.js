@@ -19,6 +19,7 @@
   var SRC_RE = new RegExp("__LENSLATE_SRC__");   // scripts of the languages lenslate translates (config sources)
   var memo = {};          // raw text -> translation (this session)
   var later = {};         // raw text -> not asked again before this time (not translated yet, or it failed)
+  var QUEUED = 1000;                              // queued, not translated yet: ready in about a second
   var RETRY = 10000;      // a HUD draws every frame, and each request stops the game until it is answered
   var down = 0;           // time until which the server is considered unreachable
 
@@ -63,7 +64,7 @@
         var out = JSON.parse(res).out;
         for (var j = 0; j < out.length; j++) {
           if (out[j] !== null) memo[kind + "\u0001" + todo[j].text] = out[j];
-          else later[kind + "\u0001" + todo[j].text] = Date.now() + RETRY;
+          else later[kind + "\u0001" + todo[j].text] = Date.now() + QUEUED;
         }
       } else {                  // it failed: not asked again every frame (a name in the MZ status window)
         todo.forEach(function (t) { later[kind + "\u0001" + t.text] = Date.now() + RETRY; });
@@ -164,16 +165,22 @@
   var NOT_LATIN = /[\u0400-\u04ff\u1100-\u11ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uff66-\uff9f]/;
   var actorValues = [];     // the database's actor names and nicknames: the game builds lines from them
 
-  // "はると" + " attacks!" -> "Haruto attacks!"; unchanged when Japanese (or another non-Latin script) would be left.
+  // "はると" + " attacks!" -> "Haruto attacks!"; unchanged when Japanese (or another source in a non-Latin script)
+  // is left. What counts is the line without the names: into Russian or Korean the names themselves are not Latin.
   // English left over where English is translated too is asked for on its own, the name already in place.
   function named(text) {
-    var out = text;
+    var out = text, rest = text;
     actorValues.forEach(function (v) {
-      if (out.indexOf(v) >= 0) out = out.split(v).join(trBatch([v], "text")[0]);
+      var name = v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");       // a Latin name is a whole word: not the "Al" of "Also"
+      var find = new RegExp(NOT_LATIN.test(v) ? name : "\\b" + name + "\\b", "g");
+      if (rest.search(find) < 0) return;
+      var shownAs = trBatch([v], "text")[0];
+      out = out.replace(find, function () { return shownAs; });
+      rest = rest.replace(find, "\u0002");
     });
-    // Not SRC_RE: "Haruto attacks!" matches it when English is one of the languages translated
-    if (NOT_LATIN.test(out)) return text;
-    return out !== text && SRC_RE.test(out) ? trBatch([out], "text")[0] : out;
+    if (out === text) return text;
+    if (!SRC_RE.test(rest)) return out;
+    return NOT_LATIN.test(rest) ? text : trBatch([out], "text")[0];
   }
   var picking = 0;          // > 0 while the name-entry screen draws its characters: those stay characters
   function shown(text) {
@@ -248,7 +255,7 @@
         trBatch(seen, "text");
         actorValues = [];
         object.forEach(function (o) {
-          if (o) [o.name, o.nickname].forEach(function (v) { if (v && NOT_LATIN.test(v)) actorValues.push(v); });
+          if (o) [o.name, o.nickname].forEach(function (v) { if (v && SRC_RE.test(v)) actorValues.push(v); });
         });
         actorValues.sort(function (a, b) { return b.length - a.length; });     // the longer name first
       }

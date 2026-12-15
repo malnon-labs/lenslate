@@ -45,7 +45,8 @@ Request.prototype.send = function (body) {
   this.status = failing ? 500 : 200;
   this.responseText = JSON.stringify({ out: JSON.parse(body).items.map((i) => EN[i.text] || null) });
 };
-const ctx = { Game_Message: Message, Window_Base: Win, Game_Actor: Actor, Sprite_Name: SpriteName,
+let clock = 1000;
+const ctx = { Date: { now: () => clock }, Game_Message: Message, Window_Base: Win, Game_Actor: Actor, Sprite_Name: SpriteName,
               Window_NameInput: NameInput, Window_NameEdit: NameEdit,
               XMLHttpRequest: Request, DataManager: { onLoad() {} }, console };
 ctx.window = ctx;
@@ -99,7 +100,55 @@ posts = 0;
 for (let frame = 0; frame < 30; frame++) sprite.name();       // the status window asks every frame
 assert.strictEqual(posts, 1, "asked " + posts + " times");
 failing = false;
+clock += 60000;
+sprite._battler = { name: () => "そら" };                      // queued, not ready yet: asked again soon
+posts = 0;
+sprite.name();
+clock += 1500;
+sprite.name();
+assert.strictEqual(posts, 2, "a queued line waited like a failed one");
 actor._name = "Rin";                                          // a name the player chose
 assert.strictEqual(win.actorName(1), "Rin");
 console.log("ok");
 }
+
+// Into Russian, from Japanese and English: the database's lines are in Russian once loaded, and the actor's name in
+// Cyrillic must not count as "left untranslated"; a Latin name is a whole word, not a piece of one.
+(function () {
+  const RU = { "はると": "Харуто", "Al": "Ал" };
+  const sent = [];
+  function Message() {}
+  Message.prototype.allText = function () { return ""; };
+  Message.prototype.setChoices = function () {};
+  function Win() {}
+  Win.prototype.drawTextEx = function (text) { this.drawnEx = text; };
+  Win.prototype.drawText = function (text) { this.drawn = text; };
+  function Request() {}
+  Request.prototype.open = function () {};
+  Request.prototype.setRequestHeader = function () {};
+  Request.prototype.send = function (body) {
+    const texts = JSON.parse(body).items.map((i) => i.text);
+    sent.push(...texts);
+    this.status = 200;
+    this.responseText = JSON.stringify({ out: texts.map((t) => RU[t] || null) });
+  };
+  const ctx = { Game_Message: Message, Window_Base: Win, Game_Actor: function () {},
+                XMLHttpRequest: Request, DataManager: { onLoad() {} }, console };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(hook.replace("__LENSLATE_SRC__", "[\\u3040-\\u30ff\\u3400-\\u9fffA-Za-z]"), ctx);
+  ctx.$dataActors = [null, { name: "はると", nickname: "", profile: "" }, { name: "Al", nickname: "", profile: "" }];
+  ctx.DataManager.onLoad(ctx.$dataActors);
+  const win = new Win();
+  for (const [line, shown] of [["はるとатакует!", "Харутоатакует!"], ["Al атакует!", "Ал атакует!"]]) {
+    sent.length = 0;
+    win.drawTextEx(line);
+    assert.strictEqual(win.drawnEx, shown);
+    assert.ok(!sent.includes(line), "sent " + sent);
+  }
+  sent.length = 0;
+  win.drawText("Also");
+  assert.strictEqual(win.drawn, "Also");                      // not "Алso"
+  assert.deepStrictEqual(sent, ["Also"]);
+  console.log("ok ru");
+})();
