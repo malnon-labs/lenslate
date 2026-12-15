@@ -29,6 +29,13 @@ GENERIC_EXE = {"game", "nw", "launcher", "start", "play", "config", "setup", "se
 def game_id(folder):
     """Name-list / cache id of a game: its exe name, or the folder name when the exe is generic (Game.exe)."""
     folder = os.path.abspath(folder)
+    try:       # a game with a hook keeps the id it was installed with: its name list and settings go by it
+        with open(os.path.join(folder, MARK), encoding="utf-8") as f:
+            installed = json.load(f)["game"]
+        if isinstance(installed, str) and installed:
+            return nm.game_id(installed)
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
     exes = [f for f in sorted(os.listdir(folder)) if f.lower().endswith(".exe") and "crash" not in f.lower()
             and not f.lower().startswith(("unins", "notification_helper")) and "mtool" not in f.lower()]
     for e in exes:
