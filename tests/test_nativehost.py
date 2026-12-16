@@ -183,5 +183,36 @@ class KeepPictures(unittest.TestCase):
             self.assertTrue(self.ask(keep=True)[0]["ok"])
 
 
+class Options(unittest.TestCase):
+    def test_options_from_the_popup_reach_the_translator(self):
+        got = []
+        def tr(raw, options=None):
+            got.append(options)
+            return b"x", 1
+        nh.handle({"type": "translate", "image": "AAAA", "options": {"translator": "mt"}}, tr)
+        self.assertEqual(got, [{"translator": "mt"}])
+
+    def test_only_known_values_become_settings(self):
+        env = nh.option_env({"reading": "accurate", "translator": "mt", "language": "Spanish", "sources": "ja,en"})
+        self.assertEqual(env, {"LENSLATE_READING": "accurate", "LENSLATE_TRANSLATOR": "mt", "LENSLATE_LANG": "Spanish",
+                               "LENSLATE_SOURCES": "ja,en"})
+        self.assertEqual(nh.option_env({"reading": "rm -rf", "translator": 4, "language": "", "sources": "ja,xx", "PATH": "/x"}), {})
+        self.assertEqual(nh.option_env(None), {})
+
+    def test_korean_and_russian_have_their_own_reader(self):
+        for ok in ("ko", "ko,en", "ru,en", "ja,zh"):
+            self.assertEqual(nh.option_env({"sources": ok}), {"LENSLATE_SOURCES": ok})
+        for bad in ("ja,ko", "ko,ru", "zh,ru,en"):
+            self.assertEqual(nh.option_env({"sources": bad}), {}, bad)
+
+    def test_info_says_what_lenslate_is_set_to(self):
+        from unittest import mock
+        env = {"LENSLATE_READING": "fast", "LENSLATE_TRANSLATOR": "sugoi", "LENSLATE_LANG": "English", "LENSLATE_SOURCES": "ja"}
+        with mock.patch.dict(os.environ, env):
+            r = nh.handle({"id": 3, "type": "info"}, None)
+        self.assertEqual(r, {"id": 3, "ok": True, "current": {"reading": "fast", "translator": "sugoi",
+                                                               "language": "English", "sources": "ja"}})
+
+
 if __name__ == "__main__":
     unittest.main()

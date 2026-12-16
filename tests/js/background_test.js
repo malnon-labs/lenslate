@@ -13,7 +13,7 @@ function el(attrs, parent) {
                        return s ? s.a.srcset : (this.a.srcset || this.a.src || ""); } };
 }
 
-function sandbox({ native, stored = {}, bytes = [1], images = [], answers = {}, during = () => {}, deadFrame = null, frames = null }) {
+function sandbox({ native, settings = {}, stored = { settings }, bytes = [1], images = [], answers = {}, during = () => {}, deadFrame = null, frames = null }) {
   const calls = { scripts: [], native: [], menus: [], updates: [], ports: 0, closed: 0, badges: [], alerts: [] };
   const on = {};
   const listen = (k) => ({ addListener: (f) => (on[k] = f), removeListener: () => {} });
@@ -21,7 +21,7 @@ function sandbox({ native, stored = {}, bytes = [1], images = [], answers = {}, 
   vm.createContext(page);
   const api = {
     storage: { local: { get: async (k) => (k in stored ? { [k]: stored[k] } : {}), set: async (o) => { Object.assign(stored, o); } } },
-    runtime: { onInstalled: listen("installed"),
+    runtime: { onInstalled: listen("installed"), onMessage: listen("message"),
       sendNativeMessage: async (host, msg) => { calls.native.push([host, msg]); if (native instanceof Error) throw native; return native; },
       connectNative: () => {
         calls.ports++;
@@ -32,8 +32,8 @@ function sandbox({ native, stored = {}, bytes = [1], images = [], answers = {}, 
             const r = answers[Buffer.from(msg.image, "base64").toString()];
             setImmediate(async () => { await during(click); r === "die" ? discL() : msgL(r); }); } };
       } },
-    contextMenus: { create: (m) => calls.menus.push(m), update: async (id, o) => { calls.updates.push([id, o]); }, onClicked: listen("menu") },
-    action: { onClicked: listen("action"), setBadgeText: async (o) => calls.badges.push(o.text), setTitle: async () => {} },
+    contextMenus: { removeAll: async () => {}, create: (m) => calls.menus.push(m), update: async (id, o) => { calls.updates.push([id, o]); }, onClicked: listen("menu") },
+    action: { setBadgeText: async (o) => calls.badges.push(o.text), setTitle: async () => {} },
     scripting: { executeScript: async (o) => {
       calls.scripts.push(o);
       if (deadFrame !== null && (o.target.frameIds || []).includes(deadFrame)) throw new Error("No frame with id");
@@ -42,16 +42,17 @@ function sandbox({ native, stored = {}, bytes = [1], images = [], answers = {}, 
       return [{ frameId: 0, result: vm.runInContext("(" + o.func.toString() + ")(...args)", page) }];
     } },
   };
-  let broken = false;
+  let broken = false, fetching = () => {};
   const click = (info) => on.menu({ menuItemId: "lenslate-image", ...info }, { id: 7 });
   const ctx = { chrome: api, console,
-    fetch: async (url) => broken ? Promise.reject(new Error("403")) : ({ blob: async () => ({ arrayBuffer: async () =>
+    fetch: async (url) => (fetching(), broken) ? Promise.reject(new Error("403")) : ({ blob: async () => ({ arrayBuffer: async () =>
       Uint8Array.from(answers[url] !== undefined ? Buffer.from(url) : bytes).buffer }) }),
     btoa: (s) => Buffer.from(s, "binary").toString("base64"), Uint8Array, String, console };
   vm.createContext(ctx);
   vm.runInContext(src, ctx);
   on.installed && on.installed();
-  return { calls, failFetch: () => (broken = true), tab: () => on.action({ id: 7 }),
+  const say = (msg) => new Promise((done) => { if (on.message(msg, {}, done) !== true) done(); });
+  return { calls, stored, say, onFetch: (f) => (fetching = f), failFetch: () => (broken = true), tab: () => say({ cmd: "toggle", tabId: 7 }),
            click };
 }
 
@@ -61,7 +62,7 @@ const ok = { ok: true, image: DONE, lines: 2 };
   let s = sandbox({ native: ok });
   await new Promise((r) => setImmediate(r)); // the checkbox is made once its saved state is read
   same(s.calls.menus.map((m) => [m.id, m.contexts]), [["lenslate-image", ["image"]], ["lenslate-original", ["image"]],
-       ["lenslate-all", ["page"]], ["lenslate-all-original", ["page"]], ["lenslate-debug", ["action"]]]);
+       ["lenslate-all", ["page"]], ["lenslate-all-original", ["page"]]]);
   // "show original" is only offered on a translated picture (a data: URL)
   same(s.calls.menus[1].targetUrlPatterns, ["data:image/*"]);
 
@@ -208,27 +209,35 @@ const ok = { ok: true, image: DONE, lines: 2 };
 
   // pictures embedded as data: URLs can still be translated
   s = sandbox({ native: ok });
+  await new Promise((r) => setImmediate(r)); // menus are made after the old ones are removed
   assert.ok(s.calls.menus[0].targetUrlPatterns.includes("data:image/*"));
-  // keeping the pictures for debugging: off unless ticked in the button's menu, then asked of lenslate with each picture
+  // the popup's settings go to lenslate with each picture; with none set, nothing is added
   s = sandbox({ native: ok });
   await s.click({ srcUrl: "https://x/p.png" });
-  assert.ok(!s.calls.native[0][1].keep);
-  await s.click({ menuItemId: "lenslate-debug", checked: true });
-  await s.click({ srcUrl: "https://x/q.png" });
-  assert.strictEqual(s.calls.native[1][1].keep, true);
-  s = sandbox({ stored: { keep: true }, images: [el({ src: u("one") })], answers: { [u("one")]: ok } });
-  await s.tab();
+  same(Object.keys(s.calls.native[0][1]).sort(), ["id", "image", "type"]);
+  const set = { translator: "mt", reading: "accurate", language: "Spanish", sources: "ja", style: "erase", minSize: 100 };
+  s = sandbox({ native: ok, settings: { ...set, keep: true } });
+  await s.click({ srcUrl: "https://x/p.png" });
+  same(s.calls.native[0][1].options, { reading: "accurate", translator: "mt", language: "Spanish", sources: "ja", inpaint: true });
   assert.strictEqual(s.calls.native[0][1].keep, true);
-  // the tick is saved in the menu itself too, or a restart shows it off while pictures are still kept
-  s = sandbox({ native: ok });
-  await s.click({ menuItemId: "lenslate-debug", checked: true });
-  same(s.calls.updates, [["lenslate-debug", { checked: true }]]);
 
-  // ticking it after a page was translated: the cache must not swallow the pictures to keep
+  // the minimum size is the popup's
+  a = el({ src: u("one") }); a.naturalWidth = a.naturalHeight = 90;
+  s = sandbox({ settings: { minSize: 100 }, images: [a], answers: { [u("one")]: ok } });
+  await s.tab();
+  assert.strictEqual(s.calls.native.length, 0);
+
+  // another translator is another translation: the cache does not answer for it
   s = sandbox({ images: [el({ src: u("one") })], answers: { [u("one")]: ok } });
+  await s.tab(); await s.tab();
+  s.stored.settings = { translator: "mt" };
   await s.tab();
-  await s.tab();
-  await s.click({ menuItemId: "lenslate-debug", checked: true });
+  assert.strictEqual(s.calls.native.length, 2);
+
+  // ticking debug after a page was translated: the cache must not swallow the pictures to keep
+  s = sandbox({ images: [el({ src: u("one") })], answers: { [u("one")]: ok } });
+  await s.tab(); await s.tab();
+  s.stored.settings = { keep: true };
   await s.tab();
   assert.deepStrictEqual(s.calls.native.map((c) => !!c[1].keep), [false, true]);
 
@@ -237,5 +246,20 @@ const ok = { ok: true, image: DONE, lines: 2 };
   await s.click({ srcUrl: "https://x/p.png" });
   await s.click({ srcUrl: "https://x/p.png" });
   assert.strictEqual(s.calls.native.length, 2);
+
+  // the popup asks what state the tab is in
+  s = sandbox({ images: [el({ src: u("one") })], answers: { [u("one")]: ok } });
+  same(await s.say({ cmd: "state", tabId: 7 }), { running: false, translated: false });
+  await s.tab();
+  same(await s.say({ cmd: "state", tabId: 7 }), { running: false, translated: true });
+  // a setting changed while a picture is on its way: what is sent and what it is cached as are the same settings
+  s = sandbox({ images: [el({ src: u("one") })], answers: { [u("one")]: ok } });
+  const get = s.stored;
+  get.settings = { translator: "sugoi" };
+  s.onFetch(() => { get.settings = { translator: "mt" }; });
+  await s.tab(); await s.tab();
+  s.onFetch(() => {});
+  await s.tab();
+  same(s.calls.native.map((c) => c[1].options.translator), ["sugoi", "mt"]);
   console.log("background.js: all checks passed");
 })().catch((e) => { console.error(e); process.exit(1); });

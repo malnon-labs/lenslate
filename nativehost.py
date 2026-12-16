@@ -70,6 +70,31 @@ def keep_pictures(before, after, mime):
         print("lenslate: could not keep the pictures:", e, file=sys.stderr)
 
 
+# the settings the extension's popup may override for its own pictures (config.toml is not changed)
+OPTIONS = {"reading": "ocr.reading", "translator": "translator.kind", "language": "translator.language",
+           "sources": "translator.sources"}
+
+
+def option_env(options):
+    """The environment variables for a message's options. Anything that is not a known value is left out."""
+    import config as cfgmod
+    env = {}
+    for name, key in OPTIONS.items():
+        v = (options or {}).get(name)
+        if not isinstance(v, str) or not v:
+            continue
+        setting = cfgmod.BY_KEY[key]
+        if name == "sources":   # Korean and Russian each have their own reader: they go only with English
+            codes = set(v.split(","))
+            own = codes & {"ko", "ru"}
+            ok = codes <= {"ja", "zh", "en"} or (len(own) == 1 and codes <= own | {"en"})
+        else:
+            ok = v in (setting.choices or ())
+        if ok:
+            env[setting.env] = v
+    return env
+
+
 def handle(msg, translate):
     """The answer to one message. `translate(bytes) -> (image bytes, lines[, mime])` is injected (the models are not in tests)."""
     mid = msg.get("id") if isinstance(msg, dict) else None
@@ -77,11 +102,15 @@ def handle(msg, translate):
         kind = msg.get("type")
         if kind == "ping":
             return {"id": mid, "ok": True, "version": version.VERSION}
+        if kind == "info":
+            import config as cfgmod
+            return {"id": mid, "ok": True, "current": {name: cfgmod.get(key) for name, key in OPTIONS.items()}}
         if kind == "translate":
             raw = base64.b64decode(msg.get("image") or "", validate=True)
             if not raw or len(raw) > MAX_IMAGE:
                 return {"id": mid, "ok": False, "error": "no picture, or too large"}
-            got = translate(raw)
+            options = msg.get("options")
+            got = translate(raw, options) if isinstance(options, dict) and options else translate(raw)
             data, lines = got[0], got[1]
             mime = got[2] if len(got) > 2 else "image/png"
             if msg.get("keep") is True:
@@ -123,13 +152,24 @@ def encode_for_browser(img, limit=MAX_REPLY - REPLY_ROOM):
 def translate_bytes_factory():
     """The real translator: (bytes) -> (png bytes, number of lines). Models start on the first picture."""
     state = {}
+    own = {setting: os.environ.get(setting) for setting in ("LENSLATE_READING", "LENSLATE_TRANSLATOR", "LENSLATE_LANG", "LENSLATE_SOURCES")}
 
-    def translate(raw):
+    def translate(raw, options=None):
         from PySide6.QtCore import QByteArray
         from PySide6.QtGui import QImage
         import batch
         import testbench
+        env = option_env(options)
+        if "fn" in state and env != state["env"]:   # other settings: other helper processes
+            state.pop("stop")()
+            import llm
+            llm.RUNNER.stop()   # a language model must not stay in graphics memory once another translator is picked
+            del state["fn"]
         if "fn" not in state:
+            for k, v in own.items():
+                os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+            os.environ.update(env)
+            state["env"] = env
             import lenslate as ls
             ls.LOG = testbench._Log()
             state["fn"], state["stop"] = batch._helpers()
@@ -138,7 +178,7 @@ def translate_bytes_factory():
             raise ValueError("not a picture")
         img = img.convertToFormat(QImage.Format_RGB32)
         entries = state["fn"](img)
-        data, mime = encode_for_browser(batch.draw(img, entries))
+        data, mime = encode_for_browser(batch.draw(img, entries, inpaint=bool((options or {}).get("inpaint"))))
         return data, len(entries), mime
     translate.close = lambda: state.get("stop") and state["stop"]()   # the helper processes end with the session
     return translate

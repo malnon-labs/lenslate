@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header><b>lenslate</b><span id="host"></span></header>
+<button id="go" disabled>Translate pictures</button>
+<p id="error" hidden></p>
+<section>
+  <h2>Languages</h2>
+  <div class="row"><span>Translate from</span>
+    <div id="sources" class="chips">
+      <label><input type="checkbox" value="ja"><span>Japanese</span></label>
+      <label><input type="checkbox" value="zh"><span>Chinese</span></label>
+      <label><input type="checkbox" value="en"><span>English</span></label>
+      <label><input type="checkbox" value="ko"><span>Korean</span></label>
+      <label><input type="checkbox" value="ru"><span>Russian</span></label>
+    </div>
+    <small id="sources-hint"></small>
+  </div>
+  <label class="row"><span>Translate into</span>
+    <select id="language">
+      <option value="">Same as lenslate</option>
+      <option>English</option>
+      <option>Spanish</option>
+      <option>Portuguese (Brazil)</option>
+      <option>Chinese (Simplified)</option>
+    </select>
+  </label>
+</section>
+<section>
+  <h2>Models</h2>
+  <label class="row"><span>Reader</span>
+    <select id="reading">
+      <option value="">Same as lenslate</option>
+      <option value="ultrafast">Ultrafast (Japanese only)</option>
+      <option value="fast">Fast</option>
+      <option value="accurate">Accurate (small and faint text, slower)</option>
+    </select>
+  </label>
+  <label class="row"><span>Translator</span>
+    <select id="translator">
+      <option value="">Same as lenslate</option>
+      <option value="sugoi">Sugoi (CPU, dialogue)</option>
+      <option value="mt">quickmt (CPU, menus and short text)</option>
+      <option value="llm">Language model (GPU, best)</option>
+      <option value="online">Online (sends the text to a company)</option>
+    </select>
+  </label>
+</section>
+<section>
+  <h2>Pictures</h2>
+  <label class="row"><span>Translated text</span>
+    <select id="style">
+      <option value="">In a box over the original</option>
+      <option value="erase">Erase the original, no box</option>
+    </select>
+  </label>
+  <label class="row"><span>Skip pictures smaller than</span>
+    <select id="minSize">
+      <option value="32">32 px (only icons)</option>
+      <option value="100">100 px</option>
+      <option value="200">200 px (only big pictures)</option>
+    </select>
+  </label>
+</section>
+<section>
+  <h2>Debug</h2>
+  <label class="check"><input type="checkbox" id="keep"><span>Keep before/after pictures</span></label>
+  <small>Saved in ~/.cache/lenslate/browser-debug/</small>
+</section>
+<script src="popup.js"></script>
+</body>
+</html>
