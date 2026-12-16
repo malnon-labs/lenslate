@@ -243,8 +243,124 @@ class SpinningMark(unittest.TestCase):
         self.assertEqual(len(set(shown[-9:])), 1, shown)     # once the mark is known to turn: one card
 
 
-if __name__ == "__main__":
-    unittest.main()
+
+
+class Static(unittest.TestCase):
+    """Everlasting Summer (2026-12-16): a static filter redraws the whole picture in three phases, and the same
+    finished line is read differently under each. Every phase matched its own remembered picture, so the card
+    cycled through the misreadings every second ("...что-то пр" + "Ис Ходи Т.")."""
+
+    BOX = [194, 963, 1038, 1002]
+
+    class Drawn(Worker):
+        def grab(self):    # the letters are in the picture: other text, other pixels
+            img = scene([], self.shade)
+            p = QPainter(img)
+            box, text, _score = self.lines[0]
+            for i, ch in enumerate(text.replace(" ", "").replace(",", "")):
+                v = 150 + ord(ch) * 37 % 100
+                p.fillRect(QRect(box[0] + 12 * i, box[1], 12, box[3] - box[1]), QColor(v, v, v))
+            p.end()
+            return img
+
+    BEST = "Необязательно знать где и почему, чтобы понять – что-то происходит."
+
+    def setUp(self):
+        from unittest import mock
+        real = ls.cfgmod.get
+        p = mock.patch.object(ls.cfgmod, "get", lambda k: "ru,en" if k == "translator.sources" else real(k))
+        p.start()
+        self.addCleanup(p.stop)
+
+    def play(self, readings, steps=15):
+        """readings: per phase, the (text, score) the reader gives. Returns the text on the card after each step."""
+        history, mem, shown = [], {}, []
+        for step in range(steps):
+            text, score = readings(step)
+            w = self.Drawn([(self.BOX, text, score)], history)
+            w.shade, w.mem = (0, 60, 120)[step % 3], mem
+            w._run()
+            cards, state = w.result
+            ls.remember_frame(history, cards, state)
+            if cards is not None:
+                shown.append(" ".join(c["orig"] for c in cards))
+            else:
+                shown.append(shown[-1] if shown else "")
+        return shown
+
+    def test_a_misreading_under_one_phase_does_not_come_back(self):
+        phases = [("Необязательнознатьгде и почему, чтобы понять – что-то пр Ис Ходи Т.", 0.525),
+                  ("Необязательно знатьгде и почему, чтобы понять – что-то прс ИСХОДИТ.", 0.572),
+                  (self.BEST, 0.632)]
+        shown = self.play(lambda step: phases[step % 3])
+        self.assertEqual(set(shown[2:]), {self.BEST}, shown)
+
+    def test_readings_that_differ_only_in_spaces_do_not_take_turns(self):
+        phases = [("Нечто,отчаяннотребующее моего внимания.", 0.976),
+                  ("Нечто, отчаянно требующее моего внимания.", 0.961),
+                  ("Нечто, отчаянно требующее моего внимания.", 0.961)]
+        shown = self.play(lambda step: phases[step % 3])
+        self.assertEqual(len(set(shown[3:])), 1, shown)
+
+    def test_the_next_line_still_replaces_it(self):
+        other = "А ведь всё это неспроста!"
+        shown = self.play(lambda step: (self.BEST, 0.98) if step < 6 else (other, 0.95))
+        self.assertEqual(set(shown[6:]), {other}, shown)
+
+    def test_a_number_that_changed_still_replaces_it(self):
+        shown = self.play(lambda step: ("Осталось монет: 140", 0.98) if step < 6 else ("Осталось монет: 190", 0.9))
+        self.assertEqual(set(shown[6:]), {"Осталось монет: 190"}, shown)
+
+    def test_a_line_typed_out_further_still_replaces_it(self):
+        shown = self.play(lambda step: ("Необязательно знать где и почему, чтобы понять – что-то происход", 0.98)
+                          if step < 3 else (self.BEST, 0.95))
+        self.assertEqual(set(shown[3:]), {self.BEST}, shown)
+
+
+class SecondReadings(unittest.TestCase):
+    """What steady_readings must not hold back (review of the static-filter fix)."""
+
+    @staticmethod
+    def card(text, score, rect=(194, 963, 844, 39)):
+        return {"rect": QRect(*rect), "orig": text, "tr": "EN " + text, "lh": 39, "score": score}
+
+    def read(self, shown, new):
+        return [c["orig"] for c in ls.steady_readings(shown, new)]
+
+    def test_text_that_moved(self):
+        text = "Нечто, отчаянно требующее моего внимания."
+        new = [self.card(text, 0.6, (194, 440, 844, 120))]
+        out = ls.steady_readings([self.card(text, 0.98, (194, 500, 844, 120))], new)
+        self.assertEqual([c["rect"].y() for c in out], [440])
+
+    def test_a_confident_line_that_is_nearly_the_old_one(self):
+        north = "Стража сказала, что северные ворота города будут закрыты до самого утра."
+        south = north.replace("северные", "южные")
+        self.assertEqual(self.read([self.card(north, 0.98)], [self.card(south, 0.97)]), [south])
+
+    def test_a_new_short_card_on_top_of_an_old_one(self):
+        line = "Нечто, отчаянно требующее моего внимания."
+        out = self.read([self.card(line, 0.98)], [self.card(line, 0.98), self.card("Да", 0.99, (1000, 963, 38, 30))])
+        self.assertIn("Да", out)
+
+    def test_the_end_of_a_typed_line_after_a_misread_tail(self):
+        full = "Стража сказала, что ворота будут закрыты до самого утра."
+        part = "Стража сказала, что ворота будут закрыты до самого yт"
+        self.assertEqual(self.read([self.card(part, 0.98, (194, 963, 828, 39))], [self.card(full, 0.97)]), [full])
+
+    def test_one_change_of_the_whole_picture_is_not_a_filter(self):
+        """A new background behind the same box, then stillness: the new reading is the one that stays."""
+        box = [194, 963, 1038, 1002]
+        history, mem = [], {}
+        steps = [(0, "Что-то происходит здесь.", 0.98)] * 3 + [(120, "Что-то происходит эдесь.", 0.6)] * 2
+        from unittest import mock
+        with mock.patch.object(ls, "steady_readings", wraps=ls.steady_readings) as called:
+            for shade, text, score in steps:
+                w = Worker([(box, text, score)], history)
+                w.shade, w.mem = shade, mem
+                w._run()
+                ls.remember_frame(history, *w.result)
+            self.assertFalse(called.called)
 
 
 class StaleFrameTests(unittest.TestCase):
@@ -264,3 +380,7 @@ class StaleFrameTests(unittest.TestCase):
 
     def test_a_missing_folder_is_fine(self):
         self.assertEqual(ls.clean_stale_frames("/nonexistent/folder"), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

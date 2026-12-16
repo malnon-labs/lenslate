@@ -5,6 +5,8 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 ## Unreleased
 
+- Games with a static or film-grain filter over the whole picture: the translation no longer switches between
+  readings of the same line every second (some of them looked cut off).
 - Finding the text box behind each line is about 10 times faster, with a small part written in Rust, so a screen
   update takes less time, most of all with many lines of text. The AppImage includes it; `./install.sh` builds it
   when Rust is installed. Without it lenslate works the same, only slower. `lenslate debug-info` says which you have.

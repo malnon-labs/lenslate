@@ -54,6 +54,7 @@ Settings: ~/.config/lenslate/config.toml (every setting is explained in the file
 Each can be overridden for one run with its environment variable, e.g. LENSLATE_DEBUG=1.
 """
 import base64
+import difflib
 import json
 import os
 import re
@@ -457,6 +458,61 @@ def newest_cards(cards, share=0.5):
             out.append(c)
     out.reverse()
     return out
+
+
+CHURN_SHARE = 0.3     # this much of the picture changing between two checks ...
+CHURN_HITS = 1.5      # ... check after check (a decaying count, as for blinks): a filter over the whole game. Once is
+                      # a new background or a scroll
+
+
+def steady_readings(shown, cards):
+    """cards, with a second reading of a line that is already up replaced by the reading up now, unless it is better.
+    For pictures that change all over while their text does not: a static filter made the reader give one finished
+    line three ways ("что-то пр Ис Ходи Т."), and the card went round them every second (Everlasting Summer,
+    2026-12-16). Only the same characters spaced differently, or a reading the reader itself doubts, is held back:
+    another line, another number, text that moved or more of a line being typed out is not."""
+    groups = []       # cards of both lists that touch, directly or through each other: [rect, shown ones, new ones]
+    for side, c in [(1, c) for c in shown] + [(2, c) for c in cards]:
+        g = [QRect(c["rect"]), [], []]
+        g[side].append(c)
+        for o in [o for o in groups if o[0].intersects(c["rect"])]:
+            groups.remove(o)
+            g = [g[0].united(o[0]), o[1] + g[1], o[2] + g[2]]
+        groups.append(g)
+    out = list(cards)
+    for _rect, old, new in groups:
+        if not old or not new or not _old_reading_wins(old, new):
+            continue
+        out = [c for c in out if not any(c is n for n in new)] + [dict(c) for c in old]
+    return out
+
+
+def _old_reading_wins(old, new):
+    def text(group):
+        return " ".join(c["orig"] for c in sorted(group, key=lambda c: (c["rect"].y(), c["rect"].x())))
+
+    def edges(group):
+        r = QRect()
+        for c in group:
+            r = r.united(c["rect"])
+        return r.left(), r.top(), r.right(), r.bottom()
+    a, b = text(old), text(new)
+    la, lb = ("".join(ch for ch in t.casefold() if ch.isalnum()) for t in (a, b))
+    lh = max(c["lh"] for c in old + new)
+    if any(not c.get("tr") for c in old) or any(abs(p - q) > lh / 2 for p, q in zip(edges(old), edges(new))):
+        return False
+    if "".join(a.split()) != "".join(b.split()) and min(c.get("score", 1.0) for c in new) >= WEAK_SCORE:
+        return False
+    if [ch for ch in la if ch.isdigit()] != [ch for ch in lb if ch.isdigit()]:
+        return False
+    if len(lb) > len(la) + 2 or (len(lb) > len(la) and lb.startswith(la)):
+        return False
+    if difflib.SequenceMatcher(None, la, lb, autojunk=False).ratio() < 0.9:
+        return False
+
+    def quality(group, t):   # whole before in pieces; the same letters: with its spaces; then the reader's own score
+        return (-len(group), t.count(" ") if la == lb else 0, min(c.get("score", 1.0) for c in group))
+    return quality(old, a) >= quality(new, b)
 
 
 def vanished_cards(cards, mask, known, width, height, share=0.8):
@@ -1111,6 +1167,14 @@ class OcrPipeline(QThread):
                 if m is not None and (best is None or m.sum() < best):
                     best, base_i, mask = int(m.sum()), i, m
         animated = 0
+        churn = False
+        if since_last is not None:
+            churned = float(since_last.mean()) > CHURN_SHARE
+            self.mem["churn"] = self.mem.get("churn", 0.0) * tf.BLINK_DECAY + churned
+            churn = self.mem["churn"] >= CHURN_HITS
+
+        def best_reading(cs):
+            return steady_readings(self.history[0][1], cs) if churn else cs
         if not self.force and self.history:
             # small spots that keep changing by themselves (a spinning "next" mark after the line) are no change
             self.mem["blink"] = tf.note_blinks(self.mem.get("blink"), since_last)
@@ -1132,8 +1196,8 @@ class OcrPipeline(QThread):
                 # every second, Narcissu 2026-12-10); that picture now holds them too
                 self.done.emit(None, {"grid": g, "replace": base_i, "scale": self.scale, "keep_cards": True})
                 return
-            self.done.emit(None if base_i == 0 else [dict(c) for c in self.history[base_i][1]],
-                           {"grid": g, "replace": base_i, "scale": self.scale})
+            back = None if base_i == 0 else best_reading([dict(c) for c in self.history[base_i][1]])
+            self.done.emit(back, {"grid": g, "replace": base_i, "scale": self.scale, "cards": back})
             return
 
         base_cards = self.history[base_i][1] if base_i is not None else []
@@ -1215,7 +1279,7 @@ class OcrPipeline(QThread):
                 LOG.record({"kind": "gated", "base": base_i, "changed_cells": None if mask is None else int(mask.sum()),
                             "gate_s": round(gate_s, 3),
                             "dropped": dropped, "capture_s": round(t_cap, 3), "total_s": round(time.time() - t0, 3)})
-            self.done.emit(newest_cards(kept), {"grid": g, "replace": None, "scale": self.scale})
+            self.done.emit(best_reading(newest_cards(kept)), {"grid": g, "replace": None, "scale": self.scale})
             return
 
         # Typewriter / word-by-word text: wait until the text being drawn stops growing, so a half-shown line is
@@ -1273,7 +1337,7 @@ class OcrPipeline(QThread):
                 fresh = list(cards) + [v for k, v in pending.items() if not isinstance(k, tuple)]
                 if fresh and not first:   # ("first cards" timing: old cards still up do not count)
                     first.append(time.time() - t0)
-            self.partial.emit(now)
+            self.partial.emit(best_reading(now))
 
         def translator():
             while True:
@@ -1455,7 +1519,7 @@ class OcrPipeline(QThread):
         t_ocr_done = t_read_end   # "translate_s" in the debug record = waiting for translations after the reading
         if misses:
             self.cache.save()
-        cards = newest_cards(cards)
+        cards = best_reading(newest_cards(cards))
         patch = erase_patch(crop, cards) if cfgmod.get("overlay.style") == "erase" and not self.cancelled else None
         if LOG is not None:
             kept_ids = {id(c) for c in kept}
@@ -2204,7 +2268,9 @@ def remember_frame(history, cards, state):
     rep_i = state["replace"]
     if rep_i is not None and rep_i < len(history):
         _hg, hcards = history.pop(rep_i)
-        if state.get("keep_cards") and history:
+        if state.get("cards") is not None:
+            hcards = state["cards"]
+        elif state.get("keep_cards") and history:
             hcards = history[0][1]
         history.insert(0, (state["grid"], hcards))
     else:
