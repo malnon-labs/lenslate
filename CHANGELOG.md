@@ -3,8 +3,11 @@
 Newest first. The version is in `version.py` (`lenslate --version`). Dates are year-month-day.
 Lines marked *(cache)* make lenslate translate cached lines again: the old ones are kept in `<cache file>.old`.
 
-## Unreleased
+## 0.5.0 - 2026-12-16
 
+- The browser extension (experimental, Firefox) grew up: a toolbar button translates every picture on a page and shows
+  the originals again, a right-click does one picture, and its popup has the languages, reader, translator and text
+  style. Translations are kept while the page is open, and a debug switch saves the pictures before and after.
 - Long explanations in the bar at the bottom of the settings window are no longer cut off after two lines.
 - Russian and other Cyrillic text: a letter read in the wrong case (ЛЭП as ЛэП) no longer cuts a line into two cards
   with two nonsense translations.

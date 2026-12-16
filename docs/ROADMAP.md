@@ -1,7 +1,7 @@
 # lenslate roadmap
 
 Where lenslate is going, what I've decided along the way, and the numbers behind those decisions. The newest
-release is **0.4.1** (an early version). Changes per version are in [CHANGELOG.md](../CHANGELOG.md).
+release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Goals
 
@@ -375,6 +375,9 @@ menus. ~0.03 s a line on the processor, 0.36 / 0.41 GB.
 
 ## Done
 
+- **0.5.0 (2026-12-16):** the browser extension translates all pictures on a page and has a settings popup, earlier
+  lines as context for the language model (on by default), no more flicker in games with a static filter, no more
+  7-12 s freezes on long lines with Vulkan, faster screen updates (part in Rust), and fixes from two code reviews.
 - **0.4.1 (2026-12-10):** fixes from a code review: settings no longer lost to a typo or a line break in
   `config.toml` (repaired at the next start), the game hooks, screen sharing that stops, dialogue that apologises or
   repeats itself, and two security fixes (AppImage file names, private cache folders).
