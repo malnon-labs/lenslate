@@ -61,5 +61,34 @@ class Watchdog(unittest.TestCase):
         self.assertFalse(llm._is_runner(os.getpid()))
 
 
+
+class VulkanPromptChunks(unittest.TestCase):
+    """Vulkan compiles new shaders for the first prompt over 64 tokens in one piece: long lines of dialogue waited
+    7-12 s for their translation (Everlasting Summer, 2026-12-16). In 64-token chunks they take 0.1 s."""
+
+    def command(self, info):
+        from unittest import mock
+        runner = llm.Runner()
+        proc = mock.Mock()
+        proc.poll.return_value = 1                  # "exited": ensure() stops right after starting it
+        with mock.patch.object(llm, "port_owner", return_value=None), \
+                mock.patch.object(runner, "_serving", return_value=None), \
+                mock.patch.object(llm, "server_binary", return_value="/x/llama-server"), \
+                mock.patch.object(llm, "runtime_info", return_value=info), \
+                mock.patch.object(llm.subprocess, "Popen", return_value=proc) as popen:
+            with self.assertRaises(RuntimeError):
+                runner.ensure("/x/model.gguf")
+        runner.proc = None
+        return popen.call_args[0][0]
+
+    def test_vulkan_reads_the_prompt_in_chunks(self):
+        cmd = self.command({"flavor": "vulkan"})
+        self.assertEqual(cmd[cmd.index("-ub") + 1], "64")
+
+    def test_the_processor_build_is_left_alone(self):
+        self.assertNotIn("-ub", self.command({"flavor": "cpu"}))
+        self.assertNotIn("-ub", self.command(None))
+
+
 if __name__ == "__main__":
     unittest.main()

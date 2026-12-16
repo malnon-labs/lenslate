@@ -182,6 +182,10 @@ class Runner:
             cmd = [binary, "-m", gguf, "--host", "127.0.0.1", "--port", str(self.port),
                    "-c", str(cfgmod.get("translator.num_ctx")), "-ngl", str(cfgmod.get("translator.gpu_layers")),
                    "--jinja", "-np", "1", "--no-webui"]
+            if (runtime_info() or {}).get("flavor") == "vulkan":
+                # a prompt over 64 tokens read in one piece makes Vulkan compile new shaders first: 7-12 s before the
+                # first long line of dialogue was translated. In chunks of 64 it takes 0.1 s
+                cmd += ["-ub", "64"]
             env = dict(os.environ, LD_LIBRARY_PATH=os.path.dirname(binary) + ":" + os.environ.get("LD_LIBRARY_PATH", ""))
             # A small watchdog shell starts the server and stops it as soon as this lenslate process is gone, also
             # after a crash or kill -9 (atexit does not run then): an orphaned server kept 1.7-3 GB of GPU memory.
