@@ -18,6 +18,26 @@ release is **0.4.1** (an early version). Changes per version are in [CHANGELOG.m
 
 ## Next
 
+### Models, settings and web pages (2026-12-16)
+- **Test every model properly, then say what each is good for.** The same texts through every translator lenslate
+  offers, measuring:
+  - how well it uses context: who is speaking, what "it" refers to, names staying the same across lines
+  - how fast it translates each kind of text: dialogue, menus, a whole screen of text, small text, big text,
+    pixelated text
+  - what it costs on the hardware: graphics memory, RAM, processor load
+  - how good the translation is on each of those
+
+  The results become the descriptions next to the models offered for download in the app, so people choose on facts.
+  If one model is the clear winner, most of the others go, keeping a few alternatives in case it doesn't suit
+  someone's PC or language.
+- **Test the fine-tuning options.** How many lines of context is best (0, 1, 3, 5, 8) and what each costs in time, and
+  the same for the other settings that trade speed for quality (auto-refresh interval, typewriter wait, reading mode,
+  layers on the GPU). Defaults follow the results, and the hover texts say what was found.
+- **Web page text in the browser extension.** Translate the text of a page in place, like
+  [TWP](https://github.com/FilipePS/Traduzir-paginas-web) does, next to the pictures it already translates. The point
+  of doing it in lenslate: it runs locally, nothing is sent to Google or anyone else, and it uses whichever model you
+  picked.
+
 ### After 0.3 (owner's notes, 2026-12-02)
 All three done 2026-12-02 (see the changelog): a **Stop reading** button (Home, tray, `hotkeys extra`); **Peek at the
 original removed**; **Remember the area** on the next launch (off by default; not used when the monitors changed;
@@ -215,7 +235,7 @@ Later:
 - **Browser integration** (first version written 2026-11-29: `nativehost.py` + `browser-extension/`; the host is tested end to end, the extension's script is tested under node with a mocked API and the native-messaging path in a real Firefox 161 (the right-click menu and Chromium browsers not yet), not packaged for any store) for pictures on web pages (manga, images): an extension that hands the picture to
   lenslate over native messaging and shows the result on the page. To learn from: Easydict (native messaging to
   a desktop OCR app), Budou OCR Scanlator (overlay inside the page), MangoTL (extension + local server). Text on
-  web pages is out of scope: browsers already translate it.
+  web pages: planned, see "Models, settings and web pages".
 - Translation cache tools: corrections kept apart from the size cap (done 2026-11-29; per game still open). The review tool is done
   (2026-11-29, `lenslate cache review`: junk and fragments listed, `--tidy` / `--delete` to clean); a window for it
   (accept or reject each fix) is still open.
@@ -395,7 +415,7 @@ menus. ~0.03 s a line on the processor, 0.36 / 0.41 GB.
   overlay), the screen-sharing portal for other Wayland desktops, mixed display scales, two monitors.
 - **Languages:** Korean and Russian sources with their own reader; Chinese (Simplified) target; seed packs of
   menu translations; look-alike letter repair (katakana/kanji, Cyrillic/Latin); earlier lines as context for
-  the language model (off by default).
+  the language model (on by default since 2026-12-16).
 - **Translators:** PLaMo 3 Translate in the catalog; Visual novel mode (menus to quickmt, dialogue to Sugoi);
   online fallback; per-translator caches; character name lists; corrections that always win.
 - **Reading:** PP-OCRv6 small, Ultrafast (meikiocr), graphics-card reading, cards area by area, typed-out text
