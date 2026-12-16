@@ -5,6 +5,9 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 ## Unreleased
 
+- **Use earlier lines as context** is a switch next to the language model, on by default: each new line of dialogue
+  is translated with the three lines before it, so the model knows who is speaking. How many lines is under
+  *Language model and translator fine-tuning*.
 - The language model no longer freezes for 7-12 seconds on the first long line of dialogue (NVIDIA and other cards
   using Vulkan).
 - Games with a static or film-grain filter over the whole picture: the translation no longer switches between

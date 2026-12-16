@@ -1585,6 +1585,8 @@ class Translator:
         self.notice = self.set_kind(kind, model, force=True)
 
     def set_game(self, game):
+        if game != self.names.game:       # (asked on every request by the hook server)
+            self.dialogue, self.recent = [], []   # another game's lines are no context for this one
         self.names.set_game(game)
 
     def _key(self, text):
@@ -1754,8 +1756,9 @@ class Translator:
 
     def context(self, text):
         """The earlier dialogue lines to send with this one: [translator] context_lines of them (0 = none, the
-        default), same source language, never for menus and labels (they do not belong to the conversation)."""
-        n = cfgmod.get("translator.context_lines")
+        0 with [translator] context off), same source language, never for menus and labels (they do not belong to the
+        conversation)."""
+        n = cfgmod.get("translator.context_lines") if cfgmod.get("translator.context") else 0
         if n <= 0 or is_ui_text(text):
             return []
         src, flat = src_lang(text), re.sub(r"\s+", "", text)

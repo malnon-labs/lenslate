@@ -171,11 +171,14 @@ SCHEMA = [
     S("translator.stream", False, "LENSLATE_STREAM", "Show translation as it is written",
       "Language model only: the card fills in word by word while the model writes the translation, instead of "
       "appearing when it is finished. The finished translation is the same; it only appears sooner. Off by default."),
-    S("translator.context_lines", 0, "LENSLATE_CONTEXT", "Earlier lines as context",
-      "Language model only: send this many earlier dialogue lines (with their translations) along with each new "
-      "line, so the model knows who is speaking and what 'it' refers to. 0 = off (each line is translated on its "
-      "own). Try 3. A little slower per line; a line is still translated only once (the first translation is "
-      "kept), and menus and labels never get context.", lo=0, hi=8),
+    S("translator.context", True, "LENSLATE_USE_CONTEXT", "Use earlier lines as context",
+      "Language model only: a new line of dialogue is translated together with the lines before it, so the model "
+      "knows who is speaking and what 'it' refers to. A little slower per line. Lines translated before keep their "
+      "translation, and menus and labels never get context. How many lines: Language model and translator "
+      "fine-tuning."),
+    S("translator.context_lines", 3, "LENSLATE_CONTEXT", "Lines of context",
+      "How many earlier dialogue lines go along with a new one while 'Use earlier lines as context' is on. More "
+      "lines can help in long conversations and cost a little more time per line.", lo=0, hi=8),
     S("translator.language", "English", "LENSLATE_LANG", "Translate into",
       "The language the translations are written in.",
       choices=("English", "Spanish", "Portuguese (Brazil)", "Chinese (Simplified)")),
@@ -204,7 +207,8 @@ SCHEMA = [
       "page while lenslate runs. 'Got it' turns it off."),
     S("overlay.placeholder", False, "LENSLATE_PLACEHOLDER", "Placeholder cards",
       "Show a card with … on new text the moment it is read, before its translation is ready, so you see at once "
-      "that lenslate is working on it. Off by default."),
+      "that lenslate is working on it. If you see empty boxes or flicker before the text appears, above all with "
+      "text that types itself out, turn this off. Off by default."),
     S("overlay.style", "cover", "LENSLATE_STYLE", "Card style",
       "cover: a card with the translation sits on the original text (the default). erase: the original text is "
       "painted over with the colours around it and the translation is drawn on that, without a card - it looks part "

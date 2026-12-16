@@ -374,6 +374,7 @@ def pretranslate(folder, progress=print):
         t.stop()
         return 0, 0
     todo = [k for k in keys if t.get(k) is None]
+    t.dialogue = []     # looking up what is done already "showed" those lines, the last of the game included
     progress("%s (%s): %d texts, %d already translated, %d to do with %s"
              % (game, eng, len(keys), len(keys) - len(todo), len(todo), t.label()))
     t0, done, failed, last_save = time.time(), 0, 0, time.time()

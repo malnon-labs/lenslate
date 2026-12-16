@@ -2353,6 +2353,10 @@ class Window(QWidget):
                                                 ("Runner", setting_widget("translator.llm_backend", f, self.error)),
                                                 ("Show translation as it is written",
                                                  setting_widget("translator.stream", f, self.error))])))
+        # always there, so it can be found; greyed out with a translator that takes no context
+        ctx = setting_widget("translator.context", f, self.error)
+        ctx.setEnabled(current == "llm")
+        el.addWidget(self._wrap(small_form([("Use earlier lines as context", ctx)])))
 
         langs_box = QWidget()
         ll = QVBoxLayout(langs_box)

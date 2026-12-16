@@ -141,26 +141,73 @@ class PlamoFormat(unittest.TestCase):
 
 
 class ContextLines(unittest.TestCase):
-    """[translator] context_lines: earlier dialogue lines go along with a new one (off by default)."""
+    """[translator] context_lines: earlier dialogue lines go along with a new one (on by default, 3 lines)."""
 
     def make(self):
         return tf.Translator(ROOT, os.path.join(cfgmod.CACHE_DIR, "ctx.json"), "English", "gemma-4-e2b",
                              "http://127.0.0.1:9/api/chat", "llm", False)
 
-    def test_off_by_default_and_only_dialogue(self):
+    def test_on_by_default_with_three_lines(self):
+        t = self.make()
+        lines = ["一つ目の文はここにあります。", "二つ目の文もここにあります。", "三つ目の文がここにあります。", "四つ目の文はここです。"]
+        for i, line in enumerate(lines):
+            t.put(line, "line %d" % i)
+        self.assertEqual([a for a, _b in t.context("先生は明日来るって言ってたよ。")], lines[1:])
+
+    def test_the_switch_turns_it_off(self):
         t = self.make()
         t.put("田中先生は女性で、とても厳しい。", "Ms. Tanaka is a woman, and very strict.")
-        self.assertEqual(t.context("先生は明日来るって言ってたよ。"), [])
-        os.environ["LENSLATE_CONTEXT"] = "3"
+        os.environ["LENSLATE_USE_CONTEXT"] = "0"
         try:
-            self.assertEqual(t.context("先生は明日来るって言ってたよ。"),
-                             [("田中先生は女性で、とても厳しい。", "Ms. Tanaka is a woman, and very strict.")])
-            self.assertEqual(t.context("オプション"), [])                    # a menu word: no context
-            t.put("装備", "Equipment")                                       # and never becomes context
-            t.put("Stay sharp. They'll be on us any minute now.", "x")       # another language: not for this line
-            self.assertEqual(len(t.context("先生は明日来るって言ってたよ。")), 1)
+            self.assertEqual(t.context("先生は明日来るって言ってたよ。"), [])
         finally:
-            os.environ.pop("LENSLATE_CONTEXT")
+            os.environ.pop("LENSLATE_USE_CONTEXT")
+
+    def test_only_dialogue(self):
+        t = self.make()
+        t.put("田中先生は女性で、とても厳しい。", "Ms. Tanaka is a woman, and very strict.")
+        self.assertEqual(t.context("先生は明日来るって言ってたよ。"),
+                         [("田中先生は女性で、とても厳しい。", "Ms. Tanaka is a woman, and very strict.")])
+        self.assertEqual(t.context("オプション"), [])                    # a menu word: no context
+        t.put("装備", "Equipment")                                       # and never becomes context
+        t.put("Stay sharp. They'll be on us any minute now.", "x")       # another language: not for this line
+        self.assertEqual(len(t.context("先生は明日来るって言ってたよ。")), 1)
+
+    def test_another_game_starts_without_context(self):
+        t = self.make()
+        t.set_game("first-game")
+        t.put("田中先生は女性で、とても厳しい。", "Ms. Tanaka is a woman, and very strict.")
+        t.set_game("first-game")                                         # the hook server says it on every request
+        self.assertEqual(len(t.context("先生は明日来るって言ってたよ。")), 1)
+        t.set_game("other-game")
+        self.assertEqual(t.context("先生は明日来るって言ってたよ。"), [])
+
+    def test_pretranslating_does_not_start_with_the_end_of_the_game(self):
+        from unittest import mock
+        import hooks
+        import llm
+        first, last = "王女様、今日はどこへ行きますか。", "これでこの物語は終わりです。"
+        t, seen = self.make(), []
+
+        def get(text):                    # the last line was translated in an earlier run
+            if text == last:
+                t._seen(text, "This is the end of the story.")
+                return "This is the end of the story."
+            return None
+
+        def batch(texts, *a, **k):
+            seen.append(t.context(texts[0]))
+            return {0: "Where shall we go today, princess?"}
+
+        with mock.patch.object(hooks, "detect", return_value="rpgm-mz"), \
+                mock.patch.object(hooks, "game_id", return_value="a-game"), \
+                mock.patch.object(hooks.rpgm, "extract", return_value=[("message", first), ("message", last)]), \
+                mock.patch.object(hooks.rpgm, "keys", side_effect=lambda raw, kind: [raw]), \
+                mock.patch.object(tf, "Translator", return_value=t), mock.patch.object(llm.RUNNER, "stop"), \
+                mock.patch.object(t, "get", get), mock.patch.object(t, "translate_batch", batch), \
+                mock.patch.object(t, "missing_models", return_value=([], 0)):
+            hooks.pretranslate("/x/game", progress=lambda *a, **k: None)
+        self.assertEqual(seen, [[]])
 
     def test_half_typed_and_repeated_lines(self):
         t = self.make()

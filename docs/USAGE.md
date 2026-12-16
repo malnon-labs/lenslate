@@ -290,7 +290,7 @@ grab() returning the saved images (see the test scripts in the history).
 - Seed packs (`seeds/<from>-<to>.tsv`, setting `[translator] seed_packs`, on by default): ready-made translations
   of common menu / UI lines (en->zh/pt/es ~665 lines each, ja->en and zh->en ~300). Whole lines only. Your own
   packs: `~/.local/share/lenslate/seeds/<from>-<to>.tsv`.
-- Earlier lines as context (`[translator] context_lines`, 0 = off): a language model gets the last few dialogue
+- Earlier lines as context (`[translator] context`, on by default; `context_lines` = how many, 3): a language model gets the last few dialogue
   lines with each new one, so it knows who is speaking and what "it" refers to (in tests "the teacher said they'd
   come" became "she" after a line saying the teacher is a woman). Menus and labels never get context; a line is
   still translated once and keeps that wording.
