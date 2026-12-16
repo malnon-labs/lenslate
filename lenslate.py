@@ -469,8 +469,9 @@ def steady_readings(shown, cards):
     """cards, with a second reading of a line that is already up replaced by the reading up now, unless it is better.
     For pictures that change all over while their text does not: a static filter made the reader give one finished
     line three ways ("что-то пр Ис Ходи Т."), and the card went round them every second (Everlasting Summer,
-    2026-12-16). Only the same characters spaced differently, or a reading the reader itself doubts, is held back:
-    another line, another number, text that moved or more of a line being typed out is not."""
+    2026-12-16). Held back: the same letters with other spaces or dots, a long line a letter or two off, and a
+    reading the reader itself doubts. Not held back: another line, another number, text that moved or more of a line
+    being typed out."""
     groups = []       # cards of both lists that touch, directly or through each other: [rect, shown ones, new ones]
     for side, c in [(1, c) for c in shown] + [(2, c) for c in cards]:
         g = [QRect(c["rect"]), [], []]
@@ -501,7 +502,7 @@ def _old_reading_wins(old, new):
     lh = max(c["lh"] for c in old + new)
     if any(not c.get("tr") for c in old) or any(abs(p - q) > lh / 2 for p, q in zip(edges(old), edges(new))):
         return False
-    if "".join(a.split()) != "".join(b.split()) and min(c.get("score", 1.0) for c in new) >= WEAK_SCORE:
+    if not _same_line(a, b, la, lb) and min(c.get("score", 1.0) for c in new) >= WEAK_SCORE:
         return False
     if [ch for ch in la if ch.isdigit()] != [ch for ch in lb if ch.isdigit()]:
         return False
@@ -513,6 +514,22 @@ def _old_reading_wins(old, new):
     def quality(group, t):   # whole before in pieces; the same letters: with its spaces; then the reader's own score
         return (-len(group), t.count(" ") if la == lb else 0, min(c.get("score", 1.0) for c in group))
     return quality(old, a) >= quality(new, b)
+
+
+def _same_line(a, b, la, lb):
+    """Two confident readings (la, lb: their letters and digits) that can only be one line: spaces or dots apart, or
+    a long line with at most two letters read differently ("квартире" / "кваотире", at 0.94 and 0.96)."""
+    if a.count("?") != b.count("?") or a.count("!") != b.count("!"):
+        return False
+    if la == lb:   # every other sign counts: "+5" is not "-5"
+        ta, tb = (re.sub(r"[\s.…]", "", t.casefold().replace("–", "-").replace("—", "-")) for t in (a, b))
+        return ta == tb
+    if min(len(la), len(lb)) < 40:
+        return False
+    ops = difflib.SequenceMatcher(None, la, lb, autojunk=False).get_opcodes()
+    if any(op != "equal" and i2 > len(la) - 2 for op, _i1, i2, _j1, _j2 in ops):
+        return False       # the end differs: a line whose last letters were still being drawn
+    return sum(max(i2 - i1, j2 - j1) for op, i1, i2, j1, j2 in ops if op != "equal") <= 2
 
 
 def vanished_cards(cards, mask, known, width, height, share=0.8):

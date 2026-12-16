@@ -302,6 +302,18 @@ class Static(unittest.TestCase):
         shown = self.play(lambda step: phases[step % 3])
         self.assertEqual(len(set(shown[3:])), 1, shown)
 
+    def test_a_confident_reading_that_is_one_letter_off_does_not_take_turns(self):
+        good = "Реально настолько, насколько реальны вещи в моей квартире; я бы мог открыть ворота."
+        phases = [(good, 0.944), (good.replace("квартире", "кваотире"), 0.965), (good, 0.944)]
+        shown = self.play(lambda step: phases[step % 3])
+        self.assertEqual(len(set(shown[3:])), 1, shown)     # until the filter is known it may still change
+
+    def test_a_dot_more_or_less_does_not_take_turns(self):
+        line = "Но вот картинка теряет чёткость."
+        phases = [(line + ".", 0.939), (line, 0.946), (line + ".", 0.91)]
+        shown = self.play(lambda step: phases[step % 3])
+        self.assertEqual(len(set(shown[3:])), 1, shown)
+
     def test_the_next_line_still_replaces_it(self):
         other = "А ведь всё это неспроста!"
         shown = self.play(lambda step: (self.BEST, 0.98) if step < 6 else (other, 0.95))
@@ -337,6 +349,23 @@ class SecondReadings(unittest.TestCase):
         north = "Стража сказала, что северные ворота города будут закрыты до самого утра."
         south = north.replace("северные", "южные")
         self.assertEqual(self.read([self.card(north, 0.98)], [self.card(south, 0.97)]), [south])
+
+    def test_a_statement_that_became_a_question(self):
+        line = "Стража сказала, что ворота города будут закрыты до самого утра"
+        self.assertEqual(self.read([self.card(line + ".", 0.98)], [self.card(line + "?", 0.97)]), [line + "?"])
+
+    def test_a_plus_that_became_a_minus(self):
+        self.assertEqual(self.read([self.card("Симпатия Алисы: +5", 0.98)], [self.card("Симпатия Алисы: -5", 0.97)]),
+                         ["Симпатия Алисы: -5"])
+
+    def test_the_last_glyph_of_a_typed_line(self):
+        full = "Стража сказала, что ворота будут закрыты до самого утра."
+        for tail in ("yтр", "утрэ"):
+            part = full.replace("утра.", tail)
+            self.assertEqual(self.read([self.card(part, 0.98, (194, 963, 828, 39))], [self.card(full, 0.97)]), [full])
+
+    def test_a_short_confident_label_one_letter_off(self):
+        self.assertEqual(self.read([self.card("Дом", 0.98)], [self.card("Дым", 0.97)]), ["Дым"])
 
     def test_a_new_short_card_on_top_of_an_old_one(self):
         line = "Нечто, отчаянно требующее моего внимания."

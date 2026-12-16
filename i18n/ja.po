@@ -2350,19 +2350,19 @@ msgstr "これからデスクトップが、lenslate に何を見せるかを尋
 msgid "Screen sharing stopped. Run `lenslate share` to start it again."
 msgstr "画面共有が停止しました。もう一度始めるには `lenslate share` を実行してください。"
 
-#: lenslate.py:561
+#: lenslate.py:578
 msgid "Click the game once, so lenslate knows which window to read"
 msgstr "ゲームを 1 回クリックしてください。lenslate が読むウィンドウが分かります"
 
-#: lenslate.py:802
+#: lenslate.py:819
 msgid "The shared window does not fill the screen. Your desktop does not tell lenslate where a window is, so make the game fullscreen or borderless - or run `lenslate share` and share the whole screen (the cards then blink while lenslate reads)."
 msgstr "共有したウィンドウが画面全体を覆っていません。デスクトップはウィンドウの位置を lenslate に伝えないため、ゲームをフルスクリーンかボーダーレスにするか、`lenslate share` を実行して画面全体を共有してください（その場合、読み取り中はカードが点滅します）。"
 
-#: lenslate.py:2579
+#: lenslate.py:2596
 msgid "The language model is not downloaded, so lenslate translates with the fast processor translator (machine-like wording). Download it in lenslate's Models page for better translations."
 msgstr "言語モデルがダウンロードされていないため、lenslate はプロセッサーの高速翻訳器で訳しています（機械的な言い回しになります）。より良い翻訳には lenslate の「モデル」ページでダウンロードしてください。"
 
-#: lenslate.py:2585
+#: lenslate.py:2602
 #, python-format
 msgid ""
 "New names to check: %s\n"
@@ -2371,70 +2371,70 @@ msgstr ""
 "確認が必要な新しい名前：%s\n"
 "lenslate names %s"
 
-#: lenslate.py:2587
+#: lenslate.py:2604
 msgid "OCR helper not installed (ocr-venv); using the vision model"
 msgstr "OCR ヘルパー（ocr-venv）がインストールされていません。画像モデルを使います"
 
-#: lenslate.py:2594 lenslate.py:2732
+#: lenslate.py:2611 lenslate.py:2749
 #, python-format
 msgid "Screen sharing: %s"
 msgstr "画面共有：%s"
 
-#: lenslate.py:2669
+#: lenslate.py:2686
 msgid "auto on"
 msgstr "自動 オン"
 
-#: lenslate.py:2669
+#: lenslate.py:2686
 msgid "auto off"
 msgstr "自動 オフ"
 
-#: lenslate.py:2712
+#: lenslate.py:2729
 #, python-format
 msgid "translator: %s"
 msgstr "翻訳エンジン：%s"
 
-#: lenslate.py:2860
+#: lenslate.py:2877
 msgid "Translating the whole shared window. To read only part of it, pick an area again."
 msgstr "共有中のウィンドウ全体を翻訳します。一部だけを読むには、もう一度範囲を選んでください。"
 
-#: lenslate.py:2875
+#: lenslate.py:2892
 msgid "Click a window to translate all of it, or drag a box around the text  ·  Esc or right-click to cancel"
 msgstr "ウィンドウをクリックすると全体を翻訳、ドラッグすると文字の範囲を指定  ·  Esc か右クリックで取消"
 
-#: lenslate.py:2876
+#: lenslate.py:2893
 msgid "Click to translate this window"
 msgstr "クリックでこのウィンドウを翻訳"
 
-#: lenslate.py:2912
+#: lenslate.py:2929
 msgid "No window found there. Drag a box around the text instead."
 msgstr "そこにウィンドウが見つかりません。代わりに文字をドラッグで囲んでください。"
 
-#: lenslate.py:2927
+#: lenslate.py:2944
 #, python-format
 msgid "Capture failed: %s"
 msgstr "キャプチャに失敗しました：%s"
 
-#: lenslate.py:3073
+#: lenslate.py:3090
 msgid "The monitors changed since last time: pick the area again."
 msgstr "前回からモニターが変わりました。範囲を選び直してください。"
 
-#: lenslate.py:3085
+#: lenslate.py:3102
 msgid "The area from last time: click the game to read it, or pick a new area"
 msgstr "前回の範囲です。ゲームをクリックすると読みます。新しい範囲を選ぶこともできます"
 
-#: lenslate.py:3097 lenslate.py:3101
+#: lenslate.py:3114 lenslate.py:3118
 msgid "translating…"
 msgstr "翻訳中…"
 
-#: lenslate.py:3156
+#: lenslate.py:3173
 msgid "auto needs a shared window, not a whole screen (lenslate share)"
 msgstr "自動翻訳には画面全体ではなく、共有したウィンドウが必要です（lenslate share）"
 
-#: lenslate.py:3334
+#: lenslate.py:3351
 msgid "This desktop does not tell where the mouse pointer is: all cards are shown"
 msgstr "このデスクトップはマウスポインターの位置を教えてくれません。すべてのカードを表示します"
 
-#: lenslate.py:3455
+#: lenslate.py:3472
 #, python-format
 msgid "error: %s"
 msgstr "エラー：%s"
