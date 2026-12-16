@@ -54,6 +54,22 @@ def write_message(stream, obj):
     stream.flush()
 
 
+def keep_pictures(before, after, mime):
+    """Debugging, only when the extension's checkbox asks for it: the picture as it came and as it went back."""
+    import time
+    head = before[:12]
+    ext = ("jpg" if head.startswith(b"\xff\xd8") else "webp" if head[8:] == b"WEBP" else "png")
+    d = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "lenslate", "browser-debug")
+    try:
+        os.makedirs(d, mode=0o700, exist_ok=True)
+        stem = os.path.join(d, "%s-%d" % (time.strftime("%Y%m%d-%H%M%S"), time.time_ns()))
+        for name, data in (("before." + ext, before), ("after." + ("jpg" if mime == "image/jpeg" else "png"), after)):
+            with open("%s-%s" % (stem, name), "wb") as f:
+                f.write(data)
+    except OSError as e:
+        print("lenslate: could not keep the pictures:", e, file=sys.stderr)
+
+
 def handle(msg, translate):
     """The answer to one message. `translate(bytes) -> (image bytes, lines[, mime])` is injected (the models are not in tests)."""
     mid = msg.get("id") if isinstance(msg, dict) else None
@@ -68,6 +84,8 @@ def handle(msg, translate):
             got = translate(raw)
             data, lines = got[0], got[1]
             mime = got[2] if len(got) > 2 else "image/png"
+            if msg.get("keep") is True:
+                keep_pictures(raw, data, mime)
             return {"id": mid, "ok": True, "lines": lines,
                     "image": "data:%s;base64,%s" % (mime, base64.b64encode(data).decode("ascii"))}
         return {"id": mid, "ok": False, "error": "unknown message type"}

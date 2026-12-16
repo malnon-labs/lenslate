@@ -13,13 +13,14 @@ function el(attrs, parent) {
                        return s ? s.a.srcset : (this.a.srcset || this.a.src || ""); } };
 }
 
-function sandbox({ native, bytes = [1], images = [], answers = {}, during = () => {}, deadFrame = null, frames = null }) {
-  const calls = { scripts: [], native: [], menus: [], ports: 0, closed: 0, badges: [], alerts: [] };
+function sandbox({ native, stored = {}, bytes = [1], images = [], answers = {}, during = () => {}, deadFrame = null, frames = null }) {
+  const calls = { scripts: [], native: [], menus: [], updates: [], ports: 0, closed: 0, badges: [], alerts: [] };
   const on = {};
   const listen = (k) => ({ addListener: (f) => (on[k] = f), removeListener: () => {} });
-  const page = { document: { images }, alert: (m) => calls.alerts.push(m) };
+  const page = { window: {}, document: { images }, alert: (m) => calls.alerts.push(m) };
   vm.createContext(page);
   const api = {
+    storage: { local: { get: async (k) => (k in stored ? { [k]: stored[k] } : {}), set: async (o) => { Object.assign(stored, o); } } },
     runtime: { onInstalled: listen("installed"),
       sendNativeMessage: async (host, msg) => { calls.native.push([host, msg]); if (native instanceof Error) throw native; return native; },
       connectNative: () => {
@@ -31,7 +32,7 @@ function sandbox({ native, bytes = [1], images = [], answers = {}, during = () =
             const r = answers[Buffer.from(msg.image, "base64").toString()];
             setImmediate(async () => { await during(click); r === "die" ? discL() : msgL(r); }); } };
       } },
-    contextMenus: { create: (m) => calls.menus.push(m), onClicked: listen("menu") },
+    contextMenus: { create: (m) => calls.menus.push(m), update: async (id, o) => { calls.updates.push([id, o]); }, onClicked: listen("menu") },
     action: { onClicked: listen("action"), setBadgeText: async (o) => calls.badges.push(o.text), setTitle: async () => {} },
     scripting: { executeScript: async (o) => {
       calls.scripts.push(o);
@@ -58,8 +59,9 @@ const DONE = "data:image/png;base64,AAAA";
 const ok = { ok: true, image: DONE, lines: 2 };
 (async () => {
   let s = sandbox({ native: ok });
+  await new Promise((r) => setImmediate(r)); // the checkbox is made once its saved state is read
   same(s.calls.menus.map((m) => [m.id, m.contexts]), [["lenslate-image", ["image"]], ["lenslate-original", ["image"]],
-       ["lenslate-all", ["page"]], ["lenslate-all-original", ["page"]]]);
+       ["lenslate-all", ["page"]], ["lenslate-all-original", ["page"]], ["lenslate-debug", ["action"]]]);
   // "show original" is only offered on a translated picture (a data: URL)
   same(s.calls.menus[1].targetUrlPatterns, ["data:image/*"]);
 
@@ -123,7 +125,7 @@ const ok = { ok: true, image: DONE, lines: 2 };
   // a picture that fails or has no text does not stop the rest
   const u = (n) => "https://x/" + n + ".png";
   const imgs = ["one", "icon", "bad", "empty", "two"].map((n) => el({ src: u(n) }));
-  imgs[1].naturalWidth = imgs[1].naturalHeight = 32;
+  imgs[1].naturalWidth = imgs[1].naturalHeight = 16;
   s = sandbox({ images: imgs, answers: { [u("one")]: ok, [u("bad")]: { ok: false, error: "nope" },
     [u("empty")]: { ok: true, image: DONE, lines: 0 }, [u("two")]: ok, [u("icon")]: ok } });
   await s.tab();
@@ -131,18 +133,40 @@ const ok = { ok: true, image: DONE, lines: 2 };
   assert.strictEqual(s.calls.closed, 1);
   assert.strictEqual(s.calls.native.length, 4);
   same(imgs.map((i) => i.src), [DONE, u("icon"), u("bad"), u("empty"), DONE]);
-  same(s.calls.badges, ["0/4", "1/4", "2/4", "3/4", "4/4", ""]);
+  // the badge is the number of pictures left: Firefox only fits about four characters
+  same(s.calls.badges, ["4", "3", "2", "1", ""]);
 
   // the button again: all originals back, nothing is translated
   await s.tab();
   same(imgs.map((i) => i.src), ["one", "icon", "bad", "empty", "two"].map(u));
   assert.strictEqual(s.calls.ports, 1);
 
+  // and on again: from the page's cache, pictures without text included; only the one that failed is asked again
+  await s.tab();
+  same(imgs.map((i) => i.src), [DONE, u("icon"), u("bad"), u("empty"), DONE]);
+  same(s.calls.native.slice(4).map((c) => Buffer.from(c[1].image, "base64").toString()), [u("bad")]);
+  await s.tab();
+
   // the same two things from the page's right-click menu
   await s.click({ menuItemId: "lenslate-all" });
   assert.strictEqual(imgs[0].src, DONE);
   await s.click({ menuItemId: "lenslate-all-original" });
   assert.strictEqual(imgs[0].src, u("one"));
+
+  // a wide, short banner is a picture too
+  a = el({ src: u("one") }); a.naturalWidth = 900; a.naturalHeight = 50;
+  s = sandbox({ images: [a], answers: { [u("one")]: ok } });
+  await s.tab();
+  assert.strictEqual(a.src, DONE);
+
+  // one picture from the menu: translate, show original, translate again asks lenslate once
+  a = el({ src: "https://x/p.png" });
+  s = sandbox({ native: ok, images: [a] });
+  await s.click({ srcUrl: "https://x/p.png" });
+  await s.click({ menuItemId: "lenslate-original", srcUrl: DONE });
+  await s.click({ srcUrl: "https://x/p.png" });
+  assert.strictEqual(a.src, DONE);
+  assert.strictEqual(s.calls.native.length, 1);
 
   // a second press while it runs stops it
   s = sandbox({ images: ["one", "two"].map((n) => el({ src: u(n) })), answers: { [u("one")]: ok, [u("two")]: ok } });
@@ -185,5 +209,33 @@ const ok = { ok: true, image: DONE, lines: 2 };
   // pictures embedded as data: URLs can still be translated
   s = sandbox({ native: ok });
   assert.ok(s.calls.menus[0].targetUrlPatterns.includes("data:image/*"));
+  // keeping the pictures for debugging: off unless ticked in the button's menu, then asked of lenslate with each picture
+  s = sandbox({ native: ok });
+  await s.click({ srcUrl: "https://x/p.png" });
+  assert.ok(!s.calls.native[0][1].keep);
+  await s.click({ menuItemId: "lenslate-debug", checked: true });
+  await s.click({ srcUrl: "https://x/q.png" });
+  assert.strictEqual(s.calls.native[1][1].keep, true);
+  s = sandbox({ stored: { keep: true }, images: [el({ src: u("one") })], answers: { [u("one")]: ok } });
+  await s.tab();
+  assert.strictEqual(s.calls.native[0][1].keep, true);
+  // the tick is saved in the menu itself too, or a restart shows it off while pictures are still kept
+  s = sandbox({ native: ok });
+  await s.click({ menuItemId: "lenslate-debug", checked: true });
+  same(s.calls.updates, [["lenslate-debug", { checked: true }]]);
+
+  // ticking it after a page was translated: the cache must not swallow the pictures to keep
+  s = sandbox({ images: [el({ src: u("one") })], answers: { [u("one")]: ok } });
+  await s.tab();
+  await s.tab();
+  await s.click({ menuItemId: "lenslate-debug", checked: true });
+  await s.tab();
+  assert.deepStrictEqual(s.calls.native.map((c) => !!c[1].keep), [false, true]);
+
+  // "no text" is remembered for whole-page runs only: asking for that one picture again asks lenslate again
+  s = sandbox({ native: { ok: true, image: DONE, lines: 0 }, images: [el({ src: "https://x/p.png" })] });
+  await s.click({ srcUrl: "https://x/p.png" });
+  await s.click({ srcUrl: "https://x/p.png" });
+  assert.strictEqual(s.calls.native.length, 2);
   console.log("background.js: all checks passed");
 })().catch((e) => { console.error(e); process.exit(1); });

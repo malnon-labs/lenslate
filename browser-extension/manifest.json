@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "lenslate: translate pictures",
-  "version": "0.2.1",
+  "version": "0.3.1",
   "description": "Right-click a picture on a page (manga, comics, screenshots) to translate its text with lenslate on your PC. Nothing is sent over the network.",
-  "permissions": ["contextMenus", "nativeMessaging", "activeTab", "scripting"],
+  "permissions": ["contextMenus", "nativeMessaging", "activeTab", "scripting", "storage"],
   "host_permissions": ["<all_urls>"],
   "action": { "default_area": "navbar", "default_title": "Translate the pictures on this page with lenslate (again: show the originals)" },
   "background": { "service_worker": "background.js", "scripts": ["background.js"] },

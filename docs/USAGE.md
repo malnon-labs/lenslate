@@ -84,7 +84,8 @@ card.
 
 **Browser:** `browser-extension/` adds *Translate this picture with lenslate* to the right-click menu of pictures on web
 pages (and *Show original picture* to translated ones), and a toolbar button that translates every picture on the page,
-or puts the originals back. It talks to lenslate on your PC through `lenslate native-host` (set up with `lenslate native-host install
+or puts the originals back. To see what it was given and what it drew, tick *Debug: keep before/after pictures* in the
+button's right-click menu: they are saved in `~/.cache/lenslate/browser-debug/`. It talks to lenslate on your PC through `lenslate native-host` (set up with `lenslate native-host install
 [--chrome-id ID]`; Firefox needs no id). Replies are kept under the browsers' 1 MB limit (PNG, else JPEG, else smaller).
 The native-messaging path was checked in a real Firefox 161; the right-click menu itself and Chromium browsers were not
 tried, and no store package exists. Firefox from Flatpak or Snap cannot start the host.

@@ -14,6 +14,8 @@ api.runtime.onInstalled.addListener(() => {
   menu("lenslate-original", "Show original picture", ["image"], { targetUrlPatterns: ["data:image/*"] });
   menu("lenslate-all", "Translate all pictures on this page", ["page"]);
   menu("lenslate-all-original", "Show all original pictures", ["page"]);
+  api.storage.local.get("keep").then(({ keep }) =>
+    menu("lenslate-debug", "Debug: keep before/after pictures", ["action"], { type: "checkbox", checked: !!keep }));
 });
 
 async function toBase64(url) {
@@ -23,6 +25,9 @@ async function toBase64(url) {
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(s);
 }
+
+const request = async (image) =>
+  ({ type: "translate", image, ...((await api.storage.local.get("keep")).keep ? { keep: true } : {}) });
 
 // ---- these run in the page, so each must be self-contained
 function pageSwap(src, data) {
@@ -52,6 +57,16 @@ function pageRestore(shown) {
   }
 }
 
+// translations made on this page, so off and on again is instant; "" = the picture has no text. Gone on reload.
+function pageRecall(url) {
+  const c = window.lenslateCache;
+  return c && c.has(url) ? c.get(url) : null;
+}
+
+function pageRemember(url, image) {
+  (window.lenslateCache = window.lenslateCache || new Map()).set(url, image);
+}
+
 function pageScan() {
   let translated = 0;
   const urls = [];
@@ -59,8 +74,8 @@ function pageScan() {
     const mark = img.getAttribute("data-lenslate-original");
     if (mark && JSON.parse(mark)[2] === img.src) { translated++; continue; }
     const url = img.currentSrc || img.src;
-    // icons, avatars and buttons are not worth a model run; SVGs cannot be read as pictures
-    if (!url || !img.complete || img.naturalWidth < 200 || img.naturalHeight < 200 || /\.svg(\?|$)|^data:image\/svg/i.test(url)) continue;
+    // icons and tracking pixels are not worth a model run; SVGs cannot be read as pictures
+    if (!url || !img.complete || img.naturalWidth < 32 || img.naturalHeight < 32 || /\.svg(\?|$)|^data:image\/svg/i.test(url)) continue;
     if (!urls.includes(url)) urls.push(url);
   }
   return { translated, urls };
@@ -70,10 +85,15 @@ function pageScan() {
 const run = (target, func, args = []) => api.scripting.executeScript({ target, func, args });
 const show = (target, message) => run(target, (m) => alert(m), [message]);
 const frame = (tabId, frameId) => (frameId ? { tabId, frameIds: [frameId] } : { tabId });
+// while pictures are being kept for debugging, every one goes to lenslate, which is what saves them
+const recall = async (target, url) =>
+  (await api.storage.local.get("keep")).keep ? null : (await run(target, pageRecall, [url]))[0].result;
 
 async function translateOne(info, tab) {
   // the frame the picture is in (comic readers often show theirs in one)
   const target = frame(tab.id, info.frameId);
+  const known = await recall(target, info.srcUrl);
+  if (known) return run(target, pageSwap, [info.srcUrl, known]);
   let image;
   try {
     image = await toBase64(info.srcUrl);
@@ -81,8 +101,9 @@ async function translateOne(info, tab) {
     return show(target, "lenslate: could not load the picture from the page. " + e);
   }
   try {
-    const answer = await api.runtime.sendNativeMessage(HOST, { id: 1, type: "translate", image });
+    const answer = await api.runtime.sendNativeMessage(HOST, { id: 1, ...(await request(image)) });
     if (!answer || !answer.ok) return show(target, "lenslate: " + ((answer && answer.error) || "no answer"));
+    await run(target, pageRemember, [info.srcUrl, answer.lines === 0 ? "" : answer.image]);
     if (answer.lines === 0) return show(target, "lenslate: no text found in this picture.");
     await run(target, pageSwap, [info.srcUrl, answer.image]);
   } catch (e) {
@@ -98,7 +119,10 @@ function connect() {
   port.onMessage.addListener((m) => settle(0, m));
   port.onDisconnect.addListener((p) => settle(1, new Error((p && p.error && p.error.message) || "lenslate closed the connection")));
   return {
-    ask: (image) => new Promise((yes, no) => { waiting = [yes, no]; port.postMessage({ type: "translate", image }); }),
+    ask: async (image) => {
+      const msg = await request(image);
+      return new Promise((yes, no) => { waiting = [yes, no]; port.postMessage(msg); });
+    },
     close: () => port.disconnect(),
   };
 }
@@ -108,17 +132,23 @@ const jobs = new Map(); // tab id -> { stop }
 async function translateAll(tab) {
   const job = { stop: false };
   jobs.set(tab.id, job);
-  const badge = (text) => api.action.setBadgeText({ tabId: tab.id, text });
+  const badge = (left) => api.action.setBadgeText({ tabId: tab.id, text: left ? String(left) : "" });
   let host = null;
   try {
     const frames = await run({ tabId: tab.id, allFrames: true }, pageScan);
     const todo = frames.flatMap((f) => (f.result ? f.result.urls.map((url) => [f.frameId, url]) : []));
     if (!todo.length || job.stop) return;
-    await badge("0/" + todo.length);
+    await badge(todo.length);
     for (let i = 0; i < todo.length && !job.stop; i++) {
       const [frameId, url] = todo[i];
+      const target = frame(tab.id, frameId);
+      // the frame can be gone by now (an ad that reloaded); the other pictures still get done
+      const swap = (data) => run(target, pageSwap, [url, data]).catch((e) => console.warn("lenslate:", url, e));
+      const known = await recall(target, url).catch(() => null);
       let image = null;
-      try { image = await toBase64(url); } catch (e) { console.warn("lenslate: could not load", url, e); }
+      if (known !== null && known !== undefined) {
+        if (known && !job.stop) await swap(known);
+      } else try { image = await toBase64(url); } catch (e) { console.warn("lenslate: could not load", url, e); }
       if (job.stop) break;
       if (image !== null) {
         host = host || connect();
@@ -131,13 +161,13 @@ async function translateAll(tab) {
           break;
         }
         if (job.stop) break;
-        if (answer && answer.ok && answer.lines !== 0) {
-          // the frame can be gone by now (an ad that reloaded); the other pictures still get done
-          await run(frame(tab.id, frameId), pageSwap, [url, answer.image]).catch((e) => console.warn("lenslate:", url, e));
-        }
-        else if (!answer || !answer.ok) console.warn("lenslate:", url, answer && answer.error);
+        if (answer && answer.ok) {
+          const made = answer.lines === 0 ? "" : answer.image;
+          await run(target, pageRemember, [url, made]).catch(() => {});
+          if (made) await swap(made);
+        } else console.warn("lenslate:", url, answer && answer.error);
       }
-      await badge(i + 1 + "/" + todo.length);
+      if (i + 1 < todo.length) await badge(todo.length - i - 1);
     }
   } finally {
     if (host) host.close();
@@ -150,6 +180,10 @@ const restoreAll = (tab) => run({ tabId: tab.id, allFrames: true }, pageRestore,
 
 api.contextMenus.onClicked.addListener(async (info, tab) => {
   switch (info.menuItemId) {
+    case "lenslate-debug":
+      await api.storage.local.set({ keep: !!info.checked });
+      // Firefox flips the tick in memory only; update() is what survives a restart
+      return api.contextMenus.update("lenslate-debug", { checked: !!info.checked });
     case "lenslate-image": return info.srcUrl && translateOne(info, tab);
     case "lenslate-original": return info.srcUrl && run(frame(tab.id, info.frameId), pageRestore, [info.srcUrl]);
     case "lenslate-all": return jobs.has(tab.id) || translateAll(tab);

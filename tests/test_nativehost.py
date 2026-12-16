@@ -155,5 +155,33 @@ class ExtensionScriptTests(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
+class KeepPictures(unittest.TestCase):
+    def ask(self, **more):
+        import base64, tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": tmp}):
+            msg = {"id": 1, "type": "translate", "image": base64.b64encode(b"\xff\xd8\xffbefore").decode(), **more}
+            r = nh.handle(msg, lambda raw: (b"after", 1))
+            d = os.path.join(tmp, "lenslate", "browser-debug")
+            kept = {}
+            for n in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+                with open(os.path.join(d, n), "rb") as f:
+                    kept[n.rsplit("-", 1)[1]] = f.read()
+            return r, kept
+
+    def test_nothing_is_kept_unless_asked(self):
+        self.assertEqual(self.ask()[1], {})
+
+    def test_before_and_after_are_kept_when_asked(self):
+        r, kept = self.ask(keep=True)
+        self.assertTrue(r["ok"])
+        self.assertEqual(kept, {"before.jpg": b"\xff\xd8\xffbefore", "after.png": b"after"})
+
+    def test_a_full_disk_does_not_lose_the_translation(self):
+        from unittest import mock
+        with mock.patch("os.makedirs", side_effect=OSError("no space")):
+            self.assertTrue(self.ask(keep=True)[0]["ok"])
+
+
 if __name__ == "__main__":
     unittest.main()
