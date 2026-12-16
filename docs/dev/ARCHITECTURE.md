@@ -30,6 +30,12 @@ while the OCR and translation libraries need pinned versions from PyPI.
    `online.py`), after the seed packs (`seeds.py`, `seeds/*.tsv`) and the user's names and corrections (`names.py`),
 5. lay the cards out on the text (`layout_cards` in `lenslate.py`) and hand them to the QML overlay.
 
+A few hot functions in steps 2 and 3 have an optional Rust version (`native/`, see its README); the Python stays the
+reference.
+
+The browser extension (`browser-extension/`) sends pictures from web pages to `nativehost.py`, which reads and
+translates them and draws the result.
+
 Game hooks skip steps 1-3: `hooks.py` installs a plugin into the game (`hooks/`, `unityloader.py`) and the game's
 own text arrives at `hookserve.py`, which translates it with the same translators (`rpgm.py` for RPG Maker).
 

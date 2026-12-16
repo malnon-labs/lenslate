@@ -18,7 +18,8 @@ focused; the cards are never in the picture).
 - Any window size works: windowed, borderless or fullscreen.
 - After dragging a box, click the game once, so lenslate knows which window the box belongs to. Clicking the game
   in the picker needs nothing more.
-- This needs the capture permission install.sh sets up (README, "Platforms"). Without it lenslate falls back to
+- Up to Plasma 6.7 this needs the capture permission install.sh sets up ([details](USAGE.md#platforms)); 6.8 allows
+  every program to capture. Without it lenslate falls back to
   Spectacle: only the focused window is read and automatic translation pauses when you click elsewhere.
 
 ## X11 sessions

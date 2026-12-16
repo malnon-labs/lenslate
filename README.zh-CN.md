@@ -27,9 +27,10 @@ lenslate 适合那些还没有你的语言版本的游戏：🇯🇵 只有日�
 
 - **译文就在原文上。** 没有第二个窗口，也没有字幕条。每段文字都会得到一张译文卡片，位置相同、大小相近。
 - **私密，在本机运行。** 识别和翻译都在你自己的电脑上进行，无需账号，设置完成后也不需要联网。如果需要，也可以使用在线翻译（Google、DeepL 等），作为主要翻译器或仅作为备用；它们默认关闭。
-- **没有显卡也能用。** 小型翻译模型在 CPU 上运行。有显卡的话，本地 AI 翻译模型能给出更自然的对话译文。
+- **没有显卡也能用。** 小型翻译模型在 CPU 上运行。有显卡的话，本地 AI 翻译模型能给出更自然的对话译文，并会参考前几句台词，知道是谁在说话。
 - **自动跟上画面。** 自动刷新约每秒一次，只重新识别变化的部分，并记住翻译过的每一行，看过的菜单会立即显示。
 - **改一次，永远有效。** 修正一条译文或角色名后，lenslate 以后都会使用你的版本。
+- **网页图片也能翻译。** 实验性的 Firefox 扩展可以在浏览器里翻译漫画、条漫和横幅图片中的文字，使用同样的本地翻译器。[设置方法](docs/USAGE.md#browser-extension-experimental)（英文）。
 - **可选的游戏钩子。** 对于 Unity、RPG Maker MV/MZ 和 Ren'Py 游戏，lenslate 也可以直接在游戏内部翻译，而不是覆盖在屏幕上。
 - **支持的语言：** 读取 🇯🇵 🇨🇳 🇬🇧 🇰🇷 🇷🇺，翻译成 🇬🇧 🇨🇳 🇪🇸 🇧🇷。详见[语言](#语言)。
 
@@ -38,7 +39,7 @@ lenslate 适合那些还没有你的语言版本的游戏：🇯🇵 只有日�
 | | 环境 |
 | --- | --- |
 | **已用真实游戏测试** | KDE Plasma 6（Wayland）· X11（Linux Mint 22 Cinnamon）· 双显示器和 125% 显示缩放 |
-| **部分测试** | niri（嵌套在 KDE 中，使用测试图片）· 其他 Wayland 桌面上的屏幕共享（只在 KDE 上试过）· 游戏钩子（测试用的游戏文件夹，不是真实游戏）· 安装程序（干净的 Fedora、Debian、Ubuntu、Arch 和 openSUSE 容器） |
+| **部分测试** | niri（嵌套在 KDE 中，使用测试图片）· 其他 Wayland 桌面上的屏幕共享（只在 KDE 上试过）· 游戏钩子（测试用的游戏文件夹，不是真实游戏）· 浏览器扩展（只在 Fedora 的 Firefox 上试过）· 安装程序（干净的 Fedora、Debian、Ubuntu、Arch 和 openSUSE 容器） |
 | **尚未尝试** | Hyprland · Sway · 独占全屏的游戏 |
 | **暂不支持** | GNOME（Wayland）（无法显示卡片） |
 
@@ -99,7 +100,7 @@ tar xf lenslate-*.tar.gz && cd lenslate-*/
 
 校验下载：从同一个发布页面获取 `.sha256` 文件，在两个文件所在的文件夹中运行 `sha256sum -c lenslate-*.tar.gz.sha256`。
 
-**免安装：AppImage。** 同一个发布页面还有 `lenslate-<版本>-x86_64.AppImage`（约 375 MB），一个无需安装即可运行的文件；以及 `lenslate-<版本>-offline-x86_64.AppImage`（约 1.6 GB），内置 🇯🇵→🇬🇧、🇨🇳→🇬🇧、🇬🇧→🇧🇷 翻译器，适合没有网络的电脑。给文件加上执行权限（`chmod +x lenslate-*.AppImage`）后启动即可；设置窗口会询问是否把它加入应用菜单。在 KDE Wayland 上，AppImage 需要发行版自带的 Python Qt 软件包来显示覆盖层（缺少时会提示需要哪些）。
+**免安装：AppImage。** 同一个发布页面还有 `lenslate-<版本>-x86_64.AppImage`（约 360 MB），一个无需安装即可运行的文件；以及 `lenslate-<版本>-offline-x86_64.AppImage`（约 1.5 GB），内置 🇯🇵→🇬🇧、🇨🇳→🇬🇧、🇬🇧→🇧🇷 翻译器，适合没有网络的电脑。给文件加上执行权限（`chmod +x lenslate-*.AppImage`）后启动即可；设置窗口会询问是否把它加入应用菜单。在 KDE Wayland 上，AppImage 需要发行版自带的 Python Qt 软件包来显示覆盖层（缺少时会提示需要哪些）。
 
 **能在我的系统上运行吗？** lenslate 已在 **KDE Plasma 6（Wayland）** 和 **X11 桌面**（Linux Mint 22 Cinnamon）上测试。安装程序支持 Fedora、Arch、Debian 13+、Ubuntu 25.04+、openSUSE 和 Linux Mint 22。niri 做过部分测试，Hyprland 和 Sway 尚未尝试，GNOME（Wayland）暂时无法显示覆盖层。详见 [docs/CAPTURE.md](docs/CAPTURE.md)（英文）。
 
@@ -115,7 +116,7 @@ tar xf lenslate-*.tar.gz && cd lenslate-*/
 
 <table>
   <tr>
-    <td align="center"><img src="screenshots/overlay-page.png" alt="Overlay 页面" width="380"><br>选择区域、翻译、显示或隐藏：都有按钮</td>
+    <td align="center"><img src="screenshots/home-page.png" alt="主页" width="380"><br>选择窗口或区域、翻译、显示或隐藏：全部都是按钮</td>
     <td align="center"><img src="screenshots/translation-page.png" alt="Translation 页面" width="380"><br>适合有显卡和没有显卡电脑的预设</td>
   </tr>
   <tr>
@@ -142,7 +143,7 @@ lenslate 完全不修改游戏。当引擎不受支持、你不能或不想修�
 - **首次启动需要下载。** 识别模型和翻译器只下载一次（一个语言对约 1 GB）。
 - **装饰性文字**（logo、发光或描边的标题）常常识别错误。普通的菜单和对话文字识别良好。
 - **部分 AI 模型仅限个人使用。** PLaMo 和 Sugoi 可免费用于个人和非商业用途；lenslate 在下载模型前总会说明其许可证。所有许可证见 [NOTICE.md](NOTICE.md)（英文）。
-- **0.4 新增：** 点击游戏窗口即可翻译整个窗口（点击前指针下的窗口会高亮显示，所有显示器均可）；译文跟随窗口移动，并会避开挡在游戏前面的窗口；卡片保持在游戏的文本框内；旋转的"下一页"标记不再让 lenslate 反复重新识别；更完整的调试录制，方便报告问题。详见[更新日志](CHANGELOG.md)（英文）。
+- **0.5 新增：** AI 模型会参考前几句台词作为上下文；带雪花或胶片颗粒滤镜的游戏不再闪烁；第一句长台词不再长时间卡住；画面更新更快；Firefox 扩展可以一次翻译页面上的所有图片。详见[更新日志](CHANGELOG.md)（英文）。
 
 ## 反馈问题
 

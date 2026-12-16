@@ -37,11 +37,14 @@ cheia, inclusive no Wayland.
   depois de configurado. Tradutores online (Google, DeepL e outros) estão lá se você quiser, como tradutor
   principal ou só como reserva, e ficam desligados até você ligá-los.
 - **Funciona sem placa de vídeo.** Tradutores pequenos rodam no processador. Se você tem placa de vídeo, um
-  modelo de IA local deixa os diálogos mais naturais.
+  modelo de IA local deixa os diálogos mais naturais, e lê as falas anteriores para saber quem está falando.
 - **Acompanha a tela sozinho.** A atualização automática lê só o que mudou, mais ou menos uma vez por segundo,
   e lembra cada linha já traduzida, então um menu que você já viu aparece na hora.
 - **Corrija uma vez, vale para sempre.** Corrija uma tradução ou o nome de um personagem e o lenslate usa a sua
   versão dali em diante.
+- **Imagens em páginas da web também.** Uma extensão experimental para o Firefox traduz o texto de mangás,
+  quadrinhos e banners no navegador, com os mesmos tradutores locais.
+  [Como instalar](docs/USAGE.md#browser-extension-experimental) (em inglês).
 - **Ganchos de jogo opcionais.** Em jogos Unity, RPG Maker MV/MZ e Ren'Py, o lenslate também pode traduzir
   dentro do próprio jogo, em vez de por cima da tela.
 - **Seus idiomas:** lê 🇯🇵 🇨🇳 🇬🇧 🇰🇷 🇷🇺, traduz para 🇬🇧 🇨🇳 🇪🇸 🇧🇷. Veja [Idiomas](#idiomas).
@@ -52,7 +55,7 @@ cheia, inclusive no Wayland.
 | | Onde |
 | --- | --- |
 | **Testado** com jogos de verdade | KDE Plasma 6 (Wayland) · X11 (Linux Mint 22 Cinnamon) · dois monitores e escala de tela de 125% |
-| **Testado em parte** | niri (dentro do KDE, com uma imagem de teste) · compartilhamento de tela em outros desktops Wayland (testado só no KDE) · ganchos de jogo (pastas de jogo de teste, não jogos de verdade) · o instalador (contêineres limpos de Fedora, Debian, Ubuntu, Arch e openSUSE) |
+| **Testado em parte** | niri (dentro do KDE, com uma imagem de teste) · compartilhamento de tela em outros desktops Wayland (testado só no KDE) · ganchos de jogo (pastas de jogo de teste, não jogos de verdade) · a extensão do navegador (só no Firefox do Fedora) · o instalador (contêineres limpos de Fedora, Debian, Ubuntu, Arch e openSUSE) |
 | **Ainda não testado** | Hyprland · Sway · jogos em tela cheia exclusiva |
 | **Ainda não funciona** | GNOME no Wayland (não consegue mostrar os cartões) |
 
@@ -121,8 +124,8 @@ remove tudo de novo. Prefere git? `git clone https://github.com/malnon-labs/lens
 Para conferir o download, pegue o arquivo `.sha256` na mesma versão e rode
 `sha256sum -c lenslate-*.tar.gz.sha256` na pasta onde estão os dois.
 
-**Sem instalar: AppImages.** A mesma página de versões tem `lenslate-<versão>-x86_64.AppImage` (cerca de 375 MB),
-um arquivo que roda sem instalar, e `lenslate-<versão>-offline-x86_64.AppImage` (cerca de 1,6 GB), que já vem com os
+**Sem instalar: AppImages.** A mesma página de versões tem `lenslate-<versão>-x86_64.AppImage` (cerca de 360 MB),
+um arquivo que roda sem instalar, e `lenslate-<versão>-offline-x86_64.AppImage` (cerca de 1,5 GB), que já vem com os
 tradutores 🇯🇵→🇬🇧, 🇨🇳→🇬🇧 e 🇬🇧→🇧🇷, para um PC sem internet. Torne o arquivo executável
 (`chmod +x lenslate-*.AppImage`) e abra; a janela de configuração oferece colocá-lo no menu de aplicativos. No KDE
 Wayland o AppImage precisa dos pacotes Python Qt da sua distribuição para a sobreposição (ele diz quais quando
@@ -151,7 +154,7 @@ KDE eles são configurados para você; para outros desktops veja [os atalhos no 
 
 <table>
   <tr>
-    <td align="center"><img src="screenshots/overlay-page.png" alt="A página Overlay" width="380"><br>Escolher a área, traduzir, mostrar ou esconder: tudo com botões</td>
+    <td align="center"><img src="screenshots/home-page.png" alt="A página Início" width="380"><br>Escolher janela ou área, traduzir, mostrar ou ocultar: tudo em botões</td>
     <td align="center"><img src="screenshots/translation-page.png" alt="A página Translation" width="380"><br>Predefinições para PCs com e sem placa de vídeo</td>
   </tr>
   <tr>
@@ -192,11 +195,9 @@ de cada arquivo que alteram, e `lenslate hook remove` devolve tudo como era. Vej
 - **Alguns modelos de IA são só para uso pessoal.** PLaMo e Sugoi são gratuitos para uso pessoal e não
   comercial; o lenslate sempre mostra a licença de um modelo antes de baixá-lo. Todas as licenças:
   [NOTICE.md](NOTICE.md) (em inglês).
-- **Novo na 0.4:** clique na janela de um jogo para traduzir tudo (a janela sob o ponteiro se acende antes do
-  clique, em todos os monitores); as traduções acompanham a janela e saem da frente de janelas abertas por cima;
-  os cartões ficam dentro da caixa de texto do jogo; um triângulo "próximo" girando não faz mais o lenslate ler o
-  texto de novo; uma gravação de depuração mais completa para relatar problemas. Veja o
-  [changelog](CHANGELOG.md) (em inglês).
+- **Novo na 0.5:** falas anteriores como contexto para o modelo de IA; fim do pisca-pisca em jogos com filtro de
+  estática ou granulação; fim das travadas longas na primeira fala comprida; atualizações de tela mais rápidas; e a
+  extensão do Firefox traduz todas as imagens de uma página. Veja o [changelog](CHANGELOG.md) (em inglês).
 
 ## Relatando problemas
 

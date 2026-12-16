@@ -23,6 +23,10 @@ translate only if you turn on an online translator yourself, and to look for a n
 - **The game hooks.** `lenslate serve` answers only programs on your own PC (127.0.0.1), and it turns away
   requests that come from web pages.
 
+- **Pictures from web pages**, if you use the browser extension. It hands them to lenslate on your PC (native
+  messaging) and they are translated like the screen is: locally, unless you chose an online translator. They are only
+  saved if you tick *Keep before/after pictures*, into `~/.cache/lenslate/browser-debug/`.
+
 ## When lenslate goes online
 
 **1. Downloads.** These happen during install, in the setup window, or when you pick a model. Each one is

@@ -35,11 +35,14 @@ descriptions show up in your language in the same place, a bit like Google Lens 
   internet needed once it is set up. Online translators (Google, DeepL and others) are there if you want them,
   as your main translator or only as a fallback, and are off until you turn them on.
 - **Works without a graphics card.** Small translators run on the processor. If you have a graphics card, a
-  local AI translation model gives more natural dialogue.
+  local AI translation model gives more natural dialogue, and reads the previous lines so it knows who is speaking.
 - **Keeps up by itself.** Auto refresh reads only what changed on screen, about once a second, and remembers
   every line it has translated, so a menu you've seen before shows up instantly.
 - **Fix it once, fixed for good.** Correct a translation or a character's name and lenslate uses your version
   from then on.
+- **Pictures on web pages too.** An experimental Firefox add-on translates the text in manga pages, comics and
+  banners in your browser, with the same local translators.
+  [How to set it up](docs/USAGE.md#browser-extension-experimental).
 - **Optional game hooks.** For Unity, RPG Maker MV/MZ and Ren'Py games, lenslate can also translate inside the
   game itself instead of over the screen.
 - **Your languages:** 🇯🇵 🇨🇳 🇬🇧 🇰🇷 🇷🇺 in, 🇬🇧 🇨🇳 🇪🇸 🇧🇷 out. See [Languages](#languages).
@@ -50,7 +53,7 @@ descriptions show up in your language in the same place, a bit like Google Lens 
 | | Where |
 | --- | --- |
 | **Tested** with real games | KDE Plasma 6 (Wayland) · X11 (Linux Mint 22 Cinnamon) · two monitors and 125% display scale |
-| **Partly tested** | niri (nested in KDE, with a test picture) · screen sharing on other Wayland desktops (tried on KDE only) · game hooks (test game folders, not real games) · the installer (clean Fedora, Debian, Ubuntu, Arch and openSUSE containers) |
+| **Partly tested** | niri (nested in KDE, with a test picture) · screen sharing on other Wayland desktops (tried on KDE only) · game hooks (test game folders, not real games) · the browser add-on (Firefox on Fedora only) · the installer (clean Fedora, Debian, Ubuntu, Arch and openSUSE containers) |
 | **Not tried yet** | Hyprland · Sway · games in exclusive fullscreen |
 | **Does not work yet** | GNOME on Wayland (it can't show the cards) |
 
@@ -119,8 +122,8 @@ removes it again. Prefer git? `git clone https://github.com/malnon-labs/lenslate
 To check the download, get the `.sha256` file from the same release and run
 `sha256sum -c lenslate-*.tar.gz.sha256` in the folder that holds both.
 
-**No install: AppImages.** The same Releases page has `lenslate-<version>-x86_64.AppImage` (about 375 MB), one
-file that runs without installing, and `lenslate-<version>-offline-x86_64.AppImage` (about 1.6 GB) with the 🇯🇵→🇬🇧,
+**No install: AppImages.** The same Releases page has `lenslate-<version>-x86_64.AppImage` (about 360 MB), one
+file that runs without installing, and `lenslate-<version>-offline-x86_64.AppImage` (about 1.5 GB) with the 🇯🇵→🇬🇧,
 🇨🇳→🇬🇧 and 🇬🇧→🇧🇷 translators already inside, for a PC without internet. Make it executable
 (`chmod +x lenslate-*.AppImage`) and start it; the setup window offers to add it to your app menu. On KDE Wayland
 the AppImage needs your distribution's Python Qt packages for the overlay (it says which when they are missing).
@@ -147,7 +150,7 @@ are set up for you on KDE; for other desktops see [hotkeys in the full guide](do
 
 <table>
   <tr>
-    <td align="center"><img src="screenshots/overlay-page.png" alt="The Overlay page" width="380"><br>Pick an area, translate, show or hide: all buttons</td>
+    <td align="center"><img src="screenshots/home-page.png" alt="The Home page" width="380"><br>Pick a window or area, translate, show or hide: all buttons</td>
     <td align="center"><img src="screenshots/translation-page.png" alt="The Translation page" width="380"><br>Presets for PCs with and without a graphics card</td>
   </tr>
   <tr>
@@ -186,10 +189,9 @@ even be translated ahead of time, so nothing runs while you play. The hooks back
   reads well.
 - **Some AI models are for personal use only.** PLaMo and Sugoi are free for personal and non-commercial use;
   lenslate always says which licence a model has before downloading it. All licences: [NOTICE.md](NOTICE.md).
-- **New in 0.4:** click a game window to translate all of it (the window under the pointer lights up before you
-  click, on every monitor); the translations follow the window and step aside for windows in front of it; cards
-  stay inside the game's text box; a spinning "next" mark no longer makes lenslate read the text again; a fuller
-  debug recording for bug reports. See the [changelog](CHANGELOG.md).
+- **New in 0.5:** earlier lines of dialogue as context for the AI model; no more flickering in games with a static or
+  film-grain filter; no more long freezes on the first long line; faster screen updates; and the Firefox add-on can
+  translate every picture on a page. See the [changelog](CHANGELOG.md).
 
 ## Reporting problems
 

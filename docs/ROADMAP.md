@@ -65,7 +65,7 @@ read at once only when the same game is in front). Tried on a real Cinnamon desk
 - **Code optimizations, possibly in other languages.** Measure first (capture, change grid, reading, layout, the
   overlay), then move the hot parts where it pays: numpy / a small native module (Rust or C++) for the image work,
   keeping Python for the app. No rewrite for its own sake.
-  - Done, in the next release: finding the text box behind a line in Rust (`native/`), about 10 times faster.
+  - Done, in 0.5.0: finding the text box behind a line in Rust (`native/`), about 10 times faster.
     The AppImage includes it and `./install.sh` builds it when Rust is installed.
   - **The other rewrites** (done 2026-12-15). Each was compared with the Python on the same pictures
     (`tests/bench/bench_hotpaths.py`, and `tests/test_hotpaths.py` / `tests/test_native.py` for "same result"). A

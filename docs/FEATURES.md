@@ -48,6 +48,8 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
 - **Auto refresh**, about once a second. Only the parts of the screen that changed are read again, and
   animated backgrounds and moving sprites are mostly ignored.
 - **Instant for lines it has seen.** Every translation is cached, so menus you've opened before show up at once.
+- **Static and film-grain filters.** A game that draws moving noise over its picture does not make the translation
+  flip between readings of the same line.
 - **Spinning marks ignored.** A turning "next" triangle at the end of a line does not make lenslate read again.
 - **Typewriter text.** Dialogue that types out letter by letter keeps its card with "…" until the line is done.
 - **Hide / show** with one key. Hiding also pauses auto refresh.
@@ -77,7 +79,8 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
 - **Visual novel mode:** Sugoi v4 for Japanese dialogue.
 - **Online translators** (Google, Bing, Yandex, DeepL), off by default. Use one as your translator or only as
   a fallback.
-- **Earlier lines as context** for the AI models, so "she" and "it" come out right.
+- **Earlier lines as context** for the AI models, so "she" and "it" come out right. On by default (3 lines), with a
+  switch on the Translation page.
 - **Ready-made packs** of common menu and settings lines.
 - **Into:** 🇬🇧 English, 🇨🇳 Chinese (Simplified), 🇪🇸 Spanish and 🇧🇷 Portuguese (Brazil). The AI models and online
   translators handle any pair (PLaMo: Japanese ↔ English); the processor translators cover 🇯🇵→🇬🇧, 🇨🇳→🇬🇧,
@@ -87,7 +90,8 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
 - **Translate a folder of pictures** (`lenslate batch <folder>`, or the Pictures page): each picture comes back as a copy
   with the translation drawn on it, plus a text list you can proofread and redraw (`--apply`). Originals are never
   touched; a stopped run resumes.
-- **Browser extension** (`browser-extension/`): right-click a picture on a web page to translate it on your PC.
+- **Browser extension** (experimental, Firefox): translates every picture on a web page from a toolbar button, or one
+  picture with a right-click, on your PC. [Setup](USAGE.md#browser-extension-experimental).
 - **Copy and read aloud:** `lenslate copy [original|both|study]` (tray: Copy translations), `lenslate speak` with the
   voice already on your PC, and a Stop button (`lenslate speak stop`).
 - **Remember the area** (an option, off by default): lenslate starts with the area picked last time.

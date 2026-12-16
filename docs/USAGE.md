@@ -82,17 +82,42 @@ looks at the free graphics memory; under 300 MB left (a game took it) reading mo
 when 600 MB more than the card needs is free. Each switch is said in a notice. Not tried with a real game filling the
 card.
 
-**Browser:** `browser-extension/` adds *Translate this picture with lenslate* to the right-click menu of pictures on web
-pages (and *Show original picture* to translated ones), and a toolbar button that translates every picture on the page,
-or puts the originals back. The button's popup also sets the languages, reader, translator and text style for web
-pictures (by default the same as lenslate). To see what it was given and what it drew, tick *Keep before/after pictures*
-there: they are saved in `~/.cache/lenslate/browser-debug/`. It talks to lenslate on your PC through `lenslate native-host` (set up with `lenslate native-host install
-[--chrome-id ID]`; Firefox needs no id). Replies are kept under the browsers' 1 MB limit (PNG, else JPEG, else smaller).
-The native-messaging path was checked in a real Firefox 161; the right-click menu itself and Chromium browsers were not
-tried, and no store package exists. Firefox from Flatpak or Snap cannot start the host.
+**Browser:** there is an experimental Firefox extension, see [below](#browser-extension-experimental).
 
 **AppStream:** `packaging/io.github.malnon_labs.lenslate.metainfo.xml` (a proposed app ID) ships in the AppImage and
 is validated in CI.
+
+## Browser extension (experimental)
+Translates the text in pictures on web pages (manga, comics, banners, screenshots), on your PC, with lenslate's reader
+and translators. It does not translate the text of the page itself.
+
+- The **toolbar button** opens a popup: translate every picture on the page, stop, or show the originals again. It
+  also sets the languages, reader, translator and text style for web pictures (by default the same as lenslate) and
+  the smallest picture to bother with.
+- **Right-click a picture** to translate only that one, or to get its original back.
+- Pictures are found when you press the button, so scroll lazy-loading pages down first. Text drawn on a `<canvas>`
+  or in a CSS background is not seen; use the normal screen overlay for those.
+- *Keep before/after pictures* in the popup saves what it was given and what it drew to
+  `~/.cache/lenslate/browser-debug/`.
+
+**Setting it up.** It needs lenslate from the source download (the `browser-extension/` folder is in it) and a Firefox
+that is not from Flatpak or Snap.
+
+1. Connect Firefox to lenslate: `lenslate native-host install`, or **Set up** under *In your browser* on the Pictures
+   page.
+2. Install the extension. It is not signed by Mozilla yet, so it is not a one-click install:
+   - **To try it (any Firefox):** open `about:debugging#/runtime/this-firefox`, press *Load Temporary Add-on…* and pick
+     `browser-extension/manifest.json`. Firefox removes it again when you quit.
+   - **To keep it, on Fedora's Firefox** (which accepts unsigned extensions from its system folder), from lenslate's
+     folder:
+     ```sh
+     (cd browser-extension && zip -r ../lenslate.xpi .)
+     sudo install -Dm644 lenslate.xpi /usr/lib64/firefox/browser/extensions/lenslate@malnon-labs.xpi
+     ```
+     Restart Firefox and enable it in `about:addons` if it is off. To remove it, delete that file.
+
+Tried in Firefox 161 on Fedora. Chromium browsers have not been tried (`lenslate native-host install --chrome-id ID`
+writes their side of the link), and there is no store package.
 
 ## Install and first setup (details)
 `./install.sh` (from the source download) installs the missing system packages (asks for sudo only if something is missing), uv, the engine environment
@@ -231,6 +256,8 @@ Offline tests (no models, network or GPU; own empty config and cache folders): `
 tests -t .` from the project folder.
 
 ## Speed
+- A few hot functions have a Rust version (`native/`): built into the AppImage, and built by `./install.sh` when Rust
+  is installed. Same results without it, only slower; `lenslate debug-info` says which you have.
 - Fast line reads: the fast text detector's line boxes go straight to the recogniser (no second
   detection) for areas with up to 300 lines; Latin text (when English is translated), unsure lines and busy areas are
   read the full way. Recorded test session: 8.4 s vs 10.7 s; dialogue OCR 0.12-0.27 s. LENSLATE_FAST_LINES=0: off.
