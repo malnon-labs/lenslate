@@ -23,6 +23,10 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
   typewriter wait value (text that types itself out is read once, when it is finished), a game that isn't a visual
   novel gets none, and the other timings follow the kind. Details under "What are you playing?" game kinds below.
 
+### Bugs to fix
+- **lenslate doesn't close from the tray icon** (seen 2026-12-16): choosing close in the tray icon's menu leaves
+  lenslate running. Not looked into yet.
+
 ### Models, settings and web pages (2026-12-16)
 - **Test every model properly, then say what each is good for.** The same texts through every translator lenslate
   offers, measuring:
