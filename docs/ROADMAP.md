@@ -18,6 +18,11 @@ release is **0.4.1** (an early version). Changes per version are in [CHANGELOG.m
 
 ## Next
 
+### In the next update
+- **"What are you playing?"** Pick the kind of game and lenslate sets itself up for it: a visual novel gets a
+  typewriter wait value (text that types itself out is read once, when it is finished), a game that isn't a visual
+  novel gets none, and the other timings follow the kind. Details under "What are you playing?" game kinds below.
+
 ### Models, settings and web pages (2026-12-16)
 - **Test every model properly, then say what each is good for.** The same texts through every translator lenslate
   offers, measuring:
@@ -25,7 +30,10 @@ release is **0.4.1** (an early version). Changes per version are in [CHANGELOG.m
   - how fast it translates each kind of text: dialogue, menus, a whole screen of text, small text, big text,
     pixelated text
   - what it costs on the hardware: graphics memory, RAM, processor load
-  - how good the translation is on each of those
+  - the **quality of the translations**, on each kind of text, judged against known-good translations and by reading them
+  - **quality against time**: how much better each model (and each setting) gets for every extra bit of waiting, so
+    the recommendation is the best one you won't notice waiting for. Context is the first case: three lines took a
+    typical line from 0.14 to 0.21 s on my PC, one line to 0.15 s; whether three read better is not measured yet
 
   The results become the descriptions next to the models offered for download in the app, so people choose on facts.
   If one model is the clear winner, most of the others go, keeping a few alternatives in case it doesn't suit
@@ -33,6 +41,10 @@ release is **0.4.1** (an early version). Changes per version are in [CHANGELOG.m
 - **Test the fine-tuning options.** How many lines of context is best (0, 1, 3, 5, 8) and what each costs in time, and
   the same for the other settings that trade speed for quality (auto-refresh interval, typewriter wait, reading mode,
   layers on the GPU). Defaults follow the results, and the hover texts say what was found.
+- **Hunt for reading and layout bugs on real visual novels**, in games written in different languages (Japanese,
+  Chinese, Korean, Russian, English), with the debug recording on. Every script breaks differently: a Russian
+  abbreviation read in the wrong case split a line into two cards, and nothing but playing would have found it.
+  Each bug found becomes a test.
 - **Web page text in the browser extension.** Translate the text of a page in place, like
   [TWP](https://github.com/FilipePS/Traduzir-paginas-web) does, next to the pictures it already translates. The point
   of doing it in lenslate: it runs locally, nothing is sent to Google or anyone else, and it uses whichever model you
