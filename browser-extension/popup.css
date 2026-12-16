@@ -4,7 +4,8 @@
 }
 body { width: 300px; margin: 0; padding: 12px; background: var(--bg); color: var(--fg); font: 13px/1.4 system-ui, sans-serif; }
 header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
-header b { font-size: 15px; }
+header b { display: flex; align-items: center; gap: 7px; font-size: 15px; }
+header img { width: 20px; height: 20px; }
 #host { color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #go { width: 100%; padding: 10px; border: 0; border-radius: 8px; background: var(--acc); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
 #go:hover:not(:disabled) { filter: brightness(1.1); }

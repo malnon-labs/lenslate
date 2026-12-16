@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
   "name": "lenslate: translate pictures",
-  "version": "0.4.0",
+  "version": "0.4.1",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
   "description": "Right-click a picture on a page (manga, comics, screenshots) to translate its text with lenslate on your PC. Nothing is sent over the network.",
   "permissions": ["contextMenus", "nativeMessaging", "activeTab", "scripting", "storage"],
   "host_permissions": ["<all_urls>"],
-  "action": { "default_area": "navbar", "default_title": "lenslate", "default_popup": "popup.html" },
+  "action": { "default_area": "navbar", "default_icon": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png" }, "default_title": "lenslate", "default_popup": "popup.html" },
   "background": { "service_worker": "background.js", "scripts": ["background.js"] },
   "browser_specific_settings": { "gecko": { "id": "lenslate@malnon-labs" } }
 }
