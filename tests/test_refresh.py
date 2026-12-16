@@ -180,6 +180,20 @@ class MenusAndTabs(unittest.TestCase):
                 {"box": [100, 500, 400, 540], "text": "はじめから", "score": 0.99}]
         self.assertEqual([ln["text"] for ln in tf.plausible(logo, 1080)], ["はじめから"])
 
+    def test_a_capital_read_inside_a_word_is_not_two_tabs(self):
+        """Everlasting Summer (2026-12-16): ЛЭП read as "ЛэП" cut the line into "~ И эти Лэ" and "П... Значит, тут
+        есть люди.", two cards and two nonsense translations; a noisy reading fell apart as "пр Ис Ходи Т."."""
+        import textflow as tf
+        for text in ("~ И эти ЛэП... Значит, тут есть люди.’", "чтобы понять – что-то прИсХодиТ.", "Это ТэЦ, да"):
+            got = tf.split_touching([{"box": [196, 968, 634, 1000], "text": text, "score": 0.94}])
+            self.assertEqual([g["text"] for g in got], [text])
+
+    def test_glued_tabs_with_a_short_first_word(self):
+        import textflow as tf
+        for text, want in (("ВсеПредметы", ["Все", "Предметы"]), ("МирНастройки", ["Мир", "Настройки"])):
+            got = tf.split_touching([{"box": [0, 0, 300, 40], "text": text, "score": 0.99}])
+            self.assertEqual([g["text"] for g in got], want)
+
     def test_a_lone_bracket_at_the_edge_is_a_button_border(self):
         import textflow as tf
         for raw, want in (("НОВИНКА]", "НОВИНКА"), ("[モンスター", "モンスター"), ("Шпора Фарадея]", "Шпора Фарадея"),

@@ -109,6 +109,43 @@ class Job(QThread):
 
 
 # ------------------------------------------------------------------------------------------------- help bar
+class HelpBar(QLabel):
+    """The explanation bar at the bottom of the window. It stands on `slot`, which keeps its height in the layout, and
+    grows upwards over the page when a text needs more lines: a bar that pushed the page up would move the control
+    under the pointer, and a fixed one cut long explanations off."""
+
+    def __init__(self, text, slot, parent):
+        super().__init__(text, parent)
+        self.slot = slot
+        self.anchor = None      # the control being explained, never covered when there is another place
+        self.setWordWrap(True)
+        self.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)     # hovering goes on working under it
+        slot.installEventFilter(self)
+
+    def fit(self):
+        g = self.slot.geometry()
+        need = self.heightForWidth(g.width()) if g.width() > 0 else 0
+        h = max(g.height(), min(need, self.parentWidget().height() - 60))
+        y = g.y() + g.height() - h
+        a = self.anchor
+        if h > g.height() and a is not None:
+            r = a.rect().translated(a.mapTo(self.window(), QPoint(0, 0)))
+            if r.bottom() >= y and r.top() > h:      # it would cover the control, and there is room at the top
+                y = 0
+        self.setGeometry(g.x(), y, g.width(), h)
+        self.raise_()
+
+    def setText(self, text):
+        super().setText(text)
+        self.fit()
+
+    def eventFilter(self, obj, ev):
+        if obj is self.slot and ev.type() in (QEvent.Move, QEvent.Resize, QEvent.Show):
+            self.fit()
+        return False
+
+
 class HelpFilter(QObject):
     """Shows a widget's explanation (property "help") in the help bar while the mouse is over it or the widget has
     the keyboard focus (Tab), so the explanations are there without a mouse too."""
@@ -118,19 +155,23 @@ class HelpFilter(QObject):
         self.bar = bar
         self.pending = None     # an error message: shown again after the hover help, until the next click
 
-    def show(self, text, state="help"):
+    def show(self, text, state="help", anchor=None):
         """state: idle (the default hint), help (hover text), error (red, stays until the next click)."""
         if state == "error":
             self.pending = text
             text = "⚠ " + _(text)
+        if isinstance(self.bar, HelpBar):
+            self.bar.anchor = anchor
         self.bar.setText(_(text))
         set_role(self.bar, "helpbar", state=state)
+        if isinstance(self.bar, HelpBar):
+            self.bar.fit()      # (the style sets the padding)
 
     def eventFilter(self, obj, ev):
         if ev.type() in (QEvent.Enter, QEvent.FocusIn):
             text = obj.property("help")
             if text:
-                self.show(text)
+                self.show(text, anchor=obj if isinstance(obj, QWidget) else None)
         elif ev.type() in (QEvent.Leave, QEvent.FocusOut) and obj.property("help"):
             if self.pending:
                 self.show(self.pending, "error")
@@ -790,10 +831,9 @@ class Window(QWidget):
         self.resize(1120, 700)
         self.jobs = []
         self.tasks = {}     # running background work by key: {"value": 0-1000 or None (busy), "text": str}
-        self.helpbar = QLabel(_(DEFAULT_HELP))
-        self.helpbar.setWordWrap(True)
-        self.helpbar.setFixedHeight(58)       # two lines; no layout jumps when the text changes
-        self.helpbar.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+        self.help_slot = QWidget()
+        self.help_slot.setFixedHeight(58)     # two lines of help; a longer text grows over the page
+        self.helpbar = HelpBar(_(DEFAULT_HELP), self.help_slot, self)
         set_role(self.helpbar, "helpbar", state="idle")
         self.flt = HelpFilter(self.helpbar)
 
@@ -932,7 +972,7 @@ class Window(QWidget):
         lay.setSpacing(0)
         lay.addWidget(self.topbar)
         lay.addLayout(body, 1)
-        lay.addWidget(self.helpbar)
+        lay.addWidget(self.help_slot)
         self.setMinimumSize(340, 420)
         self.nav_mode = None
         self.nav_forced = None
@@ -1081,7 +1121,7 @@ class Window(QWidget):
         self.nav_bottom.setStyleSheet("")
         if mode == "medium":      # centred once the strip has its final width (and again on every resize)
             QTimer.singleShot(0, self._centre_nav_icons)
-        self.helpbar.setFixedHeight(58 if mode != "narrow" else 76)    # a thin window: more lines of help
+        self.help_slot.setFixedHeight(58 if mode != "narrow" else 76)    # a thin window: more lines of help
         self.fit_forms()
 
     def fit_forms(self, root=None):

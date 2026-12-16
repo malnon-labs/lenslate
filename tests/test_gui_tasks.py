@@ -14,6 +14,41 @@ except ImportError:      # the GUI toolkit is a system package: skip where it is
 
 
 @unittest.skipIf(QApplication is None, "PySide6 is not installed")
+class HelpBar(unittest.TestCase):
+    """A long explanation was cut off after two lines in the bar at the bottom of the settings window."""
+
+    def test_the_bar_grows_over_the_page_to_fit_its_text(self):
+        import gui
+        import theme
+        app = QApplication.instance() or QApplication(["test"])
+        theme.install(app)
+        win = gui.MainWindow()
+        win.resize(820, 640)
+        win.show()
+        app.processEvents()
+        bar = win.helpbar
+        short, page = bar.height(), win.pages.geometry()
+        win.flt.show("A long explanation of a setting, with what it does and what it costs. " * 6)
+        app.processEvents()
+        self.assertGreaterEqual(bar.height(), bar.heightForWidth(bar.width()))
+        self.assertGreater(bar.height(), short)
+        self.assertEqual(win.pages.geometry(), page)      # the page does not move under the pointer
+        win.flt.show("Short.", "idle")
+        app.processEvents()
+        self.assertEqual(bar.height(), short)
+        # a control right above the bar: the long text goes to the top instead of over it
+        from PySide6.QtWidgets import QPushButton
+        low = QPushButton("low", win)
+        low.setGeometry(100, win.help_slot.y() - 34, 120, 30)
+        low.show()
+        win.flt.show("A long explanation of a setting, with what it does and what it costs. " * 6, anchor=low)
+        app.processEvents()
+        self.assertFalse(bar.geometry().intersects(low.geometry()))
+        self.assertGreaterEqual(bar.height(), bar.heightForWidth(bar.width()))
+        win.close()
+
+
+@unittest.skipIf(QApplication is None, "PySide6 is not installed")
 class TaskBars(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

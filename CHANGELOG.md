@@ -5,6 +5,9 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 ## Unreleased
 
+- Long explanations in the bar at the bottom of the settings window are no longer cut off after two lines.
+- Russian and other Cyrillic text: a letter read in the wrong case (ЛЭП as ЛэП) no longer cuts a line into two cards
+  with two nonsense translations.
 - **Use earlier lines as context** is a switch next to the language model, on by default: each new line of dialogue
   is translated with the three lines before it, so the model knows who is speaking. How many lines is under
   *Language model and translator fine-tuning*.

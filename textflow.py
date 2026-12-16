@@ -446,9 +446,9 @@ _FRAGMENT = re.compile(r"[a-z]{1,4}")
 JUNK_SCORE = 0.5
 JUNK_CHARS = 8       # (the game's drawn logo came back as "上HRINE", six characters at 0.45)
 # two words glued without a space where a small Cyrillic letter is followed by a capital one: two tabs or buttons
-# read as one line ("Статистика профиляИстория попыток", Risk of Rain 2's borderless Russian tabs). Russian text
-# never has that inside a word.
-_GLUED_CYR = re.compile(r"(?<=[а-яё])(?=[А-ЯЁ])")
+# read as one line ("Статистика профиляИстория попыток", Risk of Rain 2's borderless Russian tabs). Only between
+# what look like two whole words: a letter read in the wrong case ("ЛэП", "прИсХодиТ") cut sentences in two.
+_GLUED_CYR = re.compile(r"(?:(?<=[а-яё]{3})|(?<=\b[А-ЯЁ][а-яё]{2}))(?=[А-ЯЁ][а-яё]{2})")
 _TOUCHING = re.compile(r"(?<=[\]】」』》〉])(?=[\[【「『《〈])")
 
 
