@@ -83,7 +83,8 @@ when 600 MB more than the card needs is free. Each switch is said in a notice. N
 card.
 
 **Browser:** `browser-extension/` adds *Translate this picture with lenslate* to the right-click menu of pictures on web
-pages. It talks to lenslate on your PC through `lenslate native-host` (set up with `lenslate native-host install
+pages (and *Show original picture* to translated ones), and a toolbar button that translates every picture on the page,
+or puts the originals back. It talks to lenslate on your PC through `lenslate native-host` (set up with `lenslate native-host install
 [--chrome-id ID]`; Firefox needs no id). Replies are kept under the browsers' 1 MB limit (PNG, else JPEG, else smaller).
 The native-messaging path was checked in a real Firefox 161; the right-click menu itself and Chromium browsers were not
 tried, and no store package exists. Firefox from Flatpak or Snap cannot start the host.
