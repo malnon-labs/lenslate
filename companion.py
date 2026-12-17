@@ -69,8 +69,14 @@ class Panel(QMainWindow):
         self.setCentralWidget(self.stack)
         self.dot = QLabel("●")
         self.state = QLabel()
+        # messages get their own label: QMainWindow turns every hover over a menu item or toolbar button into a
+        # status-bar message (its status tip), and leaving it clears that message
+        self.message = QLabel()
+        self.message.hide()
+        self.message_timer = QTimer(self, singleShot=True, timeout=self._message_done)
         self.statusBar().addWidget(self.dot)
         self.statusBar().addWidget(self.state, 1)
+        self.statusBar().addWidget(self.message, 1)
         self.timer = QTimer(self, timeout=self.refresh)    # started when the window is shown (showEvent)
         self.refresh()
 
@@ -392,7 +398,17 @@ class Panel(QMainWindow):
         """A message in the status bar for a few seconds (errors and warnings marked, and shown longer)."""
         self.last_message = (text, kind)
         mark = "⚠ " if kind in ("error", "warning") else ""
-        self.statusBar().showMessage(mark + text, 6000 if kind == "info" else 12000)
+        self.message.setText(mark + text)
+        self.message.setToolTip(text)
+        set_role(self.message, "error" if kind == "error" else "")
+        self.state.hide()
+        self.message.show()
+        self.message_timer.start(6000 if kind == "info" else 12000)
+
+    def _message_done(self):
+        self.message.hide()
+        self.message.clear()
+        self.state.show()
 
     def pick_area(self):
         if self.send("select") is None:

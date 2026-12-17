@@ -326,19 +326,27 @@ _GTK_THEME = (("org.cinnamon.desktop.interface", "gtk-theme"), ("org.gnome.deskt
               ("org.mate.interface", "gtk-theme"))
 
 
+_dark_answer = None      # the desktop's answer, asked once (gsettings is a program start; Cinnamon never says when
+                         # it switches anyway)
+
+
 def desktop_prefers_dark(run=None, desktop=None):
     """For desktops that tell Qt "no preference" while they are dark (Cinnamon on Linux Mint: its dark themes and
-    its own prefer-dark switch never reach Qt). Asks gsettings; never on KDE, which tells Qt itself."""
+    its own prefer-dark switch never reach Qt). Asks gsettings once; never on KDE, which tells Qt itself."""
+    global _dark_answer
     import os
     import subprocess
     desktop = (os.environ.get("XDG_CURRENT_DESKTOP", "") if desktop is None else desktop).lower()
     if "kde" in desktop or not desktop:
         return False
-    run = run or subprocess.run
+    if run is None:
+        if _dark_answer is None:
+            _dark_answer = desktop_prefers_dark(run=subprocess.run, desktop=desktop)
+        return _dark_answer
 
     def get(schema, key):
         try:
-            r = run(["gsettings", "get", schema, key], capture_output=True, text=True, timeout=2)
+            r = run(["gsettings", "get", schema, key], capture_output=True, text=True, timeout=1)
         except (OSError, subprocess.SubprocessError):
             return ""
         return (r.stdout or "").strip().strip("'").lower() if r.returncode == 0 else ""
@@ -352,41 +360,44 @@ def desktop_prefers_dark(run=None, desktop=None):
     return any("dark" in get(schema, key) for schema, key in _GTK_THEME)
 
 
+_SCHEME = getattr(Qt, "ColorScheme", None)        # Qt >= 6.5; older Qt: the desktop never says
+
+
+def _says(scheme, name):
+    return _SCHEME is not None and scheme == getattr(_SCHEME, name)
+
+
 def follow_scheme(app, scheme):
-    """Dark when the desktop asks for dark (or Appearance says dark): the style's palette when it is dark already
-    (Breeze Dark on KDE), else lenslate's own. Back to the desktop's palette for light. Unknown changes nothing."""
+    """Dark when the desktop asks for dark (or Appearance says dark), light when it asks for light (or Appearance
+    says light): the desktop's own palette when it already is that (Breeze Dark on KDE), else lenslate's own. When
+    the desktop says nothing (scheme Unknown or None) and Appearance follows it, the desktop's own palette."""
     mode = _choice("appearance.theme", {"system": 1, "light": 1, "dark": 1}, "system")
+    own = getattr(app, "_own_dark", False)         # True while lenslate's own palette is set (dark or light)
+    desk = getattr(app, "_palette_before", None) if own else None
+    desk = QPalette(desk) if desk is not None else QPalette(app.palette())
     if mode != "system":
-        scheme = Qt.ColorScheme.Dark if mode == "dark" else Qt.ColorScheme.Light
-    own = getattr(app, "_own_dark", False)
-    if mode == "system" and scheme != Qt.ColorScheme.Dark and desktop_prefers_dark():
-        scheme = Qt.ColorScheme.Dark          # a dark desktop that does not tell Qt (Cinnamon)
-    if scheme not in (Qt.ColorScheme.Light, Qt.ColorScheme.Dark) and own:
-        # back to "follow the system" on a desktop that does not say light or dark: its own palette again
+        want = mode == "dark"
+    elif _says(scheme, "Dark"):
+        want = True
+    elif desktop_prefers_dark():
+        want = True                                   # a dark desktop that does not tell Qt (Cinnamon)
+    elif _says(scheme, "Light"):
+        want = False
+    else:
+        want = None                                   # the desktop did not say: its own palette
+    if want is None or want == is_dark(desk):
+        if own:
+            app.setPalette(desk)
         app._own_dark = False
-        app.setPalette(getattr(app, "_palette_before", None) or QPalette())
-        _accent_palette(app)
-        apply(app)
-        return
-    if scheme == Qt.ColorScheme.Light and not own and is_dark(app.palette()):
-        # the desktop is dark but Appearance says light: lenslate's own light palette
+    else:
+        if not own:
+            app._palette_before = desk
         app._own_dark = True
-        app._palette_before = QPalette(app.palette())
-        app.setPalette(app.style().standardPalette() if not is_dark(app.style().standardPalette()) else
-                       _light_palette())
-        _accent_palette(app)
-        apply(app)
-        return
-    if scheme == Qt.ColorScheme.Dark and not own and not is_dark(app.palette()):
-        app._own_dark = True
-        app._palette_before = QPalette(app.palette())
-        app.setPalette(dark_palette())
-    elif scheme == Qt.ColorScheme.Light and own:
-        app._own_dark = False
-        # the desktop's own palette again (the style's standard one would pin plain style colours for good)
-        app.setPalette(getattr(app, "_palette_before", None) or QPalette())
-        if is_dark(app.palette()) and scheme == Qt.ColorScheme.Light:   # the desktop's own was dark: forced light
-            return follow_scheme(app, scheme)
+        if want:
+            app.setPalette(dark_palette())
+        else:
+            std = app.style().standardPalette()
+            app.setPalette(std if not is_dark(std) else _light_palette())
     _accent_palette(app)
     apply(app)
 
@@ -448,7 +459,7 @@ def reapply(app=None, scheme=None):
         app.setFont(f)
     if scheme is None:
         hints = QGuiApplication.styleHints()
-        scheme = hints.colorScheme() if hasattr(hints, "colorScheme") else Qt.ColorScheme.Unknown
+        scheme = hints.colorScheme() if hasattr(hints, "colorScheme") else None
     follow_scheme(app, scheme)
 
 

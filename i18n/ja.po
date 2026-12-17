@@ -52,7 +52,7 @@ msgstr "バランス"
 msgid "Fastest"
 msgstr "最速"
 
-#: gui.py:223 gui.py:1637 companion.py:351
+#: gui.py:223 gui.py:1637 companion.py:357
 msgid "Custom"
 msgstr "カスタム"
 
@@ -141,11 +141,11 @@ msgstr "文字の上に表示（学習用）"
 msgid "Game colours"
 msgstr "ゲームの色"
 
-#: gui.py:237 gui.py:3235 companion.py:134
+#: gui.py:237 gui.py:3235 companion.py:140
 msgid "Dark"
 msgstr "ダーク"
 
-#: gui.py:237 gui.py:3235 companion.py:134
+#: gui.py:237 gui.py:3235 companion.py:140
 msgid "Light"
 msgstr "ライト"
 
@@ -494,7 +494,7 @@ msgstr "画面共有"
 msgid "Use screen sharing"
 msgstr "画面共有を使う"
 
-#: gui.py:1475 gui.py:1581 companion.py:149
+#: gui.py:1475 gui.py:1581 companion.py:155
 msgid "Choose what to share…"
 msgstr "共有する対象を選ぶ…"
 
@@ -522,7 +522,7 @@ msgstr "画面にはまだ翻訳されたものがありません。先に何か
 msgid "No voice found: download one on the Voices & study page, or install speech-dispatcher or espeak-ng."
 msgstr "音声が見つかりません：「音声と学習」ページでダウンロードするか、speech-dispatcher または espeak-ng をインストールしてください。"
 
-#: gui.py:1518 companion.py:387
+#: gui.py:1518 companion.py:393
 msgid "Copied to the clipboard."
 msgstr "クリップボードにコピーしました。"
 
@@ -538,7 +538,7 @@ msgstr "ショートカットを確認・変更します。lenslate はキーが
 msgid "Change…"
 msgstr "変更…"
 
-#: gui.py:1562 companion.py:100
+#: gui.py:1562 companion.py:106
 msgid "Cards"
 msgstr "カード"
 
@@ -1254,7 +1254,7 @@ msgstr "フォルダを翻訳"
 msgid "Stops the run now. Pictures already finished are kept, and the next run goes on from there."
 msgstr "実行をすぐに止めます。完了した画像は残り、次の実行はそこから続きます。"
 
-#: gui.py:2792 companion.py:103
+#: gui.py:2792 companion.py:109
 msgid "Stop"
 msgstr "停止"
 
@@ -1326,7 +1326,7 @@ msgstr "どのゲームのリストを表示するか。「すべてのゲーム
 msgid "Names && terms"
 msgstr "名前と用語"
 
-#: gui.py:2880 gui.py:2927 companion.py:247
+#: gui.py:2880 gui.py:2927 companion.py:253
 msgid "Original"
 msgstr "原文"
 
@@ -1602,11 +1602,11 @@ msgstr "メッセージはこう表示されます。"
 msgid "Back to the default look"
 msgstr "既定の見た目に戻す"
 
-#: gui.py:3234 companion.py:132 config.py:appearance.theme
+#: gui.py:3234 companion.py:138 config.py:appearance.theme
 msgid "Theme"
 msgstr "テーマ"
 
-#: gui.py:3234 companion.py:134
+#: gui.py:3234 companion.py:140
 msgid "Follow the system"
 msgstr "システムに合わせる"
 
@@ -1658,7 +1658,7 @@ msgstr "大きく"
 msgid "The default look is back."
 msgstr "既定の見た目に戻しました。"
 
-#: gui.py:3272 gui.py:3372 companion.py:127
+#: gui.py:3272 gui.py:3372 companion.py:133
 msgid "Read aloud"
 msgstr "読み上げ"
 
@@ -1738,7 +1738,7 @@ msgstr "今すぐ翻訳"
 msgid "Copy translations"
 msgstr "翻訳をコピー"
 
-#: gui.py:3373 companion.py:128
+#: gui.py:3373 companion.py:134
 msgid "Stop reading aloud"
 msgstr "読み上げを止める"
 
@@ -1758,289 +1758,289 @@ msgstr "オーバーレイを停止"
 msgid "Close this window and tray icon"
 msgstr "このウィンドウとトレイアイコンを閉じる"
 
-#: companion.py:92
+#: companion.py:98
 msgid "none"
 msgstr "なし"
 
-#: companion.py:93
+#: companion.py:99
 msgid "Pick…"
 msgstr "選ぶ…"
 
-#: companion.py:94
+#: companion.py:100
 #, python-format
 msgid "Click a window to translate all of it, or drag a box around the text. In a game: %s."
 msgstr "ウィンドウをクリックすると全体を、文字を囲むようにドラッグするとその部分を翻訳します。ゲーム中：%s。"
 
-#: companion.py:96
+#: companion.py:102
 msgid "Again"
 msgstr "もう一度"
 
-#: companion.py:97
+#: companion.py:103
 #, python-format
 msgid "Read the whole area again. In a game: %s."
 msgstr "範囲全体を読み直します。ゲーム中：%s。"
 
-#: companion.py:98
+#: companion.py:104
 msgid "Auto"
 msgstr "自動"
 
-#: companion.py:99
+#: companion.py:105
 #, python-format
 msgid "Keep translating new text as it appears. In a game: %s."
 msgstr "新しい文字が出たら翻訳し続けます。ゲーム中：%s。"
 
-#: companion.py:101
+#: companion.py:107
 #, python-format
 msgid "Show the translations on the game screen, or hide them. In a game: %s."
 msgstr "ゲーム画面に翻訳を表示、または隠します。ゲーム中：%s。"
 
-#: companion.py:104
+#: companion.py:110
 msgid "Remove the cards and forget the area. lenslate stays ready for the next pick."
 msgstr "カードを消して範囲を忘れます。lenslate は次の選択に備えて待機します。"
 
-#: companion.py:105
+#: companion.py:111
 msgid "Configure…"
 msgstr "設定…"
 
-#: companion.py:106
+#: companion.py:112
 msgid "All of lenslate's settings."
 msgstr "lenslate のすべての設定。"
 
-#: companion.py:111
+#: companion.py:117
 msgid "&File"
 msgstr "ファイル(&F)"
 
-#: companion.py:113
+#: companion.py:119
 msgid "Translate a folder of pictures…"
 msgstr "画像フォルダーを翻訳…"
 
-#: companion.py:115
+#: companion.py:121
 msgid "Stop lenslate (frees its memory)"
 msgstr "lenslate を止める（メモリを解放）"
 
-#: companion.py:116
+#: companion.py:122
 msgid "Close window"
 msgstr "ウィンドウを閉じる"
 
-#: companion.py:118
+#: companion.py:124
 msgid "&Translate"
 msgstr "翻訳(&T)"
 
-#: companion.py:122
+#: companion.py:128
 msgid "Copy the translations"
 msgstr "翻訳をコピー"
 
-#: companion.py:122
+#: companion.py:128
 msgid "Copy the original text"
 msgstr "原文をコピー"
 
-#: companion.py:123
+#: companion.py:129
 msgid "Copy both"
 msgstr "両方をコピー"
 
-#: companion.py:123
+#: companion.py:129
 msgid "Copy for study (original, reading, translation)"
 msgstr "学習用にコピー（原文・読み・翻訳）"
 
-#: companion.py:130
+#: companion.py:136
 msgid "Report a bad translation…"
 msgstr "おかしな翻訳を報告…"
 
-#: companion.py:131
+#: companion.py:137
 msgid "&View"
 msgstr "表示(&V)"
 
-#: companion.py:142
+#: companion.py:148
 msgid "Appearance…"
 msgstr "外観…"
 
-#: companion.py:143
+#: companion.py:149
 msgid "&Settings"
 msgstr "設定(&S)"
 
-#: companion.py:144 config.py:translator.language
+#: companion.py:150 config.py:translator.language
 msgid "Translate into"
 msgstr "翻訳先"
 
-#: companion.py:146
+#: companion.py:152
 msgid "Languages to read…"
 msgstr "読み取る言語…"
 
-#: companion.py:147 firstrun.py:662
+#: companion.py:153 firstrun.py:662
 msgid "Keyboard shortcuts…"
 msgstr "キーボードショートカット…"
 
-#: companion.py:148
+#: companion.py:154
 msgid "Fix saved translations…"
 msgstr "保存した翻訳を修正…"
 
-#: companion.py:150 companion.py:421
+#: companion.py:156 companion.py:437
 msgid "lenslate is not running."
 msgstr "lenslate は動いていません。"
 
-#: companion.py:154
+#: companion.py:160
 msgid "&Help"
 msgstr "ヘルプ(&H)"
 
-#: companion.py:155
+#: companion.py:161
 msgid "Help and about"
 msgstr "ヘルプと情報"
 
-#: companion.py:158
+#: companion.py:164
 msgid "Main toolbar"
 msgstr "メインツールバー"
 
-#: companion.py:178
+#: companion.py:184
 msgid "Nothing picked yet"
 msgstr "まだ何も選んでいません"
 
-#: companion.py:182
+#: companion.py:188
 msgid "Click a window to translate all of it, or drag a box around the text."
 msgstr "ウィンドウをクリックすると全体を、文字を囲むようにドラッグするとその部分を翻訳します。"
 
-#: companion.py:187
+#: companion.py:193
 msgid "Pick what to translate…"
 msgstr "翻訳するものを選ぶ…"
 
-#: companion.py:195
+#: companion.py:201
 #, python-format
 msgid "From inside a game: %s"
 msgstr "ゲーム中：%s"
 
-#: companion.py:195
+#: companion.py:201
 msgid "no key set"
 msgstr "キー未設定"
 
-#: companion.py:201
+#: companion.py:207
 msgid "An older version of lenslate is running. Restart it to use the new one."
 msgstr "古いバージョンの lenslate が動いています。再起動すると新しいバージョンになります。"
 
-#: companion.py:204
+#: companion.py:210
 msgid "Restart"
 msgstr "再起動"
 
-#: companion.py:219
+#: companion.py:225
 msgid "Quality:"
 msgstr "品質："
 
-#: companion.py:221
+#: companion.py:227
 msgid "Speed and quality"
 msgstr "速さと品質"
 
-#: companion.py:236
+#: companion.py:242
 msgid "<b>Tip:</b> in the game's settings, a solid text-box background, bigger text and the standard font make lenslate read faster and make fewer mistakes."
 msgstr "<b>ヒント:</b> ゲームの設定で、テキストボックスの背景を不透明に、文字を大きく、標準フォントにすると、lenslate の読み取りが速く正確になります。"
 
-#: companion.py:240
+#: companion.py:246
 msgid "Got it"
 msgstr "了解"
 
-#: companion.py:246
+#: companion.py:252
 msgid "Lines on screen"
 msgstr "画面上の行"
 
-#: companion.py:247
+#: companion.py:253
 msgid "Translation"
 msgstr "翻訳"
 
-#: companion.py:257
+#: companion.py:263
 msgid "Double-click a translation (or press Fix) to correct it; Enter saves."
 msgstr "翻訳をダブルクリック（または「修正」）で直せます。Enter で保存。"
 
-#: companion.py:260
+#: companion.py:266
 msgid "Nothing translated yet. Lines appear here as soon as they are on the game screen."
 msgstr "まだ何も翻訳していません。ゲーム画面に文字が出るとすぐここに表示されます。"
 
-#: companion.py:283
+#: companion.py:289
 #, python-format
 msgid "Ready · %s"
 msgstr "準備完了 · %s"
 
-#: companion.py:284
+#: companion.py:290
 msgid "Not running: Pick starts it."
 msgstr "停止中：「選ぶ」で起動します。"
 
-#: companion.py:293
+#: companion.py:299
 #, python-format
 msgid "Translating %d×%d on %s"
 msgstr "%d×%d を翻訳中（%s）"
 
-#: companion.py:293
+#: companion.py:299
 msgid "the screen"
 msgstr "画面"
 
-#: companion.py:294
+#: companion.py:300
 msgid "Auto on"
 msgstr "自動：オン"
 
-#: companion.py:294
+#: companion.py:300
 msgid "Auto off"
 msgstr "自動：オフ"
 
-#: companion.py:295
+#: companion.py:301
 msgid "cards hidden"
 msgstr "カード非表示"
 
-#: companion.py:295
+#: companion.py:301
 msgid "working…"
 msgstr "処理中…"
 
-#: companion.py:317
+#: companion.py:323
 msgid "Double-click to correct"
 msgstr "ダブルクリックで修正"
 
-#: companion.py:320
+#: companion.py:326
 msgid "Fix"
 msgstr "修正"
 
-#: companion.py:322
+#: companion.py:328
 #, python-format
 msgid "Fix: %s"
 msgstr "修正: %s"
 
-#: companion.py:355
+#: companion.py:361
 msgid "Your own combination, set in the settings."
 msgstr "設定で決めた独自の組み合わせです。"
 
-#: companion.py:378 companion.py:428
+#: companion.py:384 companion.py:444
 msgid "lenslate is not running: pick what to translate first."
 msgstr "lenslate は動いていません。まず翻訳するものを選んでください。"
 
-#: companion.py:380 companion.py:430
+#: companion.py:386 companion.py:446
 msgid "Nothing is translated on screen yet."
 msgstr "画面にはまだ翻訳がありません。"
 
-#: companion.py:382
+#: companion.py:388
 msgid "No voice found: download one in the settings (Voices & study), or install speech-dispatcher or espeak-ng."
 msgstr "音声が見つかりません。設定（音声と学習）でダウンロードするか、speech-dispatcher か espeak-ng をインストールしてください。"
 
-#: companion.py:400
+#: companion.py:416
 msgid "Starting lenslate…"
 msgstr "lenslate を起動中…"
 
-#: companion.py:412
+#: companion.py:428
 msgid "Restarting lenslate…"
 msgstr "lenslate を再起動中…"
 
-#: companion.py:418
+#: companion.py:434
 msgid "Saved. lenslate uses your wording for this line from now on."
 msgstr "保存しました。以後、この行には lenslate があなたの訳を使います。"
 
-#: companion.py:421
+#: companion.py:437
 #, python-format
 msgid "Could not save the correction: %s"
 msgstr "修正を保存できませんでした: %s"
 
-#: companion.py:434
+#: companion.py:450
 msgid "Report saved and its folder opened. Look at the files before you share them: they hold the text that was on your screen."
 msgstr "レポートを保存してフォルダーを開きました。共有する前にファイルを確認してください。画面にあった文字が入っています。"
 
-#: companion.py:459
+#: companion.py:475
 #, python-format
 msgid "Translations are now in %s."
 msgstr "翻訳は%sになりました。"
 
-#: companion.py:472
+#: companion.py:488
 msgid "Hotkeys saved."
 msgstr "ホットキーを保存しました。"
 
