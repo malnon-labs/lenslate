@@ -30,16 +30,16 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
     processor (an Intel UHD 630 was 5x slower than the processor, 2026-12-17).
   - Three levels instead of the translator list: **Quick** = quickmt, with Sugoi for Japanese (processor, 0.04-0.1
     s a line); **Balanced** = PLaMo 3 Translate 0.8B (graphics card when it fits, else processor, 0.2-0.4 s);
-    **Detailed** = a bigger language model (Gemma 4 E2B or PLaMo 2B) with Extra careful reading. Portuguese keeps
+    **Detailed** = Gemma 4 E4B with Extra careful reading. Portuguese keeps
     Gemma or OPUS wherever PLaMo has none.
   - Reading stays separate from the translator; only the slower "reader only on the GPU" goes away (decided).
   - Quick for Japanese = quickmt + Sugoi, with short lines (menus, buttons) sent to quickmt: Sugoi is clearly better
     on dialogue (65 vs 55) but worse on menu words (6/21 vs 10/21). 0.09 s a line on an old laptop processor.
   - The setup suggests the best model per language: Gemma (or OPUS on the processor) into Portuguese, PLaMo for
     Japanese and Chinese, Gemma for Korean and into Spanish.
-  - To test: Sakura 1.5B for Japanese → Chinese (trained on light novels and galgames; only a 3.6 GB fp16 file, so a
-    4-bit one has to be made, ~1 GB; non-commercial licence like PLaMo). The test set has no Japanese → Chinese
-    lines yet: add references first.
+  - Detailed = **Gemma 4 E4B** (tested 2026-12-17 against TranslateGemma 4B, LMT-60 4B, Hy-MT2 7B, Qwen3.5 4B):
+    best for Japanese (71 vs PLaMo 0.8B's 65), Russian, Portuguese (84) and menus (90%), 3 GB of card memory, about
+    1 s a line on a GTX 1050. Chinese stays with PLaMo (68 vs 57). PLaMo 2B and Sakura are not used.
 - **"What are you playing?"** Pick the kind of game and lenslate sets itself up for it: a visual novel gets a
   typewriter wait value (text that types itself out is read once, when it is finished), a game that isn't a visual
   novel gets none, and the other timings follow the kind. Details under "What are you playing?" game kinds below.
