@@ -9,10 +9,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   for "Maybe the blacksmith..."; it happened in every language): a newer text finder (PP-OCRv6 tiny) finds whole
   lines, and finding text takes about a third less time and processor work. It is downloaded once (1.8 MB) on the
   first read.
-- Careful reading is back, as *Extra careful*: much bigger models (PP-OCRv6 medium finder and reader) read every
+- Careful reading is back, as *Extra careful*: a much bigger finder model (PP-OCRv6 medium) finds every
   small line and pixel font of the test screens, where Quick misses about 1 small line in 14. It is MUCH slower
-  (3-8 s a 1080p screen on a desktop processor, ~20 s on a laptop one, 0.2-7 s on the graphics card) and downloads
-  140 MB once. Quick stays the default.
+  (3-5 s a 1080p screen on a desktop processor, ~15-20 s on a laptop one, 0.2-7 s on the graphics card) and downloads
+  62 MB once. Quick stays the default.
 - A blinking text cursor after the last line is no longer read as "1" at the end of the sentence.
 - The built-in model runner no longer keeps old prompts in normal memory: it used 3-8.7 GB of RAM for no gain in
   speed, now 1-2.2 GB.

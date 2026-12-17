@@ -45,7 +45,7 @@ class EachModeItsOwnModels(unittest.TestCase):
         for h in FakeHelper.made:
             models = (h.env.get("LENSLATE_OCR_DET"), h.env.get("LENSLATE_OCR_REC"))
             if "read" in h.calls:          # a full-size read = Extra careful
-                self.assertEqual(models, ("v6-medium", "v6-medium"))
+                self.assertEqual(models, ("v6-medium", "v6-small"))
                 self.assertNotIn("read_lines", h.calls)
             else:
                 self.assertEqual(models, ("v6-small", "v6-small"))
@@ -72,7 +72,7 @@ class EachModeItsOwnModels(unittest.TestCase):
 
 
 class ExtraCarefulDownload(unittest.TestCase):
-    """Its 140 MB of models are listed as a download until they are in the engine (test data folder: none)."""
+    """Its 62 MB finder model is listed as a download until they are in the engine (test data folder: none)."""
     def setUp(self):
         import config as cfgmod
         self.cfg = cfgmod
@@ -93,7 +93,7 @@ class ExtraCarefulDownload(unittest.TestCase):
         self.assertIn("Extra careful reading models", self.needs("accurate"))
         self.assertNotIn("Extra careful reading models", self.needs("fast"))
         os.makedirs(self.models)
-        for f in ("PP-OCRv6_det_medium.onnx", "PP-OCRv6_rec_medium.onnx"):
+        for f in ("PP-OCRv6_det_medium.onnx",):
             open(os.path.join(self.models, f), "w").close()
         self.assertTrue(hwcheck.extra_careful_models_present())
         self.assertNotIn("Extra careful reading models", self.needs("accurate"))
@@ -101,7 +101,7 @@ class ExtraCarefulDownload(unittest.TestCase):
 
 class UltrafastFallbackStaysSmall(unittest.TestCase):
     def test_models_per_reading(self):
-        self.assertEqual(tf.ocr_models("accurate"), {"LENSLATE_OCR_DET": "v6-medium", "LENSLATE_OCR_REC": "v6-medium"})
+        self.assertEqual(tf.ocr_models("accurate"), {"LENSLATE_OCR_DET": "v6-medium", "LENSLATE_OCR_REC": "v6-small"})
         self.assertEqual(tf.ocr_models("fast"), {"LENSLATE_OCR_DET": "v6-small", "LENSLATE_OCR_REC": "v6-small"})
         self.assertEqual(tf.ocr_models("ultrafast"), tf.ocr_models("fast"))
 

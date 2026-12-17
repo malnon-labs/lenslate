@@ -279,11 +279,10 @@ def device_switch(on_gpu, free_mb, need_mb):
 
 
 def ocr_models(reading):
-    """The OCR helper's finder and reader for a reading mode. Extra careful (accurate): PP-OCRv6 medium finds and
-    reads (small text 92% -> 100%, pixel fonts 75% -> 99%, several times slower; test 2026-12-17); the others the
-    small models. Korean and Russian keep their own readers (ocr_server)."""
-    m = "v6-medium" if reading == "accurate" else "v6-small"
-    return {"LENSLATE_OCR_DET": m, "LENSLATE_OCR_REC": m}
+    """The OCR helper's finder and reader for a reading mode. Extra careful (accurate): PP-OCRv6 medium finds (small
+    text 92% -> 100%, pixel fonts 75% -> 99%, several times slower; test 2026-12-17); the small reader reads in every
+    mode (the medium one was ~25% slower for +0.1 point). Korean and Russian keep their own readers (ocr_server)."""
+    return {"LENSLATE_OCR_DET": "v6-medium" if reading == "accurate" else "v6-small", "LENSLATE_OCR_REC": "v6-small"}
 
 
 class OcrClient(HelperClient):

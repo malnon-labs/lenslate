@@ -223,10 +223,10 @@ Custom). `lenslate preset nogpu|balanced|fastest` from the command line (old nam
    *Ultrafast* = meikiocr (trained on Japanese game text) finds and reads, English lines re-read by PaddleOCR;
    Japanese only, tiny UI text is missed. GPU = NVIDIA/CUDA (one-time 3.4 GB download; used only when the memory
    is free, otherwise the processor reads and a notice says why); Ultrafast on the GPU uses a 512 MB arena, batch 2.
-   *Extra careful* (`[ocr] reading = "accurate"`) = much bigger models (PP-OCRv6 medium finder and reader, 140 MB) look at the
+   *Extra careful* (`[ocr] reading = "accurate"`) = a much bigger finder (PP-OCRv6 medium, 62 MB) looks at the
    whole area at full size, small text is re-read enlarged. It read every small line and pixel font of the test
-   screens (Quick missed about 1 small line in 14), but whole 1080p screens take 3-8 s on a desktop processor,
-   ~20 s on a laptop one, 0.2-7 s on the graphics card. (As plain *Careful*, with the small finder, it was hidden
+   screens (Quick missed about 1 small line in 14), but whole 1080p screens take 3-5 s on a desktop processor,
+   ~15-20 s on a laptop one, 0.2-7 s on the graphics card. (As plain *Careful*, with the small finder, it was hidden
    from 2026-11-10 to 2026-12-17: it found nothing Quick missed.)
 2. **Translator**: *Cheapest (quickmt)*, *Visual novel (quickmt + Sugoi)*, *Language model* (the chosen model;
    your own Ollama model too), *Online*. An "if the local translator fails, use online" box sits under it.

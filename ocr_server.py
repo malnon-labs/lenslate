@@ -8,7 +8,7 @@ Models: PP-OCRv6 small finder + reader (testbench 2026-11-10 on my real screensh
 99.4%, ~10-25% less processor time; both beat the removed server models, which were 1.4-3x slower), PP-OCRv6 tiny for
 the quick finder (2026-12-17: PP-OCRv5 mobile left the end off first dialogue lines - 「えっ、 for 「えっ、まだですか……」 -
 in every language; tiny found them, 97.6% vs 93.8% of 39 test screens, as good on 117 real game frames, ~1/3 faster).
-Extra careful reading (LENSLATE_OCR_DET / _REC = v6-medium) finds and reads with PP-OCRv6 medium and never resizes
+Extra careful reading (LENSLATE_OCR_DET = v6-medium) finds with PP-OCRv6 medium, reads with small, never resizes
 the image (upscaling small crops made them ~15x slower; downscaling big ones loses small text).
 Reader "meiki" (LENSLATE_OCR_READER, the Ultrafast preset): meikiocr, a reader trained on Japanese game text, ~7x
 less processor work; Japanese only (lines that come back as Latin text are read again by the PaddleOCR reader).
@@ -103,9 +103,10 @@ def _model(spec):
 _spec = os.environ.get("LENSLATE_OCR_MODEL", "") or "v6-small"
 GATE_MODEL = _model(os.environ.get("LENSLATE_OCR_GATE", "") or "v6-tiny")
 DET_MODEL, REC_MODEL = (_model(x) for x in (_spec.split("/") if "/" in _spec else (_spec, _spec)))
-# Extra careful reading: PP-OCRv6 medium finds and reads (LENSLATE_OCR_DET / _REC; downloaded on first use; small
-# text 92% -> 100% and pixel fonts 75% -> 99% on the 39 test screens, several times slower; 2026-12-17). The quick
-# finder stays tiny. An explicit LENSLATE_OCR_MODEL wins (measurements).
+# Extra careful reading: PP-OCRv6 medium finds (LENSLATE_OCR_DET; 62 MB, downloaded on first use; small text
+# 92% -> 100% and pixel fonts 75% -> 99% on the 39 test screens, several times slower; 2026-12-17); the reader stays
+# small (LENSLATE_OCR_REC; medium was ~25% slower for +0.1 point). The quick finder stays tiny. An explicit
+# LENSLATE_OCR_MODEL wins (measurements).
 if not os.environ.get("LENSLATE_OCR_MODEL"):
     DET_MODEL, REC_MODEL = (_model(os.environ.get(k, "") or "v6-small") for k in ("LENSLATE_OCR_DET", "LENSLATE_OCR_REC"))
 # Korean and Russian (LENSLATE_OCR_SCRIPT = korean | eslav, from "Translate from"): the main reader has no Hangul or

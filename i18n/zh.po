@@ -181,8 +181,8 @@ msgid "A small finder model looks at the area once, shrunk to at most 1920 px, a
 msgstr "一个小型查找模型把区域看一遍（最多缩小到 1920 px），给每行画一个框。识别模型只逐行识别这些框，采用它的第一判断（不再复查）。整个 1080p 画面在处理器上约 0.5-1.2 秒，在显卡上约 0.2-0.4 秒。测试画面识别了 98%；约每 14 行小字漏掉 1 行，也会漏掉一些很大的标题。"
 
 #: gui.py:580
-msgid "A much bigger finder model looks at the whole area at full size, then the reader reads every line it found; small text is read again enlarged. Read every small line and pixel font in tests, where Quick missed about 1 in 14. MUCH SLOWER: whole 1080p screens took 3-8 s on a desktop processor (Ryzen 5 5500), 16-47 s (mostly ~20 s) on a laptop one (i7-8750H) and 0.2-7 s on the graphics card (RTX 4060); its cards appear only when the whole area is done. A one-time 140 MB download."
-msgstr "一个大得多的查找模型以原尺寸查看整个区域，然后识别找到的每一行；小字会放大后再识别一次。测试中所有小字和像素字体都识别出来了（快速约每 14 行漏 1 行）。慢得多：整个 1080p 画面在台式机处理器（Ryzen 5 5500）上 3-8 秒，在笔记本处理器（i7-8750H）上 16-47 秒（多数约 20 秒），在显卡（RTX 4060）上 0.2-7 秒；整个区域完成后才显示卡片。需要一次性下载 140 MB。"
+msgid "A much bigger finder model looks at the whole area at full size, then the reader reads every line it found; small text is read again enlarged. Read every small line and pixel font in tests, where Quick missed about 1 in 14. MUCH SLOWER: whole 1080p screens took 3-5 s on a desktop processor (Ryzen 5 5500), ~15-20 s on a laptop one (i7-8750H) and 0.2-7 s on the graphics card (RTX 4060); its cards appear only when the whole area is done. A one-time 62 MB download."
+msgstr "一个大得多的查找模型以原尺寸查看整个区域，然后识别找到的每一行；小字会放大后再识别一次。测试中所有小字和像素字体都识别出来了（快速约每 14 行漏 1 行）。慢得多：整个 1080p 画面在台式机处理器（Ryzen 5 5500）上 3-5 秒，在笔记本处理器（i7-8750H）上 约 15-20 秒，在显卡（RTX 4060）上 0.2-7 秒；整个区域完成后才显示卡片。需要一次性下载 62 MB。"
 
 #: gui.py:585
 msgid "Reading runs on"
@@ -2831,8 +2831,8 @@ msgid "Processor threads used for reading text from the screen. 3 was as fast as
 msgstr "识别屏幕文字所用的处理器线程数。测试中 3 和 6 或 12 一样快，其余处理器留给游戏。"
 
 #: config.py:ocr.reading
-msgid "accurate (Extra careful) = a much bigger finder model looks at every area at full size and small text is read again enlarged: read every small line and pixel font in tests, but MUCH slower (3-8 s a 1080p screen on a desktop processor, ~20 s on a laptop one, 0.2-7 s on the graphics card; one-time 140 MB download). fast = a small finder looks once (shrunk to at most 1920 px) and its lines go straight to the reader: 3-15x faster, but about 1 small line in 14 is missed. ultrafast = like fast, but meikiocr (a reader trained on Japanese game text) finds and reads: ~1.5x faster than fast; Japanese only (English lines are read by the normal reader, Chinese comes out wrong)."
-msgstr "accurate（超精确）= 一个大得多的查找模型以原尺寸查看每个区域，小字放大后再识别一次：测试中所有小字和像素字体都识别出来了，但慢得多（1080p 画面在台式机处理器上 3-8 秒，笔记本上约 20 秒，显卡上 0.2-7 秒；一次性下载 140 MB）。fast = 小型查找模型看一遍（最多缩小到 1920 px），找到的行直接交给识别模型：快 3-15 倍，但约每 14 行小字漏掉 1 行。ultrafast = 与 fast 相同，但由 meikiocr（用日文游戏文字训练的识别模型）查找和识别：比 fast 快约 1.5 倍；仅限日文（英文行由普通识别模型识别，中文会识别错）。"
+msgid "accurate (Extra careful) = a much bigger finder model looks at every area at full size and small text is read again enlarged: read every small line and pixel font in tests, but MUCH slower (3-5 s a 1080p screen on a desktop processor, ~15-20 s on a laptop one, 0.2-7 s on the graphics card; one-time 62 MB download). fast = a small finder looks once (shrunk to at most 1920 px) and its lines go straight to the reader: 3-15x faster, but about 1 small line in 14 is missed. ultrafast = like fast, but meikiocr (a reader trained on Japanese game text) finds and reads: ~1.5x faster than fast; Japanese only (English lines are read by the normal reader, Chinese comes out wrong)."
+msgstr "accurate（超精确）= 一个大得多的查找模型以原尺寸查看每个区域，小字放大后再识别一次：测试中所有小字和像素字体都识别出来了，但慢得多（1080p 画面在台式机处理器上 3-5 秒，笔记本上约 15-20 秒，显卡上 0.2-7 秒；一次性下载 62 MB）。fast = 小型查找模型看一遍（最多缩小到 1920 px），找到的行直接交给识别模型：快 3-15 倍，但约每 14 行小字漏掉 1 行。ultrafast = 与 fast 相同，但由 meikiocr（用日文游戏文字训练的识别模型）查找和识别：比 fast 快约 1.5 倍；仅限日文（英文行由普通识别模型识别，中文会识别错）。"
 
 #: config.py:ocr.ultrafast_fallback
 msgid "Try Ultrafast on sparse Japanese"

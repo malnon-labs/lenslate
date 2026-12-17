@@ -267,8 +267,8 @@ SCHEMA = [
       "the processor stays free for the game.", lo=1, hi=64),
     S("ocr.reading", "fast", "LENSLATE_READING", "Reading",
       "accurate (Extra careful) = a much bigger finder model looks at every area at full size and small text is "
-      "read again enlarged: read every small line and pixel font in tests, but MUCH slower (3-8 s a 1080p screen "
-      "on a desktop processor, ~20 s on a laptop one, 0.2-7 s on the graphics card; one-time 140 MB download). "
+      "read again enlarged: read every small line and pixel font in tests, but MUCH slower (3-5 s a 1080p screen "
+      "on a desktop processor, ~15-20 s on a laptop one, 0.2-7 s on the graphics card; one-time 62 MB download). "
       "fast = a small finder looks once (shrunk to at most 1920 px) and its lines go straight to the reader: "
       "3-15x faster, but about 1 small line in 14 is missed. "
       "ultrafast = like fast, but meikiocr (a reader trained on Japanese game text) finds and reads: ~1.5x faster "

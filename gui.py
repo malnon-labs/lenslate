@@ -579,9 +579,9 @@ STEPS = (
          "of the test screens; about 1 small line in 14 and some very big titles are missed."),
         ("accurate", "Extra careful", "A much bigger finder model looks at the whole area at full size, then the "
          "reader reads every line it found; small text is read again enlarged. Read every small line and pixel "
-         "font in tests, where Quick missed about 1 in 14. MUCH SLOWER: whole 1080p screens took 3-8 s on a "
-         "desktop processor (Ryzen 5 5500), 16-47 s (mostly ~20 s) on a laptop one (i7-8750H) and 0.2-7 s on the "
-         "graphics card (RTX 4060); its cards appear only when the whole area is done. A one-time 140 MB download."))),
+         "font in tests, where Quick missed about 1 in 14. MUCH SLOWER: whole 1080p screens took 3-5 s on a "
+         "desktop processor (Ryzen 5 5500), ~15-20 s on a laptop one (i7-8750H) and 0.2-7 s on the "
+         "graphics card (RTX 4060); its cards appear only when the whole area is done. A one-time 62 MB download."))),
     ("Reading runs on", "ocr.gpu", (
         ("off", "Processor", "The finder and the reader run on the processor (3 threads). No graphics memory; the "
          "game shares the processor while text is read."),

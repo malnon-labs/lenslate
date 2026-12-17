@@ -181,8 +181,8 @@ msgid "A small finder model looks at the area once, shrunk to at most 1920 px, a
 msgstr "작은 찾기 모델이 영역을 한 번 보고(최대 1920 px로 줄여서) 줄마다 상자를 그립니다. 읽기 모델은 그 상자만 한 줄씩 읽고 가장 그럴듯한 답을 씁니다(다시 보지 않음). 1080p 전체 화면에 프로세서에서 약 0.5~1.2초, 그래픽 카드에서 약 0.2~0.4초. 테스트 화면의 98%를 읽었고, 작은 줄 약 14개 중 1개와 아주 큰 제목 일부를 놓칩니다."
 
 #: gui.py:580
-msgid "A much bigger finder model looks at the whole area at full size, then the reader reads every line it found; small text is read again enlarged. Read every small line and pixel font in tests, where Quick missed about 1 in 14. MUCH SLOWER: whole 1080p screens took 3-8 s on a desktop processor (Ryzen 5 5500), 16-47 s (mostly ~20 s) on a laptop one (i7-8750H) and 0.2-7 s on the graphics card (RTX 4060); its cards appear only when the whole area is done. A one-time 140 MB download."
-msgstr "훨씬 큰 찾기 모델이 영역 전체를 원래 크기로 보고, 찾은 줄을 모두 읽습니다. 작은 글자는 확대해서 한 번 더 읽습니다. 테스트에서 작은 줄과 픽셀 글꼴을 모두 읽었습니다(빠름은 약 14개 중 1개를 놓침). 훨씬 느림: 1080p 전체 화면에 데스크톱 프로세서(Ryzen 5 5500)에서 3~8초, 노트북 프로세서(i7-8750H)에서 16~47초(대개 약 20초), 그래픽 카드(RTX 4060)에서 0.2~7초. 카드는 영역 전체가 끝나야 나타납니다. 처음 한 번 140 MB를 내려받습니다."
+msgid "A much bigger finder model looks at the whole area at full size, then the reader reads every line it found; small text is read again enlarged. Read every small line and pixel font in tests, where Quick missed about 1 in 14. MUCH SLOWER: whole 1080p screens took 3-5 s on a desktop processor (Ryzen 5 5500), ~15-20 s on a laptop one (i7-8750H) and 0.2-7 s on the graphics card (RTX 4060); its cards appear only when the whole area is done. A one-time 62 MB download."
+msgstr "훨씬 큰 찾기 모델이 영역 전체를 원래 크기로 보고, 찾은 줄을 모두 읽습니다. 작은 글자는 확대해서 한 번 더 읽습니다. 테스트에서 작은 줄과 픽셀 글꼴을 모두 읽었습니다(빠름은 약 14개 중 1개를 놓침). 훨씬 느림: 1080p 전체 화면에 데스크톱 프로세서(Ryzen 5 5500)에서 3~5초, 노트북 프로세서(i7-8750H)에서 약 15~20초, 그래픽 카드(RTX 4060)에서 0.2~7초. 카드는 영역 전체가 끝나야 나타납니다. 처음 한 번 62 MB를 내려받습니다."
 
 #: gui.py:585
 msgid "Reading runs on"
@@ -2831,8 +2831,8 @@ msgid "Processor threads used for reading text from the screen. 3 was as fast as
 msgstr "화면 글자를 읽는 데 쓰는 프로세서 스레드 수. 테스트에서 3이 6이나 12만큼 빨랐고, 나머지 프로세서는 게임에 남습니다."
 
 #: config.py:ocr.reading
-msgid "accurate (Extra careful) = a much bigger finder model looks at every area at full size and small text is read again enlarged: read every small line and pixel font in tests, but MUCH slower (3-8 s a 1080p screen on a desktop processor, ~20 s on a laptop one, 0.2-7 s on the graphics card; one-time 140 MB download). fast = a small finder looks once (shrunk to at most 1920 px) and its lines go straight to the reader: 3-15x faster, but about 1 small line in 14 is missed. ultrafast = like fast, but meikiocr (a reader trained on Japanese game text) finds and reads: ~1.5x faster than fast; Japanese only (English lines are read by the normal reader, Chinese comes out wrong)."
-msgstr "accurate(아주 꼼꼼히) = 훨씬 큰 찾기 모델이 모든 영역을 원래 크기로 보고 작은 글자는 확대해서 다시 읽음: 테스트에서 작은 줄과 픽셀 글꼴을 모두 읽었지만 훨씬 느림(1080p 화면 하나에 데스크톱 프로세서 3~8초, 노트북 약 20초, 그래픽 카드 0.2~7초; 처음 한 번 140 MB 다운로드). fast = 작은 찾기 모델이 한 번 보고(최대 1920 px로 줄여서) 찾은 줄을 바로 읽기 모델로: 3~15배 빠르지만 작은 줄 약 14개 중 1개를 놓침. ultrafast = fast와 같지만 meikiocr(일본어 게임 글자로 학습한 읽기 모델)가 찾고 읽음: fast보다 약 1.5배 빠름; 일본어 전용(영어 줄은 보통 읽기 모델이 읽고, 중국어는 잘못 나옴)."
+msgid "accurate (Extra careful) = a much bigger finder model looks at every area at full size and small text is read again enlarged: read every small line and pixel font in tests, but MUCH slower (3-5 s a 1080p screen on a desktop processor, ~15-20 s on a laptop one, 0.2-7 s on the graphics card; one-time 62 MB download). fast = a small finder looks once (shrunk to at most 1920 px) and its lines go straight to the reader: 3-15x faster, but about 1 small line in 14 is missed. ultrafast = like fast, but meikiocr (a reader trained on Japanese game text) finds and reads: ~1.5x faster than fast; Japanese only (English lines are read by the normal reader, Chinese comes out wrong)."
+msgstr "accurate(아주 꼼꼼히) = 훨씬 큰 찾기 모델이 모든 영역을 원래 크기로 보고 작은 글자는 확대해서 다시 읽음: 테스트에서 작은 줄과 픽셀 글꼴을 모두 읽었지만 훨씬 느림(1080p 화면 하나에 데스크톱 프로세서 3~5초, 노트북 약 15~20초, 그래픽 카드 0.2~7초; 처음 한 번 62 MB 다운로드). fast = 작은 찾기 모델이 한 번 보고(최대 1920 px로 줄여서) 찾은 줄을 바로 읽기 모델로: 3~15배 빠르지만 작은 줄 약 14개 중 1개를 놓침. ultrafast = fast와 같지만 meikiocr(일본어 게임 글자로 학습한 읽기 모델)가 찾고 읽음: fast보다 약 1.5배 빠름; 일본어 전용(영어 줄은 보통 읽기 모델이 읽고, 중국어는 잘못 나옴)."
 
 #: config.py:ocr.ultrafast_fallback
 msgid "Try Ultrafast on sparse Japanese"

@@ -28,13 +28,14 @@ class OwnReaderLanguages(unittest.TestCase):
             os.environ.pop("LENSLATE_SOURCES")
             os.environ.pop("LENSLATE_READING")
 
-    def test_extra_careful_reading_uses_the_medium_models(self):
-        # PP-OCRv6 medium finds (small text 92% -> 100%, pixel fonts 75% -> 99%) and reads (2026-12-17)
-        for reading, model in (("accurate", "v6-medium"), ("fast", "v6-small"), ("ultrafast", "v6-small")):
+    def test_extra_careful_reading_finds_with_the_medium_model(self):
+        # PP-OCRv6 medium finds (small text 92% -> 100%, pixel fonts 75% -> 99%); the small reader reads (the
+        # medium one was ~25% slower for +0.1 point, 2026-12-17)
+        for reading, det in (("accurate", "v6-medium"), ("fast", "v6-small"), ("ultrafast", "v6-small")):
             os.environ["LENSLATE_READING"] = reading
             try:
                 env = tf.OcrClient(os.getcwd(), False)._own_env()
-                self.assertEqual((env["LENSLATE_OCR_DET"], env["LENSLATE_OCR_REC"]), (model, model))
+                self.assertEqual((env["LENSLATE_OCR_DET"], env["LENSLATE_OCR_REC"]), (det, "v6-small"))
             finally:
                 os.environ.pop("LENSLATE_READING")
 

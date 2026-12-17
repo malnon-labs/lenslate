@@ -195,13 +195,13 @@ def preset_needs(name, sources=None, target=None, llm=None):
     return need
 
 
-EXTRA_CAREFUL_DL_GB = 0.14    # PP-OCRv6 medium finder (62 MB) + reader (77 MB), downloaded by the OCR helper
+EXTRA_CAREFUL_DL_GB = 0.06    # PP-OCRv6 medium finder (62 MB), downloaded by the OCR helper on first use
 
 
 def extra_careful_models_present():
-    """True when the PP-OCRv6 medium finder and reader (Extra careful reading) are in the OCR engine."""
+    """True when the PP-OCRv6 medium finder (Extra careful reading) is in the OCR engine."""
     base = os.path.join(cfgmod.DATA_DIR, "engine", "lib", "python3*", "site-packages", "rapidocr", "models")
-    return all(glob.glob(os.path.join(base, "PP-OCRv6_%s_medium.onnx" % k)) for k in ("det", "rec"))
+    return bool(glob.glob(os.path.join(base, "PP-OCRv6_det_medium.onnx")))
 
 
 def missing_downloads(name, sources=None, target=None, llm=None):
