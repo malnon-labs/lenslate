@@ -74,14 +74,19 @@ class EachModeItsOwnModels(unittest.TestCase):
 class ExtraCarefulDownload(unittest.TestCase):
     """Its 62 MB finder model is listed as a download until they are in the engine (test data folder: none)."""
     def setUp(self):
+        # its own empty data folder, never the configured one: on 2026-12-17 a run that loaded the settings before
+        # tests/__init__ (so DATA_DIR was the real ~/.local/share/lenslate) deleted the user's installed engine
+        import shutil
+        import tempfile
         import config as cfgmod
-        self.cfg = cfgmod
+        self.cfg, self.real = cfgmod, cfgmod.DATA_DIR
+        cfgmod.DATA_DIR = tempfile.mkdtemp(prefix="lenslate-test-data-")
+        self.addCleanup(shutil.rmtree, cfgmod.DATA_DIR, True)
         self.models = os.path.join(cfgmod.DATA_DIR, "engine", "lib", "python3.12", "site-packages", "rapidocr",
                                    "models")
 
     def tearDown(self):
-        import shutil
-        shutil.rmtree(os.path.join(self.cfg.DATA_DIR, "engine"), ignore_errors=True)
+        self.cfg.DATA_DIR = self.real
 
     def needs(self, reading):
         import hwcheck

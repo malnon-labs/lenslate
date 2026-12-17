@@ -15,6 +15,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
+# lenslate's settings module reads the folders once, when imported: imported before this file (a script that imports
+# hwcheck and then runs the tests), every test would read, write and delete in the user's real folders. That deleted a
+# user's installed engine and rewrote their settings on 2026-12-17. Refuse to run instead.
+if "config" in sys.modules:
+    raise RuntimeError("lenslate's config module was imported before the tests set their scratch folders: import "
+                       "tests first (python3 -m unittest discover -s tests -t .)")
+
 SCRATCH = tempfile.mkdtemp(prefix="lenslate-tests-")
 atexit.register(shutil.rmtree, SCRATCH, True)
 for var in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"):
