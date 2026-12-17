@@ -119,3 +119,57 @@ class Panel(unittest.TestCase):
     def test_older_version_running_offers_a_restart(self):
         p = self.make(FakeOverlay(dict(RUNNING, region=None, stale=True)))
         self.assertFalse(p.stale_box.isHidden())
+
+
+class Review(unittest.TestCase):
+    """Found in review (2026-12-17): replies cut short, messages of a closed settings window, two windows one title."""
+
+    def make(self, overlay):
+        import companion
+        QApplication.instance() or QApplication(["t"])
+        p = companion.Panel(send=overlay.send, run=lambda *a: None)
+        p.timer.stop()
+        self.addCleanup(p.deleteLater)
+        return p
+
+    def test_a_reply_that_does_not_parse_keeps_the_lines_shown(self):
+        o = FakeOverlay(RUNNING, LINES)
+        p = self.make(o)
+        real = o.send
+        o.send = lambda cmd, t=0: '[{"orig": "遅' if cmd == "lines" else real(cmd, t)
+        p.send = o.send
+        p.refresh()
+        self.assertEqual(len(p._line_widgets()), 2)
+        self.assertTrue(p.empty.isHidden())
+
+    def test_messages_of_the_closed_settings_window_reach_the_panel(self):
+        p = self.make(FakeOverlay())
+        win = p.settings()
+        self.addCleanup(win.deleteLater)
+        win.say("Downloading the language model")
+        self.assertEqual(p.msg.text(), "Downloading the language model")
+        win.error("Something failed")
+        self.assertEqual(p.msg.property("kind"), "error")
+
+    def test_a_flow_that_needs_a_settings_page_opens_the_window(self):
+        p = self.make(FakeOverlay())
+        win = p.settings()
+        self.addCleanup(win.deleteLater)
+        self.assertFalse(win.isVisible())
+        win.show_page("models")
+        self.assertTrue(win.isVisible())
+        win.hide()
+
+    def test_panel_and_settings_window_have_different_titles(self):
+        """KDE (kdotool) finds a window by its title to save and restore its place."""
+        p = self.make(FakeOverlay())
+        win = p.settings()
+        self.addCleanup(win.deleteLater)
+        self.assertNotEqual(p.windowTitle(), win.windowTitle())
+
+    def test_no_polling_while_hidden(self):
+        p = self.make(FakeOverlay(RUNNING, LINES))
+        p.show()
+        self.assertTrue(p.timer.isActive())
+        p.hide()
+        self.assertFalse(p.timer.isActive())

@@ -150,8 +150,7 @@ class Panel(QWidget):
         self.msg_timer = QTimer(self, singleShot=True, timeout=self.msg.hide)
         lay.addWidget(self.msg)
 
-        self.timer = QTimer(self, timeout=self.refresh)
-        self.timer.start(POLL_MS)
+        self.timer = QTimer(self, timeout=self.refresh)    # started when the panel is shown (showEvent)
         self.refresh()
 
     # ------------------------------------------------------------------------------------------------- parts
@@ -341,7 +340,7 @@ class Panel(QWidget):
 
     # ------------------------------------------------------------------------------------------------ state
     def refresh(self):
-        r = self.send("status", 600)
+        r = self.send("status", 300)    # (blocks the window: short, and no polling while it is hidden)
         st = None
         if r is not None:
             try:
@@ -369,11 +368,11 @@ class Panel(QWidget):
         self._mark_level()
         self.tipwrap.setVisible(bool(cfgmod.get("overlay.reading_tip")))
         if not any(ln.editing for ln in self._line_widgets()):    # never rebuild under a correction being typed
-            r = self.send("lines", 800)
+            r = self.send("lines", 400)
             try:
-                lines = json.loads(r) if r else []
+                lines = json.loads(r) if r else None
             except ValueError:
-                lines = []
+                lines = None       # cut short or garbled: keep what is shown until the next poll
             if isinstance(lines, list) and lines != self.lines:
                 self.show_lines(lines)
 
@@ -524,8 +523,11 @@ class Panel(QWidget):
     def settings(self):
         """The settings window, built the first time it is needed."""
         if self._settings is None:
-            self._settings = self.gui.MainWindow()
-            self._settings.tray = getattr(self, "tray", None)    # closing it only hides it
+            win = self._settings = self.gui.MainWindow()
+            win.tray = getattr(self, "tray", None)    # closing it only hides it
+            win.panel = self                          # its messages come here while it is closed
+            if not win.notice_bar.isHidden():         # said while it was being built (a setting lenslate changed)
+                self.say(win.notice_text.text(), kind="warning")
         return self._settings
 
     def open_settings(self, page=None):
@@ -561,6 +563,17 @@ class Panel(QWidget):
         if isinstance(pos, QPoint) and any(s.geometry().contains(pos + QPoint(80, 10))
                                            for s in QGuiApplication.screens()):
             QTimer.singleShot(150, lambda: self.gui.move_window(self, pos))
+
+    def showEvent(self, ev):
+        super().showEvent(ev)
+        if not self.timer.isActive():
+            self.timer.start(POLL_MS)
+            self.refresh()
+
+    def hideEvent(self, ev):
+        super().hideEvent(ev)
+        if not self.isVisible():      # in the tray: no polling (each poll blocks for a moment)
+            self.timer.stop()
 
     def closeEvent(self, ev):
         self.remember()

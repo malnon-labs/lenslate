@@ -280,10 +280,12 @@ def follow_scheme(app, scheme):
     own = getattr(app, "_own_dark", False)
     if scheme == Qt.ColorScheme.Dark and not own and not is_dark(app.palette()):
         app._own_dark = True
+        app._palette_before = QPalette(app.palette())
         app.setPalette(dark_palette())
     elif scheme == Qt.ColorScheme.Light and own:
         app._own_dark = False
-        app.setPalette(app.style().standardPalette())
+        # the desktop's own palette again (the style's standard one would pin plain style colours for good)
+        app.setPalette(getattr(app, "_palette_before", None) or QPalette())
     apply(app)
 
 

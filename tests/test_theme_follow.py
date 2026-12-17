@@ -50,3 +50,19 @@ class Follow(unittest.TestCase):
         was = theme.is_dark()
         theme.follow_scheme(self.app, Qt.ColorScheme.Unknown)
         self.assertEqual(theme.is_dark(), was)
+
+
+class BackToTheDesktopsPalette(unittest.TestCase):
+    def test_going_light_again_restores_the_palette_from_before(self):
+        """Not the style's standard palette: that pinned plain style colours for the rest of the session."""
+        app = QApplication.instance() or QApplication(["t"])
+        before = QApplication.palette()
+        self.addCleanup(lambda: (app.setPalette(before), setattr(app, "_own_dark", False), theme.apply(app)))
+        mine = app.style().standardPalette()
+        mine.setColor(QPalette.Highlight, Qt.magenta)         # a desktop accent colour
+        app.setPalette(mine)
+        if theme.is_dark():
+            self.skipTest("this style is dark already")
+        theme.follow_scheme(app, Qt.ColorScheme.Dark)
+        theme.follow_scheme(app, Qt.ColorScheme.Light)
+        self.assertEqual(QApplication.palette().color(QPalette.Highlight).name(), "#ff00ff")

@@ -65,17 +65,25 @@ LENSLATE = os.path.expanduser("~/.local/bin/lenslate")
 
 # ------------------------------------------------------------------------------------------- talking to lenslate
 def send(cmd, timeout=1500):
-    """Send a command to the running overlay; None if it is not running (never starts it)."""
+    """Send a command to the running overlay; None if it is not running (never starts it). Reads until lenslate
+    closes the connection: a long answer (`lines` on a full screen) comes in several pieces."""
     s = QLocalSocket()
     s.connectToServer(SOCK)
     if not s.waitForConnected(200):
         return None
     s.write(cmd.encode())
     s.flush()
-    s.waitForReadyRead(timeout)
-    reply = bytes(s.readAll()).decode()
+    data = b""
+    end = time.monotonic() + timeout / 1000
+    while True:
+        left = int((end - time.monotonic()) * 1000)
+        got = s.waitForReadyRead(max(left, 0)) if left > 0 else False
+        data += bytes(s.readAll())
+        if not got or s.state() == QLocalSocket.UnconnectedState:
+            break
+    data += bytes(s.readAll())
     s.disconnectFromServer()
-    return reply
+    return data.decode("utf-8", "replace")
 
 
 def lenslate_cmd(*args):
@@ -833,7 +841,9 @@ class Compare(QDialog):
 class Window(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(_("lenslate"))
+        self.panel = None      # the companion panel that opens this window (None in tests and on its own)
+        # (not plain "lenslate": that is the panel, and KDE finds windows by title to save and restore their place)
+        self.setWindowTitle(_("lenslate settings"))
         self.setWindowIcon(app_icon())
         self.resize(1120, 700)
         self.jobs = []
@@ -1042,6 +1052,10 @@ class Window(QWidget):
         for i, (key, eng, *_r) in enumerate(self.page_defs):
             if want in (key, eng.lower()):
                 self.show_index(i)
+                if self._hidden_panel():      # a flow asked for a page (a download, a measurement): show it
+                    self.showNormal()
+                    self.raise_()
+                    self.activateWindow()
                 return
 
     def show_index(self, i):
@@ -1289,7 +1303,13 @@ class Window(QWidget):
         else:
             self.pick_preset("nogpu")
 
+    def _hidden_panel(self):
+        """The panel to talk through while this window is closed (it opens on demand; messages must not vanish)."""
+        return self.panel if self.panel is not None and not self.isVisible() else None
+
     def error(self, text):
+        if self._hidden_panel():
+            self.panel.say(text, kind="error")
         self.flt.show(text, "error")
 
     def _make_notice_bar(self):
@@ -1319,6 +1339,8 @@ class Window(QWidget):
         """Something lenslate did by itself (a setting switched because it no longer fits): said above the page,
         where it stays until OK (or Undo, when the change can be taken back). None hides it."""
         self._undo = undo
+        if text and self._hidden_panel():
+            self.panel.say(text, kind="warning")
         self.notice_text.setText(text or "")
         self.notice_undo.setVisible(undo is not None)
         self.notice_bar.setVisible(bool(text))
@@ -1331,6 +1353,8 @@ class Window(QWidget):
 
     def say(self, text):
         """A status message in the help bar (normal text)."""
+        if self._hidden_panel():
+            self.panel.say(text)
         self.flt.pending = None
         self.flt.show(text, "help")
 

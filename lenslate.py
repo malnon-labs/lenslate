@@ -2642,13 +2642,14 @@ class Daemon(QObject):
             reply = self.handle(cmd)
         except Exception as e:  # noqa: BLE001
             reply = "error: %s" % e
-        if cmd != "status":    # (the settings window asks for the status every few seconds)
+        if cmd not in ("status", "lines"):    # (the panel asks for both every 1.5 s: not into a debug recording)
             trace("command", cmd=cmd, reply=reply, took_s=round(time.time() - t0, 3),
                   area=self.region.getRect() if not self.region.isEmpty() else None)
         s.write(reply.encode()); s.flush(); s.disconnectFromServer()
 
     def handle(self, cmd):
-        dbg("command:", cmd)
+        if cmd not in ("status", "lines"):
+            dbg("command:", cmd)
         if cmd == "select":
             self.select(); return "ok"
         if cmd in ("toggle", "clear"):   # "clear" too: KDE may keep running the hotkey's old command
