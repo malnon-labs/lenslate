@@ -2443,21 +2443,21 @@ msgstr "Este ambiente não informa onde está o ponteiro do mouse: todos os cart
 msgid "error: %s"
 msgstr "erro: %s"
 
-#: config.py:414
+#: config.py:415
 #, python-format
 msgid "Your settings file had a mistake in it, so lenslate went back to the last settings that worked. The file with the mistake was kept as %s."
 msgstr "O arquivo de configurações tinha um erro, então o lenslate voltou para as últimas configurações que funcionavam. O arquivo com o erro foi guardado como %s."
 
-#: config.py:417
+#: config.py:418
 #, python-format
 msgid "Your settings file had a mistake in it and there was no earlier copy, so lenslate started with the standard settings. The file with the mistake was kept as %s."
 msgstr "O arquivo de configurações tinha um erro e não havia uma cópia anterior, então o lenslate começou com as configurações padrão. O arquivo com o erro foi guardado como %s."
 
-#: config.py:557
+#: config.py:558
 msgid "lenslate settings. Lines starting with # are explanations or unchanged defaults: remove the # in front of a setting to change it. lenslate picks up changes while running."
 msgstr "Configurações do lenslate. Linhas que começam com # são explicações ou valores padrão não alterados: tire o # da frente de uma configuração para mudá-la. O lenslate aplica as mudanças enquanto roda."
 
-#: config.py:570
+#: config.py:571
 #, python-format
 msgid "one of: %s"
 msgstr "um de: %s"
@@ -2615,8 +2615,8 @@ msgid "Model layers on the GPU"
 msgstr "Camadas do modelo na GPU"
 
 #: config.py:translator.gpu_layers
-msgid "Built-in runner: how much of the language model goes on the graphics card. 99 = all of it (fastest). Lower numbers keep part of it in normal memory and leave GPU memory for a heavy game, but they are much slower: with part of the model on the GPU a line took 5-6x as long in tests, and with 0 (processor only) 10-20x as long. All or nothing is the better choice."
-msgstr "Executor interno: quanto do modelo de linguagem vai para a placa de vídeo. 99 = tudo (mais rápido). Números menores deixam parte na memória normal e sobra memória da GPU para um jogo pesado, mas ficam bem mais lentos: com parte do modelo na GPU uma linha levou 5-6x mais tempo nos testes, e com 0 (só processador) 10-20x. Tudo ou nada é a melhor escolha."
+msgid "Built-in runner: how much of the language model goes on the graphics card. 99 = all of it (fastest). Lower numbers keep part of it in normal memory and leave GPU memory for a heavy game, but they are slower: on a fast card (RTX 4060) a line took 5-6x as long with part of the model on the GPU and 10-20x with 0 (processor only); on an old laptop card (GTX 1050) about 1.5x and 2x. All or nothing is the better choice."
+msgstr "Executor interno: quanto do modelo de linguagem vai para a placa de vídeo. 99 = tudo (mais rápido). Números menores deixam parte na memória normal e sobra memória da GPU para um jogo pesado, mas ficam mais lentos: numa placa rápida (RTX 4060) uma linha levou 5-6x mais tempo com parte do modelo na GPU e 10-20x com 0 (só processador); numa placa antiga de notebook (GTX 1050), cerca de 1,5x e 2x. Tudo ou nada é a melhor escolha."
 
 #: config.py:translator.runner_port
 msgid "Built-in runner port"

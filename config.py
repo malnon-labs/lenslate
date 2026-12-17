@@ -147,9 +147,10 @@ SCHEMA = [
       "when the model is downloaded in lenslate, otherwise Ollama.", choices=("auto", "builtin", "ollama")),
     S("translator.gpu_layers", 99, "LENSLATE_GPU_LAYERS", "Model layers on the GPU",
       "Built-in runner: how much of the language model goes on the graphics card. 99 = all of it (fastest). "
-      "Lower numbers keep part of it in normal memory and leave GPU memory for a heavy game, but they are much "
-      "slower: with part of the model on the GPU a line took 5-6x as long in tests, and with 0 (processor only) "
-      "10-20x as long. All or nothing is the better choice.", lo=0, hi=999),
+      "Lower numbers keep part of it in normal memory and leave GPU memory for a heavy game, but they are slower: "
+      "on a fast card (RTX 4060) a line took 5-6x as long with part of the model on the GPU and 10-20x with 0 "
+      "(processor only); on an old laptop card (GTX 1050) about 1.5x and 2x. All or nothing is the better choice.",
+      lo=0, hi=999),
     S("translator.runner_port", 14367, "LENSLATE_RUNNER_PORT", "Built-in runner port",
       "The local port lenslate's built-in model runner listens on (only this computer can reach it).",
       lo=1024, hi=65535),

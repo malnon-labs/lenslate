@@ -2417,21 +2417,21 @@ msgstr ""
 msgid "error: %s"
 msgstr ""
 
-#: config.py:414
+#: config.py:415
 #, python-format
 msgid "Your settings file had a mistake in it, so lenslate went back to the last settings that worked. The file with the mistake was kept as %s."
 msgstr ""
 
-#: config.py:417
+#: config.py:418
 #, python-format
 msgid "Your settings file had a mistake in it and there was no earlier copy, so lenslate started with the standard settings. The file with the mistake was kept as %s."
 msgstr ""
 
-#: config.py:557
+#: config.py:558
 msgid "lenslate settings. Lines starting with # are explanations or unchanged defaults: remove the # in front of a setting to change it. lenslate picks up changes while running."
 msgstr ""
 
-#: config.py:570
+#: config.py:571
 #, python-format
 msgid "one of: %s"
 msgstr ""
@@ -2589,7 +2589,7 @@ msgid "Model layers on the GPU"
 msgstr ""
 
 #: config.py:translator.gpu_layers
-msgid "Built-in runner: how much of the language model goes on the graphics card. 99 = all of it (fastest). Lower numbers keep part of it in normal memory and leave GPU memory for a heavy game, but they are much slower: with part of the model on the GPU a line took 5-6x as long in tests, and with 0 (processor only) 10-20x as long. All or nothing is the better choice."
+msgid "Built-in runner: how much of the language model goes on the graphics card. 99 = all of it (fastest). Lower numbers keep part of it in normal memory and leave GPU memory for a heavy game, but they are slower: on a fast card (RTX 4060) a line took 5-6x as long with part of the model on the GPU and 10-20x with 0 (processor only); on an old laptop card (GTX 1050) about 1.5x and 2x. All or nothing is the better choice."
 msgstr ""
 
 #: config.py:translator.runner_port

@@ -2447,21 +2447,21 @@ msgstr "Этот рабочий стол не сообщает, где указ�
 msgid "error: %s"
 msgstr "ошибка: %s"
 
-#: config.py:414
+#: config.py:415
 #, python-format
 msgid "Your settings file had a mistake in it, so lenslate went back to the last settings that worked. The file with the mistake was kept as %s."
 msgstr "В файле настроек была ошибка, поэтому lenslate вернул последние рабочие настройки. Файл с ошибкой сохранён как %s."
 
-#: config.py:417
+#: config.py:418
 #, python-format
 msgid "Your settings file had a mistake in it and there was no earlier copy, so lenslate started with the standard settings. The file with the mistake was kept as %s."
 msgstr "В файле настроек была ошибка, а прежней копии не было, поэтому lenslate запустился со стандартными настройками. Файл с ошибкой сохранён как %s."
 
-#: config.py:557
+#: config.py:558
 msgid "lenslate settings. Lines starting with # are explanations or unchanged defaults: remove the # in front of a setting to change it. lenslate picks up changes while running."
 msgstr "Настройки lenslate. Строки, начинающиеся с #, - это пояснения или неизменённые значения по умолчанию: уберите # перед настройкой, чтобы её изменить. lenslate применяет изменения на ходу."
 
-#: config.py:570
+#: config.py:571
 #, python-format
 msgid "one of: %s"
 msgstr "одно из: %s"
@@ -2619,8 +2619,8 @@ msgid "Model layers on the GPU"
 msgstr "Слои модели на GPU"
 
 #: config.py:translator.gpu_layers
-msgid "Built-in runner: how much of the language model goes on the graphics card. 99 = all of it (fastest). Lower numbers keep part of it in normal memory and leave GPU memory for a heavy game, but they are much slower: with part of the model on the GPU a line took 5-6x as long in tests, and with 0 (processor only) 10-20x as long. All or nothing is the better choice."
-msgstr "Встроенная среда: какая часть языковой модели идёт на видеокарту. 99 = вся (быстрее всего). Меньшие числа оставляют часть в обычной памяти и освобождают память GPU для тяжёлой игры, но работают намного медленнее: в тестах с частью модели на GPU строка переводилась в 5–6 раз дольше, а с 0 (только процессор) — в 10–20 раз. Лучше всё или ничего."
+msgid "Built-in runner: how much of the language model goes on the graphics card. 99 = all of it (fastest). Lower numbers keep part of it in normal memory and leave GPU memory for a heavy game, but they are slower: on a fast card (RTX 4060) a line took 5-6x as long with part of the model on the GPU and 10-20x with 0 (processor only); on an old laptop card (GTX 1050) about 1.5x and 2x. All or nothing is the better choice."
+msgstr "Встроенная среда: какая часть языковой модели идёт на видеокарту. 99 = вся (быстрее всего). Меньшие числа оставляют часть в обычной памяти и освобождают память GPU для тяжёлой игры, но работают медленнее: на быстрой карте (RTX 4060) строка переводилась в 5–6 раз дольше с частью модели на GPU и в 10–20 раз с 0 (только процессор); на старой ноутбучной карте (GTX 1050) примерно в 1,5 и 2 раза. Лучше всё или ничего."
 
 #: config.py:translator.runner_port
 msgid "Built-in runner port"

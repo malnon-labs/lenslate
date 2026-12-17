@@ -2439,21 +2439,21 @@ msgstr "このデスクトップはマウスポインターの位置を教えて
 msgid "error: %s"
 msgstr "エラー：%s"
 
-#: config.py:414
+#: config.py:415
 #, python-format
 msgid "Your settings file had a mistake in it, so lenslate went back to the last settings that worked. The file with the mistake was kept as %s."
 msgstr "設定ファイルに誤りがあったため、lenslate は最後に正しく動いた設定に戻しました。誤りのあるファイルは %s として保存されています。"
 
-#: config.py:417
+#: config.py:418
 #, python-format
 msgid "Your settings file had a mistake in it and there was no earlier copy, so lenslate started with the standard settings. The file with the mistake was kept as %s."
 msgstr "設定ファイルに誤りがあり、以前のコピーもなかったため、lenslate は標準の設定で起動しました。誤りのあるファイルは %s として保存されています。"
 
-#: config.py:557
+#: config.py:558
 msgid "lenslate settings. Lines starting with # are explanations or unchanged defaults: remove the # in front of a setting to change it. lenslate picks up changes while running."
 msgstr "lenslate の設定。# で始まる行は説明か、変更していない初期値です。設定の前の # を消すと変更できます。変更は lenslate の実行中に反映されます。"
 
-#: config.py:570
+#: config.py:571
 #, python-format
 msgid "one of: %s"
 msgstr "次のいずれか：%s"
@@ -2611,8 +2611,8 @@ msgid "Model layers on the GPU"
 msgstr "GPU に載せるモデル層"
 
 #: config.py:translator.gpu_layers
-msgid "Built-in runner: how much of the language model goes on the graphics card. 99 = all of it (fastest). Lower numbers keep part of it in normal memory and leave GPU memory for a heavy game, but they are much slower: with part of the model on the GPU a line took 5-6x as long in tests, and with 0 (processor only) 10-20x as long. All or nothing is the better choice."
-msgstr "内蔵実行環境：言語モデルのどれだけをグラフィックカードに載せるか。99 = すべて（最速）。小さくすると一部が通常メモリに残り、重いゲームのために GPU メモリが空きますが、かなり遅くなります：テストでは一部だけ GPU に載せると 1 行に 5〜6 倍、0（プロセッサーのみ）では 10〜20 倍の時間がかかりました。すべてか無しかがおすすめです。"
+msgid "Built-in runner: how much of the language model goes on the graphics card. 99 = all of it (fastest). Lower numbers keep part of it in normal memory and leave GPU memory for a heavy game, but they are slower: on a fast card (RTX 4060) a line took 5-6x as long with part of the model on the GPU and 10-20x with 0 (processor only); on an old laptop card (GTX 1050) about 1.5x and 2x. All or nothing is the better choice."
+msgstr "内蔵実行環境：言語モデルのどれだけをグラフィックカードに載せるか。99 = すべて（最速）。小さくすると一部が通常メモリに残り、重いゲームのために GPU メモリが空きますが、遅くなります：速いカード（RTX 4060）では一部だけ GPU に載せると 1 行に 5〜6 倍、0（プロセッサーのみ）では 10〜20 倍、古いノート PC のカード（GTX 1050）では約 1.5 倍と 2 倍の時間がかかりました。すべてか無しかがおすすめです。"
 
 #: config.py:translator.runner_port
 msgid "Built-in runner port"
