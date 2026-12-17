@@ -49,6 +49,7 @@ QFrame[role="card"][state="current"]          { background: $accent_tint; border
 QFrame[role="card"][state="selected"]         { border: 2px solid $accent; }
 QFrame[role="card"][state="current selected"] { background: $accent_tint; border: 2px solid $accent; }
 QFrame[role="card"][state="warning"]          { background: $warning_tint; border: 1px solid $warning_text; }
+QFrame[role="panelhead"] { background: $surface_card; border: none; border-bottom: 1px solid $border_subtle; }
 QFrame[role="panel"] { background: $surface_sunken; border: 1px solid $border_subtle; border-radius: 8px; }
 QGroupBox { background: $surface_card; border: 1px solid $border_subtle; border-radius: 8px;
             margin-top: 14px; padding: 12px 8px 8px 8px; }
@@ -252,10 +253,46 @@ class _Follow(QObject):
         return False
 
 
-def install(app):
+def dark_palette():
+    """lenslate's own dark palette, for a desktop that asks for dark while the Qt style only has a light one (Fusion,
+    GNOME without a Qt platform theme, Windows). Colours from the dark tokens; Breeze Dark's neutrals."""
+    from PySide6.QtGui import QColor
+    t = TOKENS["dark"]
+    p = QPalette()
+    roles = {QPalette.Window: "#202326", QPalette.WindowText: "#fcfcfc", QPalette.Base: "#141618",
+             QPalette.AlternateBase: "#1d1f22", QPalette.Text: "#fcfcfc", QPalette.Button: "#292c30",
+             QPalette.ButtonText: "#fcfcfc", QPalette.ToolTipBase: "#292c30", QPalette.ToolTipText: "#fcfcfc",
+             QPalette.PlaceholderText: t["text_muted"], QPalette.Highlight: t["primary"],
+             QPalette.HighlightedText: "#ffffff", QPalette.Link: t["accent"], QPalette.LinkVisited: "#a87fd1",
+             QPalette.Light: "#3a3f44", QPalette.Midlight: "#30343a", QPalette.Mid: "#25282c",
+             QPalette.Dark: "#141618", QPalette.Shadow: "#000000", QPalette.BrightText: "#ffffff"}
+    for role, c in roles.items():
+        p.setColor(role, QColor(c))
+    for role, c in ((QPalette.WindowText, t["text_disabled"]), (QPalette.Text, t["text_disabled"]),
+                    (QPalette.ButtonText, t["text_disabled"])):
+        p.setColor(QPalette.Disabled, role, QColor(c))
+    return p
+
+
+def follow_scheme(app, scheme):
+    """Dark when the desktop asks for dark: the style's palette when it is dark already (Breeze Dark on KDE), else
+    lenslate's own. Back to the style's palette when the desktop goes light. Unknown (no answer) changes nothing."""
+    own = getattr(app, "_own_dark", False)
+    if scheme == Qt.ColorScheme.Dark and not own and not is_dark(app.palette()):
+        app._own_dark = True
+        app.setPalette(dark_palette())
+    elif scheme == Qt.ColorScheme.Light and own:
+        app._own_dark = False
+        app.setPalette(app.style().standardPalette())
     apply(app)
+
+
+def install(app):
     app._theme_follow = _Follow(app)
     app.installEventFilter(app._theme_follow)
     hints = QGuiApplication.styleHints()
-    if hasattr(hints, "colorSchemeChanged"):          # Qt >= 6.5
-        hints.colorSchemeChanged.connect(lambda _s: apply(app))
+    if hasattr(hints, "colorScheme"):                 # Qt >= 6.5
+        follow_scheme(app, hints.colorScheme())
+        hints.colorSchemeChanged.connect(lambda s: follow_scheme(app, s))
+    else:
+        apply(app)

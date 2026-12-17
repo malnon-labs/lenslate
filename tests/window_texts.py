@@ -92,6 +92,22 @@ def collect(lang):
     add(tray.toolTip(), "tray menu")
     win.close()
 
+    import companion       # the main window: before an area is picked, then with one picked and a line being fixed
+    status = {"auto": True, "hidden": False, "region": [0, 0, 800, 200], "screen": "DP-1", "busy": True,
+              "capture": "portal", "stale": True}
+    answers = {"status": None}
+    panel = companion.Panel(send=lambda cmd, t=0: answers.get(cmd, "ok") if cmd in answers else "ok",
+                            run=lambda *a: None)
+    panel.timer.stop()
+    panel._fill_lang_menu()
+    panel._gear_shown()
+    walk(panel, "panel")
+    answers.update(status=json.dumps(status), lines=json.dumps([{"orig": "はい", "tr": "OK"}]))
+    panel.refresh()
+    panel._line_widgets()[0].edit()
+    walk(panel, "panel")
+    panel.close()
+
     import firstrun as setup
     wiz = setup.Setup()
     for pid in wiz.pageIds():

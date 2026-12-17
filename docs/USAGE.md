@@ -4,7 +4,7 @@ The [README](../README.md) is the short tour. This page has the details: command
 presets, game hooks and how a refresh works.
 
 ## Hotkeys and commands
-Every action is a button in the settings window (Home page) and in the tray icon's menu. The hotkeys are for
+Every action is a button in lenslate's window (the panel) and in the tray icon's menu. The hotkeys are for
 use inside a game. They were Ctrl+Alt+arrows before 0.1.0; those switch workspaces on GNOME, Cinnamon, MATE and
 Xfce. Run `./install.sh` (KDE) or `lenslate hotkeys install` (Cinnamon, GNOME) again to move to the new keys, or
 choose your own (below).
@@ -33,8 +33,8 @@ where it says it downloads something.
 | Command | What it does |
 | --- | --- |
 | `lenslate copy [original\|both\|study]` | puts the translations (or the originals, or original + reading + translation) on the clipboard, in reading order. Tray: *Copy translations*. Uses wl-copy, xclip or xsel when installed |
-| `lenslate speak [original\|stop]` | reads the translations aloud: a Piper voice if you installed one for the target language, else speech-dispatcher / espeak-ng. `original` reads the source lines; `stop` stops it mid-line. Tray: *Read aloud* and *Stop reading aloud*; Home: *Read aloud* and *Stop reading* |
-| `lenslate report [text]` | saves the screenshot, every line with its translation, the translator and the settings into `~/.local/share/lenslate/reports/<time>/` (`report.md` to paste into an issue) and prints the folder; `text` marks the wrong line. Nothing is sent. The Home page has the same as a button; the newest 50 are kept |
+| `lenslate speak [original\|stop]` | reads the translations aloud: a Piper voice if you installed one for the target language, else speech-dispatcher / espeak-ng. `original` reads the source lines; `stop` stops it mid-line. Tray: *Read aloud* and *Stop reading aloud*; the panel: ⋯ > *Read aloud* and *Stop reading aloud* |
+| `lenslate report [text]` | saves the screenshot, every line with its translation, the translator and the settings into `~/.local/share/lenslate/reports/<time>/` (`report.md` to paste into an issue) and prints the folder; `text` marks the wrong line. Nothing is sent. The panel has the same in its ⋯ menu; the newest 50 are kept |
 
 Optional hotkeys for copy, read aloud and `speak stop`: `lenslate hotkeys extra [DESKTOP]` prints lines for Ctrl+Alt+B / N / M;
 lenslate writes nothing, and the keys are suggestions.
@@ -145,22 +145,27 @@ Everything is in `~/.config/lenslate/config.toml`; each setting is explained in 
 shows on hover). Changes apply while lenslate runs. If you edit it and make a mistake, the next start of lenslate
 puts back the last settings that worked (kept in `config.toml.good`) and saves your version as `config.toml.broken`.
 
-The settings window (`lenslate gui`, or `lenslate gui --page=NAME`) has these pages; there is no Advanced page, the
+`lenslate gui` opens the panel: a slim window meant to sit beside the game. Before an area is picked it has one
+button, *Pick what to translate*. With an area picked it shows *Keep translating new text*, *Show the cards*, *Speed
+and quality* (the presets), *Stop*, and the lines on screen, each with *Fix* (your wording is saved at once and used
+from then on). Its header changes the language straight away; the gear opens the settings window, the keyboard
+shortcuts, and *Stop lenslate* (frees its memory). The panel uses `lenslate lines` and `lenslate fix JSON`.
+
+The settings window (gear > *All settings…*, or `lenslate gui --page=NAME`) has these pages; there is no Advanced page, the
 rarely used settings are folded ("▸ More overlay settings") inside the page they belong to:
 
 | Page | What is on it |
 | --- | --- |
-| Home (`home`) | start / stop, pick window or area, translate now, automatic, remember the area, use screen sharing (and choose what to share), Copy, Read aloud, Stop reading, Report a bad translation |
 | Games (`games`) | hooks, translate a game's text in advance, find character names, the Names & terms list; folded: hook port, profile per game |
 | Pictures (`pictures`) | translate a folder of pictures; set up the Firefox add-on |
 | Translation (`translation`) | languages, presets, the reading and translating steps, the "Your PC" panel; folded: model and reading fine-tuning |
 | Models (`models`, from Translation > Manage models…) | download and remove models, offline packs |
-| Overlay (`overlay`) | card style (over / replace / above the text), colours, text size, opacity, which cards to show, timing, keyboard shortcuts, how lenslate sees the screen; folded: card font, fade-in, reading tip, notifications |
+| Overlay (`overlay`) | card style (over / replace / above the text), colours, text size, opacity, which cards to show, timing, keyboard shortcuts, how lenslate sees the screen, screen sharing; folded: card font, fade-in, reading tip, remember the area, notifications |
 | Voices & study (`extras`) | Piper voices for Read aloud, the Chinese and Japanese dictionaries |
 | Fixes (`fixes`) | every remembered translation: correct or delete |
 | Help & about (`about`) | version and updates, window language, debug info, reports folder, config.toml, setup; folded: debug log, files and folders |
 
-The old page names still work with `--page=` (`presets`, `files`, `names`, `advanced`). The window adapts to its
+The old page names still work with `--page=` (`presets`, `files`, `names`, `advanced`; `home` opens the panel). The window adapts to its
 width: a sidebar with names, icons only (narrower than 980 px), or a ☰ Menu over one column (narrower than 700 px,
 e.g. a thin window beside the game). An environment variable can override one setting for a test run
 (e.g. LENSLATE_DEBUG=1); the variable names are in config.py.

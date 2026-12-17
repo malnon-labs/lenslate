@@ -57,5 +57,5 @@ refresh, no second dialog after a restart) and in niri nested in KDE with a test
 real niri login, Hyprland and Sway have not been tried yet (docs/ROADMAP.md).
 
 ## Forcing a method
-- `[capture] backend = "portal"` in config.toml (or Home > Use screen sharing in lenslate's window): use screen sharing on KDE too.
+- `[capture] backend = "portal"` in config.toml (or Overlay > Use screen sharing in the settings window): use screen sharing on KDE too.
 - `LENSLATE_PLATFORM=x11` or `=wayland` for one run: for testing.

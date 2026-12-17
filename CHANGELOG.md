@@ -5,6 +5,15 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 ## Unreleased
 
+- A new main window, the panel, made to sit beside the game (first step of the 0.6 redesign, to try out). It asks one
+  thing, *Pick what to translate*; once an area is picked it shows automatic on/off, show the cards, speed and
+  quality, Stop, and the lines on screen. *Fix* next to a line corrects it right there, and lenslate keeps your
+  wording from then on. The language button changes the language at once. The settings window opens from the gear
+  and has no Home page any more; screen sharing and *Remember the area* moved to its Overlay page.
+- Dark theme on every desktop: when the system is set to dark and the window style only has light colours (GNOME,
+  other desktops without a Qt theme), lenslate uses its own dark colours, and follows the system when it switches.
+- New commands (used by the panel): `lenslate lines` lists the lines on screen; `lenslate fix '{"orig": ..., "tr": ...}'`
+  saves a correction.
 - Quick reading no longer leaves the end off the first line of dialogue ("「えっ、" for "「えっ、まだですか……」", "Mayb"
   for "Maybe the blacksmith..."; it happened in every language): a newer text finder (PP-OCRv6 tiny) finds whole
   lines, and finding text takes about a third less time and processor work. It is downloaded once (1.8 MB) on the

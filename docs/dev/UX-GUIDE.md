@@ -4,7 +4,9 @@ Spec for making `gui.py` (settings window) and `firstrun.py` (first-launch wizar
 clearer hierarchy, calmer layout. It is written to be applied directly. Design rules that still hold:
 
 - keep the UI clean; explanations live on hover (`help` property + bottom help bar), not in walls of text;
-- the page structure is the one picked for 0.3 (2026-12-02): Home; *Translate from* Games, Pictures; *Settings*
+- since 0.6 the main window is the companion panel (`companion.py`, direction C of
+  ~/Projects/lenslate-notes/ui-0.6/RESEARCH.md); the settings window opens from its gear and has no Home page;
+- the settings pages are the ones picked for 0.3 (2026-12-02), minus Home: *Translate from* Games, Pictures; *Settings*
   Translation (Models below it), Overlay, Voices & study; *Your data* Fixes; Help & about at the bottom. No Advanced
   page: rarely used settings fold inside their page (`adaptive.Expander`). The window fits any width (sidebar with
   names, icons only, or a ☰ Menu over one column); `tests/test_adaptive_layout.py` checks it. The sections below

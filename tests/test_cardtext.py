@@ -105,3 +105,16 @@ class DaemonCommandTests(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+
+
+class PanelLines(unittest.TestCase):
+    """The lines the companion panel lists beside the game: reading order, translated ones only."""
+
+    def test_lines_in_reading_order_with_original_and_translation(self):
+        self.assertEqual(cardtext.lines_of(CARDS), [{"orig": "a", "tr": "first"}, {"orig": "b", "tr": "second"},
+                                                    {"orig": "c", "tr": "third"}])
+
+    def test_cards_without_an_original_are_left_out(self):
+        """(Pictures read without text, like an erased spot, have no original line to correct.)"""
+        cards = [{"rect": QRect(0, 0, 9, 9), "orig": "", "tr": "x", "lh": 9}]
+        self.assertEqual(cardtext.lines_of(cards), [])

@@ -2766,6 +2766,21 @@ class Daemon(QObject):
                 return "error: nothing is translated on screen yet"
             how = cardtext.to_clipboard(text, qt=QGuiApplication.clipboard().setText)
             return "copied %d lines (%s)" % (text.count("\n") + 1, how or "no clipboard tool")
+        if cmd == "lines":   # for the companion panel: the lines on screen, in reading order (JSON)
+            import cardtext
+            return json.dumps(cardtext.lines_of(self.raw_cards), ensure_ascii=False)
+        if cmd.startswith("fix "):   # the panel's Fix: {"orig": line, "tr": corrected translation} (JSON)
+            try:
+                fix = json.loads(cmd[4:])
+                orig, tr = fix["orig"], fix["tr"].strip()
+                self.cache.correct(orig, tr)
+            except (ValueError, KeyError, TypeError, AttributeError) as e:
+                return "error: %s" % e
+            for c in self.raw_cards:
+                if c.get("orig") == orig:
+                    c["tr"] = tr
+            self.show_cards(self.raw_cards)
+            return "fixed"
         if cmd == "speak" or cmd.startswith("speak "):   # read the cards aloud with a voice already on the PC
             import speech
             arg = cmd[5:].strip()
@@ -3696,7 +3711,8 @@ def main():
     reply = send(cmd)
     if reply is not None:
         print(reply); return 0
-    if cmd in ("reset", "quit", "status", "report", "copy", "speak") or cmd.startswith(("report ", "copy ", "speak ")):   # never start lenslate
+    if cmd in ("reset", "quit", "status", "report", "copy", "speak", "lines") or \
+            cmd.startswith(("report ", "copy ", "speak ", "fix ")):   # never start lenslate
         print("lenslate is not running" if cmd != "status" else "not running"); return 0
     # two hotkey presses before the daemon is up must not start two daemons
     lock = QLockFile(SOCK + ".lock")

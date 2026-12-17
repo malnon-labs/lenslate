@@ -855,8 +855,6 @@ class Window(QWidget):
         # two other things to translate, then settings and data. Models is a sub-page of Translation (not in the
         # sidebar); Help & about sits at the bottom. docs/dev/UX-GUIDE.md, ~/Projects/lenslate-notes/ui-0.3/IA.md.
         self.page_defs = (
-            ("home", N_("Home"), "", "\U0001F3E0",
-             N_("Translate text anywhere on screen: games, browsers, videos, documents."), self.page_home),
             ("games", N_("Games"), N_("Translate from"), "\U0001F3AE",
              N_("Translate inside a game (hooks), prepare its text in advance, and keep its character names right."),
              self.page_games),
@@ -950,18 +948,12 @@ class Window(QWidget):
             last = group
             menu.addAction(icons[key], _(name), lambda i=i: self.show_index(i))
         self.menu_btn.setMenu(menu)
-        self.home_btn = explain(set_role(QPushButton(_("Home")), "quiet"), "Back to the Home page.", self.flt)
-        self.home_btn.clicked.connect(lambda: self.show_page("home"))
-        sp = self.home_btn.sizePolicy()
-        sp.setRetainSizeWhenHidden(True)     # the bar keeps its height on the Home page
-        self.home_btn.setSizePolicy(sp)
         self.topbar = QFrame()
         self.topbar.setObjectName("navside")
         tb = QHBoxLayout(self.topbar)
         tb.setContentsMargins(8, 6, 8, 6)
         tb.addWidget(self.menu_btn)
         tb.addStretch(1)
-        tb.addWidget(self.home_btn)
 
         right = QWidget()
         rlay = QVBoxLayout(right)
@@ -984,17 +976,13 @@ class Window(QWidget):
         self.nav_mode = None
         self.nav_forced = None
         self.adapt()
-        self.show_page("home")
+        self.show_page("translation")
 
         self.settled = steps_snapshot()
         if startup_changes:
             self.notice(_("lenslate changed a setting that no longer fits: %s.") % "; ".join(startup_changes))
         if cfgmod.repaired:     # config.toml had a mistake and was put right when lenslate started
             self.notice(cfgmod.repaired_text())
-        self.timer = QTimer(self)
-        self.timer.timeout.connect(self.refresh_status)
-        self.timer.start(2000)
-        self.refresh_status()
         QTimer.singleShot(1500, self.check_for_updates)
 
     def _nav_list(self):
@@ -1043,7 +1031,8 @@ class Window(QWidget):
     # the pages' old names (links, --page=, scripts) and the page that now has what they held
     PAGE_ALIASES = {"presets": "translation", "files": "pictures", "names": "games", "names & fixes": "fixes",
                     "fix translations": "fixes", "advanced": "about", "help": "about", "voices": "extras",
-                    "dictionaries": "extras", "study": "extras", "voices & study": "extras", "help & about": "about"}
+                    "dictionaries": "extras", "study": "extras", "voices & study": "extras", "help & about": "about",
+                    "home": "translation"}    # (Home is the companion panel since 0.6)
 
     def show_page(self, name):
         """Open a page by its key or English name ("translation", "Models"); an old page name opens the page that
@@ -1096,7 +1085,6 @@ class Window(QWidget):
                 lst.setCurrentRow(-1)
                 lst.clearSelection()
             lst.blockSignals(False)
-        self.home_btn.setVisible(self.page_keys[self.pages.currentIndex()] != "home")
 
     # window width: >= WIDE the sidebar with names; >= MEDIUM icons only (names on hover); below, a menu on top and
     # every page in one column (a tall thin window beside a game)
@@ -1181,7 +1169,6 @@ class Window(QWidget):
         are built again when they are opened (building all of them made every click freeze for ~0.5 s)."""
         self.stale = set(range(self.pages.count()))
         self._rebuild_page(self.pages.currentIndex())
-        self.refresh_status()
         self.settled = steps_snapshot()
 
     def _page_shown(self, i):
@@ -1189,7 +1176,6 @@ class Window(QWidget):
             return
         if i in getattr(self, "stale", set()):
             self._rebuild_page(i)
-            self.refresh_status()      # the Home page's status widgets are new: fill them now
         self._sync_nav()
         self.fit_forms(self.pages.widget(i))       # (a page built again has new forms)
         self.flt.show(self.page_defs[i][4], "idle")
@@ -1349,122 +1335,6 @@ class Window(QWidget):
         self.flt.show(text, "help")
 
     # ---------------------------------------------------------------------------------------------- home page
-    def page_home(self):
-        """The launch view: what lenslate is doing, and the actions on what is on screen. No settings here."""
-        f = self.flt
-        import shortcutsdialog
-        keys = shortcutsdialog.keys_now()
-        hot = lambda a: _("Hotkey: %s.") % shortcutsdialog.key_text(a, keys)   # noqa: E731
-        # one indicator + one button: the button always says what it will do
-        self.run_dot = QLabel()
-        self.run_text = QLabel()
-        explain(self.run_dot, "Green = lenslate is running (it can translate the moment you pick an area). "
-                "Grey = stopped: it uses no memory, and the hotkeys or Pick area start it again.", f)
-        explain(self.run_text, "What the overlay is doing right now. It updates every 2 seconds.", f)
-        self.run_text.setWordWrap(True)
-        self.run_btn = QPushButton()
-        self.run_btn.setMinimumWidth(140)
-        self.run_btn.clicked.connect(self.toggle_running)
-        self.status_card = card_frame()
-        srow = QHBoxLayout(self.status_card)
-        srow.setContentsMargins(12, 10, 12, 10)
-        srow.addWidget(self.run_dot)
-        srow.addWidget(self.run_text, 1)
-        srow.addWidget(self.run_btn)
-
-        b_select = explain(QPushButton(_("Pick window or area…")), _("Click your game to translate the whole window, or drag a box "
-                           "around just the text: a dialogue box, subtitles, part of a web page. "
-                           "Smaller areas are read faster.") + " " + hot("select"), f)
-        b_select.clicked.connect(lambda: send("select") or run_lenslate("select"))
-        self.b_now = explain(QPushButton(_("Translate now")), _("Read the whole chosen area again and translate it. "
-                             "Lines translated before come from the cache instantly.") + " " + hot("now"), f)
-        self.b_now.clicked.connect(lambda: (send("now"), self.refresh_status()))
-        self.b_toggle = explain(QPushButton(_("Show / hide")), _("Hide the translation cards (automatic translation "
-                                "pauses while hidden), or show them again.") + " " + hot("toggle"), f)
-        self.b_toggle.clicked.connect(lambda: (send("toggle"), self.refresh_status()))
-        self.b_reset = explain(QPushButton(_("Forget area")), "Remove the cards and forget the chosen area.", f)
-        self.b_reset.clicked.connect(lambda: (send("reset"), self.refresh_status()))
-        self.auto_box = explain(QCheckBox(_("Keep translating automatically")),
-                                _("Check the area again and again (every 'Auto-refresh interval' seconds) and "
-                                  "translate new text as it appears. Only the parts that changed are read again, so "
-                                  "it costs little while nothing changes. Pick an area first.") + " " + hot("auto"), f)
-        self.auto_box.clicked.connect(self.toggle_auto)
-        self.b_select = b_select
-        row2 = FlowLayout(hspacing=8, vspacing=8)
-        for b in (b_select, self.b_now, self.b_toggle, self.b_reset):
-            row2.addWidget(set_role(b, "secondary"))
-            b.setMinimumWidth(120)
-        self.area_hint = hint(_("Click a window to translate all of it, or drag a box around the text. The other buttons work after that."))
-        # a plain checkbox with its text, like "Keep translating automatically" above it (as a form row its label
-        # stood in the middle of the page and the box after it)
-        remember = setting_widget("overlay.remember_area", f, self.error)
-        remember.setText(_("Remember the area"))
-
-        sec = section_label("Translate what is on screen")
-        explain(sec, "Works on anything on screen: games, browsers, video players, PDF and image viewers, the "
-                "desktop. The buttons below have hotkeys for use inside a game: Keyboard shortcuts changes them.", f)
-        b_keys = explain(set_role(QPushButton(_("Keyboard shortcuts…")), "quiet"),
-                         "See and change the hotkeys of Pick area, Translate now, Keep translating and Show / hide. "
-                         "lenslate checks that a key is free before it uses it.", f)
-        b_keys.clicked.connect(self.edit_shortcuts)
-        sec_row = QWidget()
-        sl = QHBoxLayout(sec_row)
-        sl.setContentsMargins(0, 0, 0, 0)
-        sl.addWidget(sec)
-        sl.addStretch(1)
-        sec_row.setMaximumWidth(CONTENT_W)
-        # shown under the status bar while lenslate runs (the moment the player is about to use it), until "Got it"
-        self.read_tip = QFrame()
-        set_role(self.read_tip, "tip")
-        self.read_tip.setMaximumWidth(CONTENT_W)
-        tl = QHBoxLayout(self.read_tip)
-        tl.setContentsMargins(12, 8, 8, 8)
-        tip_text = QLabel(_("<b>Tip:</b> in the game's settings, a solid text-box background, bigger text and the "
-                          "standard font make lenslate read faster and make fewer mistakes."))
-        tip_text.setWordWrap(True)
-        explain(tip_text, " ".join("%s: %s" % (_(t), _(full)) for t, _short, full in READING_TIPS), f)
-        tip_ok = set_role(QPushButton(_("Got it")), "quiet")
-        explain(tip_ok, "Hide this tip for good (Overlay > More overlay settings brings it back).", f)
-        tip_ok.clicked.connect(lambda: (save("overlay.reading_tip", False, self.error), self.read_tip.hide()))
-        tl.addWidget(tip_text, 1)
-        tl.addWidget(tip_ok, 0, Qt.AlignVCenter)
-        self.read_tip.setVisible(False)
-        # what is on screen now: the same commands as the tray menu and the hotkeys
-        copy = explain(set_role(QPushButton(_("Copy")), "secondary"), "Put the text on screen on the clipboard: the "
-                       "translations, the original, both, or for study (original, reading and translation).", f)
-        cm = QMenu(copy)
-        for label, what in ((N_("Translations"), "translation"), (N_("Original text"), "original"),
-                            (N_("Original and translation"), "both"),
-                            (N_("For study: original, reading, translation"), "study")):
-            cm.addAction(_(label), lambda w=what: self._overlay_cmd("copy " + w))
-        copy.setMenu(cm)
-        speak = explain(set_role(QPushButton(_("Read aloud")), "secondary"), "Read the translations aloud: with a "
-                        "voice from Voices & study if one is installed, otherwise with your system's speech "
-                        "(speech-dispatcher or espeak-ng).", f)
-        speak.clicked.connect(lambda: self._overlay_cmd("speak"))
-        stop_speak = explain(set_role(QPushButton(_("Stop reading")), "secondary"), "Stop reading aloud, in the "
-                             "middle of a line.", f)
-        stop_speak.clicked.connect(lambda: self._overlay_cmd("speak stop"))
-        rep_btn = explain(set_role(QPushButton(_("Report a bad translation…")), "quiet"), "Saves the picture lenslate "
-                          "is reading and every original line with its translation into a folder on this PC "
-                          "(~/.local/share/lenslate/reports), then opens the folder. Nothing is sent anywhere. Look at "
-                          "the files before you attach them to an issue: they hold the text that was on your screen.",
-                          f)
-        rep_btn.clicked.connect(self.report_bad_translation)
-        lines = FlowLayout(hspacing=8, vspacing=8)
-        for b in (copy, speak, stop_speak, rep_btn):
-            lines.addWidget(b)
-        keys_line = QHBoxLayout()
-        keys_line.setSpacing(4)
-        self.keys_hint = hint(_("Hotkeys: %s") % " · ".join(
-            "%s: %s" % (_(t), keys.get(a) or _("not set")) for a, t in (
-                ("select", N_("pick")), ("now", N_("now")), ("auto", N_("automatic")), ("toggle", N_("show / hide")))))
-        keys_line.addWidget(self.keys_hint, 1)
-        keys_line.addWidget(b_keys, 0, Qt.AlignTop)
-        return page(self.status_card, self.read_tip, sec_row, row2, self.area_hint, self.auto_box, remember,
-                    self._sharing_box(),
-                    section_label("On screen now"), self._wrap(lines), self._wrap(keys_line))
-
     def _sharing_box(self):
         """Screen sharing (the desktop portal): the switch, and what to share. Not on X11, which has no such thing."""
         import captureinfo
@@ -1571,9 +1441,9 @@ class Window(QWidget):
         return page(section_label("Cards"), look,
                     section_label("When to look again"), refresh,
                     section_label("Keyboard shortcuts"), self._wrap(grid), b_change,
-                    *self._capture_section(),
+                    *self._capture_section(), self._sharing_box(),
                     self.fold(N_("More overlay settings"), ("overlay.font", "overlay.fade", "overlay.reading_tip",
-                                                             "capture.ignore_notifications")))
+                                                             "overlay.remember_area", "capture.ignore_notifications")))
 
     def _capture_section(self):
         """How lenslate sees the screen on this desktop, with the advice that goes with it (captureinfo.py)."""
@@ -1595,77 +1465,10 @@ class Window(QWidget):
             out.append(b)
         return out
 
-    def toggle_running(self):
-        if self.run_btn.property("restart"):     # (its text is translated: never compare it)
-            send("quit")
-            QTimer.singleShot(1200, lambda: run_lenslate("translator"))
-            self.run_text.setText(_("Overlay: restarting…"))
-            QTimer.singleShot(3500, self.refresh_status)
-            return
-        if send("status", 400) is None:
-            run_lenslate("translator")    # starts the overlay without asking for an area
-            self.run_text.setText(_("Overlay: starting…"))
-        else:
-            send("quit")
-            self.run_text.setText(_("Overlay: stopping…"))
-        QTimer.singleShot(1500, self.refresh_status)
-
     def edit_shortcuts(self):
         import shortcutsdialog
         shortcutsdialog.ShortcutsDialog(self, on_saved=lambda keys: self.say(
             _("Hotkeys saved: %s") % ", ".join("%s %s" % (k, a) for a, k in keys.items() if k))).exec()
-
-    def toggle_auto(self):
-        send("auto")
-        self.refresh_status()
-
-    def refresh_status(self):
-        r = send("status", 600)
-        st = None
-        if r is not None:
-            try:
-                st = json.loads(r)
-            except ValueError:
-                st = {}
-        running = st is not None
-        self.read_tip.setVisible(running and bool(cfgmod.get("overlay.reading_tip")))
-        self.run_dot.setText("●")   # green = running, grey = stopped (the text next to it says it too)
-        self.run_dot.setStyleSheet("color: %s; font-size: 16pt;" % theme.color("success_text" if running else "text_muted"))
-        self.run_btn.setText(_("Stop overlay") if running else _("Start overlay"))
-        self.run_btn.setProperty("restart", False)
-        set_role(self.run_btn, "secondary" if running else "primary")
-        tip = (_("Stop the overlay completely and free its memory, including the language model's GPU memory.")
-               if running else _("Start the overlay in the background. Nothing is read until you pick an area."))
-        if self.run_btn.property("help") != tip:   # (installing the hover filter again every 2 s piled them up)
-            explain(self.run_btn, tip, self.flt)
-        has_area = bool(st and st.get("region"))
-        for w in (self.b_now, self.b_toggle, self.b_reset):
-            w.setEnabled(has_area)
-        self.auto_box.setEnabled(has_area)
-        self.area_hint.setVisible(not has_area)
-        # one main action: Pick area while nothing is picked and lenslate runs
-        set_role(self.b_select, "primary" if running and not has_area else "secondary")
-        set_role(self.status_card, state="warning" if (running and st and st.get("stale")) else "")
-        self.auto_box.setChecked(bool(st and st.get("auto")) and has_area)
-        if running and st and st.get("stale"):
-            self.run_text.setText(_("⚠ Overlay: an older version is running; restart it to use the new one"))
-            self.run_btn.setText(_("Restart overlay"))
-            self.run_btn.setProperty("restart", True)
-            set_role(self.run_btn, "primary")
-            explain(self.run_btn, "lenslate was updated while it was running. Restart it so it uses the new version "
-                    "(an older running version can overwrite newer settings).", self.flt)
-            return
-        if not running:
-            self.run_text.setText(_("Overlay: stopped"))
-        elif not st:
-            self.run_text.setText(_("Overlay: running (an older version: restart it to see its state)"))
-        else:
-            area = _("no area picked") if not has_area else _("area %d×%d on %s") % (
-                st["region"][2], st["region"][3], st.get("screen") or _("screen"))
-            self.run_text.setText(_("Overlay: running · %s · %s · %s%s") % (
-                area, _("cards hidden") if st.get("hidden") else _("cards shown"),
-                _(TRANSLATOR_NAMES.get(st.get("translator"), st.get("translator") or "")),
-                _(" · working…") if st.get("busy") else ""))
 
     # ------------------------------------------------------------------------------------------- presets page
     def _preset_row(self):
@@ -3332,13 +3135,16 @@ class Window(QWidget):
 
 
 # ------------------------------------------------------------------------------------------------- tray icon
-def make_tray(app, win):
+def make_tray(app, panel):
+    """The tray icon; `panel` is the companion panel (companion.Panel), which builds the settings window on demand."""
     if not QSystemTrayIcon.isSystemTrayAvailable():
         return None
-    tray = QSystemTrayIcon(win.windowIcon(), app)
+    show = lambda w: (w.showNormal(), w.raise_(), w.activateWindow())   # noqa: E731
+    tray = QSystemTrayIcon(panel.windowIcon(), app)
     tray.setToolTip("lenslate %s" % version.VERSION)
     menu = QMenu()
-    acts = [(N_("Settings…"), lambda: (win.showNormal(), win.raise_(), win.activateWindow())),
+    acts = [(N_("Open lenslate"), lambda: show(panel)),
+            (N_("Settings…"), lambda: panel.open_settings()),
             (None, None),
             (N_("Pick window or area…"), lambda: send("select") or run_lenslate("select")),
             (N_("Translate now"), lambda: send("now")),
@@ -3360,7 +3166,7 @@ def make_tray(app, win):
     for k, t in TRANSLATOR_NAMES.items():
         a = QAction(_(t), sub, checkable=True)
         a.setChecked(cfgmod.get("translator.kind") == k)
-        a.triggered.connect(lambda _c=False, k=k: win.tray_translator(k))
+        a.triggered.connect(lambda _c=False, k=k: panel.settings().tray_translator(k))
         grp.addAction(a)
         sub.addAction(a)
         a.setData(k)
@@ -3374,7 +3180,7 @@ def make_tray(app, win):
     a.triggered.connect(app.quit)
     menu.addAction(a)
     tray.setContextMenu(menu)
-    tray.activated.connect(lambda r: r == QSystemTrayIcon.Trigger and (win.showNormal(), win.activateWindow()))
+    tray.activated.connect(lambda r: r == QSystemTrayIcon.Trigger and show(panel))
     tray.show()
     return tray
 
@@ -3416,7 +3222,7 @@ def follow_ollama(parent, window):
     builds the page again when another one arrives. Called before window() exists, so that no answer is missed."""
     import models
     news = OllamaNews(parent)
-    news.changed.connect(lambda: window().rebuild_pages())
+    news.changed.connect(lambda: window() is not None and window().rebuild_pages())   # (None: not opened yet)
     models.background = news.changed.emit
     return news
 
@@ -3480,22 +3286,25 @@ def main(args=()):
     app.setWindowIcon(app_icon())
     theme.install(app)        # colours and button roles (docs/dev/UX-GUIDE.md), light and dark
     app.setQuitOnLastWindowClosed(False)
-    follow_ollama(app, lambda: win)
-    win = MainWindow()
-    for a in args:   # --page=NAME: open on that page (home, games, pictures, translation, models, overlay, extras,
-        if a.startswith("--page="):    # fixes, about; the old names work too: presets, files, names, advanced)
-            win.show_page(a.split("=", 1)[1])
-    win.tray = make_tray(app, win)
-    app.aboutToQuit.connect(win.remember_window)
+    import companion
+    panel = companion.Panel()      # the main window since 0.6; the settings window opens from its gear
+    follow_ollama(app, lambda: panel._settings)
+    panel.tray = make_tray(app, panel)
+    app.aboutToQuit.connect(panel.remember)
+    app.aboutToQuit.connect(lambda: panel._settings is not None and panel._settings.remember_window())
+    pages = [a.split("=", 1)[1] for a in args if a.startswith("--page=")]
+    if pages and pages[-1].lower() not in ("home", "panel"):  # --page=NAME opens the settings on that page (games,
+        panel.open_settings(pages[-1])                          # pictures, translation, models, overlay, extras...)
     if "--setup" in args:
         try:
             cfgmod.set("general.setup_done", False)
         except cfgmod.ConfigError as e:
-            win.error(str(e))
-    QTimer.singleShot(800, win.first_launch)   # setup window the first time; later: missing model, new hardware
-    if "--tray" not in args or win.tray is None:
-        win.show()
-    if win.tray is None:
+            panel.say(str(e), kind="error")
+    QTimer.singleShot(800, lambda: panel.settings().first_launch())   # setup the first time; later: missing model
+    if "--tray" not in args or panel.tray is None:
+        panel.restore()
+        panel.show()
+    if panel.tray is None:
         app.setQuitOnLastWindowClosed(True)
     return app.exec()
 

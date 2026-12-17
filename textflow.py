@@ -1816,6 +1816,17 @@ class Translator:
             keep.append((t, prev, where))
         self.recent = (keep + [(now, text, cache)])[-20:]
 
+    def correct(self, text, tr):
+        """A hand correction (the panel's Fix): saved at once and marked, so it beats seed packs and is never
+        trimmed; the overlay shows it the next time the line appears."""
+        tr = (tr or "").strip()
+        if not tr:
+            raise ValueError("a correction cannot be empty")
+        cache, key = self._cache(), self._key(text)
+        cache.put(key, tr)
+        cache.mark_fixed(key)
+        cache.save()
+
     def save(self):
         for c in list(self.caches.values()):
             c.save()

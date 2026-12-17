@@ -511,3 +511,27 @@ class GpuAutoSwitchTests(unittest.TestCase):
         self.assertTrue(c.auto_cpu)
         self.assertIn("goes back to the graphics card by itself", c.notices[0])
         self.assertIn("free again", c.check_device(free=9000))
+
+
+class CorrectFromThePanel(unittest.TestCase):
+    """The companion panel's Fix: a correction typed beside the game is saved at once, marked as a hand correction
+    (kept over seed packs and never trimmed), and used the next time the line appears."""
+
+    def test_correction_is_used_kept_and_marked(self):
+        cfgmod.set_many({"translator.online_fallback": False, "translator.seed_packs": False})
+        path = os.path.join(cfgmod.CACHE_DIR, "fix.json")
+        t = tf.Translator(ROOT, path, "English", "gemma-4-e2b", "http://127.0.0.1:9", "mt")
+        t.put("遅いよ", "You are slow")
+        t.correct("遅いよ", "  You're late  ")
+        self.assertEqual(t.get("遅いよ"), "You're late")
+        self.assertTrue(t._cache().is_fixed(t._key("遅いよ")))
+        again = tf.TextCache(t._cache().path)          # saved: another process (the overlay, the window) sees it
+        self.assertEqual(again.get(t._key("遅いよ")), "You're late")
+
+    def test_empty_correction_is_refused(self):
+        t = tf.Translator(ROOT, os.path.join(cfgmod.CACHE_DIR, "fix2.json"), "English", "gemma-4-e2b",
+                          "http://127.0.0.1:9", "mt")
+        t.put("はい", "Yes")
+        with self.assertRaises(ValueError):
+            t.correct("はい", "   ")
+        self.assertEqual(t.get("はい"), "Yes")

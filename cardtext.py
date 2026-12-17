@@ -54,6 +54,13 @@ def text_of(cards, which="translation"):
     return "\n".join(out)
 
 
+def lines_of(cards):
+    """The lines for the companion panel (`lenslate lines`): {"orig", "tr"} in reading order; a card without an
+    original (nothing to correct) or without a translation is left out."""
+    return [{"orig": c["orig"], "tr": c["tr"]} for c in
+            reading_order([c for c in cards if (c.get("tr") or "").strip() and (c.get("orig") or "").strip()])]
+
+
 def to_clipboard(text, which=shutil.which, popen=subprocess.Popen, qt=None):
     """Put text on the clipboard. Returns the name of what did it, or None.
     wl-copy, xclip and xsel fork a background process that keeps serving the clipboard; if their output were captured

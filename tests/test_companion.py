@@ -1,0 +1,121 @@
+"""The companion panel (lenslate's main window since 0.6): what it shows before and after an area is picked, the lines
+on screen with Fix, the language menu, and that it never starts lenslate except through Pick."""
+import json
+import unittest
+
+from tests import ROOT  # noqa: F401 - sets up the scratch folders first
+from PySide6.QtWidgets import QApplication
+
+import config as cfgmod
+
+
+class FakeOverlay:
+    """Answers the socket commands like a running lenslate (None = not running)."""
+
+    def __init__(self, status=None, lines=()):
+        self.status, self.lines, self.sent, self.fixed = status, list(lines), [], []
+
+    def send(self, cmd, timeout=0):
+        self.sent.append(cmd)
+        if self.status is None:
+            return None
+        if cmd == "status":
+            return json.dumps(self.status)
+        if cmd == "lines":
+            return json.dumps(self.lines)
+        if cmd.startswith("fix "):
+            self.fixed.append(json.loads(cmd[4:]))
+            return "fixed"
+        return "ok"
+
+
+RUNNING = {"auto": True, "hidden": False, "region": [10, 20, 800, 200], "screen": "DP-1", "busy": False,
+           "capture": "kwin", "stale": False}
+LINES = [{"orig": "遅いよ", "tr": "You are slow"}, {"orig": "はい", "tr": "Yes"}]
+
+
+class Panel(unittest.TestCase):
+    def make(self, overlay):
+        import companion
+        self.app = QApplication.instance() or QApplication(["t"])
+        self.ran = []
+        p = companion.Panel(send=overlay.send, run=lambda *a: self.ran.append(a))
+        p.timer.stop()
+        self.addCleanup(p.deleteLater)
+        return p
+
+    def test_not_running_asks_one_thing_and_starts_nothing(self):
+        o = FakeOverlay()
+        p = self.make(o)
+        self.assertIs(p.stack.currentWidget(), p.idle)
+        self.assertEqual(self.ran, [])                 # opening the window never starts lenslate
+        p.pick.click()
+        self.assertEqual(self.ran, [("select",)])      # Pick does: it starts it and asks for the area
+
+    def test_running_without_an_area_still_asks_to_pick(self):
+        o = FakeOverlay(dict(RUNNING, region=None))
+        p = self.make(o)
+        self.assertIs(p.stack.currentWidget(), p.idle)
+        p.pick.click()
+        self.assertEqual(o.sent[-1], "select")
+        self.assertEqual(self.ran, [])
+
+    def test_picked_area_shows_switches_and_the_lines(self):
+        o = FakeOverlay(RUNNING, LINES)
+        p = self.make(o)
+        self.assertIs(p.stack.currentWidget(), p.running)
+        self.assertTrue(p.auto.isChecked())
+        self.assertTrue(p.cards.isChecked())
+        self.assertEqual([(w.orig, w.tr) for w in p._line_widgets()], [("遅いよ", "You are slow"), ("はい", "Yes")])
+        self.assertTrue(p.empty.isHidden())
+        p.auto.click()
+        self.assertIn("auto", o.sent)
+
+    def test_fix_saves_through_the_overlay_and_is_not_undone_by_the_next_poll(self):
+        o = FakeOverlay(RUNNING, LINES)
+        p = self.make(o)
+        line = p._line_widgets()[0]
+        line.edit()
+        self.assertTrue(line.editing)
+        p.refresh()                                   # a poll while typing must not rebuild the list
+        self.assertIs(p._line_widgets()[0], line)
+        line.box.setText("You're late")
+        line.save()
+        self.assertEqual(o.fixed, [{"orig": "遅いよ", "tr": "You're late"}])
+        self.assertEqual(line.t.text(), "You're late")
+        self.assertFalse(line.editing)
+
+    def test_fix_with_the_same_text_sends_nothing(self):
+        o = FakeOverlay(RUNNING, LINES)
+        p = self.make(o)
+        line = p._line_widgets()[1]
+        line.edit()
+        line.save()
+        self.assertEqual(o.fixed, [])
+
+    def test_stop_forgets_the_area(self):
+        o = FakeOverlay(RUNNING, LINES)
+        p = self.make(o)
+        p.stop_area()
+        self.assertIn("reset", o.sent)
+
+    def test_language_menu_changes_the_language_without_opening_the_settings(self):
+        cfgmod.set("translator.language", "English")
+        self.addCleanup(cfgmod.set, "translator.language", "English")
+        p = self.make(FakeOverlay())
+        p._fill_lang_menu()
+        spanish = [a for a in p.lang_menu.actions() if a.text() == "Spanish"][0]
+        spanish.trigger()
+        self.assertEqual(cfgmod.get("translator.language"), "Spanish")
+        self.assertIn("Spanish", p.lang_btn.text())
+        self.assertIsNone(p._settings)                # the settings window was not built for it
+
+    def test_quality_shows_the_preset_in_use(self):
+        p = self.make(FakeOverlay(RUNNING))
+        cur = cfgmod.current_preset()
+        ticked = [n for n, b in p.level_btns.items() if b.isChecked()]
+        self.assertEqual(ticked, [] if cur == "custom" else [cur])
+
+    def test_older_version_running_offers_a_restart(self):
+        p = self.make(FakeOverlay(dict(RUNNING, region=None, stale=True)))
+        self.assertFalse(p.stale_box.isHidden())
