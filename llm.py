@@ -181,7 +181,10 @@ class Runner:
             log = open(os.path.join(cfgmod.CACHE_DIR, "llama-server.log"), "a")
             cmd = [binary, "-m", gguf, "--host", "127.0.0.1", "--port", str(self.port),
                    "-c", str(cfgmod.get("translator.num_ctx")), "-ngl", str(cfgmod.get("translator.gpu_layers")),
-                   "--jinja", "-np", "1", "--no-webui"]
+                   "--jinja", "-np", "1", "--no-webui",
+                   # its cache of old prompts in normal memory (8 GB by default) made the runner grow to 3-8.7 GB
+                   # for no gain in speed (performance test 2026-12-16)
+                   "--cache-ram", "0"]
             if (runtime_info() or {}).get("flavor") == "vulkan":
                 # a prompt over 64 tokens read in one piece makes Vulkan compile new shaders first: 7-12 s before the
                 # first long line of dialogue was translated. In chunks of 64 it takes 0.1 s

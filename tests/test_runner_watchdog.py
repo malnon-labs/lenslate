@@ -62,10 +62,7 @@ class Watchdog(unittest.TestCase):
 
 
 
-class VulkanPromptChunks(unittest.TestCase):
-    """Vulkan compiles new shaders for the first prompt over 64 tokens in one piece: long lines of dialogue waited
-    7-12 s for their translation (Everlasting Summer, 2026-12-16). In 64-token chunks they take 0.1 s."""
-
+class RunnerCommand(unittest.TestCase):
     def command(self, info):
         from unittest import mock
         runner = llm.Runner()
@@ -81,6 +78,11 @@ class VulkanPromptChunks(unittest.TestCase):
         runner.proc = None
         return popen.call_args[0][0]
 
+
+class VulkanPromptChunks(RunnerCommand):
+    """Vulkan compiles new shaders for the first prompt over 64 tokens in one piece: long lines of dialogue waited
+    7-12 s for their translation (Everlasting Summer, 2026-12-16). In 64-token chunks they take 0.1 s."""
+
     def test_vulkan_reads_the_prompt_in_chunks(self):
         cmd = self.command({"flavor": "vulkan"})
         self.assertEqual(cmd[cmd.index("-ub") + 1], "64")
@@ -88,6 +90,16 @@ class VulkanPromptChunks(unittest.TestCase):
     def test_the_processor_build_is_left_alone(self):
         self.assertNotIn("-ub", self.command({"flavor": "cpu"}))
         self.assertNotIn("-ub", self.command(None))
+
+
+class NoPromptCacheInRam(RunnerCommand):
+    """llama-server keeps up to 8 GB of old prompts in normal memory by default: the runner grew to 3.0 GB with
+    PLaMo 2B and 8.7 GB with Qwen3.5 4B (performance test 2026-12-16). Turned off: the same speed, 1.0 / 2.2 GB."""
+
+    def test_the_runner_keeps_no_prompts_in_ram(self):
+        for info in ({"flavor": "vulkan"}, {"flavor": "cpu"}, None):
+            cmd = self.command(info)
+            self.assertEqual(cmd[cmd.index("--cache-ram") + 1], "0")
 
 
 if __name__ == "__main__":
