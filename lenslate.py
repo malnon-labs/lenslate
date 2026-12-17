@@ -3629,7 +3629,7 @@ def main():
         g = hwcheck.best_gpu(s)
         print("processor: %s (%d threads), memory %.0f GB" % (s["cpu"], s["threads"], s["ram_gb"]))
         print("graphics:  %s" % (("%s, %.1f GB" % (g["name"] if g["name"].startswith(g["vendor"]) else g["vendor"] + " " + g["name"], g["vram_mb"] / 1024)) if g else "none found"))
-        rec, why = hwcheck.recommend(s)
+        rec, why = hwcheck.recommend(s, llm=cfgmod.get("translator.llm_model"))
         print("recommended preset: %s (%s)" % (rec, why))
         for n in cfgmod.PRESET_ORDER:
             probs = hwcheck.check(n, s)

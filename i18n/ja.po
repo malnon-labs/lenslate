@@ -2252,92 +2252,96 @@ msgstr "何も変更していません：%s"
 msgid "Saved: %s."
 msgstr "保存しました：%s。"
 
-#: hwcheck.py:165
+#: hwcheck.py:177
 msgid "Japanese into English: the most natural dialogue, little GPU memory"
 msgstr "日本語から英語：いちばん自然な会話、GPU メモリが少なくて済む"
 
-#: hwcheck.py:166
+#: hwcheck.py:179
+msgid "the small model: little GPU memory, and quick even on a weaker PC"
+msgstr "小さなモデル：GPU メモリが少なくて済み、性能の低い PC でも速い"
+
+#: hwcheck.py:180
 msgid "handles every language you chose"
 msgstr "選んだすべての言語に対応"
 
-#: hwcheck.py:217
+#: hwcheck.py:231
 msgid "Extra careful reading models"
 msgstr "超丁寧な読み取りのモデル"
 
-#: hwcheck.py:230
+#: hwcheck.py:244
 msgid "It translates on the processor: for Korean and Russian that translator is literal and weak on lone words (menus come from the ready-made lists); the language model reads more naturally."
 msgstr "プロセッサーで翻訳します：韓国語とロシア語ではこの翻訳は直訳的で単語だけの訳に弱いです（メニューは既成のリストから）。言語モデルのほうが自然に読めます。"
 
-#: hwcheck.py:233
+#: hwcheck.py:247
 msgid "It reads text on the graphics card, which needs an NVIDIA card; none was found (the processor would read instead)."
 msgstr "グラフィックカードで文字を読み取るため NVIDIA のカードが必要ですが、見つかりませんでした（代わりにプロセッサーで読み取ります）。"
 
-#: hwcheck.py:236
+#: hwcheck.py:250
 #, python-format
 msgid "It needs a graphics card with its own memory (about %.1f GB). This PC has %s: the language model would run on the processor instead, about 1-3 s per line."
 msgstr "専用メモリのあるグラフィックカード（約 %.1f GB）が必要です。この PC は %s のため、言語モデルは代わりにプロセッサーで動き、1 行あたり約 1〜3 秒かかります。"
 
-#: hwcheck.py:238
+#: hwcheck.py:252
 #, python-format
 msgid "only integrated %s graphics"
 msgstr "内蔵 %s グラフィックスのみ"
 
-#: hwcheck.py:238
+#: hwcheck.py:252
 msgid "no graphics card"
 msgstr "グラフィックカードなし"
 
-#: hwcheck.py:242
+#: hwcheck.py:256
 #, python-format
 msgid "It needs about %.1f GB of GPU memory; your %s has %.1f GB in total, which leaves little for a game (games often need %.1f GB or more). A game may stutter, or lenslate may be pushed onto the processor (slow)."
 msgstr "GPU メモリが約 %.1f GB 必要です。お使いの %s は合計 %.1f GB で、ゲームに残る分がわずかです（ゲームは %.1f GB 以上必要なことが多い）。ゲームがカクついたり、lenslate がプロセッサーに追いやられたり（遅い）するかもしれません。"
 
-#: hwcheck.py:246
+#: hwcheck.py:260
 #, python-format
 msgid "Right now only %.1f GB of GPU memory is free (another program, maybe a game, is using it); this preset needs about %.1f GB. It will work once that program is closed."
 msgstr "いま空いている GPU メモリは %.1f GB だけです（別のプログラム、たぶんゲームが使っています）。このプリセットには約 %.1f GB 必要です。そのプログラムを閉じれば動きます。"
 
-#: hwcheck.py:250
+#: hwcheck.py:264
 #, python-format
 msgid "It uses about %.1f GB of memory (RAM); this PC has %.0f GB in total, so a game and lenslate together may run short."
 msgstr "メモリ（RAM）を約 %.1f GB 使います。この PC は合計 %.0f GB なので、ゲームと lenslate を同時に使うと足りなくなるかもしれません。"
 
-#: hwcheck.py:256
+#: hwcheck.py:270
 #, python-format
 msgid "It needs %.1f GB of downloads, but only %.1f GB of disk space is free."
 msgstr "%.1f GB のダウンロードが必要ですが、ディスクの空きは %.1f GB しかありません。"
 
-#: hwcheck.py:260
+#: hwcheck.py:274
 msgid "Its reader (meikiocr) only reads Japanese; your source languages would be read badly. Quick reading reads every language."
 msgstr "読み取り（meikiocr）は日本語しか読めません。選んだ元の言語はうまく読めません。Quick 読み取りはすべての言語を読めます。"
 
-#: hwcheck.py:263
+#: hwcheck.py:277
 msgid "Its reader (meikiocr) only reads Japanese: Chinese text is read wrong (English is read by the normal reader). Quick reading reads every language."
 msgstr "読み取り（meikiocr）は日本語しか読めません：中国語は誤って読まれます（英語は通常の読み取りで読みます）。Quick 読み取りはすべての言語を読めます。"
 
-#: hwcheck.py:269
+#: hwcheck.py:283
 msgid "Its dialogue translator (Sugoi) only knows Japanese; your languages would all use the plain processor translator, the same as No GPU."
 msgstr "会話の翻訳（Sugoi）は日本語しか知りません。選んだ言語はすべて普通のプロセッサー翻訳を使うことになり、GPU なしと同じです。"
 
-#: hwcheck.py:272
+#: hwcheck.py:286
 #, python-format
 msgid "Sugoi translates Japanese into English only; for %s each line is then translated again on the processor (a little slower, wording a bit stiffer)."
 msgstr "Sugoi は日本語を英語にしか翻訳しません。%s にするには、各行をプロセッサーでもう一度翻訳します（少し遅く、言い回しが少し硬くなります）。"
 
-#: hwcheck.py:286
+#: hwcheck.py:300
 #, python-format
 msgid "your %s has %.0f GB of memory: enough for the language model next to a game"
 msgstr "お使いの %s のメモリは %.0f GB：ゲームと並べて言語モデルを動かすのに十分です"
 
-#: hwcheck.py:288
+#: hwcheck.py:302
 #, python-format
 msgid "your %s has only %.0f GB of memory, which a game needs"
 msgstr "お使いの %s のメモリは %.0f GB しかなく、ゲームがそれを必要とします"
 
-#: hwcheck.py:289
+#: hwcheck.py:303
 msgid "no graphics card with its own memory was found"
 msgstr "専用メモリのあるグラフィックカードが見つかりませんでした"
 
-#: hwcheck.py:290
+#: hwcheck.py:304
 msgid "; No GPU runs everything on the processor"
 msgstr "。GPU なしはすべてをプロセッサーで動かします"
 
@@ -3075,8 +3079,8 @@ msgid "PLaMo Community License (free for personal and non-commercial use)"
 msgstr "PLaMo Community License（個人・非商用は無料）"
 
 #: models.py:plamo-3-translate-0.8b
-msgid "Japanese ↔ English (its strength); English → Spanish, Chinese (weaker); no Portuguese"
-msgstr "日本語 ↔ 英語（得意）、英語 → スペイン語、中国語（弱め）、ポルトガル語なし"
+msgid "Japanese ↔ English (its strength); Chinese, Korean, Russian → English; English → Spanish, Chinese; no Portuguese"
+msgstr "日本語 ↔ 英語（得意）；中国語・韓国語・ロシア語 → 英語；英語 → スペイン語・中国語；ポルトガル語なし"
 
 #: models.py:plamo-3-translate-2b
 msgid "PLaMo 3 Translate 2B (translation model)"

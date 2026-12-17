@@ -2260,92 +2260,96 @@ msgstr "Ничего не изменено: %s"
 msgid "Saved: %s."
 msgstr "Сохранено: %s."
 
-#: hwcheck.py:165
+#: hwcheck.py:177
 msgid "Japanese into English: the most natural dialogue, little GPU memory"
 msgstr "с японского на английский: самые естественные диалоги, мало памяти GPU"
 
-#: hwcheck.py:166
+#: hwcheck.py:179
+msgid "the small model: little GPU memory, and quick even on a weaker PC"
+msgstr "маленькая модель: мало памяти GPU и быстро даже на слабом ПК"
+
+#: hwcheck.py:180
 msgid "handles every language you chose"
 msgstr "справляется со всеми выбранными языками"
 
-#: hwcheck.py:217
+#: hwcheck.py:231
 msgid "Extra careful reading models"
 msgstr "Модели очень тщательного чтения"
 
-#: hwcheck.py:230
+#: hwcheck.py:244
 msgid "It translates on the processor: for Korean and Russian that translator is literal and weak on lone words (menus come from the ready-made lists); the language model reads more naturally."
 msgstr "Переводит на процессоре: для корейского и русского этот переводчик буквальный и плохо переводит отдельные слова (меню берутся из готовых списков); языковая модель читается естественнее."
 
-#: hwcheck.py:233
+#: hwcheck.py:247
 msgid "It reads text on the graphics card, which needs an NVIDIA card; none was found (the processor would read instead)."
 msgstr "Читает текст на видеокарте, для этого нужна карта NVIDIA; она не найдена (вместо неё читал бы процессор)."
 
-#: hwcheck.py:236
+#: hwcheck.py:250
 #, python-format
 msgid "It needs a graphics card with its own memory (about %.1f GB). This PC has %s: the language model would run on the processor instead, about 1-3 s per line."
 msgstr "Нужна видеокарта с собственной памятью (около %.1f ГБ). У этого ПК %s: языковая модель работала бы на процессоре, около 1-3 с на строку."
 
-#: hwcheck.py:238
+#: hwcheck.py:252
 #, python-format
 msgid "only integrated %s graphics"
 msgstr "только встроенная графика %s"
 
-#: hwcheck.py:238
+#: hwcheck.py:252
 msgid "no graphics card"
 msgstr "нет видеокарты"
 
-#: hwcheck.py:242
+#: hwcheck.py:256
 #, python-format
 msgid "It needs about %.1f GB of GPU memory; your %s has %.1f GB in total, which leaves little for a game (games often need %.1f GB or more). A game may stutter, or lenslate may be pushed onto the processor (slow)."
 msgstr "Нужно около %.1f ГБ памяти GPU; у вашей %s всего %.1f ГБ, и для игры остаётся мало (играм часто нужно %.1f ГБ или больше). Игра может подтормаживать, или lenslate может оказаться на процессоре (медленно)."
 
-#: hwcheck.py:246
+#: hwcheck.py:260
 #, python-format
 msgid "Right now only %.1f GB of GPU memory is free (another program, maybe a game, is using it); this preset needs about %.1f GB. It will work once that program is closed."
 msgstr "Сейчас свободно только %.1f ГБ памяти GPU (её занимает другая программа, возможно игра); этой предустановке нужно около %.1f ГБ. Заработает, когда та программа будет закрыта."
 
-#: hwcheck.py:250
+#: hwcheck.py:264
 #, python-format
 msgid "It uses about %.1f GB of memory (RAM); this PC has %.0f GB in total, so a game and lenslate together may run short."
 msgstr "Использует около %.1f ГБ памяти (RAM); у этого ПК всего %.0f ГБ, так что игре и lenslate вместе может не хватить."
 
-#: hwcheck.py:256
+#: hwcheck.py:270
 #, python-format
 msgid "It needs %.1f GB of downloads, but only %.1f GB of disk space is free."
 msgstr "Нужно загрузить %.1f ГБ, но на диске свободно только %.1f ГБ."
 
-#: hwcheck.py:260
+#: hwcheck.py:274
 msgid "Its reader (meikiocr) only reads Japanese; your source languages would be read badly. Quick reading reads every language."
 msgstr "Его распознавание (meikiocr) читает только японский; ваши исходные языки читались бы плохо. Быстрое чтение читает все языки."
 
-#: hwcheck.py:263
+#: hwcheck.py:277
 msgid "Its reader (meikiocr) only reads Japanese: Chinese text is read wrong (English is read by the normal reader). Quick reading reads every language."
 msgstr "Его распознавание (meikiocr) читает только японский: китайский текст читается неверно (английский читает обычное распознавание). Быстрое чтение читает все языки."
 
-#: hwcheck.py:269
+#: hwcheck.py:283
 msgid "Its dialogue translator (Sugoi) only knows Japanese; your languages would all use the plain processor translator, the same as No GPU."
 msgstr "Его переводчик диалогов (Sugoi) знает только японский; все ваши языки использовали бы простой переводчик на процессоре, как «Без GPU»."
 
-#: hwcheck.py:272
+#: hwcheck.py:286
 #, python-format
 msgid "Sugoi translates Japanese into English only; for %s each line is then translated again on the processor (a little slower, wording a bit stiffer)."
 msgstr "Sugoi переводит с японского только на английский; для языка «%s» каждая строка затем переводится ещё раз на процессоре (чуть медленнее, формулировки чуть суше)."
 
-#: hwcheck.py:286
+#: hwcheck.py:300
 #, python-format
 msgid "your %s has %.0f GB of memory: enough for the language model next to a game"
 msgstr "у вашей %s %.0f ГБ памяти: хватит для языковой модели рядом с игрой"
 
-#: hwcheck.py:288
+#: hwcheck.py:302
 #, python-format
 msgid "your %s has only %.0f GB of memory, which a game needs"
 msgstr "у вашей %s всего %.0f ГБ памяти, а она нужна игре"
 
-#: hwcheck.py:289
+#: hwcheck.py:303
 msgid "no graphics card with its own memory was found"
 msgstr "видеокарта с собственной памятью не найдена"
 
-#: hwcheck.py:290
+#: hwcheck.py:304
 msgid "; No GPU runs everything on the processor"
 msgstr "; «Без GPU» выполняет всё на процессоре"
 
@@ -3083,8 +3087,8 @@ msgid "PLaMo Community License (free for personal and non-commercial use)"
 msgstr "PLaMo Community License (бесплатно для личного и некоммерческого использования)"
 
 #: models.py:plamo-3-translate-0.8b
-msgid "Japanese ↔ English (its strength); English → Spanish, Chinese (weaker); no Portuguese"
-msgstr "Японский ↔ английский (её сильная сторона); английский → испанский, китайский (слабее); без португальского"
+msgid "Japanese ↔ English (its strength); Chinese, Korean, Russian → English; English → Spanish, Chinese; no Portuguese"
+msgstr "Японский ↔ английский (его сильная сторона); китайский, корейский, русский → английский; английский → испанский, китайский; без португальского"
 
 #: models.py:plamo-3-translate-2b
 msgid "PLaMo 3 Translate 2B (translation model)"

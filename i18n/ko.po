@@ -2252,92 +2252,96 @@ msgstr "아무것도 바꾸지 않았습니다: %s"
 msgid "Saved: %s."
 msgstr "저장함: %s."
 
-#: hwcheck.py:165
+#: hwcheck.py:177
 msgid "Japanese into English: the most natural dialogue, little GPU memory"
 msgstr "일본어에서 영어로: 가장 자연스러운 대화, GPU 메모리 적음"
 
-#: hwcheck.py:166
+#: hwcheck.py:179
+msgid "the small model: little GPU memory, and quick even on a weaker PC"
+msgstr "작은 모델: GPU 메모리를 적게 쓰고, 성능이 낮은 PC에서도 빠름"
+
+#: hwcheck.py:180
 msgid "handles every language you chose"
 msgstr "선택한 모든 언어를 처리"
 
-#: hwcheck.py:217
+#: hwcheck.py:231
 msgid "Extra careful reading models"
 msgstr "아주 꼼꼼히 읽기 모델"
 
-#: hwcheck.py:230
+#: hwcheck.py:244
 msgid "It translates on the processor: for Korean and Russian that translator is literal and weak on lone words (menus come from the ready-made lists); the language model reads more naturally."
 msgstr "프로세서에서 번역합니다: 한국어와 러시아어에서는 이 번역기가 직역이고 낱말 번역에 약합니다 (메뉴는 미리 만든 목록에서 나옴). 언어 모델이 더 자연스럽게 읽힙니다."
 
-#: hwcheck.py:233
+#: hwcheck.py:247
 msgid "It reads text on the graphics card, which needs an NVIDIA card; none was found (the processor would read instead)."
 msgstr "그래픽 카드에서 글자를 읽으므로 NVIDIA 카드가 필요한데 찾지 못했습니다 (대신 프로세서가 읽습니다)."
 
-#: hwcheck.py:236
+#: hwcheck.py:250
 #, python-format
 msgid "It needs a graphics card with its own memory (about %.1f GB). This PC has %s: the language model would run on the processor instead, about 1-3 s per line."
 msgstr "전용 메모리가 있는 그래픽 카드가 필요합니다 (약 %.1f GB). 이 PC는 %s: 언어 모델이 대신 프로세서에서 돌아 줄마다 약 1-3초 걸립니다."
 
-#: hwcheck.py:238
+#: hwcheck.py:252
 #, python-format
 msgid "only integrated %s graphics"
 msgstr "내장 %s 그래픽만 있음"
 
-#: hwcheck.py:238
+#: hwcheck.py:252
 msgid "no graphics card"
 msgstr "그래픽 카드 없음"
 
-#: hwcheck.py:242
+#: hwcheck.py:256
 #, python-format
 msgid "It needs about %.1f GB of GPU memory; your %s has %.1f GB in total, which leaves little for a game (games often need %.1f GB or more). A game may stutter, or lenslate may be pushed onto the processor (slow)."
 msgstr "GPU 메모리가 약 %.1f GB 필요합니다. %s는 모두 %.1f GB라서 게임에 남는 양이 적습니다 (게임은 보통 %.1f GB 이상 필요). 게임이 끊기거나 lenslate가 프로세서로 밀려날 수 있습니다 (느림)."
 
-#: hwcheck.py:246
+#: hwcheck.py:260
 #, python-format
 msgid "Right now only %.1f GB of GPU memory is free (another program, maybe a game, is using it); this preset needs about %.1f GB. It will work once that program is closed."
 msgstr "지금은 GPU 메모리가 %.1f GB만 비어 있습니다 (다른 프로그램, 아마 게임이 쓰는 중). 이 프리셋에는 약 %.1f GB가 필요합니다. 그 프로그램을 닫으면 작동합니다."
 
-#: hwcheck.py:250
+#: hwcheck.py:264
 #, python-format
 msgid "It uses about %.1f GB of memory (RAM); this PC has %.0f GB in total, so a game and lenslate together may run short."
 msgstr "메모리 (RAM)를 약 %.1f GB 씁니다. 이 PC는 모두 %.0f GB라서 게임과 lenslate를 함께 쓰면 모자랄 수 있습니다."
 
-#: hwcheck.py:256
+#: hwcheck.py:270
 #, python-format
 msgid "It needs %.1f GB of downloads, but only %.1f GB of disk space is free."
 msgstr "%.1f GB를 내려받아야 하는데 디스크에는 %.1f GB만 비어 있습니다."
 
-#: hwcheck.py:260
+#: hwcheck.py:274
 msgid "Its reader (meikiocr) only reads Japanese; your source languages would be read badly. Quick reading reads every language."
 msgstr "이 읽기 모델 (meikiocr)은 일본어만 읽습니다. 고른 원본 언어는 잘 읽히지 않습니다. 빠름 읽기는 모든 언어를 읽습니다."
 
-#: hwcheck.py:263
+#: hwcheck.py:277
 msgid "Its reader (meikiocr) only reads Japanese: Chinese text is read wrong (English is read by the normal reader). Quick reading reads every language."
 msgstr "이 읽기 모델 (meikiocr)은 일본어만 읽습니다: 중국어는 잘못 읽힙니다 (영어는 일반 읽기 모델이 읽음). 빠름 읽기는 모든 언어를 읽습니다."
 
-#: hwcheck.py:269
+#: hwcheck.py:283
 msgid "Its dialogue translator (Sugoi) only knows Japanese; your languages would all use the plain processor translator, the same as No GPU."
 msgstr "이 대화 번역기 (Sugoi)는 일본어만 압니다. 고른 언어는 모두 일반 프로세서 번역기를 쓰게 되어 GPU 없음과 같습니다."
 
-#: hwcheck.py:272
+#: hwcheck.py:286
 #, python-format
 msgid "Sugoi translates Japanese into English only; for %s each line is then translated again on the processor (a little slower, wording a bit stiffer)."
 msgstr "Sugoi는 일본어를 영어로만 번역합니다. %s(으)로 하려면 각 줄을 프로세서에서 한 번 더 번역합니다 (조금 느리고 표현이 조금 딱딱해짐)."
 
-#: hwcheck.py:286
+#: hwcheck.py:300
 #, python-format
 msgid "your %s has %.0f GB of memory: enough for the language model next to a game"
 msgstr "%s의 메모리가 %.0f GB: 게임 옆에서 언어 모델을 돌리기에 충분합니다"
 
-#: hwcheck.py:288
+#: hwcheck.py:302
 #, python-format
 msgid "your %s has only %.0f GB of memory, which a game needs"
 msgstr "%s의 메모리가 %.0f GB뿐인데 게임에도 필요합니다"
 
-#: hwcheck.py:289
+#: hwcheck.py:303
 msgid "no graphics card with its own memory was found"
 msgstr "전용 메모리가 있는 그래픽 카드를 찾지 못했습니다"
 
-#: hwcheck.py:290
+#: hwcheck.py:304
 msgid "; No GPU runs everything on the processor"
 msgstr "; GPU 없음은 모든 것을 프로세서에서 돌립니다"
 
@@ -3075,8 +3079,8 @@ msgid "PLaMo Community License (free for personal and non-commercial use)"
 msgstr "PLaMo Community License (개인 및 비상업적 사용은 무료)"
 
 #: models.py:plamo-3-translate-0.8b
-msgid "Japanese ↔ English (its strength); English → Spanish, Chinese (weaker); no Portuguese"
-msgstr "일본어 ↔ 영어 (강점), 영어 → 스페인어, 중국어 (약함), 포르투갈어 없음"
+msgid "Japanese ↔ English (its strength); Chinese, Korean, Russian → English; English → Spanish, Chinese; no Portuguese"
+msgstr "일본어 ↔ 영어(강점); 중국어·한국어·러시아어 → 영어; 영어 → 스페인어·중국어; 포르투갈어 없음"
 
 #: models.py:plamo-3-translate-2b
 msgid "PLaMo 3 Translate 2B (translation model)"

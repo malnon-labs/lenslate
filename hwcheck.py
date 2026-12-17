@@ -153,16 +153,30 @@ def language_models(sources=None, target=None, kind="mt"):
 AUTO_LLMS = ("gemma-4-e2b", "plamo-3-translate-0.8b")   # the language models the setup picks by itself
 
 
-def pick_llm(sources=None, target=None):
-    """(catalog name, reason): the language model for these languages. PLaMo 3 Translate 0.8B when Japanese is the
-    only language to translate and the target is English (most natural dialogue in tests, 0.5 GB of GPU memory);
-    Gemma 4 E2B for everything else (PLaMo has no Portuguese, is weaker into Spanish / Chinese, and knows no Korean
-    or Russian). Rule since 2026-11-13."""
+DESKTOP_ROOM_GB = 0.5   # graphics memory left for the desktop and browser next to the game and lenslate (estimate)
+
+
+def fits_next_to_game(vram_gb, info=None):
+    """True when a model needing vram_gb fits on this PC's graphics card next to a typical game."""
+    g = best_gpu(info)
+    return bool(g and g["dedicated"] and g["vram_mb"] / 1024 >= vram_gb + GAME_ROOM_GB + DESKTOP_ROOM_GB)
+
+
+def pick_llm(sources=None, target=None, info=None):
+    """(catalog name, reason): the language model for these languages on this PC. PLaMo 3 Translate 0.8B when
+    Japanese is the only language to translate and the target is English (most natural dialogue in tests), and on
+    every PC whose graphics card has no room for Gemma next to a game (or that has none): 0.6 GB of GPU memory,
+    0.24 s a line on a GTX 1050, about 0.35 s on a processor, and close to Gemma in the 2026-12-16 test (chrF: ja-en
+    64 vs 65, ko-en 72 vs 75, en-es 85 vs 91; better for zh-en, ru-en and en-zh). Gemma 4 E2B otherwise, and always into
+    Portuguese (PLaMo has none). Rules since 2026-11-13 and 2026-12-17."""
     import langs
+    import models
     src = langs.sources(sources if sources is not None else cfgmod.get("translator.sources"))
     tgt = langs.target_code(target or cfgmod.get("translator.language"))
     if tgt == "en" and src - {"en"} == {"ja"}:
         return "plamo-3-translate-0.8b", _("Japanese into English: the most natural dialogue, little GPU memory")
+    if tgt != "pt" and not fits_next_to_game(models.BY_NAME["gemma-4-e2b"].vram_gb, info):
+        return "plamo-3-translate-0.8b", _("the small model: little GPU memory, and quick even on a weaker PC")
     return "gemma-4-e2b", _("handles every language you chose")
 
 
@@ -282,7 +296,7 @@ def recommend(info=None, sources=None, target=None, llm=None):
     g = best_gpu(info)
     m = models.find(llm) if llm else None
     vram = (m.vram_gb if m is not None and m.vram_gb else 1.7)
-    if g and g["dedicated"] and g["vram_mb"] / 1024 >= vram + GAME_ROOM_GB + 1.5:
+    if fits_next_to_game(vram, info):
         return "balanced", (_("your %s has %.0f GB of memory: enough for the language model next to a game")
                             % (g["name"], g["vram_mb"] / 1024))
     why = (_("your %s has only %.0f GB of memory, which a game needs") % (g["name"], g["vram_mb"] / 1024)

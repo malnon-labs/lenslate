@@ -1237,7 +1237,7 @@ class Window(QWidget):
         problems = hwcheck.check(name, downloads=False)
         if not problems:
             return True
-        rec, _why = hwcheck.recommend()
+        rec, _why = hwcheck.recommend(llm=cfgmod.get("translator.llm_model"))
         label = _(cfgmod.PRESETS[name]["label"])
         box = QMessageBox(QMessageBox.Warning, _("Check this preset"), _("%s may not suit this PC:\n\n%s") % (
             label, "\n\n".join("• " + t for t in problems)), parent=self)

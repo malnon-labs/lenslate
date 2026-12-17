@@ -49,6 +49,12 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
   Japanese, but the Reading row always shows it, greyed out when Japanese is not in "Translate from". It should not
   appear at all unless Japanese is chosen there, or, with "Auto", once Japanese has actually been read on screen; if
   it is in use and the Japanese goes, reading switches to Quick with a notice.
+- **Tiny translation models for weaker PCs** (owner's request, 2026-12-17). Test, on the laptop (GTX 1050), models
+  under ~1.5 GB that might do at least half as well as Gemma: VoxNexus-MT-0.6B (33 languages, ~350 MB at 4 bits;
+  encoder-decoder, may need its own runner instead of llama.cpp), NiuTrans LMT-60-0.6B (60 languages), Hy-MT2 1.8B
+  at 2 bits (~0.5 GB; the 4-bit one is in the catalog), CAT-Translate 1.4B (Japanese-English, MIT). Same texts and
+  scoring as the 2026-12-16 test; a model joins the catalog only if it beats quickmt clearly at a size a 2-4 GB card
+  can hold next to a game.
 - **Hunt for reading and layout bugs on real visual novels**, in games written in different languages (Japanese,
   Chinese, Korean, Russian, English), with the debug recording on. Every script breaks differently: a Russian
   abbreviation read in the wrong case split a line into two cards, and nothing but playing would have found it.
@@ -317,6 +323,7 @@ Later:
 | 2026-11-18 | The windows' translations are JSON catalogs keyed by the English text (a missing entry stays English). |
 | 2026-12-02 | The JSON catalogs become gettext `.po` files that the app reads directly (Poedit, Lokalize, Weblate edit the same files). |
 | 2026-12-10 | Cards stay inside the text box they were read from; extra lines grow downward. |
+| 2026-12-17 | Weaker PCs get the small model: setup picks PLaMo 3 Translate 0.8B (0.6 GB of GPU memory, 0.24 s a line on a GTX 1050; close to Gemma, better for Chinese and Russian, a little weaker for Korean and into Spanish) whenever the graphics card has no room for Gemma next to a game, or there is none; Gemma stays for bigger cards and for Portuguese. A 4 GB card now gets the language-model preset. |
 
 ## Measured facts
 

@@ -94,8 +94,8 @@ class Setup(QWizard):
         return self.page(0).tgt.currentData()
 
     def llm_for(self, sources, target):
-        """The language model for these languages: the automatic pick (PLaMo for Japanese -> English, Gemma
-        otherwise), unless the user chose another model of their own before (that choice is kept)."""
+        """The language model for these languages: the automatic pick (hwcheck.pick_llm: PLaMo for Japanese ->
+        English and on weaker PCs, Gemma otherwise), unless the user chose another model of their own before (that choice is kept)."""
         cur = cfgmod.get("translator.llm_model")
         if cur and cur not in hwcheck.AUTO_LLMS and cfgmod.BY_KEY["translator.llm_model"].default != cur:
             import models

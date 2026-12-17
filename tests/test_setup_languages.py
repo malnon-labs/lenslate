@@ -12,13 +12,36 @@ import config as cfgmod
 import hwcheck
 
 
+def pc(vram_gb, dedicated=True):
+    """A PC with one graphics card (hwcheck.summary() shape); vram_gb None = no graphics card."""
+    gpus = [] if vram_gb is None else [{"name": "Test card", "vendor": "NVIDIA", "dedicated": dedicated,
+                                        "vram_mb": int(vram_gb * 1024), "used_mb": 0}]
+    return {"gpus": gpus, "ram_gb": 16, "cpu": "Test CPU", "threads": 12}
+
+
 class PickModel(unittest.TestCase):
     def test_plamo_only_for_japanese_into_english(self):
-        self.assertEqual(hwcheck.pick_llm("ja", "English")[0], "plamo-3-translate-0.8b")
-        self.assertEqual(hwcheck.pick_llm("ja,en", "English")[0], "plamo-3-translate-0.8b")   # English: nothing to do
+        big = pc(8)
+        self.assertEqual(hwcheck.pick_llm("ja", "English", big)[0], "plamo-3-translate-0.8b")
+        self.assertEqual(hwcheck.pick_llm("ja,en", "English", big)[0], "plamo-3-translate-0.8b")   # English: nothing to do
         for src, tgt in (("ja", "Portuguese (Brazil)"), ("ja,zh", "English"), ("ko,en", "English"),
                          ("en", "Spanish"), ("ja,zh,en", "English")):
-            self.assertEqual(hwcheck.pick_llm(src, tgt)[0], "gemma-4-e2b", (src, tgt))
+            self.assertEqual(hwcheck.pick_llm(src, tgt, big)[0], "gemma-4-e2b", (src, tgt))
+
+    def test_weaker_pcs_get_the_small_model(self):
+        # PLaMo 3 Translate 0.8B: 0.5 GB of graphics memory, 0.24 s a line on a GTX 1050, and as good as Gemma or
+        # better on most pairs in the 2026-12-16 test; no Portuguese
+        for info in (pc(4), pc(2), pc(None), pc(16, dedicated=False)):
+            for src, tgt in (("ja,zh", "English"), ("ko,en", "English"), ("en", "Spanish"), ("ja,zh,en", "English")):
+                self.assertEqual(hwcheck.pick_llm(src, tgt, info)[0], "plamo-3-translate-0.8b", (info, src, tgt))
+            self.assertEqual(hwcheck.pick_llm("ja", "Portuguese (Brazil)", info)[0], "gemma-4-e2b")
+
+    def test_a_4_gb_card_gets_the_language_model_preset_with_the_small_model(self):
+        self.assertEqual(hwcheck.recommend(pc(4), "ja,zh", "English", llm="plamo-3-translate-0.8b")[0], "balanced")
+        self.assertEqual(hwcheck.recommend(pc(4), "ja,zh", "English", llm="gemma-4-e2b")[0], "nogpu")
+        self.assertEqual(hwcheck.recommend(pc(6), "ja,zh", "English", llm="gemma-4-e2b")[0], "balanced")
+        self.assertEqual(hwcheck.recommend(pc(2), "ja,zh", "English", llm="plamo-3-translate-0.8b")[0], "nogpu")
+        self.assertEqual(hwcheck.recommend(pc(None), "ja", "English", llm="plamo-3-translate-0.8b")[0], "nogpu")
 
     def test_processor_base_is_only_what_the_languages_need(self):
         self.assertEqual(hwcheck.language_models("zh", "English"), ["quickmt-zh-en"])
@@ -41,11 +64,14 @@ class LanguagesPage(unittest.TestCase):
 
     def setUp(self):
         import firstrun as setup
+        self.real_summary = hwcheck.summary
+        hwcheck.summary = lambda max_age=5.0: pc(8)       # a PC with room for Gemma (the test machine may have none)
         cfgmod.set("translator.llm_model", "gemma-4-e2b")
         self.w = setup.Setup()
         self.p = self.w.page(0)
 
     def tearDown(self):
+        hwcheck.summary = self.real_summary
         self.w.close()
 
     def tick(self, *codes):
@@ -71,6 +97,14 @@ class LanguagesPage(unittest.TestCase):
         self.assertTrue(self.p.isComplete())
         self.assertEqual(self.w.llm(), "gemma-4-e2b")
 
+    def test_a_pc_without_a_graphics_card_gets_the_small_model(self):
+        hwcheck.summary = lambda max_age=5.0: pc(None)
+        self.p.tgt.setCurrentText("Spanish")
+        self.tick("en")
+        self.assertEqual(self.w.llm(), "plamo-3-translate-0.8b")
+        self.p.tgt.setCurrentText("Portuguese (Brazil)")
+        self.assertEqual(self.w.llm(), "gemma-4-e2b")      # PLaMo has no Portuguese
+
     def test_a_model_the_user_chose_is_kept(self):
         cfgmod.set("translator.llm_model", "qwen3.5-4b-uncensored")
         self.p.tgt.setCurrentText("English")
@@ -89,6 +123,8 @@ class DownloadsNext(unittest.TestCase):
     def setUp(self):
         import models
         import firstrun as setup
+        self.real_summary = hwcheck.summary
+        hwcheck.summary = lambda max_age=5.0: pc(8)
         cfgmod.set_many({"translator.sources": "ja", "translator.language": "English",
                          "translator.llm_model": "gemma-4-e2b"})
         self.w = setup.Setup()
@@ -99,6 +135,7 @@ class DownloadsNext(unittest.TestCase):
         self.old = models.download
 
     def tearDown(self):
+        hwcheck.summary = self.real_summary
         self.models.download = self.old
         self.w.close()
 

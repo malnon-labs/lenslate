@@ -2252,92 +2252,96 @@ msgstr "未做任何更改：%s"
 msgid "Saved: %s."
 msgstr "已保存：%s。"
 
-#: hwcheck.py:165
+#: hwcheck.py:177
 msgid "Japanese into English: the most natural dialogue, little GPU memory"
 msgstr "日语译成英语：对话最自然，占用显存少"
 
-#: hwcheck.py:166
+#: hwcheck.py:179
+msgid "the small model: little GPU memory, and quick even on a weaker PC"
+msgstr "小模型：占用显存少，在较弱的电脑上也很快"
+
+#: hwcheck.py:180
 msgid "handles every language you chose"
 msgstr "可处理你选择的所有语言"
 
-#: hwcheck.py:217
+#: hwcheck.py:231
 msgid "Extra careful reading models"
 msgstr "超精确识别模型"
 
-#: hwcheck.py:230
+#: hwcheck.py:244
 msgid "It translates on the processor: for Korean and Russian that translator is literal and weak on lone words (menus come from the ready-made lists); the language model reads more naturally."
 msgstr "它在处理器上翻译：对韩语和俄语来说，这个翻译器很直译，单个词较弱（菜单来自现成的词表）；语言模型读起来更自然。"
 
-#: hwcheck.py:233
+#: hwcheck.py:247
 msgid "It reads text on the graphics card, which needs an NVIDIA card; none was found (the processor would read instead)."
 msgstr "它在显卡上识别文字，这需要 NVIDIA 显卡；没有找到（会改用处理器识别）。"
 
-#: hwcheck.py:236
+#: hwcheck.py:250
 #, python-format
 msgid "It needs a graphics card with its own memory (about %.1f GB). This PC has %s: the language model would run on the processor instead, about 1-3 s per line."
 msgstr "它需要带独立显存的显卡（约 %.1f GB）。此电脑：%s，语言模型会改在处理器上运行，每行约 1-3 秒。"
 
-#: hwcheck.py:238
+#: hwcheck.py:252
 #, python-format
 msgid "only integrated %s graphics"
 msgstr "只有集成 %s 显卡"
 
-#: hwcheck.py:238
+#: hwcheck.py:252
 msgid "no graphics card"
 msgstr "没有显卡"
 
-#: hwcheck.py:242
+#: hwcheck.py:256
 #, python-format
 msgid "It needs about %.1f GB of GPU memory; your %s has %.1f GB in total, which leaves little for a game (games often need %.1f GB or more). A game may stutter, or lenslate may be pushed onto the processor (slow)."
 msgstr "它需要约 %.1f GB GPU 显存；你的 %s 共有 %.1f GB，留给游戏的很少（游戏通常需要 %.1f GB 或更多）。游戏可能卡顿，或 lenslate 被挤到处理器上（慢）。"
 
-#: hwcheck.py:246
+#: hwcheck.py:260
 #, python-format
 msgid "Right now only %.1f GB of GPU memory is free (another program, maybe a game, is using it); this preset needs about %.1f GB. It will work once that program is closed."
 msgstr "当前只有 %.1f GB GPU 显存空闲（另一个程序，可能是游戏，正在使用）；此预设需要约 %.1f GB。关闭那个程序后就能使用。"
 
-#: hwcheck.py:250
+#: hwcheck.py:264
 #, python-format
 msgid "It uses about %.1f GB of memory (RAM); this PC has %.0f GB in total, so a game and lenslate together may run short."
 msgstr "它大约使用 %.1f GB 内存（RAM）；此电脑共有 %.0f GB，游戏和 lenslate 同时运行时可能不够。"
 
-#: hwcheck.py:256
+#: hwcheck.py:270
 #, python-format
 msgid "It needs %.1f GB of downloads, but only %.1f GB of disk space is free."
 msgstr "它需要下载 %.1f GB，但磁盘只剩 %.1f GB 空闲。"
 
-#: hwcheck.py:260
+#: hwcheck.py:274
 msgid "Its reader (meikiocr) only reads Japanese; your source languages would be read badly. Quick reading reads every language."
 msgstr "它的识别器（meikiocr）只能读日文；你的源语言会被识别得很差。快速识别可以读所有语言。"
 
-#: hwcheck.py:263
+#: hwcheck.py:277
 msgid "Its reader (meikiocr) only reads Japanese: Chinese text is read wrong (English is read by the normal reader). Quick reading reads every language."
 msgstr "它的识别器（meikiocr）只能读日文：中文会被识别错（英文由普通识别器读取）。快速识别可以读所有语言。"
 
-#: hwcheck.py:269
+#: hwcheck.py:283
 msgid "Its dialogue translator (Sugoi) only knows Japanese; your languages would all use the plain processor translator, the same as No GPU."
 msgstr "它的对话翻译器（Sugoi）只懂日语；你的所有语言都会使用普通的处理器翻译器，与无 GPU 相同。"
 
-#: hwcheck.py:272
+#: hwcheck.py:286
 #, python-format
 msgid "Sugoi translates Japanese into English only; for %s each line is then translated again on the processor (a little slower, wording a bit stiffer)."
 msgstr "Sugoi 只把日语翻译成英语；要译成%s，每行之后还会在处理器上再翻译一次（稍慢，措辞稍生硬）。"
 
-#: hwcheck.py:286
+#: hwcheck.py:300
 #, python-format
 msgid "your %s has %.0f GB of memory: enough for the language model next to a game"
 msgstr "你的 %s 有 %.0f GB 显存：足够在游戏旁边运行语言模型"
 
-#: hwcheck.py:288
+#: hwcheck.py:302
 #, python-format
 msgid "your %s has only %.0f GB of memory, which a game needs"
 msgstr "你的 %s 只有 %.0f GB 显存，游戏需要它"
 
-#: hwcheck.py:289
+#: hwcheck.py:303
 msgid "no graphics card with its own memory was found"
 msgstr "未找到带独立显存的显卡"
 
-#: hwcheck.py:290
+#: hwcheck.py:304
 msgid "; No GPU runs everything on the processor"
 msgstr "；无 GPU 预设全部在处理器上运行"
 
@@ -3075,8 +3079,8 @@ msgid "PLaMo Community License (free for personal and non-commercial use)"
 msgstr "PLaMo Community License（个人和非商业使用免费）"
 
 #: models.py:plamo-3-translate-0.8b
-msgid "Japanese ↔ English (its strength); English → Spanish, Chinese (weaker); no Portuguese"
-msgstr "日语 ↔ 英语（它的强项）；英语 → 西班牙语、中文（较弱）；没有葡萄牙语"
+msgid "Japanese ↔ English (its strength); Chinese, Korean, Russian → English; English → Spanish, Chinese; no Portuguese"
+msgstr "日语 ↔ 英语（强项）；中文、韩语、俄语 → 英语；英语 → 西班牙语、中文；不支持葡萄牙语"
 
 #: models.py:plamo-3-translate-2b
 msgid "PLaMo 3 Translate 2B (translation model)"

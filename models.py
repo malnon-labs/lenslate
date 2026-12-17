@@ -176,7 +176,7 @@ CAN = {
     "quickmt-en-pt": "English → Portuguese (Portugal)", "opus-en-ptbr": "English → Portuguese (Brazil)",
     "sugoi-v4-ja-en": "Japanese → English (dialogue)",
     "gemma-4-e2b": _GENERAL, "qwen3.5-4b-uncensored": _GENERAL, "qwen3-vl-4b": _GENERAL,
-    "plamo-3-translate-0.8b": "Japanese ↔ English (its strength); English → Spanish, Chinese (weaker); no Portuguese",
+    "plamo-3-translate-0.8b": "Japanese ↔ English (its strength); Chinese, Korean, Russian → English; English → Spanish, Chinese; no Portuguese",
     "plamo-3-translate-2b": "Japanese ↔ English; English → Spanish, Chinese; no Portuguese",
     "hy-mt2-1.8b": "33 languages, every source and target lenslate offers",
     "lfm2-350m-enjp": "English ↔ Japanese",

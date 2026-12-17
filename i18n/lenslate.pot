@@ -2232,92 +2232,96 @@ msgstr ""
 msgid "Saved: %s."
 msgstr ""
 
-#: hwcheck.py:165
+#: hwcheck.py:177
 msgid "Japanese into English: the most natural dialogue, little GPU memory"
 msgstr ""
 
-#: hwcheck.py:166
+#: hwcheck.py:179
+msgid "the small model: little GPU memory, and quick even on a weaker PC"
+msgstr ""
+
+#: hwcheck.py:180
 msgid "handles every language you chose"
 msgstr ""
 
-#: hwcheck.py:217
+#: hwcheck.py:231
 msgid "Extra careful reading models"
 msgstr ""
 
-#: hwcheck.py:230
+#: hwcheck.py:244
 msgid "It translates on the processor: for Korean and Russian that translator is literal and weak on lone words (menus come from the ready-made lists); the language model reads more naturally."
 msgstr ""
 
-#: hwcheck.py:233
+#: hwcheck.py:247
 msgid "It reads text on the graphics card, which needs an NVIDIA card; none was found (the processor would read instead)."
-msgstr ""
-
-#: hwcheck.py:236
-#, python-format
-msgid "It needs a graphics card with its own memory (about %.1f GB). This PC has %s: the language model would run on the processor instead, about 1-3 s per line."
-msgstr ""
-
-#: hwcheck.py:238
-#, python-format
-msgid "only integrated %s graphics"
-msgstr ""
-
-#: hwcheck.py:238
-msgid "no graphics card"
-msgstr ""
-
-#: hwcheck.py:242
-#, python-format
-msgid "It needs about %.1f GB of GPU memory; your %s has %.1f GB in total, which leaves little for a game (games often need %.1f GB or more). A game may stutter, or lenslate may be pushed onto the processor (slow)."
-msgstr ""
-
-#: hwcheck.py:246
-#, python-format
-msgid "Right now only %.1f GB of GPU memory is free (another program, maybe a game, is using it); this preset needs about %.1f GB. It will work once that program is closed."
 msgstr ""
 
 #: hwcheck.py:250
 #, python-format
-msgid "It uses about %.1f GB of memory (RAM); this PC has %.0f GB in total, so a game and lenslate together may run short."
+msgid "It needs a graphics card with its own memory (about %.1f GB). This PC has %s: the language model would run on the processor instead, about 1-3 s per line."
+msgstr ""
+
+#: hwcheck.py:252
+#, python-format
+msgid "only integrated %s graphics"
+msgstr ""
+
+#: hwcheck.py:252
+msgid "no graphics card"
 msgstr ""
 
 #: hwcheck.py:256
 #, python-format
-msgid "It needs %.1f GB of downloads, but only %.1f GB of disk space is free."
+msgid "It needs about %.1f GB of GPU memory; your %s has %.1f GB in total, which leaves little for a game (games often need %.1f GB or more). A game may stutter, or lenslate may be pushed onto the processor (slow)."
 msgstr ""
 
 #: hwcheck.py:260
+#, python-format
+msgid "Right now only %.1f GB of GPU memory is free (another program, maybe a game, is using it); this preset needs about %.1f GB. It will work once that program is closed."
+msgstr ""
+
+#: hwcheck.py:264
+#, python-format
+msgid "It uses about %.1f GB of memory (RAM); this PC has %.0f GB in total, so a game and lenslate together may run short."
+msgstr ""
+
+#: hwcheck.py:270
+#, python-format
+msgid "It needs %.1f GB of downloads, but only %.1f GB of disk space is free."
+msgstr ""
+
+#: hwcheck.py:274
 msgid "Its reader (meikiocr) only reads Japanese; your source languages would be read badly. Quick reading reads every language."
 msgstr ""
 
-#: hwcheck.py:263
+#: hwcheck.py:277
 msgid "Its reader (meikiocr) only reads Japanese: Chinese text is read wrong (English is read by the normal reader). Quick reading reads every language."
 msgstr ""
 
-#: hwcheck.py:269
+#: hwcheck.py:283
 msgid "Its dialogue translator (Sugoi) only knows Japanese; your languages would all use the plain processor translator, the same as No GPU."
-msgstr ""
-
-#: hwcheck.py:272
-#, python-format
-msgid "Sugoi translates Japanese into English only; for %s each line is then translated again on the processor (a little slower, wording a bit stiffer)."
 msgstr ""
 
 #: hwcheck.py:286
 #, python-format
+msgid "Sugoi translates Japanese into English only; for %s each line is then translated again on the processor (a little slower, wording a bit stiffer)."
+msgstr ""
+
+#: hwcheck.py:300
+#, python-format
 msgid "your %s has %.0f GB of memory: enough for the language model next to a game"
 msgstr ""
 
-#: hwcheck.py:288
+#: hwcheck.py:302
 #, python-format
 msgid "your %s has only %.0f GB of memory, which a game needs"
 msgstr ""
 
-#: hwcheck.py:289
+#: hwcheck.py:303
 msgid "no graphics card with its own memory was found"
 msgstr ""
 
-#: hwcheck.py:290
+#: hwcheck.py:304
 msgid "; No GPU runs everything on the processor"
 msgstr ""
 
@@ -3053,7 +3057,7 @@ msgid "PLaMo Community License (free for personal and non-commercial use)"
 msgstr ""
 
 #: models.py:plamo-3-translate-0.8b
-msgid "Japanese ↔ English (its strength); English → Spanish, Chinese (weaker); no Portuguese"
+msgid "Japanese ↔ English (its strength); Chinese, Korean, Russian → English; English → Spanish, Chinese; no Portuguese"
 msgstr ""
 
 #: models.py:plamo-3-translate-2b
