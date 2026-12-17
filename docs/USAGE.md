@@ -218,7 +218,7 @@ While playing, `lenslate serve` must run (start it yourself, or from your game l
 The Translation page: Languages first, then a **Preset** row, then the steps ("How it reads and translates") with
 the Your PC panel estimating exactly the steps set. Change any step to make your own combination (shown as
 Custom). `lenslate preset nogpu|balanced|fastest` from the command line (old names light/fast still work).
-1. **Reading** (PaddleOCR PP-OCRv6 small models; quick finder PP-OCRv5 mobile), with a **CPU | GPU** switch:
+1. **Reading** (PaddleOCR PP-OCRv6 small models; quick finder PP-OCRv6 tiny), with a **CPU | GPU** switch:
    *Quick* = the finder marks each line once (area shrunk to at most 1920 px), the reader reads only those boxes.
    *Ultrafast* = meikiocr (trained on Japanese game text) finds and reads, English lines re-read by PaddleOCR;
    Japanese only, tiny UI text is missed. GPU = NVIDIA/CUDA (one-time 3.4 GB download; used only when the memory
@@ -342,7 +342,7 @@ Typewriter text
 ## How a refresh works (`textflow.py`)
 1. The area is captured (see Platforms) and turned into a grid of 16 px cells.
 2. It is compared with the last 5 frames. Identical to a remembered frame -> its cards are shown again, nothing is
-   read. A small spot that keeps changing by itself (a spinning "next" mark) is not counted as a change. Otherwise a fast text finder (PP-OCRv5 mobile detector) looks at the changed parts; only text whose own
+   read. A small spot that keeps changing by itself (a spinning "next" mark) is not counted as a change. Otherwise a fast text finder (PP-OCRv6 tiny detector) looks at the changed parts; only text whose own
    pixels changed is read again. Animated backgrounds and moving sprites next to unchanged text cost ~0.1-0.5 s.
    Areas that keep changing but hold nothing to translate are ignored for 30 s.
 3. Found lines go to the reader (Quick: the finder's boxes straight to the recogniser; small text is read again at

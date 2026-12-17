@@ -4,9 +4,10 @@
 Protocol: one JSON object per line on stdin  {"path": "/run/user/1000/x.png", "scale": 1.0}
           one JSON object per line on stdout {"lines": [{"box": [x1,y1,x2,y2], "text": str, "score": float}], "secs": float}
                                           or {"error": str}
-Models: PP-OCRv6 small finder + reader, PP-OCRv5 mobile for the quick finder (testbench 2026-11-10 on my
-real screenshots: v6 small 99.6% vs v5 mobile 99.4%, ~10-25% less processor time; both beat the removed server
-models, which were 1.4-3x slower). Careful reading never resizes the image (upscaling small
+Models: PP-OCRv6 small finder + reader (testbench 2026-11-10 on my real screenshots: v6 small 99.6% vs v5 mobile
+99.4%, ~10-25% less processor time; both beat the removed server models, which were 1.4-3x slower), PP-OCRv6 tiny for
+the quick finder (2026-12-17: PP-OCRv5 mobile left the end off first dialogue lines - 「えっ、 for 「えっ、まだですか……」 -
+in every language; tiny found them, 97.6% vs 93.8% of 39 test screens, as good on 117 real game frames, ~1/3 faster). Careful reading never resizes the image (upscaling small
 crops made them ~15x slower; downscaling big ones loses small text).
 Reader "meiki" (LENSLATE_OCR_READER, the Ultrafast preset): meikiocr, a reader trained on Japanese game text, ~7x
 less processor work; Japanese only (lines that come back as Latin text are read again by the PaddleOCR reader).
@@ -87,8 +88,9 @@ if GPU_MODE in ("reader", "all"):
 
 
 # Which PaddleOCR models read (LENSLATE_OCR_MODEL): "<version>-<size>" for the finder and the reader, or
-# "<finder>/<reader>". Default PP-OCRv6 small (ships inside the rapidocr package). The quick finder (gate) is always
-# PP-OCRv5 mobile. Other values exist for `lenslate testbench ocr` (v5-mobile downloads on first use).
+# "<finder>/<reader>". Default PP-OCRv6 small (ships inside the rapidocr package). The quick finder (gate) is PP-OCRv6
+# tiny (LENSLATE_OCR_GATE, for measurements; ~1.8 MB, RapidOCR downloads it on first use, checksum checked). Other
+# values exist for `lenslate testbench ocr` (v5-mobile downloads on first use).
 _VERS = {"v4": OCRVersion.PPOCRV4, "v5": OCRVersion.PPOCRV5, "v6": OCRVersion.PPOCRV6}
 
 
@@ -98,6 +100,7 @@ def _model(spec):
 
 
 _spec = os.environ.get("LENSLATE_OCR_MODEL", "") or "v6-small"
+GATE_MODEL = _model(os.environ.get("LENSLATE_OCR_GATE", "") or "v6-tiny")
 DET_MODEL, REC_MODEL = (_model(x) for x in (_spec.split("/") if "/" in _spec else (_spec, _spec)))
 # Korean and Russian (LENSLATE_OCR_SCRIPT = korean | eslav, from "Translate from"): the main reader has no Hangul or
 # Cyrillic (PP-OCRv6 covers Chinese, Japanese and Latin scripts only), so PP-OCRv5's reader for that script is used
@@ -174,7 +177,7 @@ engine = Engine({
 
 # fast text *detector* used as a gate before the expensive OCR: finds where text is, does not read it
 gate = None if GPU_MODE == "all" else Engine({
-    "Det.ocr_version": OCRVersion.PPOCRV5, "Det.model_type": ModelType.MOBILE,
+    "Det.ocr_version": GATE_MODEL[0], "Det.model_type": GATE_MODEL[1],
     "Det.limit_type": "max", "Det.limit_side_len": 1280 + 2 * EDGE_PAD,
     "Global.use_cls": False, "Global.use_rec": False, "Global.log_level": "error", "Global.max_side_len": NO_SHRINK,
     "EngineConfig.onnxruntime.intra_op_num_threads": int(os.environ.get("LENSLATE_OCR_THREADS", "3")),
@@ -212,7 +215,7 @@ def _gate(side):
         while len(extra) >= MAX_EXTRA_GATES:
             del _gates[extra.pop(0)]   # the oldest big one (dicts keep insertion order)
         _gates[side] = Engine({
-            "Det.ocr_version": OCRVersion.PPOCRV5, "Det.model_type": ModelType.MOBILE,
+            "Det.ocr_version": GATE_MODEL[0], "Det.model_type": GATE_MODEL[1],
             "Det.limit_type": "max", "Det.limit_side_len": side,
             "Global.use_cls": False, "Global.use_rec": False, "Global.log_level": "error", "Global.max_side_len": NO_SHRINK,
             "EngineConfig.onnxruntime.intra_op_num_threads": int(os.environ.get("LENSLATE_OCR_THREADS", "3")),
@@ -456,7 +459,7 @@ def read_lines(path, boxes, latin_matters=True, join=True):
 
 # ------------------------------------------------------------------------------------------- meikiocr reader
 READER = os.environ.get("LENSLATE_OCR_READER", "paddle")      # paddle | meiki
-# where meiki finds its lines: "paddle" = the PaddleOCR mobile finder (full resolution, no line limit); "meiki" =
+# where meiki finds its lines: "paddle" = the PaddleOCR quick finder (full resolution, no line limit); "meiki" =
 # meikiocr's own finder on the whole area (it shrinks the area to 960x544 and keeps at most 64 lines); "tiles" =
 # meikiocr's finder on tiles of about 960x544 (64 lines per tile), lines cut by a tile edge joined again; "auto" =
 # whole area up to about 1080p (measured best there: 0.16-0.63 s a screen), tiles above (a 4K area would be shrunk 4x)

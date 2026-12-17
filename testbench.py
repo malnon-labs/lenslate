@@ -767,7 +767,7 @@ def ocr_report(results, images, out, hw):
          "same image size. <b>read</b> = finding + reading time; <b>CPU</b> = processor core-seconds the OCR helper "
          "used for that read (6 cores busy for 1 s = 6); <b>accuracy</b> = share of the drawn characters that "
          "were read (built-in screens only; your screenshots have no answer key, compare their text below). "
-         "Quick reading always finds text with PP-OCRv5 mobile; the model choice changes its reader. "
+         "Quick reading always finds text with PP-OCRv6 tiny; the model choice changes its reader. "
          "<b>GPU</b> = highest graphics memory of the OCR helper.</p>",
          "<h2>Summary</h2><div class=wrap><table><tr><th>Model</th><th>start-up</th><th>GPU</th>" +
          "".join("<th>%s<br><span class=mut>%s</span></th>" % (html.escape(n), "") for n in names) + "</tr>"]
