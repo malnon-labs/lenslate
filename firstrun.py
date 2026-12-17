@@ -9,6 +9,7 @@ from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel,
                                QMessageBox, QProgressBar, QPushButton, QRadioButton, QVBoxLayout, QWizard, QWizardPage)
 
+import os
 import captureinfo
 import config as cfgmod
 from i18n import N_, _, ngettext
@@ -101,6 +102,8 @@ class Setup(QWizard):
             import models
             if models.find(cur) is not None:
                 return models.find(cur).name
+            if cur.lower().endswith(".gguf") and os.path.isfile(os.path.expanduser(cur)):   # a model file of the user's own
+                return cur
         return hwcheck.pick_llm(sources, target)[0]
 
     def llm(self):

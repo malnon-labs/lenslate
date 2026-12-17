@@ -217,6 +217,7 @@ CHOICE_LABELS = {
     "translator.kind": {"llm": N_("Language model"), "mt": N_("Processor"), "sugoi": N_("Visual novel (processor)"),
                         "online": N_("Online service")},
     "translator.llm_backend": {"auto": N_("Automatic"), "builtin": N_("Built-in (llama.cpp)"), "ollama": "Ollama"},
+    "translator.device": {"auto": N_("Automatic"), "gpu": N_("Graphics card"), "cpu": N_("Processor")},
     "translator.online_provider": {"google": "Google", "bing": "Bing", "yandex": "Yandex", "deepl": "DeepL"},
     "ocr.engine": {"ocr": N_("Text reader (OCR)"), "vlm": N_("Picture model (vlm)")},
     "ocr.reading": {"accurate": N_("Extra careful"), "fast": N_("Quick"), "ultrafast": N_("Ultrafast")},
@@ -767,9 +768,16 @@ def llm_description():
     m = models.find(name)
     what = ("gets each line with a short instruction and writes a natural translation; it keeps names right and "
             "fixes small reading mistakes.")
+    import hwcheck
+    if m is None and name.lower().endswith(".gguf"):
+        return ("Your model file %s %s Its speed and memory depend on the model (Measure again shows the speed)."
+                % (os.path.basename(name), what))
     if m is None:
         return ("Your Ollama model %s %s Its speed and graphics memory depend on the model (Measure again shows "
                 "the speed)." % (name, what))
+    if not hwcheck.model_on_card():
+        cost = "%.1f GB of normal memory" % m.vram_gb if m.vram_gb else "normal memory"
+        return "%s on the processor %s %s." % (short_title(m.title), what, cost[0].upper() + cost[1:])
     cost = "%.1f GB of graphics memory" % m.vram_gb if m.vram_gb else "its own memory"
     speed = " ~0.15 s a line." if m.name == "gemma-4-e2b" else ""
     return "%s on the graphics card %s%s %s." % (short_title(m.title), what, speed, cost[0].upper() + cost[1:])
@@ -2068,7 +2076,7 @@ class Window(QWidget):
         ov.addWidget(mid)
         ov.addWidget(self._pixel_font_row())
         ov.addWidget(self.fold(N_("Language model and translator fine-tuning"), (
-            "translator.gpu_layers", "translator.num_ctx", "translator.context_lines", "translator.runner_port",
+            "translator.num_ctx", "translator.context_lines", "translator.runner_port",
             "translator.ollama_url", "translator.mt_threads")))
         ov.addWidget(self.fold(N_("Reading fine-tuning"), (
             "ocr.threads", "ocr.big_text", "ocr.ultrafast_fallback", "ocr.gpu_auto", "ocr.old_gpu",
@@ -2114,7 +2122,7 @@ class Window(QWidget):
         need = needs["vram_gb"]
         gnow = bench.gpu_now()
         if needs.get("custom_model"):
-            lines.append(_("GPU memory: depends on %s%s") % (needs["custom_model"], (
+            lines.append(_("GPU memory: depends on %s%s") % (os.path.basename(needs["custom_model"]), (
                 " (+ ~%.1f GB for reading)" % need) if need else ""))
         elif need:
             if gnow:
@@ -2289,13 +2297,28 @@ class Window(QWidget):
                                        m.name)
         cur = cfgmod.get("translator.llm_model")
         known = models.find(cur)
-        if known is None:
+        if known is None and cur.lower().endswith(".gguf"):
+            self.llm_combo.addItem(_("%s (your model file)") % os.path.basename(cur), cur)
+        elif known is None:
             self.llm_combo.addItem(_("%s (your Ollama model)") % cur, cur)
+        self.llm_combo.addItem(_("Model file (GGUF)…"), "__gguf__")
         self.llm_combo.addItem(_("Other Ollama model…"), "__other__")
         self.llm_combo.setCurrentIndex(max(0, self.llm_combo.findData(known.name if known else cur)))
 
         def pick_model(i):
             name = self.llm_combo.itemData(i)
+            if name == "__gguf__":     # any third-party translation model the built-in runner can load
+                from PySide6.QtWidgets import QFileDialog
+                path, _f = QFileDialog.getOpenFileName(self, _("Model file"), os.path.expanduser("~"),
+                                                       _("Language model files (*.gguf)"))
+                if path:
+                    save("translator.llm_model", path, self.error)
+                    import llm
+                    if not llm.server_binary():   # a model file needs the built-in runner (llama.cpp)
+                        self.error(_("The built-in runner that loads model files is not installed yet: download "
+                                     "any language model on the Models page, or run: lenslate models runtime"))
+                QTimer.singleShot(0, self.rebuild_pages)
+                return
             if name == "__other__":
                 from PySide6.QtWidgets import QInputDialog
                 text, ok = QInputDialog.getText(self, _("Ollama model"), _("Name of a model in your Ollama (as "
@@ -2389,6 +2412,7 @@ class Window(QWidget):
         el.addWidget(self.deepl_row)
         if current == "llm":
             el.addWidget(self._wrap(small_form([("Model", self.llm_combo),
+                                                ("Runs on", setting_widget("translator.device", f, self.error)),
                                                 ("Runner", setting_widget("translator.llm_backend", f, self.error)),
                                                 ("Show translation as it is written",
                                                  setting_widget("translator.stream", f, self.error))])))

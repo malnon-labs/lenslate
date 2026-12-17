@@ -13,6 +13,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   small line and pixel font of the test screens, where Quick misses about 1 small line in 14. It is MUCH slower
   (3-5 s a 1080p screen on a desktop processor, ~15-20 s on a laptop one, 0.2-7 s on the graphics card) and downloads
   62 MB once. Quick stays the default.
+- Choose where the language model runs: Translation page → Runs on: Automatic, Graphics card or Processor.
+  Automatic uses the graphics card only when the PC has one of its own; on integrated graphics the model now runs
+  on the processor, which was 5x faster in tests. "Model layers on the GPU" left the window (config file only).
+- Any third-party translation model: the model list has "Model file (GGUF)…" next to "Other Ollama model…".
 - Weaker PCs get the small language model: when the graphics card has no room for Gemma next to a game (or there is
   none), setup picks PLaMo 3 Translate 0.8B (0.6 GB of graphics memory, about 0.24 s a line on an old laptop card; close to Gemma, better for Chinese and Russian, a little weaker for Korean and into Spanish),
   except into Portuguese. A 4 GB card is now offered the language-model preset with it.

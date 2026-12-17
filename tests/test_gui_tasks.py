@@ -293,7 +293,10 @@ class Folds(unittest.TestCase):
                     seen.setdefault(k, set()).add(name)
         own = {"general.preset", "general.setup_done", "overlay.opacity", "translator.kind", "translator.sources",
                "translator.llm_model", "translator.online_fallback", "ocr.reading", "ocr.gpu"}  # own controls
-        own |= {"translator.stream", "translator.llm_backend"}    # only while the language model translates
+        own |= {"translator.stream", "translator.llm_backend", "translator.device"}   # only while a language model translates
+        # config file only (owner, 2026-12-17): a model split between card and processor was slower than either end;
+        # Runs on (translator.device) is the choice in the window
+        own |= {"translator.gpu_layers"}
         missing = [s.key for s in cfgmod.SCHEMA if s.key not in seen and s.key not in own]
         twice = {k: v for k, v in seen.items() if len(v) > 1}
         win.close()

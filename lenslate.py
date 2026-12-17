@@ -3386,6 +3386,13 @@ class Daemon(QObject):
             if note:
                 notify(note)
             threading.Thread(target=self.cache.warm, daemon=True).start()
+        device = cfgmod.get("translator.device")
+        if device != getattr(self, "_device", device) and not busy:
+            import llm as llmmod
+            dbg("config changed: language model runs on %s" % device)
+            llmmod.RUNNER.follow_device()
+        if not busy:
+            self._device = device
         if not busy:
             if getattr(self, "ocr_ultra", None) is not None:
                 self.ocr_ultra.follow_config()

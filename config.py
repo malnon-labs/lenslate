@@ -145,11 +145,16 @@ SCHEMA = [
       "What runs the language model. builtin = lenslate's own runner (llama.cpp, downloaded by lenslate; "
       "nothing else to install). ollama = an Ollama server you installed yourself. auto = the built-in runner "
       "when the model is downloaded in lenslate, otherwise Ollama.", choices=("auto", "builtin", "ollama")),
+    S("translator.device", "auto", "LENSLATE_DEVICE", "Runs on",
+      "Where the language model runs. gpu = the graphics card (fastest with a graphics card of its own: PLaMo 0.8B "
+      "0.06 s a line on an RTX 4060, 0.24 s on a GTX 1050). cpu = the processor and normal memory, leaving the "
+      "graphics card to the game (0.4-0.6 s a line on a 6-core processor for PLaMo 0.8B, about twice that for "
+      "Gemma). auto = the graphics card when the PC has one of its own, otherwise the processor: integrated "
+      "graphics were 5x slower than the processor in tests.", choices=("auto", "gpu", "cpu")),
     S("translator.gpu_layers", 99, "LENSLATE_GPU_LAYERS", "Model layers on the GPU",
-      "Built-in runner: how much of the language model goes on the graphics card. 99 = all of it (fastest). "
-      "Lower numbers keep part of it in normal memory and leave GPU memory for a heavy game, but they are slower: "
-      "on a fast card (RTX 4060) a line took 5-6x as long with part of the model on the GPU and 10-20x with 0 "
-      "(processor only); on an old laptop card (GTX 1050) about 1.5x and 2x. All or nothing is the better choice.",
+      "Config file only. With Runs on = graphics card: how much of the language model goes on the card. 99 = all of "
+      "it. Lower numbers split it between the card and normal memory, which was slower than either end in tests "
+      "(on an RTX 4060 5-6x slower than all on the card); kept for models too big for the card.",
       lo=0, hi=999),
     S("translator.runner_port", 14367, "LENSLATE_RUNNER_PORT", "Built-in runner port",
       "The local port lenslate's built-in model runner listens on (only this computer can reach it).",

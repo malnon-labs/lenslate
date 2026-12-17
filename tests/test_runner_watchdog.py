@@ -68,7 +68,10 @@ class RunnerCommand(unittest.TestCase):
         runner = llm.Runner()
         proc = mock.Mock()
         proc.poll.return_value = 1                  # "exited": ensure() stops right after starting it
+        import hwcheck   # a fixed PC with a graphics card of its own (Runs on = automatic reads the hardware)
+        card = {"gpus": [{"vendor": "NVIDIA", "name": "Test", "dedicated": True, "vram_mb": 8192, "used_mb": 0}]}
         with mock.patch.object(llm, "port_owner", return_value=None), \
+                mock.patch.object(hwcheck, "summary", return_value=card), \
                 mock.patch.object(runner, "_serving", return_value=None), \
                 mock.patch.object(llm, "server_binary", return_value="/x/llama-server"), \
                 mock.patch.object(llm, "runtime_info", return_value=info), \

@@ -340,7 +340,7 @@ def data_texts(with_refs=False):
     return out if with_refs else [t for t, _ref in out]
 
 
-NOT_TEXT = {"warning", "success", "__other__", "lenslate", "lenslate %s",
+NOT_TEXT = {"warning", "success", "__other__", "__gguf__", "lenslate", "lenslate %s",
             "(described for the chosen model: llm_description)",    # markers and names, not words to translate
             # model and licence names: the same in every language
             "CC-BY-4.0", "Apache-2.0", "Gemma 4 E2B", "Qwen3.5 4B uncensored", "PLaMo 3 Translate 0.8B",

@@ -105,6 +105,16 @@ def install_runtime(progress=None, flavor=None):
 
 
 # ------------------------------------------------------------------------------------------------ backends
+def gpu_layers():
+    """Model layers on the graphics card for translator.device (hwcheck.model_on_card): 0 on the processor. A 0 left
+    in the config file from before Runs on existed means all layers once the card is chosen (it was the old way to
+    say "processor", and the window no longer shows the number)."""
+    import hwcheck
+    if not hwcheck.model_on_card():
+        return 0
+    return cfgmod.get("translator.gpu_layers") or 99
+
+
 def resolve(model):
     """-> ("builtin", gguf path) or ("ollama", ollama model name) for a configured model name."""
     import models
@@ -117,7 +127,7 @@ def resolve(model):
             return "ollama", m.ollama
         if pref == "builtin" or not m.ollama:
             raise RuntimeError("%s is not downloaded yet (lenslate models get %s)" % (m.title, m.name))
-    if model.endswith(".gguf") and os.path.isfile(os.path.expanduser(model)):
+    if model.lower().endswith(".gguf") and os.path.isfile(os.path.expanduser(model)):
         return "builtin", os.path.expanduser(model)
     return "ollama", model
 
@@ -145,6 +155,7 @@ class Runner:
         self.lock = threading.Lock()
         self.proc = None
         self.model = None
+        self.layers = None        # -ngl of the server this process started (None: not started here)
         atexit.register(self.stop)
 
     @property
@@ -169,7 +180,11 @@ class Runner:
                 raise RuntimeError("another user's program holds port %d; pick another with [translator] runner_port"
                                    % self.port)
             serving = self._serving()
-            if serving is not None and (serving == "?" or os.path.realpath(serving) == os.path.realpath(gguf)):
+            layers = gpu_layers()
+            same = serving is not None and (serving == "?" or os.path.realpath(serving) == os.path.realpath(gguf))
+            # a runner this process started with the model elsewhere (Runs on changed) starts again; one started by
+            # another lenslate process is reused as it is
+            if same and self.layers in (None, layers):
                 self.model = gguf
                 return
             if serving is not None:
@@ -180,7 +195,7 @@ class Runner:
             os.makedirs(cfgmod.CACHE_DIR, exist_ok=True)
             log = open(os.path.join(cfgmod.CACHE_DIR, "llama-server.log"), "a")
             cmd = [binary, "-m", gguf, "--host", "127.0.0.1", "--port", str(self.port),
-                   "-c", str(cfgmod.get("translator.num_ctx")), "-ngl", str(cfgmod.get("translator.gpu_layers")),
+                   "-c", str(cfgmod.get("translator.num_ctx")), "-ngl", str(layers),
                    "--jinja", "-np", "1", "--no-webui",
                    # its cache of old prompts in normal memory (8 GB by default) made the runner grow to 3-8.7 GB
                    # for no gain in speed (performance test 2026-12-16)
@@ -195,7 +210,7 @@ class Runner:
             self.proc = subprocess.Popen(["sh", "-c", WATCHDOG, "lenslate-runner", str(os.getpid())] + cmd,
                                          stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env)
             log.close()          # the server has its own handle
-            self.model = gguf
+            self.model, self.layers = gguf, layers
             for _ in range(600):   # loading a 3 GB model onto the GPU takes a few seconds
                 if self.proc.poll() is not None:
                     raise RuntimeError("llama-server exited (see ~/.cache/lenslate/llama-server.log)")
@@ -231,7 +246,14 @@ class Runner:
                     pass
             _remove_pid()
         self.proc = None
-        self.model = None
+        self.model = self.layers = None
+
+    def follow_device(self):
+        """Runs on changed: stop the server (also one another lenslate process started) so the next line starts it
+        on the new place; its graphics memory is free at once."""
+        with self.lock:
+            if self.proc is not None or _read_pid():
+                self._stop_locked(force_foreign=True)
 
     def stop(self, model=None):
         """Stop the server this process started (quitting: a server another lenslate process started and still uses
@@ -315,7 +337,8 @@ RUNNER = Runner()
 def _ollama_chat(model, messages, max_tokens, temperature, on_text, stop):
     body = json.dumps({
         "model": model, "stream": True, "keep_alive": "30m", "think": False,
-        "options": {"temperature": temperature, "num_predict": max_tokens, "num_ctx": cfgmod.get("translator.num_ctx")},
+        "options": dict({"temperature": temperature, "num_predict": max_tokens, "num_ctx": cfgmod.get("translator.num_ctx")},
+                        **({"num_gpu": 0} if gpu_layers() == 0 else {})),   # Runs on: the processor
         "messages": messages,
     }).encode()
     req = urllib.request.Request(cfgmod.get("translator.ollama_url"), body, {"Content-Type": "application/json"})

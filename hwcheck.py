@@ -153,6 +153,25 @@ def language_models(sources=None, target=None, kind="mt"):
 AUTO_LLMS = ("gemma-4-e2b", "plamo-3-translate-0.8b")   # the language models the setup picks by itself
 
 
+_DEDICATED = []   # whether this PC has a graphics card of its own, read once (it does not change while running)
+
+
+def model_on_card(info=None):
+    """True when the language model runs on the graphics card (translator.device): gpu = always, cpu = never,
+    auto = only with a graphics card of its own (integrated graphics were 5x slower than the processor, 2026-12-17).
+    info = a PC description (the setup window's); without it the hardware is read once per process."""
+    device = cfgmod.get("translator.device")
+    if device != "auto":
+        return device == "gpu"
+    if info is not None:
+        g = best_gpu(info)
+        return bool(g and g["dedicated"])
+    if not _DEDICATED:
+        g = best_gpu()
+        _DEDICATED.append(bool(g and g["dedicated"]))
+    return _DEDICATED[0]
+
+
 DESKTOP_ROOM_GB = 0.5   # graphics memory left for the desktop and browser next to the game and lenslate (estimate)
 
 
@@ -175,14 +194,15 @@ def pick_llm(sources=None, target=None, info=None):
     tgt = langs.target_code(target or cfgmod.get("translator.language"))
     if tgt == "en" and src - {"en"} == {"ja"}:
         return "plamo-3-translate-0.8b", _("Japanese into English: the most natural dialogue, little GPU memory")
-    if tgt != "pt" and not fits_next_to_game(models.BY_NAME["gemma-4-e2b"].vram_gb, info):
+    if tgt != "pt" and (cfgmod.get("translator.device") == "cpu"      # on the processor PLaMo is ~2x quicker too
+                        or not fits_next_to_game(models.BY_NAME["gemma-4-e2b"].vram_gb, info)):
         return "plamo-3-translate-0.8b", _("the small model: little GPU memory, and quick even on a weaker PC")
     return "gemma-4-e2b", _("handles every language you chose")
 
 
-def preset_needs(name, sources=None, target=None, llm=None):
-    """{"vram_gb", "ram_gb", "models": [catalog names], "ocr_gpu": bool, "nvidia": bool}. llm = the language model
-    to count instead of the configured one (the setup window's pick)."""
+def preset_needs(name, sources=None, target=None, llm=None, info=None):
+    """{"vram_gb", "ram_gb", "models": [catalog names], "ocr_gpu": bool, "nvidia": bool, "model_on_cpu": bool}.
+    llm = the language model to count instead of the configured one (the setup window's pick); info = the PC."""
     import models
     v = cfgmod.values_of(name)
     kind = v["translator.kind"]
@@ -191,7 +211,11 @@ def preset_needs(name, sources=None, target=None, llm=None):
         m = models.find(llm or v.get("translator.llm_model") or cfgmod.get("translator.llm_model"))
         if m is not None:            # a model of the user's own (Ollama): its size is not known here
             need["models"].append(m.name)
-            need["vram_gb"] += m.vram_gb or 0
+            if not model_on_card(info):   # Runs on: the processor (normal memory instead of the card's)
+                need["ram_gb"] += m.vram_gb or 0
+                need["model_on_cpu"] = True
+            else:
+                need["vram_gb"] += m.vram_gb or 0
         else:
             need["custom_model"] = v.get("translator.llm_model")
     elif kind != "online":
@@ -236,7 +260,7 @@ def check(name, info=None, sources=None, target=None, downloads=True, llm=None):
     """Problems with this preset on this PC: [text]. Empty = fits. Never changes anything."""
     import langs
     info = info or summary()
-    need = preset_needs(name, sources, target, llm)
+    need = preset_needs(name, sources, target, llm, info)
     g = best_gpu(info)
     out = []
     src = langs.sources(sources if sources is not None else cfgmod.get("translator.sources"))
@@ -245,6 +269,15 @@ def check(name, info=None, sources=None, target=None, downloads=True, llm=None):
                    "lone words (menus come from the ready-made lists); the language model reads more naturally."))
     if need["nvidia"] and not (g and g["vendor"] == "NVIDIA"):
         out.append(_("It reads text on the graphics card, which needs an NVIDIA card; none was found (the processor would read instead)."))
+    device = cfgmod.get("translator.device")
+    if need.get("model_on_cpu") and device == "auto":
+        out.append(_("This PC has %s: the language model runs on the processor, about 0.4-1 s per line (the "
+                     "small PLaMo model is the quickest there).")
+                   % ((_("only integrated %s graphics") % g["vendor"]) if g else _("no graphics card")))
+    elif device == "gpu" and need["models"] and cfgmod.values_of(name).get("translator.kind") == "llm" \
+            and g and not g["dedicated"]:
+        out.append(_("Runs on is set to the graphics card, but this PC has only integrated graphics: in tests they "
+                     "were 5x slower than the processor. Choose Automatic or Processor."))
     if need["vram_gb"]:
         if not g or not g["dedicated"]:
             out.append(_("It needs a graphics card with its own memory (about %.1f GB). This PC has %s: the language "
