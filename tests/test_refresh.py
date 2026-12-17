@@ -201,6 +201,17 @@ class MenusAndTabs(unittest.TestCase):
                           ("]", "]"), ("a[1] = b[2]", "a[1] = b[2]")):
             self.assertEqual(tf.strip_stray_brackets(raw), want)
 
+    def test_a_blinking_text_cursor_after_the_line_is_not_text(self):
+        import textflow as tf
+        # Narcissu (2026-12-10 recording): the "|" cursor after the last line was read as "1"
+        for raw, want in (("その向かいにあるのが喫煙ルーム。1", "その向かいにあるのが喫煙ルーム。"),
+                          ("「行こう」|", "「行こう」"), ("本当に？ l", "本当に？"), ("ルーム。", "ルーム。"),
+                          ("第1", "第1"), ("Level 1", "Level 1"), ("Stage 1!1", "Stage 1!1"), ("1", "1"),
+                          # English uses … too: a wrapped line ending in "… I" keeps its I
+                          ("I wanted to say… I", "I wanted to say… I"), ("Wait… l", "Wait… l"),
+                          ("Chapter…1", "Chapter…1")):
+            self.assertEqual(tf.strip_cursor(raw), want)
+
     def test_the_end_of_a_faint_small_line_is_dropped(self):
         import textflow as tf
         # a real screen: grey "Click to edit" under a profile name came back as "ick"

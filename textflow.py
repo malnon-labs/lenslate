@@ -458,6 +458,16 @@ _GLUED = re.compile(r"^\[[^\]]{1,30}\](?=[^\W\d_])")   # ASCII brackets only: �
 _OPEN, _CLOSE = "[【", "]】"
 
 
+# a blinking text cursor drawn after the last line, read as one more character ("喫煙ルーム。1", Narcissu): only
+# right after Chinese/Japanese sentence-ending punctuation that follows a Chinese/Japanese character (English uses
+# "…" too: "I wanted to say… I" keeps its I)
+_CURSOR = re.compile(r"(?<=[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af。！？」』…][。！？」』…])\s*[1lI|丨]$")
+
+
+def strip_cursor(text):
+    return _CURSOR.sub("", text)
+
+
 def strip_stray_brackets(text):
     """A lone square bracket at the very start or end of a line is the edge of a button or tab read as a character
     ("НОВИНКА]", "[モンスター", "Шпора Фарадея]" in Risk of Rain 2): it is taken off. Brackets that come in pairs

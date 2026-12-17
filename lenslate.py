@@ -1441,7 +1441,7 @@ class OcrPipeline(QThread):
                 weak = [ln["box"] for ln in got if ln.get("score", 1.0) < WEAK_SCORE]
                 got = tf.split_touching(tf.plausible(got, H))
                 for ln in got:   # kana anywhere on this screen: its kanji-only words are Japanese too (langs.source_of)
-                    ln["text"] = tf.strip_stray_brackets(tf.langs.fix_lookalikes(ln["text"]))   # ЖypHал -> Журнал, モ力 -> モカ, "НОВИНКА]"
+                    ln["text"] = tf.strip_cursor(tf.strip_stray_brackets(tf.langs.fix_lookalikes(ln["text"])))   # ЖypHал -> Журнал, モ力 -> モカ, "НОВИНКА]"
                     tf.langs.note(ln["text"])
                 if self.screen_shot and notif.enabled(cfgmod.get) and notif.WATCH.active():
                     # a notification the desktop gave no position for (Cinnamon, GNOME, the portal): its lines

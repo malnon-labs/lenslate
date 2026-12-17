@@ -3,6 +3,20 @@
 Newest first. The version is in `version.py` (`lenslate --version`). Dates are year-month-day.
 Lines marked *(cache)* make lenslate translate cached lines again: the old ones are kept in `<cache file>.old`.
 
+## Unreleased
+
+- Quick reading no longer leaves the end off the first line of dialogue ("「えっ、" for "「えっ、まだですか……」", "Mayb"
+  for "Maybe the blacksmith..."; it happened in every language): a newer text finder (PP-OCRv6 tiny) finds whole
+  lines, and finding text takes about a third less time and processor work. It is downloaded once (1.8 MB) on the
+  first read.
+- A blinking text cursor after the last line is no longer read as "1" at the end of the sentence.
+- The built-in model runner no longer keeps old prompts in normal memory: it used 3-8.7 GB of RAM for no gain in
+  speed, now 1-2.2 GB.
+- Chinese with the processor translator: lines inside “ ” no longer end in `"I" "`.
+- Reading uses 3 processor threads instead of 6 (as fast, half the processor work), and context is 5 earlier lines
+  instead of 3 (the best value in tests). Settings you changed yourself stay as they are.
+- The explanations of *Model layers on the GPU* and *Read text on the graphics card* say what tests measured.
+
 ## 0.5.0 - 2026-12-16
 
 - The browser extension (experimental, Firefox) grew up: a toolbar button translates every picture on a page and shows
