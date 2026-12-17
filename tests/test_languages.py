@@ -28,6 +28,29 @@ class OwnReaderLanguages(unittest.TestCase):
             os.environ.pop("LENSLATE_SOURCES")
             os.environ.pop("LENSLATE_READING")
 
+    def test_extra_careful_reading_uses_the_medium_models(self):
+        # PP-OCRv6 medium finds (small text 92% -> 100%, pixel fonts 75% -> 99%) and reads (2026-12-17)
+        for reading, model in (("accurate", "v6-medium"), ("fast", "v6-small"), ("ultrafast", "v6-small")):
+            os.environ["LENSLATE_READING"] = reading
+            try:
+                env = tf.OcrClient(os.getcwd(), False)._own_env()
+                self.assertEqual((env["LENSLATE_OCR_DET"], env["LENSLATE_OCR_REC"]), (model, model))
+            finally:
+                os.environ.pop("LENSLATE_READING")
+
+    def test_a_reading_change_restarts_the_helper_with_the_other_models(self):
+        c = tf.OcrClient(os.getcwd(), False)
+        c.proc = type("Running", (), {"poll": lambda self: None})()
+        c.started_env = c._env()                       # started with Quick
+        stopped = []
+        c.stop = lambda: stopped.append(True)
+        os.environ["LENSLATE_READING"] = "accurate"
+        try:
+            self.assertTrue(c.follow_config())
+        finally:
+            os.environ.pop("LENSLATE_READING")
+        self.assertEqual(stopped, [True])
+
     def test_lines_wanted_and_checked(self):
         self.assertTrue(langs.wants("새 게임", {"ko", "en"}, "en"))
         self.assertFalse(langs.wants("새 게임", {"ja", "zh", "en"}, "en"))    # not chosen: left alone

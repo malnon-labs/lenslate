@@ -58,5 +58,25 @@ class OcrEngine(unittest.TestCase):
         self.assertTrue(answers and "lines" in answers[-1], r.stdout[-300:] + r.stderr[-300:])
 
 
+    def test_models_it_cannot_download_fall_back_to_the_small_ones(self):
+        """Extra careful downloads its medium models on first use; offline, the helper reads with the small models
+        (and says why on stderr) instead of not starting at all. A model that is not on disk plus a dead proxy
+        stands in for offline."""
+        from PySide6.QtGui import QImage
+        img = os.path.join(tempfile.mkdtemp(dir=SCRATCH), "blank.png")
+        blank = QImage(64, 32, QImage.Format_RGB32)
+        blank.fill(0)
+        self.assertTrue(blank.save(img))
+        dead = "http://127.0.0.1:9"
+        env = dict(os.environ, LENSLATE_OCR_GPU="off", HF_HUB_OFFLINE="1", LENSLATE_OCR_DET="v5-server",
+                   LENSLATE_OCR_REC="v5-server", HTTP_PROXY=dead, HTTPS_PROXY=dead, http_proxy=dead, https_proxy=dead)
+        env.pop("LENSLATE_OCR_MODEL", None)
+        r = subprocess.run([ENGINE_PY, "-I", os.path.join(ROOT, "ocr_server.py")], input=json.dumps({"path": img}) + "\n",
+                           capture_output=True, text=True, timeout=300, cwd=SCRATCH, env=env)
+        answers = [json.loads(ln) for ln in r.stdout.splitlines() if ln.startswith("{")]
+        self.assertTrue(answers and "lines" in answers[-1], r.stdout[-300:] + r.stderr[-300:])
+        self.assertIn("small models", r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -15,7 +15,7 @@ import shutil
 import subprocess
 
 import config as cfgmod
-from i18n import _
+from i18n import N_, _
 
 VENDORS = {"0x10de": "NVIDIA", "0x1002": "AMD", "0x8086": "Intel"}
 GAME_ROOM_GB = 2.5      # GPU memory a typical game keeps for itself next to lenslate (rule of thumb, not measured)
@@ -195,6 +195,15 @@ def preset_needs(name, sources=None, target=None, llm=None):
     return need
 
 
+EXTRA_CAREFUL_DL_GB = 0.14    # PP-OCRv6 medium finder (62 MB) + reader (77 MB), downloaded by the OCR helper
+
+
+def extra_careful_models_present():
+    """True when the PP-OCRv6 medium finder and reader (Extra careful reading) are in the OCR engine."""
+    base = os.path.join(cfgmod.DATA_DIR, "engine", "lib", "python3*", "site-packages", "rapidocr", "models")
+    return all(glob.glob(os.path.join(base, "PP-OCRv6_%s_medium.onnx" % k)) for k in ("det", "rec"))
+
+
 def missing_downloads(name, sources=None, target=None, llm=None):
     """[(label, GB)] still to download for this preset."""
     import models
@@ -204,6 +213,8 @@ def missing_downloads(name, sources=None, target=None, llm=None):
            if not models.BY_NAME[m].installed()]
     if need["ocr_gpu"] and not ocrgpu.installed():
         out.append(("Reading on the graphics card (CUDA runtime)", OCR_GPU_DL_GB))
+    if cfgmod.values_of(name).get("ocr.reading") == "accurate" and not extra_careful_models_present():
+        out.append((N_("Extra careful reading models"), EXTRA_CAREFUL_DL_GB))
     return out
 
 

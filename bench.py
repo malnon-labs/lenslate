@@ -88,13 +88,25 @@ def decline():
         pass
 
 
+# the models Extra careful is measured with; measurements saved before (small models) do not count for it
+OCR_MODELS = "v6-medium"
+
+
 def load():
     try:
         with open(PATH) as f:
             data = json.load(f)
-        return data if data.get("hw") == hardware() else None
     except (OSError, ValueError):
         return None
+    if data.get("hw") != hardware():
+        return None
+    if data.get("ocr_models") != OCR_MODELS:      # Extra careful: "not measured" until Measure again
+        for k in ("ocr_accurate", "cpu_accurate", "ocr_gpu_all", "cpu_gpu_all"):
+            data.pop(k, None)
+        for sc in data.get("scenes", {}).values():
+            for k in [k for k in sc if k.startswith("accurate_")]:
+                del sc[k]
+    return data
 
 
 def _finder_side(path):
@@ -132,21 +144,28 @@ def _cpu_s(pid):
 def run(here, progress=lambda done, total, text="": None):
     import models
     import textflow as tf
-    res = {"hw": hardware(), "date": time.strftime("%Y-%m-%d %H:%M")}
+    res = {"hw": hardware(), "date": time.strftime("%Y-%m-%d %H:%M"), "ocr_models": OCR_MODELS}
     os.makedirs(cfgmod.CACHE_DIR, exist_ok=True)
     img = os.path.join(cfgmod.CACHE_DIR, "benchmark-sample.png")
     _sample_image(img)
     import ocrgpu
     steps = 100  # percent; whole screens take most of the time (18-78)
     progress(0, steps, "Starting the text reader (processor)")
-    cpu = {"LENSLATE_OCR_GPU": "off", "LENSLATE_OCR_READER": "paddle"}   # the processor numbers, whatever is set
-    ocr = tf.OcrClient(here, env=cpu)
+    # the processor numbers, whatever is set; each reading mode in its own helper with its own models
+    cpu = {"LENSLATE_OCR_GPU": "off", "LENSLATE_OCR_READER": "paddle"}
+    ocr = tf.OcrClient(here, env=dict(cpu, **tf.ocr_models("accurate")))
     try:   # (every helper is stopped even when a measurement fails: a GPU one holds ~1.6 GB of graphics memory)
         ocr.read(img)                                  # warm up (model load)
-        progress(4, steps, "Dialogue box: Careful reading, processor")
+        progress(4, steps, "Dialogue box: Extra careful reading, processor")
         c, t = _cpu_s(ocr.proc.pid), time.time()
         ocr.read(img); ocr.read(img)
         res["ocr_accurate"], res["cpu_accurate"] = (time.time() - t) / 2, (_cpu_s(ocr.proc.pid) - c) / 2
+    finally:
+        ocr.stop()
+    ocr = tf.OcrClient(here, env=dict(cpu, **tf.ocr_models("fast")))
+    try:
+        boxes, _s = ocr.detect(img, _finder_side(img))
+        ocr.read_lines(img, boxes)                     # warm up (model load)
         progress(7, steps, "Dialogue box: Quick reading, processor")
         c, t = _cpu_s(ocr.proc.pid), time.time()
         for _ in range(2):
@@ -157,7 +176,7 @@ def run(here, progress=lambda done, total, text="": None):
         ocr.stop()
     progress(10, steps, "Dialogue box: Ultrafast reading, processor")
     try:     # meikiocr finds and reads (Ultrafast preset)
-        ocr = tf.OcrClient(here, env=dict(cpu, LENSLATE_OCR_READER="meiki"))
+        ocr = tf.OcrClient(here, env=dict(cpu, LENSLATE_OCR_READER="meiki", **tf.ocr_models("ultrafast")))
         boxes, _s = ocr.detect(img, _finder_side(img))
         ocr.read_lines(img, boxes)                     # load
         c, t = _cpu_s(ocr.proc.pid), time.time()
@@ -171,13 +190,26 @@ def run(here, progress=lambda done, total, text="": None):
         ocr.stop()
     res["ocr_gpu_all"] = res["cpu_gpu_all"] = res["ocr_gpu_fast"] = res["cpu_gpu_fast"] = None
     if ocrgpu.installed() and ocrgpu.allowed():
-        progress(13, steps, "Dialogue box: Careful and Quick, graphics card")
-        try:
-            ocr = tf.OcrClient(here, env=dict(cpu, LENSLATE_OCR_GPU="all"))
+        progress(13, steps, "Dialogue box: Extra careful and Quick, graphics card")
+        gpu = dict(cpu, LENSLATE_OCR_GPU="all")
+        ocr = None
+        try:   # Extra careful and Quick apart: one failing (e.g. out of graphics memory) keeps the other's numbers
+            ocr = tf.OcrClient(here, env=dict(gpu, **tf.ocr_models("accurate")))
             ocr.read(img); ocr.read(img)               # load + first GPU run
             c, t = _cpu_s(ocr.proc.pid), time.time()
             ocr.read(img); ocr.read(img)
             res["ocr_gpu_all"], res["cpu_gpu_all"] = (time.time() - t) / 2, (_cpu_s(ocr.proc.pid) - c) / 2
+        except Exception:  # noqa: BLE001 - "not measured"
+            pass
+        finally:
+            if ocr is not None:
+                ocr.stop()
+        ocr = None
+        try:
+            ocr = tf.OcrClient(here, env=dict(gpu, **tf.ocr_models("fast")))
+            for _ in range(2):                         # load + first GPU run
+                boxes, _s = ocr.detect(img, _finder_side(img))
+                ocr.read_lines(img, boxes)
             c, t = _cpu_s(ocr.proc.pid), time.time()
             for _ in range(2):                         # quick reading on the graphics card (Fastest)
                 boxes, _s = ocr.detect(img, _finder_side(img))
@@ -186,10 +218,11 @@ def run(here, progress=lambda done, total, text="": None):
         except Exception:  # noqa: BLE001 - no usable GPU: the estimate says "not measured"
             pass
         finally:
-            ocr.stop()
+            if ocr is not None:
+                ocr.stop()
 
     progress(18, steps, "Whole screens")
-    res["scenes"] = measure_scenes(here, res.get("ocr_gpu_all") is not None,
+    res["scenes"] = measure_scenes(here, res.get("ocr_gpu_all") is not None or res.get("ocr_gpu_fast") is not None,
                                    lambda text, frac=0.0: progress(18 + 60 * frac, steps, text))
 
     def per_line(kind, model=None):
@@ -226,6 +259,9 @@ def run(here, progress=lambda done, total, text="": None):
         os.remove(os.path.join(cfgmod.CACHE_DIR, "benchmark-cache.json"))
     except OSError:
         pass
+    import hwcheck
+    if not hwcheck.extra_careful_models_present():   # its helper fell back to the small models (offline)
+        del res["ocr_models"]                         # load(): Extra careful "not measured"
     with open(PATH, "w") as f:
         json.dump(res, f, indent=1)
     progress(steps, steps, "done")
@@ -254,15 +290,17 @@ def measure_scenes(here, gpu, progress=lambda text, frac=0.0: None, repeats=3):
     scenes = {key: {"title": title} for key, title, _f in SCENES}
     shots = {key: os.path.join(here, "samples", "testbench", fn) for key, _t, fn in SCENES}
     # each helper gets its settings as env= (never os.environ: the GUI reads settings in this process)
-    runs_plan = [(d, r) for d in ["cpu"] + (["gpu"] if gpu else []) for r in ("paddle", "meiki")]
-    for n, (dev, reader) in enumerate(runs_plan):
-        env = {"LENSLATE_OCR_GPU": "all" if dev == "gpu" else "off", "LENSLATE_OCR_READER": reader}
-        label = "Whole screens, %s reading, %s" % ("Ultrafast" if reader == "meiki" else "Careful and Quick",
-                                                   "graphics card" if dev == "gpu" else "processor")
+    # one helper per reading mode, with that mode's models (Extra careful: the medium ones)
+    runs_plan = [(d, m) for d in ["cpu"] + (["gpu"] if gpu else []) for m in ("accurate", "fast", "ultrafast")]
+    names = {"accurate": "Extra careful", "fast": "Quick", "ultrafast": "Ultrafast"}
+    for n, (dev, mode) in enumerate(runs_plan):
+        env = {"LENSLATE_OCR_GPU": "all" if dev == "gpu" else "off",
+               "LENSLATE_OCR_READER": "meiki" if mode == "ultrafast" else "paddle", **tf.ocr_models(mode)}
+        label = "Whole screens, %s reading, %s" % (names[mode], "graphics card" if dev == "gpu" else "processor")
         progress(label + ": starting, one untimed warm-up read of each screen", n / len(runs_plan))
         ocr = tf.OcrClient(here, env=env)
         try:
-            modes = ("accurate", "fast") if reader == "paddle" else ("ultrafast",)
+            modes = (mode,)
 
             def read(path, mode):
                 t = time.time()
@@ -281,8 +319,8 @@ def measure_scenes(here, gpu, progress=lambda text, frac=0.0: None, repeats=3):
                 for mode in modes:
                     runs = [read(path, mode) for _ in range(repeats)]
                     scenes[key]["%s_%s" % (mode, dev)] = statistics.median(r[0] for r in runs)
-                    if mode == "accurate" and dev == "cpu":
-                        scenes[key]["lines"] = len(runs[0][1])
+                    if dev == "cpu" and (mode == "accurate" or "lines" not in scenes[key]):   # (Extra careful
+                        scenes[key]["lines"] = len(runs[0][1])        # finds the most; Quick if it could not run)
         except Exception:  # noqa: BLE001 - e.g. meikiocr missing: that mode says "not measured"
             pass
         finally:

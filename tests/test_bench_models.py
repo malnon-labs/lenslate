@@ -1,0 +1,110 @@
+"""Measure again times each reading mode with the models that mode really uses: Extra careful reads with the
+PP-OCRv6 medium finder and reader, Quick and Ultrafast with the small ones (2026-12-17: one helper measured both
+modes, so Extra careful was timed with the small models, or Quick with the medium ones)."""
+import json
+import os
+import unittest
+from unittest import mock
+
+from tests import SCRATCH  # noqa: F401
+
+import bench
+import textflow as tf
+
+
+class FakeHelper:
+    made = []
+
+    def __init__(self, here, env=None, **kw):
+        self.env = dict(env or {})
+        self.calls = set()
+        FakeHelper.made.append(self)
+
+    def read(self, path):
+        self.calls.add("read")
+        return [{"text": "x"}], {}
+
+    def detect(self, path, side):
+        self.calls.add("detect")
+        return [], {}
+
+    def read_lines(self, path, boxes):
+        self.calls.add("read_lines")
+        return [], {}
+
+    def stop(self):
+        pass
+
+
+class EachModeItsOwnModels(unittest.TestCase):
+    def test_whole_screens(self):
+        FakeHelper.made = []
+        with mock.patch.object(tf, "OcrClient", FakeHelper):
+            bench.measure_scenes(os.getcwd(), True, repeats=1)
+        self.assertTrue(FakeHelper.made)
+        for h in FakeHelper.made:
+            models = (h.env.get("LENSLATE_OCR_DET"), h.env.get("LENSLATE_OCR_REC"))
+            if "read" in h.calls:          # a full-size read = Extra careful
+                self.assertEqual(models, ("v6-medium", "v6-medium"))
+                self.assertNotIn("read_lines", h.calls)
+            else:
+                self.assertEqual(models, ("v6-small", "v6-small"))
+
+    def test_measurements_from_before_the_medium_models_do_not_count_for_extra_careful(self):
+        old = {"hw": bench.hardware(), "ocr_accurate": 1.0, "cpu_accurate": 2.0, "ocr_gpu_all": 0.3,
+               "ocr_fast": 0.5, "scenes": {"s": {"accurate_cpu": 1.5, "fast_cpu": 0.6, "lines": 3}}}
+        keep = bench.PATH
+        bench.PATH = os.path.join(SCRATCH, "benchmark-old-test.json")
+        try:
+            with open(bench.PATH, "w") as f:
+                json.dump(old, f)
+            data = bench.load()
+            self.assertEqual(data["ocr_fast"], 0.5)
+            self.assertEqual(data["scenes"]["s"]["fast_cpu"], 0.6)
+            for k in ("ocr_accurate", "cpu_accurate", "ocr_gpu_all"):
+                self.assertNotIn(k, data)
+            self.assertNotIn("accurate_cpu", data["scenes"]["s"])
+            with open(bench.PATH, "w") as f:
+                json.dump(dict(old, ocr_models=bench.OCR_MODELS), f)
+            self.assertEqual(bench.load()["ocr_accurate"], 1.0)
+        finally:
+            bench.PATH = keep
+
+
+class ExtraCarefulDownload(unittest.TestCase):
+    """Its 140 MB of models are listed as a download until they are in the engine (test data folder: none)."""
+    def setUp(self):
+        import config as cfgmod
+        self.cfg = cfgmod
+        self.models = os.path.join(cfgmod.DATA_DIR, "engine", "lib", "python3.12", "site-packages", "rapidocr",
+                                   "models")
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(os.path.join(self.cfg.DATA_DIR, "engine"), ignore_errors=True)
+
+    def needs(self, reading):
+        import hwcheck
+        v = {"translator.kind": "online", "ocr.reading": reading, "ocr.gpu": "off"}
+        return [label for label, _gb in hwcheck.missing_downloads(v)]
+
+    def test_listed_until_present(self):
+        import hwcheck
+        self.assertIn("Extra careful reading models", self.needs("accurate"))
+        self.assertNotIn("Extra careful reading models", self.needs("fast"))
+        os.makedirs(self.models)
+        for f in ("PP-OCRv6_det_medium.onnx", "PP-OCRv6_rec_medium.onnx"):
+            open(os.path.join(self.models, f), "w").close()
+        self.assertTrue(hwcheck.extra_careful_models_present())
+        self.assertNotIn("Extra careful reading models", self.needs("accurate"))
+
+
+class UltrafastFallbackStaysSmall(unittest.TestCase):
+    def test_models_per_reading(self):
+        self.assertEqual(tf.ocr_models("accurate"), {"LENSLATE_OCR_DET": "v6-medium", "LENSLATE_OCR_REC": "v6-medium"})
+        self.assertEqual(tf.ocr_models("fast"), {"LENSLATE_OCR_DET": "v6-small", "LENSLATE_OCR_REC": "v6-small"})
+        self.assertEqual(tf.ocr_models("ultrafast"), tf.ocr_models("fast"))
+
+
+if __name__ == "__main__":
+    unittest.main()

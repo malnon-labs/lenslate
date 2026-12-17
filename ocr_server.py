@@ -7,8 +7,9 @@ Protocol: one JSON object per line on stdin  {"path": "/run/user/1000/x.png", "s
 Models: PP-OCRv6 small finder + reader (testbench 2026-11-10 on my real screenshots: v6 small 99.6% vs v5 mobile
 99.4%, ~10-25% less processor time; both beat the removed server models, which were 1.4-3x slower), PP-OCRv6 tiny for
 the quick finder (2026-12-17: PP-OCRv5 mobile left the end off first dialogue lines - 「えっ、 for 「えっ、まだですか……」 -
-in every language; tiny found them, 97.6% vs 93.8% of 39 test screens, as good on 117 real game frames, ~1/3 faster). Careful reading never resizes the image (upscaling small
-crops made them ~15x slower; downscaling big ones loses small text).
+in every language; tiny found them, 97.6% vs 93.8% of 39 test screens, as good on 117 real game frames, ~1/3 faster).
+Extra careful reading (LENSLATE_OCR_DET / _REC = v6-medium) finds and reads with PP-OCRv6 medium and never resizes
+the image (upscaling small crops made them ~15x slower; downscaling big ones loses small text).
 Reader "meiki" (LENSLATE_OCR_READER, the Ultrafast preset): meikiocr, a reader trained on Japanese game text, ~7x
 less processor work; Japanese only (lines that come back as Latin text are read again by the PaddleOCR reader).
 """
@@ -102,6 +103,11 @@ def _model(spec):
 _spec = os.environ.get("LENSLATE_OCR_MODEL", "") or "v6-small"
 GATE_MODEL = _model(os.environ.get("LENSLATE_OCR_GATE", "") or "v6-tiny")
 DET_MODEL, REC_MODEL = (_model(x) for x in (_spec.split("/") if "/" in _spec else (_spec, _spec)))
+# Extra careful reading: PP-OCRv6 medium finds and reads (LENSLATE_OCR_DET / _REC; downloaded on first use; small
+# text 92% -> 100% and pixel fonts 75% -> 99% on the 39 test screens, several times slower; 2026-12-17). The quick
+# finder stays tiny. An explicit LENSLATE_OCR_MODEL wins (measurements).
+if not os.environ.get("LENSLATE_OCR_MODEL"):
+    DET_MODEL, REC_MODEL = (_model(os.environ.get(k, "") or "v6-small") for k in ("LENSLATE_OCR_DET", "LENSLATE_OCR_REC"))
 # Korean and Russian (LENSLATE_OCR_SCRIPT = korean | eslav, from "Translate from"): the main reader has no Hangul or
 # Cyrillic (PP-OCRv6 covers Chinese, Japanese and Latin scripts only), so PP-OCRv5's reader for that script is used
 # (it reads English letters and digits too). RapidOCR downloads it on first use (~8 MB, checksum checked).
@@ -158,7 +164,8 @@ class Engine:
 
 NO_SHRINK = 8192   # see "Global.max_side_len" below
 
-engine = Engine({
+def _main_engine():
+    return Engine({
     "Det.ocr_version": DET_MODEL[0], "Det.model_type": DET_MODEL[1],
     "Rec.ocr_version": REC_MODEL[0], "Rec.model_type": REC_MODEL[1], **REC_LANG,
     "Det.limit_type": "max", "Det.limit_side_len": 4096,
@@ -172,7 +179,26 @@ engine = Engine({
     "Global.log_level": "error",
     # 3 threads were as fast as 6 or 12 here (test 2026-12-17); the rest stays free for the game
     "EngineConfig.onnxruntime.intra_op_num_threads": int(os.environ.get("LENSLATE_OCR_THREADS", "3")),
-}, GPU_MODE == "all")
+    }, GPU_MODE == "all")
+
+
+_SMALL = _model("v6-small")
+# Extra careful asked for bigger models (not a measurement, which names its models in LENSLATE_OCR_MODEL)
+_BIGGER = not os.environ.get("LENSLATE_OCR_MODEL") and (DET_MODEL != _SMALL or (REC_MODEL != _SMALL and not REC_LANG))
+try:
+    engine = _main_engine()
+    if _BIGGER:            # RapidOCR downloads on the first read: load them now, so a failure can fall back
+        engine.e._load_det_model(), engine.e._load_rec_model()
+except Exception as e:  # noqa: BLE001 - e.g. Extra careful's medium models cannot be downloaded (offline)
+    if not _BIGGER:
+        raise
+    print("lenslate OCR: could not load the %s models (%s); reading with the small models" % (
+        "/".join("%s-%s" % (m[0].value, m[1].value) for m in (DET_MODEL, REC_MODEL)), str(e)[:150]),
+        file=sys.stderr, flush=True)
+    DET_MODEL = _SMALL
+    if not REC_LANG:          # (Korean / Russian keep their own reader)
+        REC_MODEL = _SMALL
+    engine = _main_engine()
 
 
 # fast text *detector* used as a gate before the expensive OCR: finds where text is, does not read it

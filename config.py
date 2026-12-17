@@ -266,12 +266,14 @@ SCHEMA = [
       "Processor threads used for reading text from the screen. 3 was as fast as 6 or 12 in tests, and the rest of "
       "the processor stays free for the game.", lo=1, hi=64),
     S("ocr.reading", "fast", "LENSLATE_READING", "Reading",
-      "accurate = the text finder looks at every area at full size and small text is read again enlarged: finds "
-      "small and faint text (version numbers, hints, small UI). fast = the finder looks once (shrunk to at most "
-      "1920 px) and its lines go straight to the reader: 2-3x faster, but small or faint text can be missed. "
-      "ultrafast = like fast, but meikiocr (a reader trained on Japanese game text) finds and reads: ~6x faster "
-      "and ~7x less processor work than fast; Japanese only (English lines are read by the normal reader, Chinese "
-      "comes out wrong).", choices=("accurate", "fast", "ultrafast")),
+      "accurate (Extra careful) = a much bigger finder model looks at every area at full size and small text is "
+      "read again enlarged: read every small line and pixel font in tests, but MUCH slower (3-8 s a 1080p screen "
+      "on a desktop processor, ~20 s on a laptop one, 0.2-7 s on the graphics card; one-time 140 MB download). "
+      "fast = a small finder looks once (shrunk to at most 1920 px) and its lines go straight to the reader: "
+      "3-15x faster, but about 1 small line in 14 is missed. "
+      "ultrafast = like fast, but meikiocr (a reader trained on Japanese game text) finds and reads: ~1.5x faster "
+      "than fast; Japanese only (English lines are read by the normal reader, Chinese comes out wrong).",
+      choices=("accurate", "fast", "ultrafast")),
     S("ocr.ultrafast_fallback", True, "LENSLATE_ULTRAFAST_FALLBACK", "Try Ultrafast on sparse Japanese",
       "When an area with Japanese text comes back with only a few lines, it is read once more with Ultrafast "
       "(meikiocr, trained on Japanese game text), and the reading that found more text is kept. Small pixel fonts "

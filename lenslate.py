@@ -2588,7 +2588,7 @@ class Daemon(QObject):
         self._gpu_check.timeout.connect(self.check_gpu)
         self._gpu_check.start(15000)
         # the second reader for sparse Japanese areas (started only when first needed; see tf.ultrafast_wanted)
-        self.ocr_ultra = tf.OcrClient(HERE, DEBUG, env={"LENSLATE_OCR_READER": "meiki"})
+        self.ocr_ultra = tf.OcrClient(HERE, DEBUG, env={"LENSLATE_OCR_READER": "meiki", **tf.ocr_models("ultrafast")})
         # self.cache: translation cache + the model that fills it (llm or mt; `lenslate translator`)
         kind, llm = wanted_translator()
         self.cache = tf.Translator(HERE, CACHE_PATH, LANG, llm, OLLAMA, kind, DEBUG)

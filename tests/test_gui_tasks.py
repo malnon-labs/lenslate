@@ -201,20 +201,19 @@ class SelfChangedSettings(unittest.TestCase):
         self.cfg.set_many(self.keep)
 
     def test_a_new_config_is_not_switched(self):
-        self.assertEqual(self.cfg.BY_KEY["ocr.reading"].default, "fast")   # Careful is retired: never the default
+        self.assertEqual(self.cfg.BY_KEY["ocr.reading"].default, "fast")   # Extra careful is slow: never the default
         win = self.gui.MainWindow()
         self.assertTrue(win.notice_bar.isHidden())
         win.close()
 
-    def test_a_retired_choice_is_switched_with_a_notice_that_stays(self):
+    def test_extra_careful_is_offered_again_and_kept(self):
+        # Careful was retired 2026-11-10; with PP-OCRv6 medium as its finder it reads what Quick misses (2026-12-17)
         self.cfg.set("ocr.reading", "accurate")
         win = self.gui.MainWindow()
-        self.assertEqual(self.cfg.get("ocr.reading"), "fast")
-        self.assertFalse(win.notice_bar.isHidden())
-        self.assertIn("Careful", win.notice_text.text())
-        self.assertTrue(win.notice_undo.isHidden())      # nothing to go back to: Careful is not offered
-        win.say("something else")                        # a help-bar message does not remove it
-        self.assertFalse(win.notice_bar.isHidden())
+        self.assertEqual(self.cfg.get("ocr.reading"), "accurate")
+        self.assertTrue(win.notice_bar.isHidden())
+        self.assertEqual(self.gui.CHOICE_LABELS["ocr.reading"]["accurate"], "Extra careful")
+        self.assertNotIn(("ocr.reading", "accurate"), self.gui.RETIRED)
         win.close()
 
     def test_undo_after_a_language_change(self):

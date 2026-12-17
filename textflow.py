@@ -152,7 +152,8 @@ class HelperClient:
                 # Korean / Russian: their own PaddleOCR reader; Ultrafast (meikiocr) reads Japanese only
                 "LENSLATE_OCR_SCRIPT": script,
                 "LENSLATE_OCR_READER": "meiki" if (cfgmod.get("ocr.reading") == "ultrafast" and script == "cjk")
-                else "paddle"}
+                else "paddle",
+                **ocr_models(cfgmod.get("ocr.reading"))}
 
     def _launch_env(self, env):
         """The environment the helper really starts with (the OCR helper may swap the GPU for the processor)."""
@@ -170,7 +171,8 @@ class HelperClient:
             return None
         try:
             if self.proc is not None and getattr(self, "started_env", None) is not None:
-                keys = ("LENSLATE_OCR_GPU", "LENSLATE_OCR_THREADS", "LENSLATE_OCR_READER", "LENSLATE_OCR_SCRIPT")
+                keys = ("LENSLATE_OCR_GPU", "LENSLATE_OCR_THREADS", "LENSLATE_OCR_READER", "LENSLATE_OCR_SCRIPT",
+                        "LENSLATE_OCR_DET", "LENSLATE_OCR_REC")
                 if any(self._env().get(k) != self.started_env.get(k) for k in keys):
                     self.stop()
                     return True
@@ -274,6 +276,14 @@ def device_switch(on_gpu, free_mb, need_mb):
     if on_gpu:
         return "cpu" if free_mb < LOW_FREE_MB else None
     return "gpu" if free_mb >= need_mb + BACK_MARGIN_MB else None
+
+
+def ocr_models(reading):
+    """The OCR helper's finder and reader for a reading mode. Extra careful (accurate): PP-OCRv6 medium finds and
+    reads (small text 92% -> 100%, pixel fonts 75% -> 99%, several times slower; test 2026-12-17); the others the
+    small models. Korean and Russian keep their own readers (ocr_server)."""
+    m = "v6-medium" if reading == "accurate" else "v6-small"
+    return {"LENSLATE_OCR_DET": m, "LENSLATE_OCR_REC": m}
 
 
 class OcrClient(HelperClient):

@@ -417,7 +417,7 @@ _ULTRA = []   # the second reader for sparse Japanese areas (one per testbench r
 def _ultra():
     import textflow as tf
     if not _ULTRA:
-        _ULTRA.append(tf.OcrClient(HERE, env={"LENSLATE_OCR_READER": "meiki"}))
+        _ULTRA.append(tf.OcrClient(HERE, env={"LENSLATE_OCR_READER": "meiki", **tf.ocr_models("ultrafast")}))
     return _ULTRA[0]
 
 
