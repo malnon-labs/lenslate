@@ -49,12 +49,10 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
   Japanese, but the Reading row always shows it, greyed out when Japanese is not in "Translate from". It should not
   appear at all unless Japanese is chosen there, or, with "Auto", once Japanese has actually been read on screen; if
   it is in use and the Japanese goes, reading switches to Quick with a notice.
-- **Tiny translation models for weaker PCs** (owner's request, 2026-12-17). Test, on the laptop (GTX 1050), models
-  under ~1.5 GB that might do at least half as well as Gemma: VoxNexus-MT-0.6B (33 languages, ~350 MB at 4 bits;
-  encoder-decoder, may need its own runner instead of llama.cpp), NiuTrans LMT-60-0.6B (60 languages), Hy-MT2 1.8B
-  at 2 bits (~0.5 GB; the 4-bit one is in the catalog), CAT-Translate 1.4B (Japanese-English, MIT). Same texts and
-  scoring as the 2026-12-16 test; a model joins the catalog only if it beats quickmt clearly at a size a 2-4 GB card
-  can hold next to a game.
+- **PLaMo 0.8B for the No GPU preset?** Tested on 2026-12-17 on an old laptop: no new tiny model (LMT-60 0.6B and
+  1.7B, CAT-Translate 1.4B) beat PLaMo 3 Translate 0.8B, which needs 0.41 s a line and 0.9 GB of RAM on the processor
+  alone. The No GPU preset uses quickmt (0.04 s a line, clearly weaker: Chinese 42 vs 68, menus 35% vs 67%). Decide
+  whether No GPU should offer PLaMo on the processor as the better-but-slower choice.
 - **Hunt for reading and layout bugs on real visual novels**, in games written in different languages (Japanese,
   Chinese, Korean, Russian, English), with the debug recording on. Every script breaks differently: a Russian
   abbreviation read in the wrong case split a line into two cards, and nothing but playing would have found it.
