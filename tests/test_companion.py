@@ -121,10 +121,21 @@ class Panel(unittest.TestCase):
         texts = [a.text() for m in p.menuBar().actions() for a in m.menu().actions() if a.text()]
         self.assertEqual(len(texts), len(set(texts)))
 
-    def test_quality_shows_the_preset_in_use(self):
+    def test_quality_shows_the_level_in_use(self):
+        """0.6: Quick / Balanced / Detailed (the presets became "Runs on" in the settings)."""
         p = self.make(FakeOverlay(RUNNING))
-        cur = cfgmod.current_preset()
-        self.assertEqual(p.level.currentData(), cur)
+        self.assertEqual(p.level.currentData(), cfgmod.current_level())
+        self.assertEqual([p.level.itemData(i) for i in range(3)], list(cfgmod.LEVEL_ORDER))
+
+    def test_picking_a_level_sets_it(self):
+        keys = ("translator.kind", "translator.llm_model", "ocr.reading")
+        was = {k: cfgmod.get(k) for k in keys}
+        self.addCleanup(cfgmod.set_many, was)
+        p = self.make(FakeOverlay(RUNNING))
+        p.settings().offer_model = lambda: None          # (no download question in a test)
+        p.pick_level("quick")
+        self.assertEqual(cfgmod.current_level(), "quick")
+        self.assertEqual(p.level.currentData(), "quick")
 
     def test_theme_menu_sets_the_theme(self):
         self.addCleanup(cfgmod.set, "appearance.theme", "system")

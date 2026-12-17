@@ -14,6 +14,23 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   Appearance, Games, Pictures, Voices & study, Saved translations, Help & about), with a search box: type a word and
   only the pages that have it stay, the matching settings are marked and folds holding them open. No Home page any
   more; screen sharing and *Remember the area* moved to Cards & timing. Old page names still work with `--page=`.
+- Quality levels instead of the presets (the roadmap's redesign): **Quick** (quickmt, with Sugoi for Japanese; on
+  the processor), **Balanced** (PLaMo 3 Translate 0.8B; Gemma 4 E2B where PLaMo lacks your language) and
+  **Detailed** (Gemma 4 E4B with Extra careful reading; PLaMo for Chinese). Pick one in the window's Quality list or
+  on Languages & quality; `lenslate level NAME` from the command line. A model that is not downloaded yet is
+  offered first. The old presets now only say how much the graphics card is used (*Graphics card use*: Processor
+  only, Card translates, Card does everything) and no longer change the translator; their names still work in old
+  config files and in `lenslate preset`.
+- Gemma 4 E4B (5.0 GB download, 3.2 GB of graphics memory) is in the model list: the best translations in the
+  2026-12-17 tests.
+- Recent areas: the last five areas picked are offered again (File > Recent areas, and under *Pick* while nothing is
+  picked), with the game's name once lenslate saw it. Only the monitor, the rectangle and the game's id are kept;
+  *Forget area* and *Clear recent areas* delete them.
+- The bar on the cards: rest the mouse pointer on a card for half a second and a small bar shows above it: Again,
+  Auto, Original (the text it was translated from), Copy, Read aloud, Fix (type your wording right there, Enter
+  saves) and Hide. Only the bar takes clicks, everything else goes to the game, and it goes when the pointer leaves.
+  Needs a desktop that tells where the pointer is (KDE, X11, Hyprland); Cards & timing > *Bar on the cards* turns it
+  off.
 - New Appearance page (also View > Appearance…): light, dark or follow the system; the accent colour (eight or any
   other); square, slightly round or round corners; compact, normal or roomy spacing; smaller, normal or bigger text.
   Every change shows at once.

@@ -106,9 +106,10 @@ SECTIONS = {
 }
 
 SCHEMA = [
-    S("general.preset", "balanced", "LENSLATE_PRESET", "Preset",
-      "The last preset you picked: nogpu, balanced or fastest (custom when you changed a step by hand). Picking "
-      "one sets the reading, where it runs and the translator together; your language model choice is kept.",
+    S("general.preset", "balanced", "LENSLATE_PRESET", "Graphics card use",
+      "Where lenslate runs, as picked last: nogpu (the processor only), balanced (the language model on the graphics "
+      "card) or fastest (reading on the graphics card too); custom when you changed it by hand. The quality "
+      "(Quick, Balanced, Detailed) is a choice of its own: `lenslate level`.",
       choices=("nogpu", "balanced", "fastest", "custom"),
       # 2026-11-10: seven presets became three. Old names: Light -> No GPU, Fast -> Balanced; the rest (Careful
       # reading, Sugoi, Ultrafast as presets) are steps you can still pick, so they read as custom.
@@ -238,6 +239,11 @@ SCHEMA = [
       "all: every translation in the area. pointer: only the translation under the mouse pointer, the rest of the "
       "screen stays as the game drew it (works on KDE, X11 desktops and Hyprland; elsewhere all cards are shown).",
       choices=("all", "pointer")),
+    S("overlay.card_bar", True, "LENSLATE_CARD_BAR", "Bar on the cards",
+      "Rest the mouse pointer on a card for half a second and a small bar shows above it: Again, Auto, Original "
+      "(the text it was translated from), Copy, Read aloud, Fix (correct it right there) and Hide. Only the bar "
+      "takes clicks; it goes when the pointer leaves. Needs a desktop that tells where the pointer is (KDE, X11, "
+      "Hyprland)."),
     S("overlay.fade", True, "LENSLATE_FADE", "Fade in new cards",
       "New translations fade in over a tenth of a second instead of appearing at once. Turn it off to have no "
       "motion at all."),
@@ -678,32 +684,96 @@ def models_dir():
 
 # ------------------------------------------------------------------------------------------------- presets
 # A preset sets several settings at once. Changing any of them by hand makes the preset "custom".
-# Three, by how much of the PC lenslate may use (decided 2026-11-10). They never set the language model (a model
-# you chose stays) or the typewriter wait (Overlay page). Careful reading, Ultrafast and Sugoi are step options.
+# Three, by how much of the PC lenslate may use (decided 2026-11-10). Since 0.6 they say only WHERE things run (the
+# window: Graphics card use); how good the translation is, is the quality level (LEVELS below). The keys stay the
+# same, so old config files and `lenslate preset NAME` keep working. The window calls the row "Graphics card use".
 PRESETS = {
     "nogpu": {
-        "label": "No GPU",
+        "label": "Processor only",
         "summary": "Everything on the processor: no graphics-card memory at all. For weaker PCs and games that "
                    "need the whole graphics card.",
-        "tradeoff": "Word-for-word translations (quickmt): fine for menus, stiff on dialogue, no names or context.",
-        "values": {"ocr.reading": "fast", "ocr.gpu": "off", "translator.kind": "mt"},
+        "tradeoff": "Slower with a language model (Balanced and Detailed): about 0.4-1 s a line instead of 0.1-0.3.",
+        "values": {"ocr.gpu": "off", "translator.device": "cpu"},
+        # what the estimates, the hardware check and the first setup take with it (not set by the Graphics card use row)
+        "assumes": {"ocr.reading": "fast", "translator.kind": "mt"},
     },
     "balanced": {
-        "label": "Balanced",
-        "summary": "Reading on the processor, the language model on the graphics card: natural translations.",
-        "tradeoff": "Uses graphics memory for the language model (0.6-1.7 GB, depending on your languages); the "
-                    "game shares the processor while text is read.",
-        "values": {"ocr.reading": "fast", "ocr.gpu": "off", "translator.kind": "llm"},
+        "label": "Card translates",
+        "summary": "Reading on the processor, the language model on the graphics card.",
+        "tradeoff": "Uses graphics memory for the language model (0.5-3.2 GB, depending on the quality and your "
+                    "languages); the game shares the processor while text is read.",
+        "values": {"ocr.gpu": "off", "translator.device": "auto"},
+        "assumes": {"ocr.reading": "fast", "translator.kind": "llm"},
     },
     "fastest": {
-        "label": "Fastest",
+        "label": "Card does everything",
         "summary": "Reading and translating on the graphics card: whole screens about 2x faster, the processor "
                    "stays almost idle.",
         "tradeoff": "NVIDIA only. More graphics memory (reading ~0.7-1.2 GB + the language model) and a one-time "
                     "3.4 GB download. When that memory is not free, the processor reads instead (you get a notice).",
-        "values": {"ocr.reading": "fast", "ocr.gpu": "all", "translator.kind": "llm"},
+        "values": {"ocr.gpu": "all", "translator.device": "auto"},
+        "assumes": {"ocr.reading": "fast", "translator.kind": "llm"},
     },
 }
+
+# Quality levels (roadmap "Redesign of How it reads and translates", decided 2026-12-17; measured in
+# lenslate-notes/perf-2026-12-16): they set the translator, its model and how carefully the screen is read.
+LEVELS = {
+    "quick": {"label": "Quick",
+              "summary": "Small translators on the processor (quickmt; Sugoi for Japanese dialogue): 0.04-0.1 s a "
+                         "line, no graphics card needed.",
+              "tradeoff": "Fine for menus, stiffer on dialogue; no context, names can change between lines."},
+    "balanced": {"label": "Balanced",
+                 "summary": "A small translation model (PLaMo 0.8B; Gemma E2B where PLaMo lacks your language): "
+                            "natural dialogue, names kept, 0.2-0.4 s a line.",
+                 "tradeoff": "0.5-1.7 GB of graphics memory (or slower on the processor)."},
+    "detailed": {"label": "Detailed",
+                 "summary": "The best translations in tests (Gemma 4 E4B) and Extra careful reading, which also "
+                            "reads small text and pixel fonts.",
+                 "tradeoff": "3.2 GB of graphics memory and a 5 GB download; reading a whole screen takes seconds."},
+}
+LEVEL_ORDER = ("quick", "balanced", "detailed")
+LEVEL_KEYS = ("translator.kind", "translator.llm_model", "ocr.reading")
+
+
+def level_values(name, sources=None, target=None):
+    """The settings of a quality level for these languages (default: the ones set now)."""
+    import langs
+    src = langs.sources(sources if sources is not None else get("translator.sources"))     # (a set already)
+    target = target if target is not None else get("translator.language")
+    english = langs.target_code(target) == "en"
+    if name == "quick":
+        return {"translator.kind": "sugoi" if english and "ja" in src else "mt", "ocr.reading": "fast"}
+    plamo = english and not (src & {"ko"})            # PLaMo: strongest into English; no Portuguese
+    if name == "balanced":
+        model = "plamo-3-translate-0.8b" if plamo else "gemma-4-e2b"
+        return {"translator.kind": "llm", "translator.llm_model": model, "ocr.reading": "fast"}
+    if name == "detailed":
+        model = "plamo-3-translate-0.8b" if english and src == {"zh"} else "gemma-4-e4b"   # Chinese: PLaMo 68 vs 57
+        return {"translator.kind": "llm", "translator.llm_model": model, "ocr.reading": "accurate"}
+    raise ValueError("unknown level %r" % name)
+
+
+def apply_level(name):
+    set_many(level_values(name))
+
+
+# what still counts as each level when set by hand (picking a level sets the best of these for your languages)
+_LEVEL_FITS = {
+    "quick": {"translator.kind": ("mt", "sugoi"), "ocr.reading": ("fast",)},
+    "balanced": {"translator.kind": ("llm",), "translator.llm_model": ("plamo-3-translate-0.8b", "gemma-4-e2b"),
+                 "ocr.reading": ("fast",)},
+    "detailed": {"translator.kind": ("llm",), "translator.llm_model": ("gemma-4-e4b", "plamo-3-translate-0.8b"),
+                 "ocr.reading": ("accurate",)},
+}
+
+
+def current_level():
+    """The level the current settings count as, or "custom"."""
+    for n in LEVEL_ORDER:
+        if all(get(k) in ok for k, ok in _LEVEL_FITS[n].items()):
+            return n
+    return "custom"
 PRESET_ORDER = ("nogpu", "balanced", "fastest")
 BY_KEY["general.preset"].choices = tuple(PRESET_ORDER) + ("custom",)   # one list: a new preset is always valid
 import i18n as _i18n  # noqa: E402 - no import cycle: i18n reads config only inside functions
@@ -726,7 +796,7 @@ def values_of(preset):
         return preset
     if preset == "current":
         return {k: get(k) for k in STEP_KEYS}
-    return PRESETS[preset]["values"]
+    return dict(PRESETS[preset].get("assumes", {}), **PRESETS[preset]["values"])
 
 
 # Area profiles: how often to look, and whether to wait for typed-out text, for the kind of text in the picked area.

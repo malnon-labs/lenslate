@@ -37,6 +37,7 @@ REVISIONS = {
     "ooeoeo/opus-mt-tc-big-en-pt-ct2-float16": "1b42ae200c9d9149b316a043b0b56874abcd62f8",
     "entai2965/sugoi-v4-ja-en-ctranslate2": "71d67eb8e73ec2f5aaefc0689e03a4eb843d3a2b",
     "unsloth/gemma-4-E2B-it-GGUF": "0314792d7f1f7e229411f620751375812bb9faf2",
+    "unsloth/gemma-4-E4B-it-GGUF": "bfc15c382204943c3a8fff0c750b94ae2364d7a3",
     "HauhauCS/Qwen3.5-4B-Uncensored-HauhauCS-Aggressive": "c09cdbcdb1fefad6d335809d445621b5f5ba0c6e",
     "pfnet/plamo-3-translate-0.8b-GGUF": "1cf96ae02133958a20074bfdfab76517bb737d00",
     "pfnet/plamo-3-translate-2b-GGUF": "4f672106b847200bfdc0f6af6c321cd94eba1aed",
@@ -130,6 +131,11 @@ CATALOG = [
           "keeps names right, handles adult text, fixes OCR typos. ~0.15 s a line on the graphics card.",
           3.1, "Gemma terms of use", ollama="hf.co/unsloth/gemma-4-E2B-it-GGUF:Q4_K_M", vram_gb=1.7,
           gguf=("unsloth/gemma-4-E2B-it-GGUF", "gemma-4-E2B-it-Q4_K_M.gguf")),
+    Model("gemma-4-e4b", "llm", "Gemma 4 E4B (language model)",
+          "The larger Gemma 4: the best translations in tests (Japanese, Russian, Portuguese, menus; 2026-12-17). "
+          "The Detailed quality. ~0.23 s a line on an RTX 4060, about 1 s on a GTX 1050.",
+          5.0, "Gemma terms of use", ollama="hf.co/unsloth/gemma-4-E4B-it-GGUF:Q4_K_M", vram_gb=3.2, ram_gb=3.5,
+          gguf=("unsloth/gemma-4-E4B-it-GGUF", "gemma-4-E4B-it-Q4_K_M.gguf")),
     Model("qwen3.5-4b-uncensored", "llm", "Qwen3.5 4B uncensored (language model)",
           "Language model without the usual content filters: never softens adult lines. Fluent, sometimes "
           "misreads meaning. ~0.3 s a line on the graphics card.",
@@ -175,7 +181,7 @@ CAN = {
     "quickmt-en-es": "English → Spanish", "quickmt-en-zh": "English → Chinese (Simplified)",
     "quickmt-en-pt": "English → Portuguese (Portugal)", "opus-en-ptbr": "English → Portuguese (Brazil)",
     "sugoi-v4-ja-en": "Japanese → English (dialogue)",
-    "gemma-4-e2b": _GENERAL, "qwen3.5-4b-uncensored": _GENERAL, "qwen3-vl-4b": _GENERAL,
+    "gemma-4-e2b": _GENERAL, "gemma-4-e4b": _GENERAL, "qwen3.5-4b-uncensored": _GENERAL, "qwen3-vl-4b": _GENERAL,
     "plamo-3-translate-0.8b": "Japanese ↔ English (its strength); Chinese, Korean, Russian → English; English → Spanish, Chinese; no Portuguese",
     "plamo-3-translate-2b": "Japanese ↔ English; English → Spanish, Chinese; no Portuguese",
     "hy-mt2-1.8b": "33 languages, every source and target lenslate offers",

@@ -455,7 +455,7 @@ def run_preset(preset, images, out, progress=print):
     tr = tf.Translator(HERE, cache, cfgmod.get("translator.language"), cfgmod.get("translator.llm_model"),
                        cfgmod.get("translator.ollama_url"), cfgmod.get("translator.kind"))
     res["translator"] = tr.label() if hasattr(tr, "label") else tr.kind
-    want = cfgmod.PRESETS[preset]["values"]["translator.kind"]
+    want = cfgmod.values_of(preset)["translator.kind"]
     if tr.kind != want:
         res["note"] = "its model is not downloaded: used %s instead" % tr.kind
     elif tr.notice:   # a processor model is missing: those lines stay untranslated (it is never replaced)

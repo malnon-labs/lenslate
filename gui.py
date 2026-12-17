@@ -1336,6 +1336,62 @@ class Window(QWidget):
         self.say(_("%s preset. %s Trade-off: %s") % (_(p["label"]), _(p["summary"]), _(p["tradeoff"])))
         QTimer.singleShot(0, self.offer_model)
 
+    def pick_level(self, name):
+        """Quick / Balanced / Detailed: the translator, its model and the reading (where it runs is kept)."""
+        self._click_log("level %s" % name)
+        if self.measuring():
+            self.rebuild_pages()
+            return
+        try:
+            cfgmod.apply_level(name)
+        except cfgmod.ConfigError as e:
+            self.error(str(e))
+            self.rebuild_pages()
+            return
+        lv = cfgmod.LEVELS[name]
+        self.rebuild_pages()
+        self.say(_("%s quality. %s Trade-off: %s") % (_(lv["label"]), _(lv["summary"]), _(lv["tradeoff"])))
+        if self.panel is not None:
+            self.panel._mark_level()
+        QTimer.singleShot(0, self.offer_model)
+
+    def _level_row(self):
+        """Quick / Balanced / Detailed, and Custom (not clickable) when the steps below match none."""
+        f = self.flt
+        w = QWidget()
+        v = QVBoxLayout(w)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(8)
+        sec = section_label("Quality")
+        explain(sec, "<b>How good the translations are, against how fast and how much memory.</b><br><i>Each "
+                "level sets the translator and the reading below; where they run is the Graphics card use choice.</i>", f)
+        v.addWidget(sec)
+        row = FlowLayout(hspacing=0, vspacing=6)
+        cur = cfgmod.current_level()
+        group = QButtonGroup(w)
+        buttons = []
+        for name in cfgmod.LEVEL_ORDER + ("custom",):
+            lv = cfgmod.LEVELS.get(name)
+            b = QPushButton(_(lv["label"]) if lv else _("Custom"))
+            b.setCheckable(True)
+            b.setChecked(name == cur)
+            if lv:
+                explain(b, _("<b>%s</b><br><i>Trade-off: %s</i>") % (_(lv["summary"]), _(lv["tradeoff"])), f)
+                if name != cur:
+                    b.clicked.connect(lambda _c=False, n=name: self.pick_level(n))
+            else:
+                b.setEnabled(cur == "custom")
+                explain(b, "<b>Your own combination of the steps below.</b><br><i>Ticked by itself whenever the "
+                        "translator or the reading match no level.</i>", f)
+            group.addButton(b)
+            buttons.append(b)
+            row.addWidget(b)
+        theme.segment_row(buttons)
+        holder = QWidget()
+        holder.setLayout(row)
+        v.addWidget(holder)
+        return w
+
     def preset_fits(self, name):
         """Hardware check (roadmap step 5): warn and ask; never switch by itself. True = go ahead with this preset."""
         import hwcheck
@@ -1390,15 +1446,14 @@ class Window(QWidget):
         if m is None or m.installed(wait=True):
             return
         r = QMessageBox.question(self, _("Download the language model?"),
-                                 _("This preset translates with %s (%.1f GB download, about %.1f GB of GPU memory).\n\n"
-                                   "Download it now? If not, lenslate uses the No GPU preset: the cheapest translator "
-                                   "on the processor, with word-for-word translations.") % (m.title, m.size_gb,
-                                                                                            m.vram_gb or 0))
+                                 _("This quality translates with %s (%.1f GB download, about %.1f GB of GPU memory).\n\n"
+                                   "Download it now? If not, lenslate uses Quick: the small translators on the "
+                                   "processor.") % (m.title, m.size_gb, m.vram_gb or 0))
         if r == QMessageBox.Yes:
             self.show_page("Models")   # download runs there
             self._model_action(m)
         else:
-            self.pick_preset("nogpu")
+            self.pick_level("quick")
 
     def _hidden_panel(self):
         """The panel to talk through while this window is closed (it opens on demand; messages must not vanish)."""
@@ -1558,7 +1613,8 @@ class Window(QWidget):
                      ("Card text size", setting_widget("overlay.text_size", f, self.error)),
                      ("Card opacity", self._wrap(orow)),
                      ("Show cards", setting_widget("overlay.show", f, self.error)),
-                     ("Placeholder cards", setting_widget("overlay.placeholder", f, self.error))])
+                     ("Placeholder cards", setting_widget("overlay.placeholder", f, self.error)),
+                     ("Bar on the cards", setting_widget("overlay.card_bar", f, self.error))])
         return page(section_label("Cards"), look,
                     section_label("When to look again"), refresh,
                     section_label("Keyboard shortcuts"), self._wrap(grid), b_change,
@@ -1600,10 +1656,9 @@ class Window(QWidget):
         v.setContentsMargins(0, 0, 0, 0)
         v.setSpacing(8)
         head = QHBoxLayout()
-        sec = section_label("Preset")
-        explain(sec, "<b>A quick start: how much of your PC lenslate may use.</b><br><i>Each preset sets the steps "
-                "below; change any step to make your own combination (Custom). Your language model choice is "
-                "kept.</i>", f)
+        sec = section_label("Graphics card use")
+        explain(sec, "<b>How much of your PC lenslate may use: the processor only, or the graphics card too.</b>"
+                "<br><i>The quality above stays as it is.</i>", f)
         head.addWidget(sec)
         head.addStretch(1)
         v.addLayout(head)
@@ -1991,6 +2046,7 @@ class Window(QWidget):
 
         langs_w, extra_w = self._translation_settings()
         presets_w = self._preset_row()
+        level_w = self._level_row()
         steps_w = fit_height(self._steps_box(extra_w))
         mid = Reflow(steps_w, pc)
         outer = QWidget()
@@ -1998,6 +2054,7 @@ class Window(QWidget):
         ov.setContentsMargins(0, 0, 0, 0)
         ov.setSpacing(16)
         ov.addWidget(langs_w)
+        ov.addWidget(level_w)
         ov.addWidget(presets_w)
         ov.addWidget(mid)
         ov.addWidget(self._pixel_font_row())
@@ -2014,7 +2071,7 @@ class Window(QWidget):
             self.usage_timer.start(1000)
         self.presets_widget = outer
         if measuring:       # a click now would change what is being measured (and the numbers it shows)
-            for w in (langs_w, presets_w, steps_w, *self._head_buttons[2:]):
+            for w in (langs_w, level_w, presets_w, steps_w, *self._head_buttons[2:]):
                 w.setEnabled(False)
         self._show_bench_state()
         self.show_estimate()
@@ -2028,8 +2085,9 @@ class Window(QWidget):
         if not hasattr(self, "est_label"):
             return
         v = cfgmod.values_of("current")
-        name = cfgmod.current_preset()
-        title = (_("Same as the %s preset") % _(cfgmod.PRESETS[name]["label"])) if name in cfgmod.PRESETS else _("These settings")
+        lv, use = cfgmod.current_level(), cfgmod.current_preset()
+        title = (_("%s quality, %s") % (_(cfgmod.LEVELS[lv]["label"]), _(cfgmod.PRESETS[use]["label"]).lower())
+                 if lv in cfgmod.LEVELS and use in cfgmod.PRESETS else _("These settings"))
         fs = theme.tokens()["fs_section"]
         lines = ["<b>%s</b>" % title]
         est = bench.estimate("current", self.bench)

@@ -51,3 +51,57 @@ def forget(where=None):
 
 def _rect(r):
     return (isinstance(r, list) and len(r) == 4 and all(isinstance(v, int) for v in r) and r[2] >= 8 and r[3] >= 8)
+
+
+# ------------------------------------------------------------------------------------------------- recent areas
+# The last RECENT_MAX areas picked (direction C of the 0.6 redesign): the window offers them to pick again. Kept
+# whatever remember_area says, as they are only rectangles: {"screen", "rect" (inside the screen), "game" or None}.
+RECENT_MAX = 5
+
+
+def recent_path():
+    return os.path.join(STATE_DIR, "recent-areas.json")
+
+
+def recent(where=None):
+    """Newest first; damaged entries (or a damaged file) are left out."""
+    try:
+        with open(where or recent_path(), encoding="utf-8") as f:
+            got = json.load(f)
+    except (OSError, ValueError):
+        return []
+    if not isinstance(got, list):
+        return []
+    return [e for e in got if isinstance(e, dict) and isinstance(e.get("screen"), str) and _rect(e.get("rect"))
+            and (e.get("game") is None or isinstance(e.get("game"), str))][:RECENT_MAX]
+
+
+def add_recent(screen, rect, where=None):
+    """The area just picked goes first (an area picked before moves up and keeps its game)."""
+    rect = [int(v) for v in rect]
+    old = recent(where)
+    same = [e for e in old if e["screen"] == screen and e["rect"] == rect]
+    entry = same[0] if same else {"screen": screen, "rect": rect, "game": None}
+    save([entry] + [e for e in old if e is not entry][:RECENT_MAX - 1], where or recent_path())
+
+
+def set_recent_game(screen, rect, game, where=None):
+    rect = [int(v) for v in rect]
+    got = recent(where)
+    for e in got:
+        if e["screen"] == screen and e["rect"] == rect and e.get("game") != game:
+            e["game"] = game
+            save(got, where or recent_path())
+            return
+
+
+def forget_recent(where=None):
+    forget(where or recent_path())
+
+
+def recent_label(e):
+    """'Risk of rain 2 · 1280×300 on DP-1' (the game's id made readable, when known)."""
+    from i18n import _
+    size = _("%d×%d on %s") % (e["rect"][2], e["rect"][3], e["screen"])
+    game = (e.get("game") or "").replace("-", " ").strip()
+    return "%s · %s" % (game[:1].upper() + game[1:], size) if game else size

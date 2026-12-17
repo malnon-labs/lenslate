@@ -327,6 +327,8 @@ def data_texts(with_refs=False):
     out = [(t, "config.py:SECTIONS") for t in cfgmod.SECTIONS.values()]
     for name, p in cfgmod.PRESETS.items():
         out += [(p.get(k), "config.py:PRESETS[%s]" % name) for k in ("label", "summary", "tradeoff")]
+    for name, p in cfgmod.LEVELS.items():
+        out += [(p.get(k), "config.py:LEVELS[%s]" % name) for k in ("label", "summary", "tradeoff")]
     for s in cfgmod.SCHEMA:
         out += [(s.label, "config.py:%s" % s.key), (s.help, "config.py:%s" % s.key)]
     for m in models.CATALOG:

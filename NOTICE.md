@@ -28,6 +28,7 @@ checksum Hugging Face publishes for the file.
 | opus-en-ptbr | huggingface.co/ooeoeo/opus-mt-tc-big-en-pt-ct2-float16 | CC-BY-4.0 | only when you choose it |
 | sugoi-v4-ja-en | huggingface.co/entai2965/sugoi-v4-ja-en-ctranslate2 | NTT non-commercial | only when you choose it |
 | gemma-4-e2b | huggingface.co/unsloth/gemma-4-E2B-it-GGUF | Gemma terms of use | installer (asks first) |
+| gemma-4-e4b | huggingface.co/unsloth/gemma-4-E4B-it-GGUF | Gemma terms of use | only when you choose it (Detailed quality asks first) |
 | qwen3.5-4b-uncensored | huggingface.co/HauhauCS/Qwen3.5-4B-Uncensored-HauhauCS-Aggressive | Apache-2.0 | only when you choose it |
 | plamo-3-translate-0.8b | huggingface.co/pfnet/plamo-3-translate-0.8b-GGUF | PLaMo Community License (free for personal and non-commercial use) | only when you choose it |
 | plamo-3-translate-2b | huggingface.co/pfnet/plamo-3-translate-2b-GGUF | PLaMo Community License (free for personal and non-commercial use) | only when you choose it |

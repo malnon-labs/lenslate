@@ -116,6 +116,8 @@ class Panel(QMainWindow):
         mb = self.menuBar()
         m = mb.addMenu(_("&File"))
         m.addAction(self.pick_act)
+        self.recent_menu = m.addMenu(_("Recent areas"))
+        self.recent_menu.aboutToShow.connect(self._fill_recent_menu)
         m.addAction(_("Translate a folder of pictures…"), lambda: self.open_settings("pictures"))
         m.addSeparator()
         self.quit_act = m.addAction(_("Stop lenslate (frees its memory)"), self.stop_all)
@@ -202,6 +204,21 @@ class Panel(QMainWindow):
         key.setAlignment(Qt.AlignCenter)
         set_role(key, "hint")
         v.addWidget(key)
+        # the areas picked before, to pick one again with one click
+        self.recent_box = QWidget()
+        rb = QVBoxLayout(self.recent_box)
+        rb.setContentsMargins(0, 14, 0, 0)
+        rb.setSpacing(4)
+        rh = QLabel(_("Recent"))
+        set_role(rh, "muted")
+        rh.setAlignment(Qt.AlignCenter)
+        rb.addWidget(rh)
+        self.recent_list = QVBoxLayout()
+        self.recent_list.setSpacing(2)
+        rb.addLayout(self.recent_list)
+        self.recent_buttons = []
+        self.recent_box.hide()
+        v.addWidget(self.recent_box)
         self.stale_box = QWidget()
         sb = QHBoxLayout(self.stale_box)
         msg = QLabel(_("An older version of lenslate is running. Restart it to use the new one."))
@@ -224,10 +241,10 @@ class Panel(QMainWindow):
         q = QHBoxLayout()
         lab = QLabel(_("Quality:"))
         self.level = QComboBox()
-        self.level.setAccessibleName(_("Speed and quality"))
+        self.level.setAccessibleName(_("Quality"))
         lab.setBuddy(self.level)
-        for name in cfgmod.PRESET_ORDER:
-            self.level.addItem(_(cfgmod.PRESETS[name]["label"]), name)
+        for name in cfgmod.LEVEL_ORDER:
+            self.level.addItem(_(cfgmod.LEVELS[name]["label"]), name)
         self.level.activated.connect(lambda i: self.pick_level(self.level.itemData(i)))
         self.level_note = QLabel()
         set_role(self.level_note, "hint")
@@ -286,6 +303,7 @@ class Panel(QMainWindow):
             a.setVisible(picked)          # buttons appear when they work (not greyed out before)
         self.dot.setStyleSheet("color: %s;" % theme.color("success_text" if st is not None else "text_muted"))
         if not picked:
+            self._fill_recent_box()
             self.state.setText(_("Ready · %s") % self._lang_words() if st is not None else
                                _("Not running: Pick starts it."))
             if self.lines:
@@ -349,7 +367,7 @@ class Panel(QMainWindow):
         self.table.blockSignals(False)
 
     def _mark_level(self):
-        cur = cfgmod.current_preset()
+        cur = cfgmod.current_level()
         i = self.level.findData(cur)
         if i < 0:            # set by hand in the settings: say so, without a button that would pick it
             i = self.level.findData("custom")
@@ -357,8 +375,8 @@ class Panel(QMainWindow):
                 self.level.addItem(_("Custom"), userData="custom")
                 i = self.level.count() - 1
         self.level.setCurrentIndex(i)
-        p = cfgmod.PRESETS.get(cur)
-        self.level_note.setText(_(p["summary"]) if p else _("Your own combination, set in the settings."))
+        lv = cfgmod.LEVELS.get(cur)
+        self.level_note.setText(_(lv["summary"]) if lv else _("Your own combination, set in the settings."))
 
     def _lang_words(self):
         target = cfgmod.get("translator.language")
@@ -410,6 +428,55 @@ class Panel(QMainWindow):
         self.message.clear()
         self.state.show()
 
+    # ----------------------------------------------------------------------------------------- recent areas
+    def _recent(self):
+        import lastarea
+        return lastarea.recent()
+
+    def _fill_recent_menu(self):
+        import lastarea
+        m = self.recent_menu
+        m.clear()
+        got = self._recent()
+        for e in got:
+            a = m.addAction(lastarea.recent_label(e))
+            a.setData(e)
+            a.triggered.connect(lambda _c=False, e=e: self.pick_recent(e))
+        if not got:
+            m.addAction(_("None yet")).setEnabled(False)
+        m.addSeparator()
+        m.addAction(_("Clear recent areas"), self.clear_recent).setEnabled(bool(got))
+
+    def _fill_recent_box(self):
+        import lastarea
+        got = self._recent()
+        if [b.property("entry") for b in self.recent_buttons] == got:
+            return
+        for b in self.recent_buttons:
+            b.deleteLater()
+        self.recent_buttons = []
+        for e in got:
+            b = set_role(QPushButton(lastarea.recent_label(e)), "quiet")
+            b.setProperty("entry", e)
+            b.setToolTip(_("Translate this area again"))
+            b.clicked.connect(lambda _c=False, e=e: self.pick_recent(e))
+            self.recent_list.addWidget(b, 0, Qt.AlignHCenter)
+            self.recent_buttons.append(b)
+        self.recent_box.setVisible(bool(got))
+
+    def pick_recent(self, e):
+        x, y, w, h = e["rect"]
+        args = ("region", str(x), str(y), str(w), str(h), e["screen"])
+        if self.send(" ".join(args)) is None:
+            self.run(*args)            # starts lenslate on that area
+            self.say(_("Starting lenslate…"))
+        QTimer.singleShot(300, self.refresh)
+
+    def clear_recent(self):
+        import lastarea
+        lastarea.forget_recent()
+        self._fill_recent_box()
+
     def pick_area(self):
         if self.send("select") is None:
             self.run("select")     # starts lenslate and asks for the area
@@ -458,8 +525,8 @@ class Panel(QMainWindow):
         self.tip.hide()
 
     def pick_level(self, name):
-        if name in cfgmod.PRESETS:
-            self.settings().pick_preset(name)     # the hardware check and its questions live there
+        if name in cfgmod.LEVELS:
+            self.settings().pick_level(name)      # the download question lives there
         self._mark_level()
 
     def set_target(self, name):

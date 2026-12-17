@@ -28,7 +28,7 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
     GPU". No split model in the window: a split was 1.5-20x slower than either end, and only helps a model that
     does not fit, which the small models always do. On a PC with only integrated graphics the default is the
     processor (an Intel UHD 630 was 5x slower than the processor, 2026-12-17).
-  - Three levels instead of the translator list: **Quick** = quickmt, with Sugoi for Japanese (processor, 0.04-0.1
+  - Three levels instead of the translator list (built on the ui-0.6-companion branch, 2026-12-17): **Quick** = quickmt, with Sugoi for Japanese (processor, 0.04-0.1
     s a line); **Balanced** = PLaMo 3 Translate 0.8B (graphics card when it fits, else processor, 0.2-0.4 s);
     **Detailed** = Gemma 4 E4B with Extra careful reading. Portuguese keeps
     Gemma or OPUS wherever PLaMo has none.

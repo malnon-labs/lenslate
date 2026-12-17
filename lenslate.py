@@ -14,7 +14,8 @@ Commands (sent to the running instance, which is started on demand):
   lenslate reset    remove the overlay and forget the current screen
   lenslate opacity [0.1-1]   card background opacity (saved in config.toml; default 1)
   lenslate profile [dialogue | menu | subtitles]   timings for the kind of text in the area (how often, wait for typing)
-  lenslate preset [nogpu | balanced | fastest]   several settings at once (see config.py PRESETS)
+  lenslate level [quick | balanced | detailed]   translation quality: the translator, its model and the reading
+  lenslate preset [nogpu | balanced | fastest]   where it runs: processor only / card translates / card does everything
   lenslate batch <folder> translate a folder of images: copies with the translation drawn on, plus a text list
   lenslate cache review [--all]   list junk in the translation cache (--tidy / --delete to clean it)
   lenslate update-check   ask GitHub once whether a newer release exists (or set check_updates = true)
@@ -122,7 +123,7 @@ else:
 os.environ.setdefault("QT_QUICK_BACKEND", "software")
 import debuginfo  # noqa: E402
 import version
-from i18n import _
+from i18n import N_, _
 
 # Settings that need a restart are read once here; the rest are read where used (see config.py for all of them).
 # Screen-sharing portal + PipeWire (portalcap.py): the capture path of Wayland desktops other than KDE, or chosen
@@ -2548,6 +2549,13 @@ class Daemon(QObject):
         self.cover_timer.setInterval(500 if X11 else 1000)
         self.cover_timer.timeout.connect(self.watch)
         self.overlay = QmlWindow(self.engine, "overlay.qml", cut=True)
+        import cardbar
+        self.bar = None                # the bar on the cards (cardbar.py), made when first needed
+        self.bar_card = None           # the card (overlay model entry) it is shown for
+        self.bar_follow = cardbar.Follow()
+        self.bar_timer = QTimer(self)
+        self.bar_timer.setInterval(250)
+        self.bar_timer.timeout.connect(self.follow_bar)
         import speech
         speech.on_event = lambda **what: trace("speech", **what)
         self._traced_settings = settings_snapshot() if LOG is not None and LOG.on else None
@@ -2737,7 +2745,8 @@ class Daemon(QObject):
             self.auto.stop(); self.cards = []; self.history = []; self.junk = []; self.mem = {}; self.last_sig = None
             self.hidden, self.auto_was = True, False
             import lastarea
-            lastarea.forget()   # "Forget area" also means: not on the next launch
+            lastarea.forget()   # "Forget area" also means: not on the next launch, and not in Recent areas
+            lastarea.forget_recent()
             self.patch = None
             self.overlay.set("cards", []); self.overlay.set("visible", False); return "reset"
         if cmd == "share":    # portal capture: forget the remembered window/screen and ask the desktop again
@@ -2842,6 +2851,7 @@ class Daemon(QObject):
 
     def hide_overlay(self):
         self.hidden = True
+        self.bar_sync()
         self.auto_was = self.auto.isActive() or self.auto_was
         self.auto.stop()
         self.gen += 1; self.pending = None   # drop anything in flight
@@ -3074,14 +3084,20 @@ class Daemon(QObject):
         self._remembered = None
         if not restored:   # a restored area keeps its saved window until lenslate sees the game again
             self.remember()
+        if self.screen is not None:
+            import lastarea
+            lastarea.add_recent(self.screen.name(), rect.getRect())
         if read:
             QTimer.singleShot(400, lambda: self.run(force=True))
 
     def remember(self, win=None, game=None):
-        """[overlay] remember_area: keep the area, and the window it is on once known, for the next launch."""
+        """[overlay] remember_area: keep the area, and the window it is on once known, for the next launch. The
+        recent areas get the game in any case."""
+        import lastarea
+        if game and win is not None and not self.region.isEmpty() and self.screen is not None:
+            lastarea.set_recent_game(self.screen.name(), self.region.getRect(), game)
         if not cfgmod.get("overlay.remember_area") or self.region.isEmpty() or self.screen is None:
             return
-        import lastarea
         e = {"screen": self.screen.name(), "screen_rect": list(self.screen.geometry().getRect()),
              "rect": list(self.region.getRect()), "game": game if win is not None else None,
              "window": list(win.rect.getRect()) if win is not None else None}
@@ -3267,9 +3283,11 @@ class Daemon(QObject):
             if not self.ptr_timer.isActive():
                 self.ptr_timer.start()
             self.follow_pointer()
+            self.bar_sync()
             return
         self.ptr_timer.stop()
         self.overlay.set("cards", uncovered(self.cards, self.cover))
+        self.bar_sync()
 
     def _trace_cards(self):
         """The cards as drawn (screen-local px): where the original was, where its card went, the font size, and
@@ -3354,6 +3372,132 @@ class Daemon(QObject):
                         "px": px, "anywhere": c.get("anywhere", False), "align": align, "mx": mx, "my": my,
                         "patch": patch_url if erased else "", "fresh": bool(fade) and c["tr"] not in before})
         return out
+
+    # ------------------------------------------------------------------------- the bar on the cards (cardbar.py)
+    BAR_LABELS = {"again": N_("Again"), "auto": N_("Auto"), "original": N_("Original"), "copy": N_("Copy"),
+                  "speak": N_("Read aloud"), "fix": N_("Fix"), "hide": N_("Hide"),
+                  "fixhint": N_("Enter saves your wording, Esc cancels")}
+
+    def bar_sync(self):
+        """Follow the pointer while cards are up and the bar is on; otherwise put the bar away."""
+        want = (bool(cfgmod.get("overlay.card_bar")) and bool(self.cards) and not self.hidden
+                and self.screen is not None and not getattr(self, "_bar_blind", False))
+        if want and not self.bar_timer.isActive():
+            self.bar_timer.start()
+        elif not want:
+            self.bar_timer.stop()
+            self.bar_hide()
+
+    def _bar(self):
+        if self.bar is None:
+            self.bar = QmlWindow(self.engine, "cardbar.qml")
+            r = self.bar.root
+            r.setProperty("labels", {k: _(v) for k, v in self.BAR_LABELS.items()})
+            r.act.connect(self.bar_act)
+            r.fixed.connect(self.bar_fixed)
+            r.editingChanged.connect(self._bar_editing)
+            self._bar_mask()
+        return self.bar
+
+    def _bar_mask(self, rect=None):
+        """The bar's window takes input (and, on X11, shows) only on the bar."""
+        from PySide6.QtGui import QRegion
+        self.bar.root.setMask(QRegion(rect.adjusted(-1, -1, 1, 1)) if rect is not None and not rect.isEmpty()
+                              else QRegion(-4, -4, 1, 1))
+
+    def _bar_editing(self):
+        on = bool(self.bar.root.property("editing"))
+        self.bar_follow.editing = on
+        if on and X11:
+            self.bar.root.requestActivate()
+        QTimer.singleShot(0, self._bar_fit)
+
+    def follow_bar(self):
+        p = pointer_pos()
+        if p is None:     # this desktop does not say where the pointer is: no bar (said in the setting's help)
+            self._bar_blind = True
+            self.bar_sync()
+            return
+        if self.screen is None:
+            return
+        bar = self.bar.root.property("barRect").toAlignedRect() if self.bar_card is not None else QRect()
+        r = self.bar_follow.step(p - self.screen.geometry().topLeft(), self.cards, bar)
+        if r is None:
+            return
+        what, card = r
+        if what == "hide":
+            self.bar_hide()
+            return
+        self.bar_card = card
+        b = self._bar()
+        raw = self._bar_raw()
+        b.root.setProperty("orig", card.get("orig", ""))
+        b.root.setProperty("tr", (raw or {}).get("tr", card.get("text", "")))
+        b.root.setProperty("autoOn", self.auto.isActive())
+        b.root.setProperty("shown", True)
+        if b.want != self.screen.name() or not b.root.property("visible"):
+            b.place(self.screen)
+        if X11:
+            b.root.setGeometry(self.screen.geometry())
+            b.raise_()
+        self._bar_fit()
+        QTimer.singleShot(30, self._bar_fit)        # (the bar's size is known once QML laid it out)
+
+    def _bar_fit(self):
+        if self.bar is None or self.bar_card is None or self.screen is None:
+            return
+        size = self.bar.root.property("barRect").toAlignedRect()
+        g = self.screen.geometry()
+        import cardbar
+        r = cardbar.place(self.bar_card, max(size.width(), 1), max(size.height(), 1), g.width(), g.height())
+        self.bar.root.setProperty("barX", r.x())
+        self.bar.root.setProperty("barY", r.y())
+        self._bar_mask(r)
+
+    def bar_hide(self):
+        self.bar_card = None
+        self.bar_follow = type(self.bar_follow)()
+        if self.bar is not None:
+            self.bar.root.setProperty("shown", False)
+            self._bar_mask()
+            self.bar.root.setProperty("visible", False)
+
+    def _bar_raw(self):
+        orig = (self.bar_card or {}).get("orig")
+        return next((c for c in self.raw_cards if c.get("orig") == orig), None)
+
+    def bar_act(self, name):
+        trace("card bar", action=name)
+        if name == "again":
+            self.handle("now")
+        elif name == "auto":
+            self.handle("auto")
+            self.bar.root.setProperty("autoOn", self.auto.isActive())
+        elif name == "hide":
+            self.bar_hide()
+            self.handle("toggle")
+        elif name == "copy":
+            import cardtext
+            raw = self._bar_raw()
+            if raw:
+                cardtext.to_clipboard(raw["tr"], qt=QGuiApplication.clipboard().setText)
+                self.badge(_("Copied"), 1200)
+        elif name == "speak":
+            import speech
+            raw = self._bar_raw()
+            if raw:
+                n, tool = speech.speak([raw], False, cfgmod.get("translator.language"))
+                if not tool:
+                    self.badge(_("No voice found: install speech-dispatcher (spd-say) or espeak-ng"), 4000)
+
+    def bar_fixed(self, text):
+        raw = self._bar_raw()
+        text = (text or "").strip()
+        if raw is None or not text or text == raw.get("tr"):
+            return
+        r = self.handle("fix " + json.dumps({"orig": raw["orig"], "tr": text}, ensure_ascii=False))
+        if r.startswith("error"):
+            self.badge(r, 4000)
 
     def follow_pointer(self):
         """[overlay] show = pointer: only the card under the mouse pointer is up."""
@@ -3695,6 +3839,19 @@ def main():
         cfgmod.apply_preset(sys.argv[2])
         p = cfgmod.PRESETS[sys.argv[2]]
         print("preset %s: %s\nTrade-off: %s" % (p["label"], p["summary"], p["tradeoff"]))
+        return 0
+    if sys.argv[1:2] == ["level"]:   # Quick / Balanced / Detailed (no daemon needed: it follows config.toml)
+        names = cfgmod.LEVEL_ORDER
+        if len(sys.argv) < 3 or sys.argv[2] not in names:
+            print("level: %s" % cfgmod.current_level())
+            for n in names:
+                lv = cfgmod.LEVELS[n]
+                print("  %-9s %s Trade-off: %s" % (n, lv["summary"], lv["tradeoff"]))
+            print("usage: lenslate level %s" % "|".join(names))
+            return 0
+        cfgmod.apply_level(sys.argv[2])
+        lv = cfgmod.LEVELS[sys.argv[2]]
+        print("level %s: %s\nTrade-off: %s" % (lv["label"], lv["summary"], lv["tradeoff"]))
         return 0
     if sys.argv[1:2] == ["ocr-gpu"]:   # read text on the graphics card (optional CUDA runtime)
         import ocrgpu

@@ -150,7 +150,25 @@ Help), a toolbar (Pick, Again, Auto, Cards, Stop, Configure) and a status bar. B
 button, *Pick what to translate*. With an area picked it shows the quality and a table of the lines on screen:
 double-click a translation (or press *Fix*) to correct it; your wording is saved at once and used from then on.
 Settings > *Translate into* changes the language straight away; View > *Theme* switches light and dark; File >
-*Stop lenslate* frees its memory. The window uses `lenslate lines` and `lenslate fix JSON`.
+*Recent areas* picks one of the last five areas again (they are also listed under *Pick* while nothing is picked);
+File > *Stop lenslate* frees its memory. The window uses `lenslate lines` and `lenslate fix JSON`.
+
+*Quality* is Quick, Balanced or Detailed (`lenslate level NAME`):
+
+| Level | Translator | Reading | Cost |
+| --- | --- | --- | --- |
+| Quick | quickmt; Sugoi for Japanese into English | fast | 0.04-0.1 s a line, processor only |
+| Balanced | PLaMo 3 Translate 0.8B; Gemma 4 E2B into Portuguese or Spanish, or from Korean | fast | 0.2-0.4 s a line, 0.5-1.7 GB graphics memory |
+| Detailed | Gemma 4 E4B (PLaMo for Chinese only) | Extra careful | 3.2 GB graphics memory, 5 GB download |
+
+*Graphics card use* (on Languages & quality; `lenslate preset nogpu|balanced|fastest`) is separate: the processor
+only, the language model on the card, or reading on the card too.
+
+**The bar on the cards.** Rest the mouse pointer on a card for half a second: a bar shows above it with Again,
+Auto, Original (shows the text the card was translated from), Copy (this card), Read aloud (this card), Fix (type
+your wording; Enter saves, Esc cancels) and Hide. Its window takes clicks only on the bar itself, so the game gets
+every other click; it goes about ¾ s after the pointer leaves the card and the bar. It needs a desktop that tells
+where the pointer is (KDE through kdotool, X11, Hyprland); Cards & timing > *Bar on the cards* turns it off.
 
 The settings window (Settings > *Configure…*, Ctrl+, or `lenslate gui --page=NAME`) has these pages, with a search
 box above them that keeps only the pages with the words typed and marks the matching settings. There is no Advanced
@@ -158,9 +176,9 @@ page; the rarely used settings are folded ("▸ More overlay settings") inside t
 
 | Page | What is on it |
 | --- | --- |
-| Languages & quality (`translation`) | languages, presets, the reading and translating steps, the "Your PC" panel; folded: model and reading fine-tuning |
+| Languages & quality (`translation`) | languages, quality (Quick / Balanced / Detailed), graphics card use, the reading and translating steps, the "Your PC" panel; folded: model and reading fine-tuning |
 | Models (`models`, from Languages & quality > Manage models…) | download and remove models, offline packs |
-| Cards & timing (`overlay`) | card style (over / replace / above the text), colours, text size, opacity, which cards to show, timing, keyboard shortcuts, how lenslate sees the screen, screen sharing; folded: card font, fade-in, reading tip, remember the area, notifications |
+| Cards & timing (`overlay`) | card style (over / replace / above the text), colours, text size, opacity, which cards to show, the bar on the cards, timing, keyboard shortcuts, how lenslate sees the screen, screen sharing; folded: card font, fade-in, reading tip, remember the area, notifications |
 | Appearance (`appearance`) | light / dark / follow the system, accent colour, corners, spacing, text size of lenslate's own windows |
 | Games (`games`) | hooks, translate a game's text in advance, find character names, the Names & terms list; folded: hook port, profile per game |
 | Pictures (`pictures`) | translate a folder of pictures; set up the Firefox add-on |
@@ -222,10 +240,12 @@ While playing, `lenslate serve` must run (start it yourself, or from your game l
 - Tested on test game folders only, not on real games yet.
 - No hook yet (use the screen overlay): Wolf RPG, RPG Maker VX Ace/VX/XP, KiriKiri and others.
 
-## Presets
-The Translation page: Languages first, then a **Preset** row, then the steps ("How it reads and translates") with
-the Your PC panel estimating exactly the steps set. Change any step to make your own combination (shown as
-Custom). `lenslate preset nogpu|balanced|fastest` from the command line (old names light/fast still work).
+## Quality and graphics card use
+The Languages & quality page: Languages first, then **Quality** (Quick / Balanced / Detailed, above) and **Graphics
+card use** (Processor only / Card translates / Card does everything), then the steps ("How it reads and translates")
+with the Your PC panel estimating exactly the steps set. Change any step to make your own combination (shown as
+Custom). `lenslate level quick|balanced|detailed` and `lenslate preset nogpu|balanced|fastest` from the command
+line (old preset names light/fast still work).
 1. **Reading** (PaddleOCR PP-OCRv6 small models; quick finder PP-OCRv6 tiny), with a **CPU | GPU** switch:
    *Quick* = the finder marks each line once (area shrunk to at most 1920 px), the reader reads only those boxes.
    *Ultrafast* = meikiocr (trained on Japanese game text) finds and reads, English lines re-read by PaddleOCR;

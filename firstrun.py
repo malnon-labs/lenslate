@@ -121,6 +121,8 @@ class Setup(QWizard):
             cfgmod.set_many({"translator.sources": self.sources(), "translator.language": self.target(),
                              "translator.llm_model": self.llm()})
             cfgmod.apply_preset(self.preset())
+            # since 0.6 the preset (Graphics card use) leaves the translator alone: the setup sets the one this choice stands for
+            cfgmod.set_many(cfgmod.PRESETS[self.preset()]["assumes"])
             cfgmod.set("general.setup_done", True)
         except cfgmod.ConfigError as e:
             QMessageBox.warning(self, _("lenslate setup"), str(e))
@@ -378,7 +380,7 @@ class PresetPage(QWizardPage):
         import models
         p = cfgmod.PRESETS[name]
         uses = ""
-        if p["values"].get("translator.kind") == "llm":
+        if cfgmod.values_of(name).get("translator.kind") == "llm":
             m = models.BY_NAME[self.wiz.llm()]
             uses = _("<br>Language model for your languages: <b>%s</b> (%.1f GB of graphics-card memory).") % (
                 _(m.title), m.vram_gb or 0)
@@ -671,17 +673,16 @@ class DonePage(QWizardPage):
         import bench
         p = cfgmod.PRESETS[self.wiz.preset()]
         self.text.setText(
-            _("<p>Preset: <b>%s</b> · translating %s into <b>%s</b>.</p>"
-            "<p><b>How to use it:</b> open the settings window (or the tray icon's menu) and use its buttons:</p><ul>"
-            "<li><b>Pick window or area…</b>: click your game to translate all of it, or drag a box around just the text</li>"
-            "<li><b>Translate now</b>: translate that area again</li>"
-            "<li><b>Keep translating automatically</b>: new text is translated as it appears</li>"
-            "<li><b>Show / hide</b>: the translations</li></ul>"
+            _("<p>Graphics card use: <b>%s</b> · translating %s into <b>%s</b>.</p>"
+            "<p><b>How to use it:</b> lenslate's window opens next. Its toolbar has:</p><ul>"
+            "<li><b>Pick</b>: click your game to translate all of it, or drag a box around just the text</li>"
+            "<li><b>Again</b>: translate that area again</li>"
+            "<li><b>Auto</b>: new text is translated as it appears</li>"
+            "<li><b>Cards</b>: show or hide the translations</li></ul>"
             "<p>The same four have keyboard shortcuts for use inside a game: %s (the Keyboard shortcuts "
-            "button below changes them). "
-            "Hover over anything in the settings window for an explanation. Run this setup again from the "
-            "Translation page.</p>")
-            % (p["label"], " / ".join(_(langs.ALL_SOURCES[c]) for c in sorted(langs.sources(self.wiz.sources()))),
+            "button below changes them). The Quality choice in the window picks Quick, Balanced or Detailed; "
+            "Settings &gt; Configure… has everything else, with a search box.</p>")
+            % (_(p["label"]), " / ".join(_(langs.ALL_SOURCES[c]) for c in sorted(langs.sources(self.wiz.sources()))),
                self.wiz.target(), ", ".join(k for k in shortcutsdialog.keys_now().values() if k) or _("none set yet")))
         if not self._asked:   # drawn again after the shortcuts dialog: your choice stays
             self.measure.setChecked(bench.load() is None)
