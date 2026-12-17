@@ -37,6 +37,10 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
     on dialogue (65 vs 55) but worse on menu words (6/21 vs 10/21). Lines of 8 characters or fewer to quickmt gives
     the best of both (dialogue 65, menus 10/21; worked out from the 2026-12-17 outputs). 0.09 s a line on an old
     laptop processor.
+  - Balanced into Portuguese (tested 2026-12-17 on new Japanese/Chinese → Portuguese references, not yet checked by a
+    native speaker): Gemma 4 E2B when the card has ~1.7 GB free (ja 56, zh 56, menus 16/21); otherwise a new
+    chain PLaMo 0.8B → English → OPUS (ja 51, zh 54, Chinese long text 79, 0.5 GB), clearly better than quickmt →
+    OPUS (46 / 42). EuroLLM 1.7B was worse than both (38 / 41): not used.
   - The setup suggests the best model per language: Gemma (or OPUS on the processor) into Portuguese, PLaMo for
     Japanese and Chinese, Gemma for Korean and into Spanish.
   - Detailed = **Gemma 4 E4B** (tested 2026-12-17 against TranslateGemma 4B, LMT-60 4B, Hy-MT2 7B, Qwen3.5 4B):
