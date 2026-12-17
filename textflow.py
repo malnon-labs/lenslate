@@ -1545,6 +1545,14 @@ def is_ui_text(text):
     return len(t) <= 12 and not re.search(r"[。！？!?…]$", t)
 
 
+def _unquoted(t):
+    """t without one pair of quotes around the whole of it (a model that kept or added them)."""
+    t = t.strip()
+    if len(t) >= 2 and t[0] in '"“' and t[-1] in '"”' and not any(q in t[1:-1] for q in '"“”'):
+        return t[1:-1].strip()
+    return t
+
+
 def mt_route(kind, src, tgt):
     """Models a CPU translator chains for src -> tgt: direct, or through English (ja -> en -> es).
     A None in the list means that pair has no model."""
@@ -1855,14 +1863,20 @@ class Translator:
                     if gone:   # not downloaded: say so (instead of "MT helper failed to start" on every refresh)
                         error = RuntimeError("%s is not downloaded (lenslate models get %s)" % (gone[0], gone[0]))
                         continue
-                    cur = [sent[i] for i in idx]
+                    # a line inside “ ” goes to the models without them (quickmt zh -> en added '"I" "' to such
+                    # lines); they are put back around the translation
+                    wrapped = [len(sent[i]) > 2 and sent[i][0] == "“" and sent[i][-1] == "”"
+                               and not any(q in sent[i][1:-1] for q in "“”") for i in idx]
+                    cur = [sent[i][1:-1] if w else sent[i] for i, w in zip(idx, wrapped)]
                     for h in hops:   # one call per model for the whole group
                         todo = [k for k, x in enumerate(cur) if x]
                         done = self._client(h).translate([cur[k] for k in todo]) if todo else []
                         for k, x in zip(todo, done):
                             # cleaned after every step: web furniture of the first step ("설정" -> "Get in touch")
                             # must not be translated on into Portuguese ("Entre em contato")
-                            cur[k] = tidy(texts[idx[k]], " ".join(x.split()).strip())
+                            src = texts[idx[k]]
+                            cur[k] = tidy(src[1:-1] if wrapped[k] else src, " ".join(x.split()).strip())
+                    cur = ["“%s”" % _unquoted(x) if (w and x) else x for x, w in zip(cur, wrapped)]
                     for i, tr in zip(idx, cur):
                         if tr and langs.source_left(texts[i], tr, src_lang(texts[i]), self.target) < 0.2:
                             out[i] = tr

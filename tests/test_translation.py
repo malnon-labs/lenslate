@@ -74,6 +74,50 @@ class NoSilentSwitch(unittest.TestCase):
         self.assertEqual(calls, [["あいう"], ["かきく"]])
 
 
+class CurlyQuotesToProcessorModels(unittest.TestCase):
+    """quickmt zh -> en adds junk to a line inside “ ” (“刚才还在桌子上呢。” -> 'It was still on the table. "I" "'):
+    the model gets the line without its quotes and they are put back around the translation (test 2026-12-16)."""
+
+    def test_quotes_go_around_the_translation_not_through_the_model(self):
+        cfgmod.set_many({"translator.sources": "zh,en", "translator.seed_packs": False,
+                         "translator.online_fallback": False})
+        t = tf.Translator(ROOT, os.path.join(cfgmod.CACHE_DIR, "q.json"), "English", "gemma-4-e2b",
+                          "http://127.0.0.1:9", "mt")
+        sent = []
+
+        class FakeQuickmt:
+            def available(self):
+                return True
+
+            def translate(self, texts):
+                sent.extend(texts)
+                return [("It was still on the table." if "桌子" in x else "Who?") +
+                        (' "I" "' if "“" in x else "") for x in texts]
+        t._client = lambda name: FakeQuickmt()
+        out = t.translate_batch(["“刚才还在桌子上呢。”", "谁？"])
+        self.assertEqual(sent, ["刚才还在桌子上呢。", "谁？"])
+        self.assertEqual(out, {0: "“It was still on the table.”", 1: "Who?"})
+
+    def test_two_quoted_parts_are_not_one_wrapped_line(self):
+        cfgmod.set_many({"translator.sources": "zh,en", "translator.seed_packs": False,
+                         "translator.online_fallback": False})
+        t = tf.Translator(ROOT, os.path.join(cfgmod.CACHE_DIR, "q2.json"), "English", "gemma-4-e2b",
+                          "http://127.0.0.1:9", "mt")
+        sent = []
+
+        class FakeQuickmt:
+            def available(self):
+                return True
+
+            def translate(self, texts):
+                sent.extend(texts)
+                return ['"Yes" or "no"' if "还是" in x else 'He said "hi"' for x in texts]
+        t._client = lambda name: FakeQuickmt()
+        out = t.translate_batch(["“是”还是“否”", "“他说‘你好’”"])
+        self.assertEqual(sent, ["“是”还是“否”", "他说‘你好’"])        # the first is sent as it is
+        self.assertEqual(out, {0: '"Yes" or "no"', 1: '“He said "hi"”'})   # a real closing quote stays
+
+
 class ReplyCleanup(unittest.TestCase):
     def test_clean_reply(self):
         cases = [("こんにちは", "<think>\nhmm</think>Hello", "Hello"),
