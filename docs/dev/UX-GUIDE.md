@@ -5,9 +5,11 @@ clearer hierarchy, calmer layout. It is written to be applied directly. Design r
 
 - keep the UI clean; explanations live on hover (`help` property + bottom help bar), not in walls of text;
 - since 0.6 the main window is the companion panel (`companion.py`, direction C of
-  ~/Projects/lenslate-notes/ui-0.6/RESEARCH.md); the settings window opens from its gear and has no Home page;
-- the settings pages are the ones picked for 0.3 (2026-12-02), minus Home: *Translate from* Games, Pictures; *Settings*
-  Translation (Models below it), Overlay, Voices & study; *Your data* Fixes; Help & about at the bottom. No Advanced
+  ~/Projects/lenslate-notes/ui-0.6/RESEARCH.md, in the classic style D1: menu bar, toolbar, status bar); the settings
+  window opens from Settings > Configure… and has no Home page;
+- the settings pages (0.6) are one list with no group headers, in the order people change things: Languages &
+  quality (Models below it), Cards & timing, Appearance, Games, Pictures, Voices & study, Saved translations; Help &
+  about at the bottom. A search box above the page filters them (`tests/test_settings_search.py`). No Advanced
   page: rarely used settings fold inside their page (`adaptive.Expander`). The window fits any width (sidebar with
   names, icons only, or a ☰ Menu over one column); `tests/test_adaptive_layout.py` checks it. The sections below
   describe the older pages and still hold for their parts;

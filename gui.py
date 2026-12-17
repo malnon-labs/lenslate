@@ -865,22 +865,27 @@ class Window(QWidget):
         # two other things to translate, then settings and data. Models is a sub-page of Translation (not in the
         # sidebar); Help & about sits at the bottom. docs/dev/UX-GUIDE.md, ~/Projects/lenslate-notes/ui-0.3/IA.md.
         self.page_defs = (
-            ("games", N_("Games"), N_("Translate from"), "\U0001F3AE",
-             N_("Translate inside a game (hooks), prepare its text in advance, and keep its character names right."),
-             self.page_games),
-            ("pictures", N_("Pictures"), N_("Translate from"), "\U0001F5BC\uFE0F",
-             N_("Translate pictures instead of the screen: a folder of screenshots, comics or UI art, or a picture in "
-                "your browser. The originals are never changed."), self.page_pictures),
-            ("translation", N_("Translation"), N_("Settings"), "\U0001F310",
+            # (key, name, group, icon, about, builder). 0.6: one plain list in the order people change things, no
+            # group headers (the panel is where you translate); a search box above the page finds any setting.
+            ("translation", N_("Languages & quality"), "", "\U0001F310",
              N_("Which languages, and how lenslate reads and translates them. The panel shows what your choices cost "
                 "on this PC."), self.page_presets),
-            ("overlay", N_("Overlay"), N_("Settings"), "\U0001F50D",
+            ("overlay", N_("Cards & timing"), "", "\U0001F50D",
              N_("How the translation cards look, when lenslate looks again, its keys, and how it sees the screen."),
              self.page_overlay),
-            ("extras", N_("Voices & study"), N_("Settings"), "\U0001F50A",
+            ("appearance", N_("Appearance"), "", "\U0001F3A8",
+             N_("How lenslate's own windows look: light or dark, the accent colour, corners, spacing and text size. "
+                "Every change shows at once."), self.page_appearance),
+            ("games", N_("Games"), "", "\U0001F3AE",
+             N_("Translate inside a game (hooks), prepare its text in advance, and keep its character names right."),
+             self.page_games),
+            ("pictures", N_("Pictures"), "", "\U0001F5BC\uFE0F",
+             N_("Translate pictures instead of the screen: a folder of screenshots, comics or UI art, or a picture in "
+                "your browser. The originals are never changed."), self.page_pictures),
+            ("extras", N_("Voices & study"), "", "\U0001F50A",
              N_("Optional: voices that read translations aloud, and dictionaries for readings and meanings. Nothing "
                 "here is needed to translate."), self.page_extras),
-            ("fixes", N_("Fixes"), N_("Your data"), "\u270F\uFE0F",
+            ("fixes", N_("Saved translations"), "", "\u270F\uFE0F",
              N_("Every translation lenslate remembers, so a line is never translated twice. Correct one, or delete it "
                 "to have it translated again."), self.section_fixes),
             ("about", N_("Help & about"), "", "\u2139\uFE0F",
@@ -969,6 +974,7 @@ class Window(QWidget):
         rlay = QVBoxLayout(right)
         rlay.setContentsMargins(0, 0, 0, 0)
         rlay.setSpacing(0)
+        rlay.addWidget(self._search_row())
         rlay.addWidget(self.notice_bar)
         rlay.addWidget(self.pages, 1)
         body = QHBoxLayout()
@@ -994,6 +1000,94 @@ class Window(QWidget):
         if cfgmod.repaired:     # config.toml had a mistake and was put right when lenslate started
             self.notice(cfgmod.repaired_text())
         QTimer.singleShot(1500, self.check_for_updates)
+
+    # ------------------------------------------------------------------------------------------------- search
+    def _search_row(self):
+        row = QWidget()
+        lay = QHBoxLayout(row)
+        lay.setContentsMargins(16, 10, 16, 0)
+        self.search = QLineEdit()
+        self.search.setPlaceholderText(_("Search settings (for example: size, key, names, voice)"))
+        self.search.setAccessibleName(_("Search settings"))
+        self.search.setClearButtonEnabled(True)
+        self.search_timer = QTimer(self, singleShot=True, interval=200, timeout=lambda: self.find(self.search.text()))
+        self.search.textChanged.connect(lambda _t: self.search_timer.start())
+        self.search_none = QLabel()
+        set_role(self.search_none, "muted")
+        self.search_none.hide()
+        lay.addWidget(self.search, 1)
+        lay.addWidget(self.search_none)
+        row.setMaximumWidth(CONTENT_W + 32)
+        return row
+
+    @staticmethod
+    def _texts_of(w, visible_only=False):
+        """What a widget says, for the search: its text, title and items (no markup); with its hover explanation
+        unless visible_only (then only words that can be seen are marked)."""
+        out = []
+        for getter in ("text", "title", "placeholderText"):
+            fn = getattr(w, getter, None)
+            if callable(fn) and not (getter == "text" and isinstance(w, QLineEdit)):   # (not what someone typed)
+                try:
+                    v = fn()
+                except TypeError:
+                    continue
+                if isinstance(v, str) and v:
+                    out.append(v)
+        if isinstance(w, QComboBox):
+            out += [w.itemText(i) for i in range(w.count())]
+        h = w.property("help")
+        if isinstance(h, str) and not visible_only:
+            out.append(h)
+        return re.sub(r"<[^>]+>", " ", " ".join(out)).lower()
+
+    def find(self, query):
+        """Show only the pages that have the words and open the one where most of them can be seen; mark the
+        matching settings there and open the folds they are in. An empty search shows everything again."""
+        q = query.strip().lower()
+        score = {}
+        for i in range(self.pages.count()):
+            if self.page_defs[i][2] is None:
+                continue                        # a sub-page (Models): reached from its parent
+            if not q:
+                score[i] = 1
+                continue
+            ws = [w for w in self.pages.widget(i).findChildren(QWidget) if not isinstance(w, QScrollArea)]
+            seen = sum(q in self._texts_of(w, True) for w in ws) + 3 * (q in _(self.page_defs[i][1]).lower())
+            score[i] = seen * 10 + sum(q in self._texts_of(w) for w in ws)
+        for i, it in self.nav_items.items():
+            it.setHidden(not score.get(i))
+        found = [i for i, n in score.items() if n]
+        self.search_none.setText(_("No setting matches.") if q and not found else "")
+        self.search_none.setVisible(bool(q and not found))
+        if q and found:
+            self.show_index(max(found, key=lambda i: score[i]))
+        for i in range(self.pages.count()):
+            self._mark_found(self.pages.widget(i), q if i == self.pages.currentIndex() else "")
+        return found
+
+    def _mark_found(self, page, q):
+        from adaptive import Expander
+        first = None
+        for w in page.findChildren(QWidget):
+            if isinstance(w, (QScrollArea, Expander, QFrame)) and not isinstance(w, QLabel):
+                continue
+            own = bool(q) and q in self._texts_of(w, True)
+            if bool(w.property("found")) != own:
+                w.setProperty("found", own)
+                w.style().unpolish(w)
+                w.style().polish(w)
+            if own:
+                first = first or w
+                p = w.parentWidget()
+                while p is not None and p is not page:
+                    if isinstance(p, Expander) and not p.btn.isChecked():
+                        p.btn.setChecked(True)
+                    p = p.parentWidget()
+        if first is not None:
+            area = page.findChild(QScrollArea)
+            if area is not None:
+                QTimer.singleShot(0, lambda: area.ensureWidgetVisible(first, 40, 80))
 
     def _nav_list(self):
         w = QListWidget()
@@ -1039,7 +1133,8 @@ class Window(QWidget):
         self.rebuild_pages()
 
     # the pages' old names (links, --page=, scripts) and the page that now has what they held
-    PAGE_ALIASES = {"presets": "translation", "files": "pictures", "names": "games", "names & fixes": "fixes",
+    PAGE_ALIASES = {"languages & quality": "translation", "cards & timing": "overlay", "saved translations": "fixes",
+                    "presets": "translation", "files": "pictures", "names": "games", "names & fixes": "fixes",
                     "fix translations": "fixes", "advanced": "about", "help": "about", "voices": "extras",
                     "dictionaries": "extras", "study": "extras", "voices & study": "extras", "help & about": "about",
                     "home": "translation"}    # (Home is the companion panel since 0.6)
@@ -1191,6 +1286,8 @@ class Window(QWidget):
         if i in getattr(self, "stale", set()):
             self._rebuild_page(i)
         self._sync_nav()
+        if getattr(self, "search", None) is not None and self.search.text().strip():
+            QTimer.singleShot(0, lambda: self._mark_found(self.pages.widget(i), self.search.text().strip().lower()))
         self.fit_forms(self.pages.widget(i))       # (a page built again has new forms)
         self.flt.show(self.page_defs[i][4], "idle")
 
@@ -1865,6 +1962,8 @@ class Window(QWidget):
         rl.addWidget(self.bench_label)
         rl.addWidget(self.bench_bar)
         self.cpu_lab, self.gpu_lab, self.vram_lab = QLabel(_("Processor")), QLabel(_("Graphics card")), QLabel(_("GPU memory"))
+        for lab in (self.cpu_lab, self.gpu_lab, self.vram_lab):
+            lab.setWordWrap(True)         # "GPU memory 1.0 / 8.0 GB" at 2x text in the narrower 0.6 column
         rl.addSpacing(6)
         for lab, tip in ((self.cpu_lab, N_("How busy the processor is right now (all programs).")),
                          (self.gpu_lab, N_("How busy the graphics card is right now (all programs).")),
@@ -3067,6 +3166,103 @@ class Window(QWidget):
         d = os.path.join(cfgmod.DATA_DIR, "reports")
         os.makedirs(d, exist_ok=True)
         subprocess.Popen(["xdg-open", d])
+
+    # ------------------------------------------------------------------------------------------- appearance page
+    ACCENTS = (("#1b6dac", N_("Blue (default)")), ("#3daee9", N_("Sky")), ("#1d7a3a", N_("Green")),
+               ("#7b3fa0", N_("Purple")), ("#c2185b", N_("Pink")), ("#b8322a", N_("Red")),
+               ("#c25e00", N_("Orange")), ("#5b6168", N_("Grey")))
+
+    def page_appearance(self):
+        """The theme customizer: each choice is applied to every lenslate window at once and saved."""
+        f = self.flt
+
+        def chooser(key, options):
+            row = QWidget()
+            row.setting_key = key         # (the window's list of settings: tests/test_gui_tasks.py)
+            lay = FlowLayout(row, hspacing=0, vspacing=6)       # wraps in a narrow window
+            group = QButtonGroup(row)
+            buttons = []
+            for value, label in options:
+                b = QPushButton(_(label))
+                b.setCheckable(True)
+                b.setChecked(cfgmod.get(key) == value)
+                b.clicked.connect(lambda _c=False, v=value: self.set_look(key, v))
+                group.addButton(b)
+                buttons.append(b)
+                lay.addWidget(b)
+            theme.segment_row(buttons)
+            explain(row, cfgmod.BY_KEY[key].help, f)
+            return row
+
+        swatches = QWidget()
+        swatches.setting_key = "appearance.accent"
+        sl = FlowLayout(swatches, hspacing=6, vspacing=6)
+        cur = str(cfgmod.get("appearance.accent")).lower()
+        for colour, name in self.ACCENTS:
+            b = QToolButton()
+            b.setCheckable(True)
+            b.setChecked(cur == colour)
+            b.setFixedSize(30, 30)
+            b.setAccessibleName(_(name))
+            b.setToolTip(_(name))
+            ring = theme.color("text") if cur == colour else "transparent"
+            b.setStyleSheet("QToolButton { background: %s; border: 3px solid %s; border-radius: 15px; }" % (colour, ring))
+            b.clicked.connect(lambda _c=False, c=colour: self.set_look("appearance.accent", c))
+            sl.addWidget(b)
+        other = set_role(QPushButton(_("Other colour…")), "quiet")
+        other.clicked.connect(self.pick_accent)
+        sl.addWidget(other)
+        explain(swatches, cfgmod.BY_KEY["appearance.accent"].help, f)
+
+        preview = card_frame()
+        pv = QVBoxLayout(preview)
+        pv.setContentsMargins(14, 12, 14, 12)
+        pv.addWidget(section_label("Preview"))
+        prow = QWidget()
+        pl = FlowLayout(prow, hspacing=8, vspacing=6)
+        for text, role in ((N_("Main button"), "primary"), (N_("Other button"), "secondary"), (N_("Quiet"), "quiet")):
+            pl.addWidget(set_role(QPushButton(_(text)), role))
+        pv.addWidget(prow)
+        crow = QHBoxLayout()
+        crow.addWidget(chip("Running", kind="success"))
+        crow.addWidget(chip("Balanced", kind="accent"))
+        crow.addStretch(1)
+        pv.addLayout(crow)
+        pv.addWidget(message("Messages look like this."))
+        reset = set_role(QPushButton(_("Back to the default look")), "secondary")
+        reset.clicked.connect(self.reset_look)
+        return page(form([(N_("Theme"), chooser("appearance.theme", (("system", N_("Follow the system")),
+                                                                      ("light", N_("Light")), ("dark", N_("Dark"))))),
+                          (N_("Accent colour"), swatches),
+                          (N_("Corners"), chooser("appearance.corners", (("square", N_("Square")),
+                                                                          ("slight", N_("Slightly round")),
+                                                                          ("round", N_("Round"))))),
+                          (N_("Spacing"), chooser("appearance.density", (("compact", N_("Compact")),
+                                                                          ("normal", N_("Normal")),
+                                                                          ("roomy", N_("Roomy"))))),
+                          (N_("Text size"), chooser("appearance.text", (("smaller", N_("Smaller")),
+                                                                         ("normal", N_("Normal")),
+                                                                         ("bigger", N_("Bigger")))))]),
+                    preview, reset)
+
+    def set_look(self, key, value):
+        save(key, value, self.error)
+        theme.reapply()
+        self.rebuild_pages()        # (the swatch ring and the ticks follow the new choice)
+
+    def pick_accent(self):
+        from PySide6.QtWidgets import QColorDialog
+        c = QColorDialog.getColor(QColor(str(cfgmod.get("appearance.accent"))), self, _("Accent colour"))
+        if c.isValid():
+            self.set_look("appearance.accent", c.name())
+
+    def reset_look(self):
+        for key in ("appearance.theme", "appearance.accent", "appearance.corners", "appearance.density",
+                    "appearance.text"):
+            save(key, cfgmod.BY_KEY[key].default, self.error)
+        theme.reapply()
+        self.rebuild_pages()
+        self.say(_("The default look is back."))
 
     # ------------------------------------------------------------------------------------- voices & study page
     def page_extras(self):

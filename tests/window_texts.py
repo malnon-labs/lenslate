@@ -100,12 +100,16 @@ def collect(lang):
                             run=lambda *a: None)
     panel.timer.stop()
     panel._fill_lang_menu()
-    panel._gear_shown()
     walk(panel, "panel")
+    for a in panel.menuBar().actions():       # the menus are not children the walk finds
+        menu(a.menu(), "panel")
     answers.update(status=json.dumps(status), lines=json.dumps([{"orig": "はい", "tr": "OK"}]))
     panel.refresh()
-    panel._line_widgets()[0].edit()
+    panel.edit_row(panel.table.item(0, 1))
     walk(panel, "panel")
+    for a in panel.toolbar.actions():
+        add(a.text(), "panel")
+        add(a.toolTip(), "panel")
     panel.close()
 
     import firstrun as setup

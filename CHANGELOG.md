@@ -5,13 +5,21 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 ## Unreleased
 
-- A new main window, the panel, made to sit beside the game (first step of the 0.6 redesign, to try out). It asks one
-  thing, *Pick what to translate*; once an area is picked it shows automatic on/off, show the cards, speed and
-  quality, Stop, and the lines on screen. *Fix* next to a line corrects it right there, and lenslate keeps your
-  wording from then on. The language button changes the language at once. The settings window opens from the gear
-  and has no Home page any more; screen sharing and *Remember the area* moved to its Overlay page.
+- A new main window made to sit beside the game (the 0.6 redesign, to try out), in the classic desktop layout: a menu
+  bar (File, Translate, View, Settings, Help), a toolbar (Pick, Again, Auto, Cards, Stop, Configure) and a status bar
+  that says what lenslate is doing. Before an area is picked it asks one thing, *Pick what to translate*; after, it
+  shows the quality and a table of the lines on screen. Double-click a translation (or press *Fix*) to correct it
+  right there; lenslate keeps your wording from then on. Settings > Translate into changes the language at once.
+- The settings window is one plain list in the order people change things (Languages & quality, Cards & timing,
+  Appearance, Games, Pictures, Voices & study, Saved translations, Help & about), with a search box: type a word and
+  only the pages that have it stay, the matching settings are marked and folds holding them open. No Home page any
+  more; screen sharing and *Remember the area* moved to Cards & timing. Old page names still work with `--page=`.
+- New Appearance page (also View > Appearance…): light, dark or follow the system; the accent colour (eight or any
+  other); square, slightly round or round corners; compact, normal or roomy spacing; smaller, normal or bigger text.
+  Every change shows at once.
 - Dark theme on every desktop: when the system is set to dark and the window style only has light colours (GNOME,
   other desktops without a Qt theme), lenslate uses its own dark colours, and follows the system when it switches.
+  On Linux Mint (Cinnamon), which does not tell programs it is dark, lenslate reads Mint's own dark setting and theme.
 - New commands (used by the panel): `lenslate lines` lists the lines on screen; `lenslate fix '{"orig": ..., "tr": ...}'`
   saves a correction.
 - Quick reading no longer leaves the end off the first line of dialogue ("「えっ、" for "「えっ、まだですか……」", "Mayb"

@@ -44,10 +44,13 @@ class Panel(unittest.TestCase):
         self.addCleanup(p.deleteLater)
         return p
 
+    def rows(self, p):
+        return [(p.table.item(r, 0).text(), p.table.item(r, 1).text()) for r in range(p.table.rowCount())]
+
     def test_not_running_asks_one_thing_and_starts_nothing(self):
-        o = FakeOverlay()
-        p = self.make(o)
+        p = self.make(FakeOverlay())
         self.assertIs(p.stack.currentWidget(), p.idle)
+        self.assertFalse(any(a.isVisible() for a in p.running_acts))   # no greyed-out buttons before a pick
         self.assertEqual(self.ran, [])                 # opening the window never starts lenslate
         p.pick.click()
         self.assertEqual(self.ran, [("select",)])      # Pick does: it starts it and asks for the area
@@ -56,47 +59,50 @@ class Panel(unittest.TestCase):
         o = FakeOverlay(dict(RUNNING, region=None))
         p = self.make(o)
         self.assertIs(p.stack.currentWidget(), p.idle)
-        p.pick.click()
+        p.pick_act.trigger()
         self.assertEqual(o.sent[-1], "select")
         self.assertEqual(self.ran, [])
 
-    def test_picked_area_shows_switches_and_the_lines(self):
+    def test_picked_area_shows_the_toolbar_actions_and_the_lines(self):
         o = FakeOverlay(RUNNING, LINES)
         p = self.make(o)
         self.assertIs(p.stack.currentWidget(), p.running)
+        self.assertTrue(all(a.isVisible() for a in p.running_acts))
         self.assertTrue(p.auto.isChecked())
         self.assertTrue(p.cards.isChecked())
-        self.assertEqual([(w.orig, w.tr) for w in p._line_widgets()], [("遅いよ", "You are slow"), ("はい", "Yes")])
+        self.assertEqual(self.rows(p), [("遅いよ", "You are slow"), ("はい", "Yes")])
         self.assertTrue(p.empty.isHidden())
-        p.auto.click()
+        self.assertIn("800×200", p.state.text())
+        p.auto.trigger()
         self.assertIn("auto", o.sent)
 
-    def test_fix_saves_through_the_overlay_and_is_not_undone_by_the_next_poll(self):
+    def test_editing_a_translation_saves_it_through_the_overlay(self):
         o = FakeOverlay(RUNNING, LINES)
         p = self.make(o)
-        line = p._line_widgets()[0]
-        line.edit()
-        self.assertTrue(line.editing)
-        p.refresh()                                   # a poll while typing must not rebuild the list
-        self.assertIs(p._line_widgets()[0], line)
-        line.box.setText("You're late")
-        line.save()
+        p.table.item(0, 1).setText("You're late")
         self.assertEqual(o.fixed, [{"orig": "遅いよ", "tr": "You're late"}])
-        self.assertEqual(line.t.text(), "You're late")
-        self.assertFalse(line.editing)
+        self.assertEqual(p.lines[0]["tr"], "You're late")
 
-    def test_fix_with_the_same_text_sends_nothing(self):
+    def test_an_unchanged_or_empty_edit_sends_nothing(self):
         o = FakeOverlay(RUNNING, LINES)
         p = self.make(o)
-        line = p._line_widgets()[1]
-        line.edit()
-        line.save()
+        p.table.item(1, 1).setText("Yes")
+        p.table.item(1, 1).setText("   ")
         self.assertEqual(o.fixed, [])
+        self.assertEqual(p.table.item(1, 1).text(), "Yes")
+
+    def test_a_failed_save_puts_the_line_back(self):
+        o = FakeOverlay(RUNNING, LINES)
+        p = self.make(o)
+        o.status = None                                   # lenslate stopped meanwhile
+        p.table.item(0, 1).setText("You're late")
+        self.assertEqual(p.table.item(0, 1).text(), "You are slow")
+        self.assertEqual(p.last_message[1], "error")
 
     def test_stop_forgets_the_area(self):
         o = FakeOverlay(RUNNING, LINES)
         p = self.make(o)
-        p.stop_area()
+        p.stop_act.trigger()
         self.assertIn("reset", o.sent)
 
     def test_language_menu_changes_the_language_without_opening_the_settings(self):
@@ -107,14 +113,25 @@ class Panel(unittest.TestCase):
         spanish = [a for a in p.lang_menu.actions() if a.text() == "Spanish"][0]
         spanish.trigger()
         self.assertEqual(cfgmod.get("translator.language"), "Spanish")
-        self.assertIn("Spanish", p.lang_btn.text())
         self.assertIsNone(p._settings)                # the settings window was not built for it
+
+    def test_every_menu_entry_is_its_own_action(self):
+        """Owner, 2026-12-17: in mock-up A three top buttons all opened the settings."""
+        p = self.make(FakeOverlay())
+        texts = [a.text() for m in p.menuBar().actions() for a in m.menu().actions() if a.text()]
+        self.assertEqual(len(texts), len(set(texts)))
 
     def test_quality_shows_the_preset_in_use(self):
         p = self.make(FakeOverlay(RUNNING))
         cur = cfgmod.current_preset()
-        ticked = [n for n, b in p.level_btns.items() if b.isChecked()]
-        self.assertEqual(ticked, [] if cur == "custom" else [cur])
+        self.assertEqual(p.level.currentData(), cur)
+
+    def test_theme_menu_sets_the_theme(self):
+        self.addCleanup(cfgmod.set, "appearance.theme", "system")
+        p = self.make(FakeOverlay())
+        p.set_theme("dark")
+        self.assertEqual(cfgmod.get("appearance.theme"), "dark")
+        p.set_theme("system")
 
     def test_older_version_running_offers_a_restart(self):
         p = self.make(FakeOverlay(dict(RUNNING, region=None, stale=True)))
@@ -136,10 +153,9 @@ class Review(unittest.TestCase):
         o = FakeOverlay(RUNNING, LINES)
         p = self.make(o)
         real = o.send
-        o.send = lambda cmd, t=0: '[{"orig": "遅' if cmd == "lines" else real(cmd, t)
-        p.send = o.send
+        p.send = lambda cmd, t=0: '[{"orig": "遅' if cmd == "lines" else real(cmd, t)
         p.refresh()
-        self.assertEqual(len(p._line_widgets()), 2)
+        self.assertEqual(p.table.rowCount(), 2)
         self.assertTrue(p.empty.isHidden())
 
     def test_messages_of_the_closed_settings_window_reach_the_panel(self):
@@ -147,9 +163,9 @@ class Review(unittest.TestCase):
         win = p.settings()
         self.addCleanup(win.deleteLater)
         win.say("Downloading the language model")
-        self.assertEqual(p.msg.text(), "Downloading the language model")
+        self.assertEqual(p.last_message, ("Downloading the language model", "info"))
         win.error("Something failed")
-        self.assertEqual(p.msg.property("kind"), "error")
+        self.assertEqual(p.last_message[1], "error")
 
     def test_a_flow_that_needs_a_settings_page_opens_the_window(self):
         p = self.make(FakeOverlay())

@@ -1,10 +1,11 @@
-"""The companion panel: lenslate's main window since 0.6 (direction C of the redesign,
-~/Projects/lenslate-notes/ui-0.6/RESEARCH.md).
+"""The companion panel: lenslate's main window since 0.6, in the classic desktop style the owner picked (board D1,
+~/Projects/lenslate-notes/ui-0.6/RESEARCH.md): a menu bar, a toolbar, a table of the lines on screen and a status
+bar, sized to sit beside the game.
 
-A slim window that sits beside the game. Before anything is picked it asks one thing (Pick what to translate). Once an
-area is picked it shows what is running and the lines on screen, each with Fix. Everything else is under the
-gear: the settings window, the keyboard shortcuts, and stopping lenslate completely. The header's language button
-changes the language straight away (it does not open the settings).
+Before anything is picked the window asks one thing (Pick what to translate). Once an area is picked the toolbar gets
+Again, Auto, Cards and Stop, and the table lists the lines on screen: double-click a translation, or press Fix, to
+correct it (saved at once; lenslate keeps your wording from then on). Every menu entry does its own thing: the
+Settings menu has the language and the shortcuts, Configure opens the settings window, View > Appearance its look.
 
 It talks to the running overlay through the same socket as the hotkeys (gui.send) and never starts it by accident:
 only Pick starts it.
@@ -12,9 +13,10 @@ only Pick starts it.
 import json
 
 from PySide6.QtCore import QPoint, QSize, Qt, QTimer
-from PySide6.QtGui import QAction, QActionGroup, QGuiApplication
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton,
-                               QScrollArea, QStackedWidget, QToolButton, QVBoxLayout, QWidget)
+from PySide6.QtGui import QAction, QActionGroup, QGuiApplication, QIcon, QKeySequence
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout, QHeaderView, QLabel, QMainWindow,
+                               QPushButton, QSizePolicy, QStackedWidget, QTableWidget, QTableWidgetItem, QToolBar,
+                               QToolButton, QVBoxLayout, QWidget)
 
 import config as cfgmod
 import langs
@@ -23,98 +25,20 @@ from i18n import N_, _
 from theme import set_role
 
 POLL_MS = 1500
+ORIG, TR, FIX = 0, 1, 2      # table columns
 
 
-def _label(text, role=None, wrap=True):
-    lab = QLabel(text)
-    lab.setWordWrap(wrap)
-    if role:
-        set_role(lab, role)
-    return lab
+def _icon(names, emoji):
+    """A desktop icon (the icon theme's, so it matches the rest of KDE), or an emoji drawn as one."""
+    for n in names:
+        ic = QIcon.fromTheme(n)
+        if not ic.isNull():
+            return ic
+    import gui
+    return gui.emoji_icon(emoji)
 
 
-def _quiet(text, tip=None):
-    b = set_role(QPushButton(text), "quiet")
-    if tip:
-        b.setToolTip(tip)
-    return b
-
-
-class Line(QFrame):
-    """One line on screen: the original (small), the translation and Fix. Fix turns the translation into a text box;
-    Enter or Save keeps the correction (the overlay shows it at once), Esc or Cancel drops it."""
-
-    def __init__(self, orig, tr, on_fix):
-        super().__init__()
-        set_role(self, "card")
-        self.orig, self.tr, self.on_fix = orig, tr, on_fix
-        v = QVBoxLayout(self)
-        v.setContentsMargins(10, 8, 8, 8)
-        v.setSpacing(2)
-        self.o = _label(orig, role="hint")
-        self.o.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        v.addWidget(self.o)
-        row = QHBoxLayout()
-        row.setSpacing(6)
-        self.t = _label(tr)
-        self.t.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        self.fix = _quiet(_("Fix"), _("Correct this translation. lenslate keeps your wording for this line from now on."))
-        self.fix.setAccessibleName(_("Fix: %s") % tr)
-        self.fix.clicked.connect(self.edit)
-        row.addWidget(self.t, 1)
-        row.addWidget(self.fix, 0, Qt.AlignTop)
-        v.addLayout(row)
-        self.editor = QWidget()
-        er = QHBoxLayout(self.editor)
-        er.setContentsMargins(0, 2, 0, 0)
-        self.box = QLineEdit()
-        self.box.setAccessibleName(_("Corrected translation"))
-        self.box.returnPressed.connect(self.save)
-        save = set_role(QPushButton(_("Save")), "primary")
-        save.clicked.connect(self.save)
-        cancel = _quiet(_("Cancel"))
-        cancel.clicked.connect(self.cancel)
-        er.addWidget(self.box, 1)
-        er.addWidget(save)
-        er.addWidget(cancel)
-        self.editor.hide()
-        v.addWidget(self.editor)
-
-    @property
-    def editing(self):
-        return not self.editor.isHidden()     # (isVisible is False while the panel itself is hidden)
-
-    def edit(self):
-        self.box.setText(self.tr)
-        self.t.hide()
-        self.fix.hide()
-        self.editor.show()
-        self.box.setFocus()
-        self.box.selectAll()
-
-    def cancel(self):
-        self.editor.hide()
-        self.t.show()
-        self.fix.show()
-
-    def keyPressEvent(self, ev):
-        if ev.key() == Qt.Key_Escape and self.editing:
-            self.cancel()
-            return
-        super().keyPressEvent(ev)
-
-    def save(self):
-        new = self.box.text().strip()
-        if not new or new == self.tr:
-            self.cancel()
-            return
-        if self.on_fix(self.orig, new):
-            self.tr = new
-            self.t.setText(new)
-            self.cancel()
-
-
-class Panel(QWidget):
+class Panel(QMainWindow):
     def __init__(self, send=None, run=None):
         super().__init__()
         import gui
@@ -123,220 +47,221 @@ class Panel(QWidget):
         self.run = run or gui.run_lenslate
         self.setWindowTitle(_("lenslate"))
         self.setWindowIcon(gui.app_icon())
-        self.setMinimumSize(320, 420)
-        self.resize(400, 660)
+        self.setMinimumSize(340, 420)
+        self.resize(440, 680)
         self._settings = None
         self.status = None          # the overlay's last status (dict), {} for an old one, None = not running
         self.lines = []
+        self.last_message = ("", "info")
         import shortcutsdialog
         try:
             self.keys = shortcutsdialog.keys_now()
-        except Exception:  # noqa: BLE001 - the hint is optional
+        except Exception:  # noqa: BLE001 - the hints are optional
             self.keys = {}
-
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(0)
-        lay.addWidget(self._header())
+        self._actions()
+        self._menus()
+        self._toolbar()
         self.stack = QStackedWidget()
         self.idle = self._idle_view()
         self.running = self._running_view()
         self.stack.addWidget(self.idle)
         self.stack.addWidget(self.running)
-        lay.addWidget(self.stack, 1)
-        self.msg = _label("", role="message")
-        self.msg.setContentsMargins(12, 0, 12, 0)
-        self.msg.hide()
-        self.msg_timer = QTimer(self, singleShot=True, timeout=self.msg.hide)
-        lay.addWidget(self.msg)
-
-        self.timer = QTimer(self, timeout=self.refresh)    # started when the panel is shown (showEvent)
+        self.setCentralWidget(self.stack)
+        self.dot = QLabel("●")
+        self.state = QLabel()
+        self.statusBar().addWidget(self.dot)
+        self.statusBar().addWidget(self.state, 1)
+        self.timer = QTimer(self, timeout=self.refresh)    # started when the window is shown (showEvent)
         self.refresh()
 
     # ------------------------------------------------------------------------------------------------- parts
-    def _header(self):
-        bar = QFrame()
-        set_role(bar, "panelhead")
-        h = QHBoxLayout(bar)
-        h.setContentsMargins(14, 8, 8, 8)
-        title = _label(_("lenslate"), role="cardtitle", wrap=False)
-        h.addWidget(title)
-        h.addStretch(1)
-        # the language: a menu of the languages right here (an earlier mock-up sent every top button to the settings)
-        self.lang_btn = QToolButton()
-        self.lang_btn.setPopupMode(QToolButton.InstantPopup)
-        self.lang_btn.setToolTip(_("The language the translations are in"))
-        self.lang_menu = QMenu(self.lang_btn)
+    def _act(self, text, slot, icon=None, key=None, tip=None, checkable=False):
+        a = QAction(_(text), self)
+        if icon:
+            a.setIcon(_icon(*icon))
+        if key:
+            a.setShortcut(QKeySequence(key))
+        if tip:
+            a.setToolTip(tip)
+            a.setStatusTip(tip)
+        a.setCheckable(checkable)
+        a.triggered.connect(slot)
+        return a
+
+    def _actions(self):
+        k = lambda a: self.keys.get(a) or _("none")   # noqa: E731
+        self.pick_act = self._act(N_("Pick…"), self.pick_area, (("crosshairs", "edit-select"), "⌖"), "Ctrl+P",
+                                  _("Click a window to translate all of it, or drag a box around the text. In a "
+                                    "game: %s.") % k("select"))
+        self.again_act = self._act(N_("Again"), lambda: self._cmd("now"), (("view-refresh",), "↻"), "F5",
+                                   _("Read the whole area again. In a game: %s.") % k("now"))
+        self.auto = self._act(N_("Auto"), lambda: self._cmd("auto"), (("media-playlist-repeat",), "⟳"), None,
+                              _("Keep translating new text as it appears. In a game: %s.") % k("auto"), True)
+        self.cards = self._act(N_("Cards"), lambda: self._cmd("toggle"), (("view-visible",), "▭"), None,
+                               _("Show the translations on the game screen, or hide them. In a game: %s.")
+                               % k("toggle"), True)
+        self.stop_act = self._act(N_("Stop"), self.stop_area, (("media-playback-stop",), "■"), None,
+                                  _("Remove the cards and forget the area. lenslate stays ready for the next pick."))
+        self.config_act = self._act(N_("Configure…"), lambda: self.open_settings(), (("configure",), "⚙"),
+                                    "Ctrl+,", _("All of lenslate's settings."))
+        self.running_acts = (self.again_act, self.auto, self.cards, self.stop_act)
+
+    def _menus(self):
+        mb = self.menuBar()
+        m = mb.addMenu(_("&File"))
+        m.addAction(self.pick_act)
+        m.addAction(_("Translate a folder of pictures…"), lambda: self.open_settings("pictures"))
+        m.addSeparator()
+        self.quit_act = m.addAction(_("Stop lenslate (frees its memory)"), self.stop_all)
+        m.addAction(_("Close window"), self.close)
+        m.aboutToShow.connect(lambda: self.quit_act.setEnabled(self.status is not None))
+        t = mb.addMenu(_("&Translate"))
+        for a in self.running_acts:
+            t.addAction(a)
+        t.addSeparator()
+        for label, what in ((N_("Copy the translations"), "translation"), (N_("Copy the original text"), "original"),
+                            (N_("Copy both"), "both"), (N_("Copy for study (original, reading, translation)"),
+                                                        "study")):
+            t.addAction(_(label), lambda w=what: self._cmd("copy " + w))
+        t.addSeparator()
+        t.addAction(_("Read aloud"), lambda: self._cmd("speak"))
+        t.addAction(_("Stop reading aloud"), lambda: self._cmd("speak stop"))
+        t.addSeparator()
+        t.addAction(_("Report a bad translation…"), self.report)
+        v = mb.addMenu(_("&View"))
+        self.theme_menu = v.addMenu(_("Theme"))
+        self.theme_group = QActionGroup(self.theme_menu)
+        for key, label in (("system", N_("Follow the system")), ("light", N_("Light")), ("dark", N_("Dark"))):
+            a = QAction(_(label), self.theme_menu, checkable=True)
+            a.setData(key)
+            a.triggered.connect(lambda _c=False, k=key: self.set_theme(k))
+            self.theme_group.addAction(a)
+            self.theme_menu.addAction(a)
+        self.theme_menu.aboutToShow.connect(lambda: [a.setChecked(a.data() == cfgmod.get("appearance.theme"))
+                                                     for a in self.theme_group.actions()])
+        v.addAction(_("Appearance…"), lambda: self.open_settings("appearance"))
+        s = mb.addMenu(_("&Settings"))
+        self.lang_menu = s.addMenu(_("Translate into"))
         self.lang_menu.aboutToShow.connect(self._fill_lang_menu)
-        self.lang_btn.setMenu(self.lang_menu)
-        h.addWidget(self.lang_btn)
-        self.gear = QToolButton()
-        self.gear.setText("⚙")
-        self.gear.setAccessibleName(_("Settings and more"))
-        self.gear.setToolTip(_("Settings and more"))
-        self.gear.setPopupMode(QToolButton.InstantPopup)
-        gm = QMenu(self.gear)
-        gm.addAction(_("All settings…"), lambda: self.open_settings())
-        gm.addAction(_("Keyboard shortcuts…"), self.edit_shortcuts)
-        gm.addAction(_("Translate a folder of pictures…"), lambda: self.open_settings("pictures"))
-        gm.addAction(_("Fix saved translations…"), lambda: self.open_settings("fixes"))
-        self.share_act = gm.addAction(_("Choose what to share…"), lambda: self.say(
+        s.addAction(_("Languages to read…"), lambda: self.open_settings("translation"))
+        s.addAction(_("Keyboard shortcuts…"), self.edit_shortcuts)
+        s.addAction(_("Fix saved translations…"), lambda: self.open_settings("fixes"))
+        self.share_act = s.addAction(_("Choose what to share…"), lambda: self.say(
             self.send("share") or _("lenslate is not running.")))
-        gm.addSeparator()
-        gm.addAction(_("Help & about"), lambda: self.open_settings("about"))
-        self.quit_act = gm.addAction(_("Stop lenslate (frees its memory)"), self.stop_all)
-        gm.aboutToShow.connect(self._gear_shown)
-        self.gear.setMenu(gm)
-        h.addWidget(self.gear)
-        self._lang_text()
-        return bar
+        s.aboutToShow.connect(lambda: self.share_act.setVisible((self.status or {}).get("capture") == "portal"))
+        s.addSeparator()
+        s.addAction(self.config_act)
+        h = mb.addMenu(_("&Help"))
+        h.addAction(_("Help and about"), lambda: self.open_settings("about"))
+
+    def _toolbar(self):
+        tb = QToolBar(_("Main toolbar"))
+        tb.setObjectName("main")
+        tb.setMovable(False)
+        tb.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+        tb.setIconSize(QSize(22, 22))
+        tb.addAction(self.pick_act)
+        for a in self.running_acts:
+            tb.addAction(a)
+        gap = QWidget()
+        gap.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        tb.addWidget(gap)
+        tb.addAction(self.config_act)
+        self.addToolBar(tb)
+        self.toolbar = tb
 
     def _idle_view(self):
         w = QWidget()
         v = QVBoxLayout(w)
-        v.setContentsMargins(16, 20, 16, 16)
-        v.setSpacing(12)
-        self.pick = set_role(QPushButton(_("Pick what to translate")), "primary")
-        self.pick.setMinimumHeight(44)
-        self.pick.clicked.connect(self.pick_area)
-        v.addWidget(self.pick)
-        v.addWidget(_label(_("Click a window to translate all of it, or drag a box around the text. From inside a "
-                             "game: %s.") % (self.keys.get("select") or _("no key set")), role="muted"))
-        self.state_line = _label("", role="hint")
-        v.addWidget(self.state_line)
-        self.stale_box = self._stale_box()
-        v.addWidget(self.stale_box)
+        v.setContentsMargins(20, 20, 20, 20)
         v.addStretch(1)
-        more = _quiet(_("Translate a folder of pictures…"))
-        more.clicked.connect(lambda: self.open_settings("pictures"))
-        v.addWidget(more, 0, Qt.AlignLeft)
+        head = QLabel(_("Nothing picked yet"))
+        set_role(head, "section")
+        head.setAlignment(Qt.AlignCenter)
+        v.addWidget(head)
+        txt = QLabel(_("Click a window to translate all of it, or drag a box around the text."))
+        txt.setWordWrap(True)
+        txt.setAlignment(Qt.AlignCenter)
+        set_role(txt, "muted")
+        v.addWidget(txt)
+        self.pick = set_role(QPushButton(_("Pick what to translate…")), "primary")
+        self.pick.setDefault(True)
+        self.pick.clicked.connect(self.pick_area)
+        row = QHBoxLayout()
+        row.addStretch(1)
+        row.addWidget(self.pick)
+        row.addStretch(1)
+        v.addLayout(row)
+        key = QLabel(_("From inside a game: %s") % (self.keys.get("select") or _("no key set")))
+        key.setAlignment(Qt.AlignCenter)
+        set_role(key, "hint")
+        v.addWidget(key)
+        self.stale_box = QWidget()
+        sb = QHBoxLayout(self.stale_box)
+        msg = QLabel(_("An older version of lenslate is running. Restart it to use the new one."))
+        msg.setWordWrap(True)
+        set_role(msg, "message", kind="warning")
+        restart = set_role(QPushButton(_("Restart")), "secondary")
+        restart.clicked.connect(self.restart)
+        sb.addWidget(msg, 1)
+        sb.addWidget(restart)
+        self.stale_box.hide()
+        v.addWidget(self.stale_box)
+        v.addStretch(2)
         return w
 
-    def _stale_box(self):
-        box = QFrame()
-        set_role(box, "card", state="warning")
-        h = QHBoxLayout(box)
-        h.setContentsMargins(10, 8, 8, 8)
-        h.addWidget(_label(_("An older version of lenslate is running. Restart it to use the new one.")), 1)
-        b = set_role(QPushButton(_("Restart")), "primary")
-        b.clicked.connect(self.restart)
-        h.addWidget(b, 0, Qt.AlignVCenter)
-        box.hide()
-        return box
-
     def _running_view(self):
-        outer = QWidget()
-        ov = QVBoxLayout(outer)
-        ov.setContentsMargins(0, 0, 0, 0)
-        ov.setSpacing(0)
-        top = QFrame()
-        set_role(top, "panelhead")
-        v = QVBoxLayout(top)
-        v.setContentsMargins(16, 12, 12, 12)
-        v.setSpacing(8)
-        row = QHBoxLayout()
-        self.dot = QLabel("●")
-        self.dot.setAccessibleName(_("Running"))
-        self.what = _label("", wrap=True)
-        f = self.what.font()
-        f.setBold(True)
-        self.what.setFont(f)
-        stop = set_role(QPushButton(_("Stop")), "danger")
-        stop.setToolTip(_("Remove the cards and forget the area. lenslate stays ready for the next pick."))
-        stop.clicked.connect(self.stop_area)
-        row.addWidget(self.dot)
-        row.addWidget(self.what, 1)
-        row.addWidget(stop)
-        v.addLayout(row)
-        self.where = _label("", role="hint")
-        v.addWidget(self.where)
-        self.auto = QCheckBox(_("Keep translating new text"))
-        self.auto.setToolTip(_("Look again and again, and translate new text as it appears. Key: %s.")
-                             % (self.keys.get("auto") or _("none")))
-        self.auto.clicked.connect(lambda: self._cmd("auto"))
-        self.cards = QCheckBox(_("Show the cards"))
-        self.cards.setToolTip(_("Hide the translations from the game screen, or show them again. Key: %s.")
-                              % (self.keys.get("toggle") or _("none")))
-        self.cards.clicked.connect(lambda: self._cmd("toggle"))
-        v.addWidget(self.auto)
-        v.addWidget(self.cards)
-        v.addWidget(_label(_("Speed and quality"), role="hint"))
-        self.levels = QWidget()
-        lv = QHBoxLayout(self.levels)
-        lv.setContentsMargins(0, 0, 0, 0)
-        lv.setSpacing(0)
-        self.level_group = QButtonGroup(self)
-        self.level_btns = {}
+        w = QWidget()
+        v = QVBoxLayout(w)
+        v.setContentsMargins(6, 6, 6, 0)
+        v.setSpacing(6)
+        q = QHBoxLayout()
+        lab = QLabel(_("Quality:"))
+        self.level = QComboBox()
+        self.level.setAccessibleName(_("Speed and quality"))
+        lab.setBuddy(self.level)
         for name in cfgmod.PRESET_ORDER:
-            b = QPushButton(_(cfgmod.PRESETS[name]["label"]))
-            b.setCheckable(True)
-            b.setToolTip(_(cfgmod.PRESETS[name]["summary"]))
-            b.clicked.connect(lambda _c=False, n=name: self.pick_level(n))
-            self.level_group.addButton(b)
-            self.level_btns[name] = b
-            lv.addWidget(b, 1)
-        self._mark_level()
-        theme.segment_row(list(self.level_btns.values()))
-        v.addWidget(self.levels)
-        self.level_note = _label("", role="hint")
-        v.addWidget(self.level_note)
-        ov.addWidget(top)
-
-        head = QHBoxLayout()
-        head.setContentsMargins(16, 10, 8, 4)
-        head.addWidget(_label(_("ON SCREEN NOW"), role="hint", wrap=False), 1)
-        again = _quiet(_("Translate again"), _("Read the whole area again. Key: %s.") % (self.keys.get("now") or
-                                                                                          _("none")))
-        again.clicked.connect(lambda: self._cmd("now"))
-        head.addWidget(again)
-        more = QToolButton()
-        more.setText("⋯")
-        more.setAccessibleName(_("More for these lines"))
-        more.setPopupMode(QToolButton.InstantPopup)
-        mm = QMenu(more)
-        for label, what in ((N_("Copy the translations"), "translation"), (N_("Copy the original text"), "original"),
-                            (N_("Copy both"), "both"), (N_("Copy for study (original, reading, translation)"),
-                                                        "study")):
-            mm.addAction(_(label), lambda w=what: self._cmd("copy " + w))
-        mm.addSeparator()
-        mm.addAction(_("Read aloud"), lambda: self._cmd("speak"))
-        mm.addAction(_("Stop reading aloud"), lambda: self._cmd("speak stop"))
-        mm.addSeparator()
-        mm.addAction(_("Report a bad translation…"), self.report)
-        more.setMenu(mm)
-        head.addWidget(more)
-        ov.addLayout(head)
-
-        self.tip = QFrame()
-        set_role(self.tip, "tip")
+            self.level.addItem(_(cfgmod.PRESETS[name]["label"]), name)
+        self.level.activated.connect(lambda i: self.pick_level(self.level.itemData(i)))
+        self.level_note = QLabel()
+        set_role(self.level_note, "hint")
+        self.level_note.setWordWrap(True)
+        q.addWidget(lab)
+        q.addWidget(self.level)
+        q.addWidget(self.level_note, 1)
+        v.addLayout(q)
+        self.tip = QWidget()
         tl = QHBoxLayout(self.tip)
-        tl.setContentsMargins(12, 8, 8, 8)
-        tl.addWidget(_label(_("<b>Tip:</b> in the game's settings, a solid text-box background, bigger text and the "
-                              "standard font make lenslate read faster and make fewer mistakes.")), 1)
-        ok = _quiet(_("Got it"))
+        tl.setContentsMargins(0, 0, 0, 0)
+        tip = QLabel(_("<b>Tip:</b> in the game's settings, a solid text-box background, bigger text and the "
+                       "standard font make lenslate read faster and make fewer mistakes."))
+        tip.setWordWrap(True)
+        set_role(tip, "message")
+        ok = set_role(QPushButton(_("Got it")), "quiet")
         ok.clicked.connect(self._tip_done)
-        tl.addWidget(ok, 0, Qt.AlignVCenter)
-        tipwrap = QWidget()
-        tw = QVBoxLayout(tipwrap)
-        tw.setContentsMargins(12, 0, 12, 6)
-        tw.addWidget(self.tip)
-        ov.addWidget(tipwrap)
-        self.tipwrap = tipwrap
-
-        self.scroll = QScrollArea()
-        self.scroll.setWidgetResizable(True)
-        self.scroll.setFrameShape(QFrame.NoFrame)
-        self.list_w = QWidget()
-        self.list_l = QVBoxLayout(self.list_w)
-        self.list_l.setContentsMargins(12, 4, 12, 12)
-        self.list_l.setSpacing(8)
-        self.empty = _label(_("Nothing translated yet. Lines appear here as soon as they are on the game screen."),
-                            role="muted")
-        self.list_l.addWidget(self.empty)
-        self.list_l.addStretch(1)
-        self.scroll.setWidget(self.list_w)
-        ov.addWidget(self.scroll, 1)
-        return outer
+        tl.addWidget(tip, 1)
+        tl.addWidget(ok)
+        v.addWidget(self.tip)
+        self.table = QTableWidget(0, 3)
+        self.table.setAccessibleName(_("Lines on screen"))
+        self.table.setHorizontalHeaderLabels([_("Original"), _("Translation"), ""])
+        hh = self.table.horizontalHeader()
+        hh.setSectionResizeMode(ORIG, QHeaderView.Stretch)
+        hh.setSectionResizeMode(TR, QHeaderView.Stretch)
+        hh.setSectionResizeMode(FIX, QHeaderView.ResizeToContents)
+        self.table.verticalHeader().setVisible(False)
+        self.table.setWordWrap(True)
+        self.table.setAlternatingRowColors(True)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.table.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed)
+        self.table.setToolTip(_("Double-click a translation (or press Fix) to correct it; Enter saves."))
+        self.table.itemChanged.connect(self._edited)
+        v.addWidget(self.table, 1)
+        self.empty = QLabel(_("Nothing translated yet. Lines appear here as soon as they are on the game screen."))
+        self.empty.setWordWrap(True)
+        set_role(self.empty, "muted")
+        v.addWidget(self.empty)
+        return w
 
     # ------------------------------------------------------------------------------------------------ state
     def refresh(self):
@@ -351,23 +276,25 @@ class Panel(QWidget):
         picked = bool(st and st.get("region"))
         self.stale_box.setVisible(bool(st and st.get("stale")))
         self.stack.setCurrentWidget(self.running if picked else self.idle)
-        self.state_line.setText(_("lenslate is ready.") if st is not None else
-                                _("lenslate is not running yet: Pick starts it."))
+        for a in self.running_acts:
+            a.setVisible(picked)          # buttons appear when they work (not greyed out before)
+        self.dot.setStyleSheet("color: %s;" % theme.color("success_text" if st is not None else "text_muted"))
         if not picked:
+            self.state.setText(_("Ready · %s") % self._lang_words() if st is not None else
+                               _("Not running: Pick starts it."))
             if self.lines:
                 self.show_lines([])
             return
-        x, y, w, h = st["region"]
-        self.what.setText(_("Translating part of the screen"))
-        self.where.setText(" · ".join(t for t in (
-            _("%d×%d on %s") % (w, h, st.get("screen") or _("the screen")),
-            _("working…") if st.get("busy") else "") if t))
-        self.dot.setStyleSheet("color: %s;" % theme.color("success_text" if not st.get("hidden") else "text_muted"))
+        _x, _y, w, h = st["region"]
         self.auto.setChecked(bool(st.get("auto")))
         self.cards.setChecked(not st.get("hidden"))
         self._mark_level()
-        self.tipwrap.setVisible(bool(cfgmod.get("overlay.reading_tip")))
-        if not any(ln.editing for ln in self._line_widgets()):    # never rebuild under a correction being typed
+        self.state.setText(" · ".join(t for t in (
+            _("Translating %d×%d on %s") % (w, h, st.get("screen") or _("the screen")),
+            self.level.currentText(), _("Auto on") if st.get("auto") else _("Auto off"),
+            _("cards hidden") if st.get("hidden") else "", _("working…") if st.get("busy") else "") if t))
+        self.tip.setVisible(bool(cfgmod.get("overlay.reading_tip")))
+        if self.table.state() != QAbstractItemView.EditingState:     # never rebuild under a correction being typed
             r = self.send("lines", 400)
             try:
                 lines = json.loads(r) if r else None
@@ -376,42 +303,65 @@ class Panel(QWidget):
             if isinstance(lines, list) and lines != self.lines:
                 self.show_lines(lines)
 
-    def _line_widgets(self):
-        return [self.list_l.itemAt(i).widget() for i in range(self.list_l.count())
-                if isinstance(self.list_l.itemAt(i).widget(), Line)]
-
     def show_lines(self, lines):
         self.lines = lines
-        for w in self._line_widgets():
-            self.list_l.removeWidget(w)
-            w.deleteLater()
+        t = self.table
+        t.blockSignals(True)
+        t.setRowCount(0)
         for i, ln in enumerate(lines):
-            self.list_l.insertWidget(1 + i, Line(ln.get("orig", ""), ln.get("tr", ""), self.fix_line))
+            t.insertRow(i)
+            o = QTableWidgetItem(ln.get("orig", ""))
+            o.setFlags(o.flags() & ~Qt.ItemIsEditable)
+            t.setItem(i, ORIG, o)
+            tr = QTableWidgetItem(ln.get("tr", ""))
+            tr.setToolTip(_("Double-click to correct"))
+            t.setItem(i, TR, tr)
+            fix = QToolButton()
+            fix.setText(_("Fix"))
+            fix.setAutoRaise(True)
+            fix.setAccessibleName(_("Fix: %s") % ln.get("tr", ""))
+            fix.clicked.connect(lambda _c=False, it=tr: self.edit_row(it))
+            t.setCellWidget(i, FIX, fix)
+        t.resizeRowsToContents()
+        t.blockSignals(False)
         self.empty.setVisible(not lines)
+        t.setVisible(bool(lines))
+
+    def edit_row(self, item):
+        self.table.setCurrentItem(item)
+        self.table.editItem(item)
+
+    def _edited(self, item):
+        if item.column() != TR or item.row() >= len(self.lines):
+            return
+        old = self.lines[item.row()]
+        new = item.text().strip()
+        if new and new != old.get("tr") and self.fix_line(old.get("orig", ""), new):
+            return
+        self.table.blockSignals(True)       # empty, unchanged or not saved: the line as it was
+        item.setText(old.get("tr", ""))
+        self.table.blockSignals(False)
 
     def _mark_level(self):
-        """Tick the preset in use; none when the steps were set by hand (Custom)."""
         cur = cfgmod.current_preset()
-        self.level_group.setExclusive(False)
-        for name, b in self.level_btns.items():
-            b.setChecked(name == cur)
-        self.level_group.setExclusive(True)
+        i = self.level.findData(cur)
+        if i < 0:            # set by hand in the settings: say so, without a button that would pick it
+            i = self.level.findData("custom")
+            if i < 0:
+                self.level.addItem(_("Custom"), userData="custom")
+                i = self.level.count() - 1
+        self.level.setCurrentIndex(i)
         p = cfgmod.PRESETS.get(cur)
-        if hasattr(self, "level_note"):
-            self.level_note.setText(_(p["summary"]) if p else _("Your own combination, set in the settings."))
+        self.level_note.setText(_(p["summary"]) if p else _("Your own combination, set in the settings."))
 
-    def _lang_text(self):
-        """The target only ("Into English"); the languages read are listed on hover (they rarely change)."""
+    def _lang_words(self):
         target = cfgmod.get("translator.language")
         src = [langs.ALL_SOURCES[c] for c in cfgmod.get("translator.sources").split(",") if c in langs.ALL_SOURCES]
-        self.lang_btn.setText(_("Into %s") % _(target))
-        self.lang_btn.setToolTip(_("Reads %s and translates into %s. Click to change.")
-                                 % (", ".join(_(s) for s in src), _(target)))
+        return _("%s → %s") % (", ".join(_(s) for s in src), _(target))
 
     def _fill_lang_menu(self):
         m = self.lang_menu
         m.clear()
-        m.addSection(_("Translate into"))
         grp = QActionGroup(m)
         cur = cfgmod.get("translator.language")
         for name in langs.TARGETS.values():
@@ -420,13 +370,6 @@ class Panel(QWidget):
             a.triggered.connect(lambda _c=False, n=name: self.set_target(n))
             grp.addAction(a)
             m.addAction(a)
-        m.addSeparator()
-        m.addAction(_("Languages to read…"), lambda: self.open_settings("translation"))
-
-    def _gear_shown(self):
-        on = self.status is not None
-        self.quit_act.setEnabled(on)
-        self.share_act.setVisible(on and (self.status or {}).get("capture") == "portal")
 
     # ---------------------------------------------------------------------------------------------- actions
     def _cmd(self, cmd):
@@ -446,10 +389,10 @@ class Panel(QWidget):
         return r
 
     def say(self, text, kind="info"):
-        self.msg.setText(text)
-        set_role(self.msg, "message", kind=kind)
-        self.msg.show()
-        self.msg_timer.start(6000)
+        """A message in the status bar for a few seconds (errors and warnings marked, and shown longer)."""
+        self.last_message = (text, kind)
+        mark = "⚠ " if kind in ("error", "warning") else ""
+        self.statusBar().showMessage(mark + text, 6000 if kind == "info" else 12000)
 
     def pick_area(self):
         if self.send("select") is None:
@@ -496,11 +439,11 @@ class Panel(QWidget):
             cfgmod.set("overlay.reading_tip", False)
         except cfgmod.ConfigError as e:
             self.say(str(e), kind="error")
-        self.tipwrap.hide()
+        self.tip.hide()
 
     def pick_level(self, name):
-        win = self.settings()
-        win.pick_preset(name)     # the hardware check and its questions live there
+        if name in cfgmod.PRESETS:
+            self.settings().pick_preset(name)     # the hardware check and its questions live there
         self._mark_level()
 
     def set_target(self, name):
@@ -513,8 +456,16 @@ class Panel(QWidget):
             self._settings.languages_changed()
         else:
             self.gui.enforce_steps()
-        self._lang_text()
         self.say(_("Translations are now in %s.") % _(name))
+        self.refresh()
+
+    def set_theme(self, key):
+        try:
+            cfgmod.set("appearance.theme", key)
+        except cfgmod.ConfigError as e:
+            self.say(str(e), kind="error")
+            return
+        theme.reapply()
 
     def edit_shortcuts(self):
         import shortcutsdialog
@@ -539,9 +490,6 @@ class Panel(QWidget):
         win.activateWindow()
 
     # ------------------------------------------------------------------------------------------ the window
-    def sizeHint(self):
-        return QSize(400, 660)
-
     def remember(self):
         from PySide6.QtCore import QSettings
         if not self.isVisible() or self.isMinimized():

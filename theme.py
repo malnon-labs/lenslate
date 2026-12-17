@@ -37,24 +37,27 @@ QSS = Template("""
 /* ---------- sidebar ---------- */
 QFrame#navside { background: $surface_sunken; border: none; border-right: 1px solid $border_subtle; }
 QListWidget#nav { background: $surface_sunken; border: none; padding: 6px; outline: 0; }
-QToolButton#navtoggle { border: none; border-radius: 6px; padding: 4px 8px; margin: 6px 6px 0 6px; color: $text; }
+QToolButton#navtoggle { border: none; border-radius: $r_btn; padding: 4px 8px; margin: 6px 6px 0 6px; color: $text; }
 QToolButton#navtoggle:hover { background: $hover_tint; }
-QListWidget#nav::item { min-height: 32px; padding: 0 10px; margin: 1px 0; border-radius: 6px; color: $text; }
+QListWidget#nav::item { min-height: 32px; padding: 0 10px; margin: 1px 0; border-radius: $r_btn; color: $text; }
 QListWidget#nav::item:hover { background: $hover_tint; }
 QListWidget#nav::item:selected { background: $accent_tint; color: $accent_text; border-left: 3px solid $accent; }
 
+/* ---------- search: what matched ---------- */
+*[found="true"] { background: $accent_tint; color: $accent_text; border-radius: $r_small; }
+
 /* ---------- surfaces ---------- */
-QFrame[role="card"]  { background: $surface_card; border: 1px solid $border_subtle; border-radius: 8px; }
+QFrame[role="card"]  { background: $surface_card; border: 1px solid $border_subtle; border-radius: $r_card; }
 QFrame[role="card"][state="current"]          { background: $accent_tint; border: 1px solid $accent; }
 QFrame[role="card"][state="selected"]         { border: 2px solid $accent; }
 QFrame[role="card"][state="current selected"] { background: $accent_tint; border: 2px solid $accent; }
 QFrame[role="card"][state="warning"]          { background: $warning_tint; border: 1px solid $warning_text; }
 QFrame[role="panelhead"] { background: $surface_card; border: none; border-bottom: 1px solid $border_subtle; }
-QFrame[role="panel"] { background: $surface_sunken; border: 1px solid $border_subtle; border-radius: 8px; }
-QGroupBox { background: $surface_card; border: 1px solid $border_subtle; border-radius: 8px;
+QFrame[role="panel"] { background: $surface_sunken; border: 1px solid $border_subtle; border-radius: $r_card; }
+QGroupBox { background: $surface_card; border: 1px solid $border_subtle; border-radius: $r_card;
             margin-top: 14px; padding: 12px 8px 8px 8px; }
 QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 10px; padding: 0 4px; }
-QPlainTextEdit[role="log"] { background: $surface_sunken; border: 1px solid $border_subtle; border-radius: 6px; }
+QPlainTextEdit[role="log"] { background: $surface_sunken; border: 1px solid $border_subtle; border-radius: $r_btn; }
 
 /* ---------- text ---------- */
 QLabel[role="title"]   { font-size: ${fs_title}pt; font-weight: 600; }
@@ -63,21 +66,21 @@ QLabel[role="cardtitle"] { font-size: ${fs_card}pt; font-weight: 700; }
 QLabel[role="muted"]   { color: $text_muted; }
 QLabel[role="hint"]    { color: $text_muted; font-size: ${fs_hint}pt; }
 QLabel[role="rating"]  { color: $warning_text; letter-spacing: 1px; }
-QLabel[role="kbd"]     { background: $surface_sunken; border: 1px solid $border_strong; border-radius: 4px;
+QLabel[role="kbd"]     { background: $surface_sunken; border: 1px solid $border_strong; border-radius: $r_small;
                          padding: 1px 6px; font-weight: 600; }
-QLabel[role="badge"]   { color: #ffffff; border-radius: 4px; padding: 1px 6px;
+QLabel[role="badge"]   { color: #ffffff; border-radius: $r_small; padding: 1px 6px;
                          font-size: ${fs_hint}pt; font-weight: 600; }
 QLabel[role="badge"][kind="cpu"]    { background: $badge_cpu; }
 QLabel[role="badge"][kind="gpu"]    { background: $badge_gpu; }
 QLabel[role="badge"][kind="allgpu"] { background: $badge_allgpu; }
-QLabel[role="chip"] { border-radius: 4px; padding: 1px 6px; font-size: ${fs_hint}pt; font-weight: 600;
+QLabel[role="chip"] { border-radius: $r_small; padding: 1px 6px; font-size: ${fs_hint}pt; font-weight: 600;
                       background: $surface_sunken; color: $text_muted; }
 QLabel[role="chip"][kind="success"] { background: $success_tint; color: $success_text; }
 QLabel[role="chip"][kind="warning"] { background: $warning_tint; color: $warning_text; }
 QLabel[role="chip"][kind="accent"]  { background: $accent_tint;  color: $accent_text; }
-QLabel[role="message"] { border-radius: 6px; padding: 8px 12px; background: $accent_tint; color: $accent_text;
+QLabel[role="message"] { border-radius: $r_btn; padding: 8px 12px; background: $accent_tint; color: $accent_text;
                          border-left: 4px solid $accent; }
-QFrame[role="tip"] { border-radius: 6px; background: $accent_tint; border-left: 4px solid $accent; }
+QFrame[role="tip"] { border-radius: $r_btn; background: $accent_tint; border-left: 4px solid $accent; }
 QFrame[role="tip"] QLabel { background: transparent; color: $text; }
 QLabel[role="message"][kind="warning"] { background: $warning_tint; color: $text; border-left-color: $warning_text; }
 QLabel[role="message"][kind="error"]   { background: $danger_tint; color: $danger_text_on_tint;
@@ -92,7 +95,7 @@ QLabel[role="helpbar"][state="error"] { background: $danger_tint; color: $danger
                                         border-top: 2px solid $danger; }
 
 /* ---------- buttons (only widgets with a role; the rest stay native Breeze) ---------- */
-QPushButton[role] { min-height: 30px; padding: 3px 14px; border-radius: 6px;
+QPushButton[role] { min-height: $btn_h; padding: $btn_pad; border-radius: $r_btn;
                     border: 1px solid $border_strong; background: $surface_card; color: $text; }
 QPushButton[role]:hover   { background: $hover_tint; border-color: $accent; }
 QPushButton[role]:pressed { background: $pressed_tint; }
@@ -107,31 +110,31 @@ QPushButton[role="download"]:pressed { background: $success_pressed; border-colo
 
 QPushButton[role="danger"]         { background: transparent; border-color: $danger; color: $danger_text; }
 QPushButton[role="danger"]:hover   { background: $danger_tint; color: $danger_text_on_tint; }
-QPushButton[role="danger"]:pressed { background: $danger_tint; border-width: 2px; padding: 2px 13px; }
+QPushButton[role="danger"]:pressed { background: $danger_tint; border-width: 2px; padding: $btn_pad_f; }
 
 QPushButton[role="quiet"]         { background: transparent; border-color: transparent; color: $accent; }
 QPushButton[role="quiet"]:hover   { background: $hover_tint; border-color: transparent; }
 QPushButton[role="quiet"]:pressed { background: $pressed_tint; }
 
 /* segmented choosers: pos = first | mid | last | only */
-QPushButton[role="segment"]               { border-radius: 0; padding: 3px 14px; }
-QPushButton[role="segment"][pos="first"]  { border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
-QPushButton[role="segment"][pos="last"]   { border-top-right-radius: 6px; border-bottom-right-radius: 6px;
+QPushButton[role="segment"]               { border-radius: 0; padding: $btn_pad; }
+QPushButton[role="segment"][pos="first"]  { border-top-left-radius: $r_btn; border-bottom-left-radius: $r_btn; }
+QPushButton[role="segment"][pos="last"]   { border-top-right-radius: $r_btn; border-bottom-right-radius: $r_btn;
                                             border-left: 0; }
 QPushButton[role="segment"][pos="mid"]    { border-left: 0; }
-QPushButton[role="segment"][pos="only"]   { border-radius: 6px; }
+QPushButton[role="segment"][pos="only"]   { border-radius: $r_btn; }
 QPushButton[role="segment"]:checked       { background: $primary; border-color: $primary; color: $on_primary;
                                             font-weight: 600; }
 QPushButton[role="segment"]:checked:hover { background: $primary_hover; border-color: $primary_hover_border; }
 
 /* focus: after hover so it wins; filled buttons get a ring in the text colour (contrasts with the fill) */
-QPushButton[role]:focus                    { border: 2px solid $accent; padding: 2px 13px; }
+QPushButton[role]:focus                    { border: 2px solid $accent; padding: $btn_pad_f; }
 QPushButton[role="primary"]:focus,
 QPushButton[role="download"]:focus,
 QPushButton[role="segment"]:checked:focus  { border: 2px solid $on_primary; }
 
 /* thin progress bar (role "thin"): no text inside; a label next to it says what is happening */
-QProgressBar[role="thin"] { border: 1px solid $border_subtle; border-radius: 4px; background: $surface_sunken;
+QProgressBar[role="thin"] { border: 1px solid $border_subtle; border-radius: $r_small; background: $surface_sunken;
                             min-height: 10px; max-height: 10px; }
 QProgressBar[role="thin"]::chunk { background: $accent; border-radius: 3px; }
 
@@ -146,8 +149,47 @@ def is_dark(pal=None):
     return pal.color(QPalette.Window).lightness() < 128   # works on every Qt 6; colorScheme() can be Unknown
 
 
+# the appearance customizer's choices ([appearance] in config.toml): corners, spacing, text size
+CORNERS = {"square": ("0px", "0px", "0px"), "slight": ("6px", "8px", "4px"), "round": ("12px", "16px", "8px")}
+DENSITY = {"compact": ("24px", "1px 10px"), "normal": ("30px", "3px 14px"), "roomy": ("38px", "7px 18px")}
+TEXT = {"smaller": 0.9, "normal": 1.0, "bigger": 1.15}
+
+
+def _choice(key, table, default):
+    try:
+        import config as cfgmod
+        v = cfgmod.get(key)
+    except Exception:  # noqa: BLE001 - a look must never break a window
+        return default
+    return v if v in table else default
+
+
+def _accent_tokens(t, dark):
+    """Every accent-coloured token from one colour: buttons, hover / pressed shades, tints, text on light."""
+    from PySide6.QtGui import QColor
+    try:
+        import config as cfgmod
+        c = QColor(str(cfgmod.get("appearance.accent")))
+    except Exception:  # noqa: BLE001
+        return
+    if not c.isValid() or c.name() == "#1b6dac":      # the default: the hand-tuned tokens above
+        return
+    surface = QColor(t["surface_card"] if not dark else "#2a2e32")
+
+    def mix(a, b, f):
+        return QColor(round(a.red() * f + b.red() * (1 - f)), round(a.green() * f + b.green() * (1 - f)),
+                      round(a.blue() * f + b.blue() * (1 - f))).name()
+    t.update(primary=c.name(), primary_hover=c.darker(115).name(), primary_pressed=c.darker(135).name(),
+             primary_hover_border=c.lighter(140).name() if dark else c.darker(115).name(),
+             accent=c.lighter(150).name() if dark else c.name(), accent_tint=mix(c, surface, 0.25 if dark else 0.15),
+             accent_text=c.lighter(170).name() if dark else c.darker(150).name(),
+             hover_tint=mix(c, surface, 0.18 if dark else 0.1), pressed_tint=mix(c, surface, 0.3 if dark else 0.2),
+             badge_gpu=c.name())
+
+
 def tokens():
-    """The token set for the current palette; surfaces/text from the palette, semantic colours fixed."""
+    """The token set for the current palette; surfaces/text from the palette, semantic colours fixed, then the
+    appearance choices (accent, corners, spacing)."""
     pal = QApplication.palette()
     t = dict(TOKENS["dark" if is_dark(pal) else "light"])
     t["surface_window"] = pal.color(QPalette.Window).name()
@@ -157,6 +199,11 @@ def tokens():
     base = QApplication.font().pointSizeF() if QApplication.font().pointSizeF() > 0 else 10.0
     t.update(fs_title="%.1f" % (base * 1.6), fs_section="%.1f" % (base * 1.2),
              fs_card="%.1f" % (base * 1.3), fs_hint="%.1f" % max(9.0, base - 1))
+    _accent_tokens(t, is_dark(pal))
+    t["r_btn"], t["r_card"], t["r_small"] = CORNERS[_choice("appearance.corners", CORNERS, "slight")]
+    h, pad = DENSITY[_choice("appearance.density", DENSITY, "normal")]
+    v, hz = (int(x[:-2]) for x in pad.split())
+    t.update(btn_h=h, btn_pad=pad, btn_pad_f="%dpx %dpx" % (max(0, v - 1), hz - 1))
     return t
 
 
@@ -274,10 +321,62 @@ def dark_palette():
     return p
 
 
+_SAY_DARK = (("org.x.apps.portal", "color-scheme"), ("org.gnome.desktop.interface", "color-scheme"))
+_GTK_THEME = (("org.cinnamon.desktop.interface", "gtk-theme"), ("org.gnome.desktop.interface", "gtk-theme"),
+              ("org.mate.interface", "gtk-theme"))
+
+
+def desktop_prefers_dark(run=None, desktop=None):
+    """For desktops that tell Qt "no preference" while they are dark (Cinnamon on Linux Mint: its dark themes and
+    its own prefer-dark switch never reach Qt). Asks gsettings; never on KDE, which tells Qt itself."""
+    import os
+    import subprocess
+    desktop = (os.environ.get("XDG_CURRENT_DESKTOP", "") if desktop is None else desktop).lower()
+    if "kde" in desktop or not desktop:
+        return False
+    run = run or subprocess.run
+
+    def get(schema, key):
+        try:
+            r = run(["gsettings", "get", schema, key], capture_output=True, text=True, timeout=2)
+        except (OSError, subprocess.SubprocessError):
+            return ""
+        return (r.stdout or "").strip().strip("'").lower() if r.returncode == 0 else ""
+
+    for schema, key in _SAY_DARK:
+        v = get(schema, key)
+        if v == "prefer-dark":
+            return True
+        if v == "prefer-light":
+            return False
+    return any("dark" in get(schema, key) for schema, key in _GTK_THEME)
+
+
 def follow_scheme(app, scheme):
-    """Dark when the desktop asks for dark: the style's palette when it is dark already (Breeze Dark on KDE), else
-    lenslate's own. Back to the style's palette when the desktop goes light. Unknown (no answer) changes nothing."""
+    """Dark when the desktop asks for dark (or Appearance says dark): the style's palette when it is dark already
+    (Breeze Dark on KDE), else lenslate's own. Back to the desktop's palette for light. Unknown changes nothing."""
+    mode = _choice("appearance.theme", {"system": 1, "light": 1, "dark": 1}, "system")
+    if mode != "system":
+        scheme = Qt.ColorScheme.Dark if mode == "dark" else Qt.ColorScheme.Light
     own = getattr(app, "_own_dark", False)
+    if mode == "system" and scheme != Qt.ColorScheme.Dark and desktop_prefers_dark():
+        scheme = Qt.ColorScheme.Dark          # a dark desktop that does not tell Qt (Cinnamon)
+    if scheme not in (Qt.ColorScheme.Light, Qt.ColorScheme.Dark) and own:
+        # back to "follow the system" on a desktop that does not say light or dark: its own palette again
+        app._own_dark = False
+        app.setPalette(getattr(app, "_palette_before", None) or QPalette())
+        _accent_palette(app)
+        apply(app)
+        return
+    if scheme == Qt.ColorScheme.Light and not own and is_dark(app.palette()):
+        # the desktop is dark but Appearance says light: lenslate's own light palette
+        app._own_dark = True
+        app._palette_before = QPalette(app.palette())
+        app.setPalette(app.style().standardPalette() if not is_dark(app.style().standardPalette()) else
+                       _light_palette())
+        _accent_palette(app)
+        apply(app)
+        return
     if scheme == Qt.ColorScheme.Dark and not own and not is_dark(app.palette()):
         app._own_dark = True
         app._palette_before = QPalette(app.palette())
@@ -286,15 +385,77 @@ def follow_scheme(app, scheme):
         app._own_dark = False
         # the desktop's own palette again (the style's standard one would pin plain style colours for good)
         app.setPalette(getattr(app, "_palette_before", None) or QPalette())
+        if is_dark(app.palette()) and scheme == Qt.ColorScheme.Light:   # the desktop's own was dark: forced light
+            return follow_scheme(app, scheme)
+    _accent_palette(app)
     apply(app)
+
+
+def _light_palette():
+    from PySide6.QtGui import QColor
+    p = QPalette()
+    for role, c in ((QPalette.Window, "#eff0f1"), (QPalette.WindowText, "#232629"), (QPalette.Base, "#ffffff"),
+                    (QPalette.AlternateBase, "#f7f7f7"), (QPalette.Text, "#232629"), (QPalette.Button, "#fcfcfc"),
+                    (QPalette.ButtonText, "#232629"), (QPalette.ToolTipBase, "#f7f7f7"),
+                    (QPalette.ToolTipText, "#232629"), (QPalette.PlaceholderText, "#6e7175"),
+                    (QPalette.HighlightedText, "#ffffff"), (QPalette.Link, "#2980b9")):
+        p.setColor(role, QColor(c))
+    return p
+
+
+def _accent_palette(app):
+    """The accent colour also marks native things: selected rows, checked tool buttons, focus."""
+    from PySide6.QtGui import QColor
+    try:
+        import config as cfgmod
+        c = QColor(str(cfgmod.get("appearance.accent")))
+    except Exception:  # noqa: BLE001
+        return
+    pal = app.palette()
+    if not c.isValid() or c.name() == "#1b6dac":     # the default: the desktop's own highlight colour
+        desk = getattr(app, "_desk_highlight", None)
+        app._desk_highlight = None                  # (only put back once: later the desktop's palette rules)
+        if desk is not None and pal.color(QPalette.Highlight) != desk:
+            pal.setColor(QPalette.Highlight, desk)
+            app.setPalette(pal)
+        return
+    if getattr(app, "_desk_highlight", None) is None:
+        app._desk_highlight = QColor(pal.color(QPalette.Highlight))
+    if pal.color(QPalette.Highlight) != c:
+        pal.setColor(QPalette.Highlight, c)
+        app.setPalette(pal)
+
+
+_BASE_PT = []
+
+
+def _base_pt():
+    """The desktop's own text size (before the Text size choice scaled it)."""
+    if not _BASE_PT:
+        f = QApplication.font()
+        _BASE_PT.append(f.pointSizeF() if f.pointSizeF() > 0 else 10.0)
+    return _BASE_PT[0]
+
+
+def reapply(app=None, scheme=None):
+    """Apply the Appearance choices now (after one changed): theme mode, accent, corners, spacing, text size."""
+    app = app or QApplication.instance()
+    base = _base_pt()
+    f = QApplication.font()
+    want = round(base * TEXT[_choice("appearance.text", TEXT, "normal")], 1)
+    if abs(f.pointSizeF() - want) > 0.05:
+        f.setPointSizeF(want)
+        app.setFont(f)
+    if scheme is None:
+        hints = QGuiApplication.styleHints()
+        scheme = hints.colorScheme() if hasattr(hints, "colorScheme") else Qt.ColorScheme.Unknown
+    follow_scheme(app, scheme)
 
 
 def install(app):
     app._theme_follow = _Follow(app)
     app.installEventFilter(app._theme_follow)
     hints = QGuiApplication.styleHints()
-    if hasattr(hints, "colorScheme"):                 # Qt >= 6.5
-        follow_scheme(app, hints.colorScheme())
+    reapply(app)
+    if hasattr(hints, "colorSchemeChanged"):          # Qt >= 6.5
         hints.colorSchemeChanged.connect(lambda s: follow_scheme(app, s))
-    else:
-        apply(app)

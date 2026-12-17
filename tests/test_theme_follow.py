@@ -66,3 +66,61 @@ class BackToTheDesktopsPalette(unittest.TestCase):
         theme.follow_scheme(app, Qt.ColorScheme.Dark)
         theme.follow_scheme(app, Qt.ColorScheme.Light)
         self.assertEqual(QApplication.palette().color(QPalette.Highlight).name(), "#ff00ff")
+
+
+class DesktopsThatDoNotSay(unittest.TestCase):
+    """Cinnamon (Linux Mint, the owner's laptop, 2026-12-17): the desktop is dark (Mint-L-Dark-Blue, Mint's own
+    color-scheme = prefer-dark) but tells programs "no preference", which Qt reads as Light."""
+
+    def fake(self, values):
+        def run(cmd, **_kw):
+            import types
+            return types.SimpleNamespace(stdout=values.get((cmd[2], cmd[3]), "No such key\n"), returncode=0)
+        return run
+
+    def test_mint_prefer_dark_is_dark(self):
+        run = self.fake({("org.x.apps.portal", "color-scheme"): "'prefer-dark'\n"})
+        self.assertTrue(theme.desktop_prefers_dark(run=run, desktop="X-Cinnamon"))
+
+    def test_a_dark_gtk_theme_is_dark(self):
+        run = self.fake({("org.cinnamon.desktop.interface", "gtk-theme"): "'Mint-L-Dark-Blue'\n"})
+        self.assertTrue(theme.desktop_prefers_dark(run=run, desktop="X-Cinnamon"))
+
+    def test_a_light_desktop_stays_light(self):
+        run = self.fake({("org.cinnamon.desktop.interface", "gtk-theme"): "'Mint-Y'\n",
+                         ("org.gnome.desktop.interface", "color-scheme"): "'default'\n"})
+        self.assertFalse(theme.desktop_prefers_dark(run=run, desktop="X-Cinnamon"))
+
+    def test_kde_is_not_asked(self):
+        """KDE tells Qt itself (Breeze Dark); its GNOME keys can be stale."""
+        run = self.fake({("org.gnome.desktop.interface", "color-scheme"): "'prefer-dark'\n"})
+        self.assertFalse(theme.desktop_prefers_dark(run=run, desktop="KDE"))
+
+    def test_follow_the_system_uses_it_when_qt_says_light(self):
+        app = QApplication.instance() or QApplication(["t"])
+        before = QApplication.palette()
+        self.addCleanup(lambda: (setattr(theme, "desktop_prefers_dark", real), app.setPalette(before),
+                                 setattr(app, "_own_dark", False), theme.apply(app)))
+        real = theme.desktop_prefers_dark
+        app.setPalette(app.style().standardPalette())
+        if theme.is_dark():
+            self.skipTest("this style is dark already")
+        theme.desktop_prefers_dark = lambda **_k: True
+        theme.follow_scheme(app, Qt.ColorScheme.Light)
+        self.assertTrue(theme.is_dark())
+
+    def test_dark_then_follow_the_system_stays_dark_there(self):
+        import config as cfgmod
+        app = QApplication.instance() or QApplication(["t"])
+        before, real = QApplication.palette(), theme.desktop_prefers_dark
+        self.addCleanup(lambda: (setattr(theme, "desktop_prefers_dark", real), cfgmod.set("appearance.theme", "system"),
+                                 app.setPalette(before), setattr(app, "_own_dark", False), theme.apply(app)))
+        app.setPalette(app.style().standardPalette())
+        if theme.is_dark():
+            self.skipTest("this style is dark already")
+        theme.desktop_prefers_dark = lambda **_k: True
+        cfgmod.set("appearance.theme", "dark")
+        theme.follow_scheme(app, Qt.ColorScheme.Light)
+        cfgmod.set("appearance.theme", "system")
+        theme.follow_scheme(app, Qt.ColorScheme.Light)
+        self.assertTrue(theme.is_dark())

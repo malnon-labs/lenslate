@@ -101,6 +101,7 @@ SECTIONS = {
     "capture": "How lenslate takes the picture of the screen it reads.",
     "hook": "Hook mode: games that hand their text to lenslate directly (no screen reading).",
     "paths": "Where lenslate keeps its files.",
+    "appearance": "How lenslate's own windows look (View > Appearance in the window).",
     "debug": "Troubleshooting.",
 }
 
@@ -331,6 +332,20 @@ SCHEMA = [
       "reading. Elsewhere (Cinnamon, GNOME, Hyprland, Sway, niri) lenslate leaves out the lines that match the "
       "text of a notification shown in the last few seconds. Only matters when the area is read from the whole "
       "screen; a game window's own picture never has them."),
+    S("appearance.theme", "system", "", "Theme",
+      "Light or dark windows. system = follow your desktop (it switches when the desktop does), light, dark.",
+      choices=("system", "light", "dark")),
+    S("appearance.accent", "#1b6dac", "", "Accent colour",
+      "The colour of the main buttons, chosen items and links, as #rrggbb. Text on it stays white, so pick a colour "
+      "dark enough to read white text on."),
+    S("appearance.corners", "slight", "", "Corners",
+      "square, slight (the default) or round: the corners of buttons, boxes and cards.", choices=("square", "slight", "round")),
+    S("appearance.density", "normal", "", "Spacing",
+      "compact, normal or roomy: the height of buttons and the room around them.",
+      choices=("compact", "normal", "roomy")),
+    S("appearance.text", "normal", "", "Text size",
+      "smaller, normal or bigger: the text in lenslate's windows (the cards over the game have their own size on the "
+      "Cards & timing page).", choices=("smaller", "normal", "bigger")),
     S("debug.enabled", False, "LENSLATE_DEBUG", "Debug log",
       "Print what lenslate does and record every refresh with its screenshot to ~/.cache/lenslate/debug/. "
       "Uses disk space; turn it off when not troubleshooting."),
