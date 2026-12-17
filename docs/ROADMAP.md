@@ -32,8 +32,14 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
     s a line); **Balanced** = PLaMo 3 Translate 0.8B (graphics card when it fits, else processor, 0.2-0.4 s);
     **Detailed** = a bigger language model (Gemma 4 E2B or PLaMo 2B) with Extra careful reading. Portuguese keeps
     Gemma or OPUS wherever PLaMo has none.
-  - Open: when the translator goes on the graphics card, whether reading follows it (NVIDIA only; it adds 1.6 GB,
-    too much next to a game on a 4 GB card).
+  - Reading stays separate from the translator; only the slower "reader only on the GPU" goes away (decided).
+  - Quick for Japanese = quickmt + Sugoi, with short lines (menus, buttons) sent to quickmt: Sugoi is clearly better
+    on dialogue (65 vs 55) but worse on menu words (6/21 vs 10/21). 0.09 s a line on an old laptop processor.
+  - The setup suggests the best model per language: Gemma (or OPUS on the processor) into Portuguese, PLaMo for
+    Japanese and Chinese, Gemma for Korean and into Spanish.
+  - To test: Sakura 1.5B for Japanese → Chinese (trained on light novels and galgames; only a 3.6 GB fp16 file, so a
+    4-bit one has to be made, ~1 GB; non-commercial licence like PLaMo). The test set has no Japanese → Chinese
+    lines yet: add references first.
 - **"What are you playing?"** Pick the kind of game and lenslate sets itself up for it: a visual novel gets a
   typewriter wait value (text that types itself out is read once, when it is finished), a game that isn't a visual
   novel gets none, and the other timings follow the kind. Details under "What are you playing?" game kinds below.
