@@ -3216,14 +3216,23 @@ def _kdotool(*args):
         return ""
 
 
+def _kde_window(title):
+    """KDE's id of this program's window with exactly this title, or None. kdotool 0.2 ignores --pid and its --title
+    search also returns other titles ("lenslate settings" found the panel, "lenslate"): opening the settings moved the
+    panel to the other monitor (2026-12-17). So every hit's own title is checked."""
+    for wid in _kdotool("search", "--title", re.escape(title)).split():
+        if _kdotool("getwindowname", wid).strip() == title:
+            return wid
+    return None
+
+
 def window_position(win):
     """Where the window is, or None if the desktop does not say. A Wayland program is never told; KDE can be asked."""
     if QGuiApplication.platformName() == "xcb":
         return win.pos()
     if QGuiApplication.platformName().startswith("wayland") and shutil.which("kdotool"):
-        out = _kdotool("search", "--pid", str(os.getpid()), "--title", "^%s$" % re.escape(win.windowTitle()),
-                       "getwindowgeometry")
-        m = re.search(r"Position:\s*(-?[\d.]+),\s*(-?[\d.]+)", out)
+        wid = _kde_window(win.windowTitle())
+        m = re.search(r"Position:\s*(-?[\d.]+),\s*(-?[\d.]+)", _kdotool("getwindowgeometry", wid) if wid else "")
         if m:
             return QPoint(round(float(m.group(1))), round(float(m.group(2))))
     return None
@@ -3233,8 +3242,9 @@ def move_window(win, pos):
     if QGuiApplication.platformName() == "xcb":
         win.move(pos)
     elif QGuiApplication.platformName().startswith("wayland") and shutil.which("kdotool"):
-        _kdotool("search", "--pid", str(os.getpid()), "--title", "^%s$" % re.escape(win.windowTitle()),
-                 "windowmove", str(pos.x()), str(pos.y()))
+        wid = _kde_window(win.windowTitle())
+        if wid:          # not found (not mapped yet, or no exact title): leave every window where it is
+            _kdotool("windowmove", wid, str(pos.x()), str(pos.y()))
 
 
 class OllamaNews(QObject):
