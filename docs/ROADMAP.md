@@ -45,6 +45,10 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
 - **Test the fine-tuning options.** How many lines of context is best (0, 1, 3, 5, 8) and what each costs in time, and
   the same for the other settings that trade speed for quality (auto-refresh interval, typewriter wait, reading mode,
   layers on the GPU). Defaults follow the results, and the hover texts say what was found.
+- **Ultrafast reading only when there is Japanese** (owner's request, 2026-12-17). Ultrafast (meikiocr) reads only
+  Japanese, but the Reading row always shows it, greyed out when Japanese is not in "Translate from". It should not
+  appear at all unless Japanese is chosen there, or, with "Auto", once Japanese has actually been read on screen; if
+  it is in use and the Japanese goes, reading switches to Quick with a notice.
 - **Hunt for reading and layout bugs on real visual novels**, in games written in different languages (Japanese,
   Chinese, Korean, Russian, English), with the debug recording on. Every script breaks differently: a Russian
   abbreviation read in the wrong case split a line into two cards, and nothing but playing would have found it.
