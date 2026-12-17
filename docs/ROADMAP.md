@@ -19,6 +19,21 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
 ## Next
 
 ### In the next update
+- **Redesign of "How it reads and translates"** (owner's request, 2026-12-17; the whole settings window gets a
+  redesign in the next release). What is decided so far:
+  - Ultrafast is shown only when Japanese (or automatic detection) is among the languages.
+  - No "reader only on the GPU": it was slower than the processor (finding the text is 90% of the time). Reading
+    is either all on the processor or all on the graphics card.
+  - One plain choice of where the translator runs (graphics card / processor), instead of "Model layers on the
+    GPU". No split model in the window: a split was 1.5-20x slower than either end, and only helps a model that
+    does not fit, which the small models always do. On a PC with only integrated graphics the default is the
+    processor (an Intel UHD 630 was 5x slower than the processor, 2026-12-17).
+  - Three levels instead of the translator list: **Quick** = quickmt, with Sugoi for Japanese (processor, 0.04-0.1
+    s a line); **Balanced** = PLaMo 3 Translate 0.8B (graphics card when it fits, else processor, 0.2-0.4 s);
+    **Detailed** = a bigger language model (Gemma 4 E2B or PLaMo 2B) with Extra careful reading. Portuguese keeps
+    Gemma or OPUS wherever PLaMo has none.
+  - Open: when the translator goes on the graphics card, whether reading follows it (NVIDIA only; it adds 1.6 GB,
+    too much next to a game on a 4 GB card).
 - **"What are you playing?"** Pick the kind of game and lenslate sets itself up for it: a visual novel gets a
   typewriter wait value (text that types itself out is read once, when it is finished), a game that isn't a visual
   novel gets none, and the other timings follow the kind. Details under "What are you playing?" game kinds below.
