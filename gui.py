@@ -581,7 +581,7 @@ STEPS = (
          "every line it found; small text is read again enlarged. Finds small, faint and single-character text. "
          "Whole 1080p screens in ~1-3.6 s, and its cards appear only when the whole area is done."))),
     ("Reading runs on", "ocr.gpu", (
-        ("off", "Processor", "The finder and the reader run on the processor (6 threads). No graphics memory; the "
+        ("off", "Processor", "The finder and the reader run on the processor (3 threads). No graphics memory; the "
          "game shares the processor while text is read."),
         ("all", "Graphics card", "The finder and the reader run on the NVIDIA card (CUDA): whole screens 2-3x faster "
          "with Quick and Ultrafast reading, and the processor stays almost idle. Careful reading of a big, busy "

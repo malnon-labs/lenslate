@@ -184,16 +184,24 @@ class PlamoFormat(unittest.TestCase):
             tf.plamo_messages("Portuguese (Brazil)", "Continue", "")
 
 
+class MeasuredDefaults(unittest.TestCase):
+    def test_reading_leaves_cores_to_the_game(self):
+        # 3 reading threads were as fast as 6 (0.75 s a screen) for half the processor work (2026-12-17)
+        self.assertEqual(cfgmod.BY_KEY["ocr.threads"].default, 3)
+
+
 class ContextLines(unittest.TestCase):
-    """[translator] context_lines: earlier dialogue lines go along with a new one (on by default, 3 lines)."""
+    """[translator] context_lines: earlier dialogue lines go along with a new one (on by default, 5 lines: the best
+    value for PLaMo 2B and Gemma in the performance test 2026-12-16; 8 added nothing more)."""
 
     def make(self):
         return tf.Translator(ROOT, os.path.join(cfgmod.CACHE_DIR, "ctx.json"), "English", "gemma-4-e2b",
                              "http://127.0.0.1:9/api/chat", "llm", False)
 
-    def test_on_by_default_with_three_lines(self):
+    def test_on_by_default_with_five_lines(self):
         t = self.make()
-        lines = ["一つ目の文はここにあります。", "二つ目の文もここにあります。", "三つ目の文がここにあります。", "四つ目の文はここです。"]
+        lines = ["一つ目の文はここにあります。", "二つ目の文もここにあります。", "三つ目の文がここにあります。", "四つ目の文はここです。",
+                 "五つ目の文もここにあります。", "六つ目の文がここです。"]
         for i, line in enumerate(lines):
             t.put(line, "line %d" % i)
         self.assertEqual([a for a, _b in t.context("先生は明日来るって言ってたよ。")], lines[1:])

@@ -189,8 +189,8 @@ msgid "Reading runs on"
 msgstr "识别运行在"
 
 #: gui.py:584
-msgid "The finder and the reader run on the processor (6 threads). No graphics memory; the game shares the processor while text is read."
-msgstr "查找和识别都在处理器上运行（6 线程）。不占显存；识别文字时游戏需要和它共享处理器。"
+msgid "The finder and the reader run on the processor (3 threads). No graphics memory; the game shares the processor while text is read."
+msgstr "查找和识别都在处理器上运行（3 线程）。不占显存；识别文字时游戏需要和它共享处理器。"
 
 #: gui.py:586
 msgid "The finder and the reader run on the NVIDIA card (CUDA): whole screens 2-3x faster with Quick and Ultrafast reading, and the processor stays almost idle. Careful reading of a big, busy screen gains little (its full-size finder falls back to the processor). Needs ~0.7-1.2 GB of free graphics memory (checked when lenslate starts reading; if it is not free the processor reads and you get a notice) and a one-time 3.4 GB download."
@@ -2439,21 +2439,21 @@ msgstr "此桌面不提供鼠标指针的位置：显示所有卡片"
 msgid "error: %s"
 msgstr "错误：%s"
 
-#: config.py:409
+#: config.py:412
 #, python-format
 msgid "Your settings file had a mistake in it, so lenslate went back to the last settings that worked. The file with the mistake was kept as %s."
 msgstr "设置文件中有错误,因此 lenslate 已恢复到上次可用的设置。出错的文件保存为 %s。"
 
-#: config.py:412
+#: config.py:415
 #, python-format
 msgid "Your settings file had a mistake in it and there was no earlier copy, so lenslate started with the standard settings. The file with the mistake was kept as %s."
 msgstr "设置文件中有错误,且没有以前的副本,因此 lenslate 使用默认设置启动。出错的文件保存为 %s。"
 
-#: config.py:552
+#: config.py:555
 msgid "lenslate settings. Lines starting with # are explanations or unchanged defaults: remove the # in front of a setting to change it. lenslate picks up changes while running."
 msgstr "lenslate 设置。以 # 开头的行是说明或未改动的默认值：删除某个设置前面的 # 就能修改它。lenslate 运行时会自动应用修改。"
 
-#: config.py:565
+#: config.py:568
 #, python-format
 msgid "one of: %s"
 msgstr "可选值：%s"
@@ -2611,8 +2611,8 @@ msgid "Model layers on the GPU"
 msgstr "放到 GPU 的模型层数"
 
 #: config.py:translator.gpu_layers
-msgid "Built-in runner: how much of the language model goes on the graphics card. 99 = all of it (fastest). Lower numbers keep part of it in normal memory: slower, but leaves GPU memory for a heavy game. 0 = processor only."
-msgstr "内置运行器：语言模型有多少放到显卡上。99 = 全部（最快）。数字越小，越多部分留在内存中：更慢，但为大型游戏留出显存。0 = 只用处理器。"
+msgid "Built-in runner: how much of the language model goes on the graphics card. 99 = all of it (fastest). Lower numbers keep part of it in normal memory and leave GPU memory for a heavy game, but they are much slower: with part of the model on the GPU a line took 5-6x as long in tests, and with 0 (processor only) 10-20x as long. All or nothing is the better choice."
+msgstr "内置运行器：语言模型有多少放到显卡上。99 = 全部（最快）。数字越小，越多部分留在内存中，为大型游戏留出显存，但会慢很多：测试中只把一部分放到显卡上时每行要 5-6 倍的时间，0（只用处理器）要 10-20 倍。最好全部或完全不用。"
 
 #: config.py:translator.runner_port
 msgid "Built-in runner port"
@@ -2827,8 +2827,8 @@ msgid "OCR threads"
 msgstr "OCR 线程数"
 
 #: config.py:ocr.threads
-msgid "Processor threads used for reading text from the screen. 6 was as fast as 12 in tests."
-msgstr "识别屏幕文字所用的处理器线程数。测试中 6 和 12 一样快。"
+msgid "Processor threads used for reading text from the screen. 3 was as fast as 6 or 12 in tests, and the rest of the processor stays free for the game."
+msgstr "识别屏幕文字所用的处理器线程数。测试中 3 和 6 或 12 一样快，其余处理器留给游戏。"
 
 #: config.py:ocr.reading
 msgid "accurate = the text finder looks at every area at full size and small text is read again enlarged: finds small and faint text (version numbers, hints, small UI). fast = the finder looks once (shrunk to at most 1920 px) and its lines go straight to the reader: 2-3x faster, but small or faint text can be missed. ultrafast = like fast, but meikiocr (a reader trained on Japanese game text) finds and reads: ~6x faster and ~7x less processor work than fast; Japanese only (English lines are read by the normal reader, Chinese comes out wrong)."
@@ -2847,8 +2847,8 @@ msgid "Read text on the graphics card"
 msgstr "用显卡识别文字"
 
 #: config.py:ocr.gpu
-msgid "off = reading runs on the processor. reader = the found lines are read on the graphics card (NVIDIA): about 12x faster line reading for ~0.4 GB of GPU memory; finding text stays on the processor. all = finding and reading both on the graphics card: the processor is almost idle (lowest CPU use) for ~1-1.3 GB of GPU memory. Needs a one-time 3.4 GB download (lenslate ocr-gpu install)."
-msgstr "off = 在处理器上识别。reader = 找到的文字行在显卡（NVIDIA）上识别：行识别快约 12 倍，占约 0.4 GB 显存；查找文字仍在处理器上。all = 查找和识别都在显卡上：处理器几乎空闲（CPU 占用最低），占约 1-1.3 GB 显存。需要一次性下载 3.4 GB（lenslate ocr-gpu install）。"
+msgid "off = reading runs on the processor. reader = the found lines are read on the graphics card (NVIDIA), for ~0.4 GB of GPU memory; finding the text stays on the processor, and finding takes most of the time, so whole screens were not faster in tests (0.95 s against 0.82 s on a Ryzen 5 5500). all = finding and reading both on the graphics card: the processor is almost idle (lowest CPU use) for ~1-1.3 GB of GPU memory. Needs a one-time 3.4 GB download (lenslate ocr-gpu install)."
+msgstr "off = 在处理器上识别。reader = 找到的文字行在显卡（NVIDIA）上识别，占约 0.4 GB 显存；查找文字仍在处理器上，而大部分时间花在查找上，所以测试中整屏并没有更快（Ryzen 5 5500 上 0.95 秒对 0.82 秒）。all = 查找和识别都在显卡上：处理器几乎空闲（CPU 占用最低），占约 1-1.3 GB 显存。需要一次性下载 3.4 GB（lenslate ocr-gpu install）。"
 
 #: config.py:ocr.pixel_font
 msgid "Anti-aliasing"

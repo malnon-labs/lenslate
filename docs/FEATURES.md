@@ -79,7 +79,7 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
 - **Visual novel mode:** Sugoi v4 for Japanese dialogue.
 - **Online translators** (Google, Bing, Yandex, DeepL), off by default. Use one as your translator or only as
   a fallback.
-- **Earlier lines as context** for the AI models, so "she" and "it" come out right. On by default (3 lines), with a
+- **Earlier lines as context** for the AI models, so "she" and "it" come out right. On by default (5 lines), with a
   switch on the Translation page.
 - **Ready-made packs** of common menu and settings lines.
 - **Into:** 🇬🇧 English, 🇨🇳 Chinese (Simplified), 🇪🇸 Spanish and 🇧🇷 Portuguese (Brazil). The AI models and online

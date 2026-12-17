@@ -167,8 +167,8 @@ engine = Engine({
     # small hint line on a test game's menu (found with it off)
     "Global.use_cls": False,
     "Global.log_level": "error",
-    # 6 threads is as fast as all 12 here; the rest stays free for the game
-    "EngineConfig.onnxruntime.intra_op_num_threads": int(os.environ.get("LENSLATE_OCR_THREADS", "6")),
+    # 3 threads were as fast as 6 or 12 here (test 2026-12-17); the rest stays free for the game
+    "EngineConfig.onnxruntime.intra_op_num_threads": int(os.environ.get("LENSLATE_OCR_THREADS", "3")),
 }, GPU_MODE == "all")
 
 
@@ -177,7 +177,7 @@ gate = None if GPU_MODE == "all" else Engine({
     "Det.ocr_version": OCRVersion.PPOCRV5, "Det.model_type": ModelType.MOBILE,
     "Det.limit_type": "max", "Det.limit_side_len": 1280 + 2 * EDGE_PAD,
     "Global.use_cls": False, "Global.use_rec": False, "Global.log_level": "error", "Global.max_side_len": NO_SHRINK,
-    "EngineConfig.onnxruntime.intra_op_num_threads": int(os.environ.get("LENSLATE_OCR_THREADS", "6")),
+    "EngineConfig.onnxruntime.intra_op_num_threads": int(os.environ.get("LENSLATE_OCR_THREADS", "3")),
 }, GPU_MODE == "all")
 
 
@@ -215,7 +215,7 @@ def _gate(side):
             "Det.ocr_version": OCRVersion.PPOCRV5, "Det.model_type": ModelType.MOBILE,
             "Det.limit_type": "max", "Det.limit_side_len": side,
             "Global.use_cls": False, "Global.use_rec": False, "Global.log_level": "error", "Global.max_side_len": NO_SHRINK,
-            "EngineConfig.onnxruntime.intra_op_num_threads": int(os.environ.get("LENSLATE_OCR_THREADS", "6")),
+            "EngineConfig.onnxruntime.intra_op_num_threads": int(os.environ.get("LENSLATE_OCR_THREADS", "3")),
         }, GPU_MODE == "all")
     return _gates[side]
 
@@ -282,7 +282,7 @@ def read(path, scale=1.0):
 _rec_params = {
     "Rec.ocr_version": REC_MODEL[0], "Rec.model_type": REC_MODEL[1], **REC_LANG,
     "Global.use_det": False, "Global.use_cls": False, "Global.log_level": "error",
-    "EngineConfig.onnxruntime.intra_op_num_threads": int(os.environ.get("LENSLATE_OCR_THREADS", "6")),
+    "EngineConfig.onnxruntime.intra_op_num_threads": int(os.environ.get("LENSLATE_OCR_THREADS", "3")),
 }
 # recogniser on the graphics card in "reader" and "all" modes: ~12x faster line reading (4 dialogue lines: 0.02 s
 # instead of 0.22 s) for ~0.4 GB of GPU memory, capped at 512 MB
@@ -472,7 +472,7 @@ def meiki():
 
         def opts(*a, **k):    # meikiocr makes its own sessions with every core: cap them like ours
             o = orig(*a, **k)
-            o.intra_op_num_threads = int(os.environ.get("LENSLATE_OCR_THREADS", "6"))
+            o.intra_op_num_threads = int(os.environ.get("LENSLATE_OCR_THREADS", "3"))
             return o
         ort.SessionOptions = opts
         orig_sess = ort.InferenceSession

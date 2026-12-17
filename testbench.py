@@ -762,7 +762,7 @@ def ocr_report(results, images, out, hw):
     h = ["<!doctype html><meta charset=utf-8><title>OCR model comparison</title><style>%s</style>" % CSS,
          "<h1>OCR model comparison</h1><p class=mut>%s · %s · %s · %s OCR threads</p>" % (
              html.escape(hw["cpu"]), html.escape(hw.get("gpu") or "no NVIDIA card"), time.strftime("%Y-%m-%d %H:%M"),
-             os.environ.get("LENSLATE_OCR_THREADS", "6")),
+             os.environ.get("LENSLATE_OCR_THREADS", "3")),
          "<p class=mut>The whole image is the area, read through the real pipeline after one warm-up read of the "
          "same image size. <b>read</b> = finding + reading time; <b>CPU</b> = processor core-seconds the OCR helper "
          "used for that read (6 cores busy for 1 s = 6); <b>accuracy</b> = share of the drawn characters that "

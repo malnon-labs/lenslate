@@ -147,8 +147,9 @@ SCHEMA = [
       "when the model is downloaded in lenslate, otherwise Ollama.", choices=("auto", "builtin", "ollama")),
     S("translator.gpu_layers", 99, "LENSLATE_GPU_LAYERS", "Model layers on the GPU",
       "Built-in runner: how much of the language model goes on the graphics card. 99 = all of it (fastest). "
-      "Lower numbers keep part of it in normal memory: slower, but leaves GPU memory for a heavy game. "
-      "0 = processor only.", lo=0, hi=999),
+      "Lower numbers keep part of it in normal memory and leave GPU memory for a heavy game, but they are much "
+      "slower: with part of the model on the GPU a line took 5-6x as long in tests, and with 0 (processor only) "
+      "10-20x as long. All or nothing is the better choice.", lo=0, hi=999),
     S("translator.runner_port", 14367, "LENSLATE_RUNNER_PORT", "Built-in runner port",
       "The local port lenslate's built-in model runner listens on (only this computer can reach it).",
       lo=1024, hi=65535),
@@ -176,7 +177,7 @@ SCHEMA = [
       "knows who is speaking and what 'it' refers to. A little slower per line. Lines translated before keep their "
       "translation, and menus and labels never get context. How many lines: Language model and translator "
       "fine-tuning."),
-    S("translator.context_lines", 3, "LENSLATE_CONTEXT", "Lines of context",
+    S("translator.context_lines", 5, "LENSLATE_CONTEXT", "Lines of context",
       "How many earlier dialogue lines go along with a new one while 'Use earlier lines as context' is on. More "
       "lines can help in long conversations and cost a little more time per line.", lo=0, hi=8),
     S("translator.language", "English", "LENSLATE_LANG", "Translate into",
@@ -261,8 +262,9 @@ SCHEMA = [
       "graphics memory, lenslate reads on the processor instead, and goes back to the graphics card when memory is free "
       "again. Each switch is said in a notice. Without this, the graphics card is only checked when lenslate starts "
       "(and never switched back by itself)."),
-    S("ocr.threads", 6, "LENSLATE_OCR_THREADS", "OCR threads",
-      "Processor threads used for reading text from the screen. 6 was as fast as 12 in tests.", lo=1, hi=64),
+    S("ocr.threads", 3, "LENSLATE_OCR_THREADS", "OCR threads",
+      "Processor threads used for reading text from the screen. 3 was as fast as 6 or 12 in tests, and the rest of "
+      "the processor stays free for the game.", lo=1, hi=64),
     S("ocr.reading", "fast", "LENSLATE_READING", "Reading",
       "accurate = the text finder looks at every area at full size and small text is read again enlarged: finds "
       "small and faint text (version numbers, hints, small UI). fast = the finder looks once (shrunk to at most "
@@ -277,8 +279,9 @@ SCHEMA = [
       "in a game where Ultrafast twice found nothing more, and keeps using it where it helped. Costs ~0.1-0.3 s "
       "on such an area and ~0.2 GB of memory for the second reader."),
     S("ocr.gpu", "off", "LENSLATE_OCR_GPU", "Read text on the graphics card",
-      "off = reading runs on the processor. reader = the found lines are read on the graphics card (NVIDIA): about "
-      "12x faster line reading for ~0.4 GB of GPU memory; finding text stays on the processor. all = finding and "
+      "off = reading runs on the processor. reader = the found lines are read on the graphics card (NVIDIA), for "
+      "~0.4 GB of GPU memory; finding the text stays on the processor, and finding takes most of the time, so whole "
+      "screens were not faster in tests (0.95 s against 0.82 s on a Ryzen 5 5500). all = finding and "
       "reading both on the graphics card: the processor is almost idle (lowest CPU use) for ~1-1.3 GB of GPU memory. "
       "Needs a one-time 3.4 GB download (lenslate ocr-gpu install).", choices=("off", "reader", "all"),
       aliases={"true": "reader", "1": "reader", "false": "off", "0": "off"}),
