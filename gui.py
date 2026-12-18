@@ -973,21 +973,25 @@ class Window(QWidget):
         self.notice_bar = self._make_notice_bar()
         # (key, name, group, icon, about, builder). Settings only (docs/SPEC-0.6-settings.md, docs/adr/0001): the tools that used
         # to be pages here (pictures, saved translations, game hooks, downloads) are their own windows (TOOL_DEFS).
+        # the settings categories (docs/SPEC.md chunk 2). The keys of the pages that were there before stay ("translation"
+        # is Quality, "cards" is Boxes): flows and old links open them by key
         self.page_defs = (
-            ("translation", N_("Languages & quality"), "", "\U0001F310",
-             N_("Which languages, and how lenslate reads and translates them. The panel shows what your choices cost "
-                "on this PC."), self.page_presets),
-            ("cards", N_("Cards"), "", "\U0001F5C2\uFE0F",
-             N_("How the translation cards on the screen look."), self.page_cards),
-            ("timing", N_("Timing & keys"), "", "\u23F1\uFE0F",
-             N_("When lenslate looks at the screen again, and the keys that work inside a game."), self.page_timing),
+            ("languages", N_("Languages"), "", "\U0001F310",
+             N_("Which languages your games are in, and the language to translate into."), self.page_languages),
+            ("translation", N_("Quality"), "", "\u2728",
+             N_("How good and how fast the translations are, and what that costs on this PC."), self.page_presets),
+            ("cards", N_("Boxes"), "", "\U0001F5C2\uFE0F",
+             N_("How the translation boxes on the screen look."), self.page_cards),
+            ("timing", N_("Timing"), "", "\u23F1\uFE0F",
+             N_("When lenslate looks at the screen again."), self.page_timing),
+            ("shortcuts", N_("Shortcuts"), "", "\u2328\uFE0F",
+             N_("The keyboard shortcuts that work while you play, even in full screen."), self.page_shortcuts),
             ("appearance", N_("Appearance"), "", "\U0001F3A8",
              N_("How lenslate's own windows look: light or dark, the accent colour, corners, spacing, text size and "
                 "language. Every change shows at once."), self.page_appearance),
-            ("games", N_("Games & browser"), "", "\U0001F3AE",
-             N_("How lenslate works with game hooks and with your web browser."), self.page_addons),
             ("system", N_("System"), "", "\U0001F5A5\uFE0F",
-             N_("How lenslate sees the screen, updates, and its files. Rarely needed."), self.page_system))
+             N_("How lenslate sees the screen, the browser add-on, updates, and its files. Rarely needed."),
+             self.page_system))
         self.page_keys = [d[0] for d in self.page_defs]
         # (name, builder, about) by page index; the tool windows follow the settings pages (each_page shows them too)
         self.page_specs = [(d[1], d[5], d[4]) for d in self.page_defs] + [(d[1], d[3], d[2]) for d in self.TOOL_DEFS]
@@ -1014,29 +1018,26 @@ class Window(QWidget):
         nv.setSpacing(0)
         nv.addWidget(self.nav, 1)
 
-        # a narrow window (a strip beside the game): no sidebar, a menu button on top instead
-        self.menu_btn = QToolButton()
-        self.menu_btn.setText(_("☰  Menu"))
-        self.menu_btn.setPopupMode(QToolButton.InstantPopup)
-        self.menu_btn.setToolButtonStyle(Qt.ToolButtonTextOnly)
-        self.menu_btn.setAccessibleName(_("Pages"))
-        explain(self.menu_btn, "Every page of the settings. Make the window wider to see them as a sidebar.", self.flt)
-        menu = QMenu(self.menu_btn)
-        for i, (key, name, *_r) in enumerate(self.page_defs):
-            menu.addAction(icons[key], _(name), lambda i=i: self.show_index(i))
-        self.menu_btn.setMenu(menu)
+        # a narrow window (a strip beside the game): no list, a drop-down of the categories on top instead
+        self.category_box = QComboBox()
+        self.category_box.setAccessibleName(_("Category"))
+        for key, name, *_r in self.page_defs:
+            self.category_box.addItem(icons[key], _(name))
+        self.category_box.currentIndexChanged.connect(
+            lambda i: self.pages.currentIndex() != i and self.show_index(i))
+        explain(self.category_box, "Every settings category. Make the window wider to see them as a list.", self.flt)
         self.topbar = QFrame()
         self.topbar.setObjectName("navside")
         tb = QHBoxLayout(self.topbar)
         tb.setContentsMargins(8, 6, 8, 6)
-        tb.addWidget(self.menu_btn)
-        tb.addStretch(1)
+        tb.addWidget(self.category_box, 1)
 
         right = QWidget()
         rlay = QVBoxLayout(right)
         rlay.setContentsMargins(0, 0, 0, 0)
         rlay.setSpacing(0)
         rlay.addWidget(self._search_row())
+        rlay.addWidget(self.topbar)          # (narrow: the categories under the search, as design B has them)
         rlay.addWidget(self.notice_bar)
         rlay.addWidget(self.pages, 1)
         body = QHBoxLayout()
@@ -1047,13 +1048,12 @@ class Window(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(0)
-        lay.addWidget(self.topbar)
         lay.addLayout(body, 1)
         self.setMinimumSize(340, 420)
         self.nav_mode = None
         self.nav_forced = None
         self.adapt()
-        self.show_page("translation")
+        self.show_page("languages")
 
         self.settled = steps_snapshot()
         if startup_changes:
@@ -1075,6 +1075,7 @@ class Window(QWidget):
         self.search.textChanged.connect(lambda _t: self.search_timer.start())
         self.search_none = QLabel()
         set_role(self.search_none, "muted")
+        self.search_none.linkActivated.connect(self.show_page)     # (a setting on another page: its link)
         self.search_none.hide()
         lay.addWidget(self.search, 1)
         lay.addWidget(self.search_none)
@@ -1102,6 +1103,8 @@ class Window(QWidget):
             out.append(h)
         return re.sub(r"<[^>]+>", " ", " ".join(out)).lower()
 
+    ON_GAMES_PAGE = ("hook.port", "general.game_profiles")     # settings of one game: on the Games page (chunk 2)
+
     def find(self, query):
         """Show only the pages that have the words and open the one where most of them can be seen; mark the
         matching settings there and open the folds they are in. An empty search shows everything again."""
@@ -1116,8 +1119,12 @@ class Window(QWidget):
             score[i] = seen * 10 + sum(q in self._texts_of(w) for w in ws)
         for i, it in self.nav_items.items():
             it.setHidden(not score.get(i))
+            self.category_box.view().setRowHidden(i, not score.get(i))
         found = [i for i, n in score.items() if n]
-        self.search_none.setText(_("No setting matches.") if q and not found else "")
+        elsewhere = q and not found and any(q in ("%s %s" % (_(cfgmod.BY_KEY[k].label), _(cfgmod.BY_KEY[k].help))).lower()
+                                            for k in self.ON_GAMES_PAGE)
+        self.search_none.setText(_("This setting is on the <a href='games'>Games page</a>.") if elsewhere else
+                                 _("No setting matches.") if q and not found else "")
         self.search_none.setVisible(bool(q and not found))
         if q and found:
             self.show_index(max(found, key=lambda i: score[i]))
@@ -1231,7 +1238,9 @@ class Window(QWidget):
 
     # the pages' old names (links, --page=, scripts) and the place that now has what they held: a settings page key,
     # or "tool:<key>" for a tool window, or "about" for the About window
-    PAGE_ALIASES = {"languages & quality": "translation", "presets": "translation", "home": "translation",
+    PAGE_ALIASES = {"languages & quality": "languages", "presets": "translation", "home": "languages",
+                    "quality": "translation", "boxes": "cards", "keys": "shortcuts", "hotkeys": "shortcuts",
+                    "timing & keys": "timing", "games & browser": "tool:gametools", "browser": "system",
                     "overlay": "cards", "cards & timing": "cards", "advanced": "system",
                     "models": "tool:downloads", "extras": "tool:downloads", "voices": "tool:downloads",
                     "dictionaries": "tool:downloads", "study": "tool:downloads", "voices & study": "tool:downloads",
@@ -1241,14 +1250,14 @@ class Window(QWidget):
                     "fix translations": "tool:saved",
                     "names": "tool:gametools", "game tools": "tool:gametools", "hooks": "tool:gametools",
                     "help": "about", "help & about": "about"}
-    OLD_GAMES = "tool:gametools"     # --page=games meant the hooks and names (now Game tools)
+    OLD_GAMES = "tool:gametools"     # --page=games: the hooks and names (the Games page)
 
-    def show_page(self, name, from_link=True):
+    def show_page(self, name):
         """Open a settings page by its key or English name ("translation", "Cards"); an old page name opens the place
         that holds its contents now (Models -> Downloads, Pictures -> Translate pictures, Help & about -> About).
-        `from_link`: "games" (the old Games page) opens Game tools; the settings page is "Games & browser"."""
+        "games" opens the Games page."""
         want = name.lower()
-        if want == "games" and from_link:
+        if want == "games":
             want = self.OLD_GAMES
         want = self.PAGE_ALIASES.get(want, want)
         if want.startswith("tool:"):
@@ -1296,7 +1305,11 @@ class Window(QWidget):
                 self.pages.setCurrentIndex(i)
 
     def _sync_nav(self):
-        """The sidebar marks the page shown."""
+        """The sidebar (and the drop-down of a narrow window) marks the page shown."""
+        if self.pages.currentIndex() < self.category_box.count():
+            self.category_box.blockSignals(True)
+            self.category_box.setCurrentIndex(self.pages.currentIndex())
+            self.category_box.blockSignals(False)
         it = self.nav_items.get(self.pages.currentIndex())
         self.nav.blockSignals(True)
         if it is not None:
@@ -1717,16 +1730,20 @@ class Window(QWidget):
                      ("Show cards", setting_widget("overlay.show", f, self.error)),
                      ("Placeholder cards", setting_widget("overlay.placeholder", f, self.error)),
                      ("Bar on the cards", setting_widget("overlay.card_bar", f, self.error))])
-        return page(look, self.fold(N_("More card settings"), ("overlay.font", "overlay.fade", "overlay.reading_tip")))
+        return page(look, self.fold(N_("Advanced"), ("overlay.font", "overlay.fade", "overlay.reading_tip")))
 
     def page_timing(self):
-        """When lenslate looks again, and its keys."""
+        """When lenslate looks again (the timing of one game is on the Games page)."""
+        f = self.flt
+        return page(form([(cfgmod.BY_KEY[k].label, setting_widget(k, f, self.error))
+                          for k in ("refresh.interval", "refresh.settle_step", "refresh.settle_max",
+                                    "overlay.remember_area")]))
+
+    def page_shortcuts(self):
+        """The keys that work while playing."""
         f = self.flt
         import shortcutsdialog
         keys = shortcutsdialog.keys_now()
-        refresh = form([(cfgmod.BY_KEY[k].label, setting_widget(k, f, self.error))
-                        for k in ("refresh.interval", "refresh.settle_step", "refresh.settle_max",
-                                  "overlay.remember_area")])
         grid = QFormLayout()
         grid.setObjectName("form")           # (a narrow window: the key under its action, like every form)
         grid.setRowWrapPolicy(QFormLayout.WrapLongRows)
@@ -1740,8 +1757,7 @@ class Window(QWidget):
                            "Cinnamon.", f)
         b_change.clicked.connect(self.edit_shortcuts)
         b_change.setMaximumWidth(max(200, b_change.sizeHint().width()))
-        return page(section_label("When to look again"), refresh,
-                    section_label("Keyboard shortcuts"), self._wrap(grid), b_change)
+        return page(self._wrap(grid), b_change)
 
     def _capture_section(self):
         """How lenslate sees the screen on this desktop, with the advice that goes with it (captureinfo.py)."""
@@ -2031,7 +2047,7 @@ class Window(QWidget):
             if not ocrgpu.allowed():
                 QMessageBox.information(self._host(), _("Older graphics card"), _(
                     "Reading on the processor is the better choice for this graphics card.\n\nTo try it anyway, "
-                    "turn on “Graphics-card reading on older cards (experimental)” under Reading fine-tuning."))
+                    "turn on “Graphics-card reading on older cards (experimental)” in Settings > Quality, under Advanced: reading."))
                 self.rebuild_pages()
                 return
             if checked is None:     # asking starts the engine's Python (up to a minute on a busy PC): not here
@@ -2118,7 +2134,9 @@ class Window(QWidget):
         b_models = explain(QPushButton(_("Downloads…")), "Every translation model, voice and dictionary: download, "
                            "remove, licences and disk space (also in Tools > Downloads).", f)
         b_models.clicked.connect(lambda: self.open_tool("downloads"))
-        self._head_buttons = [set_role(b_cmp, "quiet"), set_role(b_models, "quiet")]
+        head = FlowLayout(hspacing=8, vspacing=4)
+        for b in (b_cmp, b_models):
+            head.addWidget(set_role(b, "quiet"))
 
         pc = card_frame("panel")
         pc.setMinimumWidth(250)
@@ -2172,7 +2190,7 @@ class Window(QWidget):
         rl.addWidget(set_role(b_measure, "secondary"))
         rl.addStretch(1)
 
-        langs_w, extra_w = self._translation_settings()
+        extra_w = self._translation_settings()
         presets_w = self._preset_row()
         level_w = self._level_row()
         steps_w = fit_height(self._steps_box(extra_w))
@@ -2181,15 +2199,15 @@ class Window(QWidget):
         ov = QVBoxLayout(outer)
         ov.setContentsMargins(0, 0, 0, 0)
         ov.setSpacing(16)
-        ov.addWidget(langs_w)
+        ov.addWidget(self._wrap(head))
         ov.addWidget(level_w)
         ov.addWidget(presets_w)
         ov.addWidget(mid)
         ov.addWidget(self._pixel_font_row())
-        ov.addWidget(self.fold(N_("Language model and translator fine-tuning"), (
+        ov.addWidget(self.fold(N_("Advanced: language model and translator"), (
             "translator.num_ctx", "translator.context_lines", "translator.runner_port",
             "translator.ollama_url", "translator.mt_threads")))
-        ov.addWidget(self.fold(N_("Reading fine-tuning"), (
+        ov.addWidget(self.fold(N_("Advanced: reading"), (
             "ocr.threads", "ocr.big_text", "ocr.ultrafast_fallback", "ocr.gpu_auto", "ocr.old_gpu",
             "ocr.engine", "ocr.vlm_model")))
         self.cpu_meter = CpuMeter()
@@ -2199,7 +2217,7 @@ class Window(QWidget):
             self.usage_timer.start(1000)
         self.presets_widget = outer
         if measuring:       # a click now would change what is being measured (and the numbers it shows)
-            for w in (langs_w, level_w, presets_w, steps_w):
+            for w in (level_w, presets_w, steps_w):
                 w.setEnabled(False)
         self._show_bench_state()
         self.show_estimate()
@@ -2291,15 +2309,15 @@ class Window(QWidget):
         self.bench_asked = True
         r = QMessageBox.question(
             self, _("Measure this PC?"),
-            _("lenslate will now measure how fast this PC reads and translates text, so the Languages & quality page can show "
+            _("lenslate will now measure how fast this PC reads and translates text, so the Quality settings can show "
               "real numbers for your processor and graphics card.\n\nIt takes about 1-2 minutes. The processor is "
               "busy for a moment, and the language model (if downloaded) is loaded onto the graphics card briefly."
-              "\n\nMeasure now? (You can also do it later on the Languages & quality page.)"),
+              "\n\nMeasure now? (You can also do it later in Settings > Quality.)"),
             QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes)
         if r == QMessageBox.Yes:
             self.show_page("Translation")
             self.run_benchmark()
-        else:   # No: not again at every start (it said "You can also do it later on the Languages & quality page")
+        else:   # No: not again at every start (it said "You can also do it later in Settings > Quality")
             bench.decline()
 
     def start_job(self, job, key=None):
@@ -2394,8 +2412,43 @@ class Window(QWidget):
         job.start()
 
     # --------------------------------------------------------------------------------------- translation page
+    def page_languages(self):
+        """Which languages the games are in and the language to translate into (docs/SPEC.md chunk 2)."""
+        f = self.flt
+        # Translate from: Auto (every supported language, recognised per line) or one language only
+        self.src_combo = QComboBox()
+        self.src_combo.addItem(_("Auto (Japanese, Chinese, English)"), ",".join(langs.SOURCES))
+        for code, name in langs.SOURCES.items():
+            self.src_combo.addItem(_("%s only") % _(name), code)
+        for code, name in langs.OWN_READER.items():     # their own reader model: never part of Auto
+            self.src_combo.addItem(_("%s (and English)") % _(name), code + ",en")
+        enabled = sorted(langs.sources(cfgmod.get("translator.sources")))
+        own = next((c for c in langs.OWN_READER if c in enabled), None)
+        idx = (max(0, self.src_combo.findData(own + ",en")) if own else
+               0 if len(enabled) != 1 else max(0, self.src_combo.findData(enabled[0])))
+        self.src_combo.setCurrentIndex(idx)
+        self.src_combo.currentIndexChanged.connect(
+            lambda i: save("translator.sources", self.src_combo.itemData(i), self.error))
+        explain(self.src_combo, "Which languages lenslate translates. Auto: Japanese, Chinese (Simplified and "
+                "Traditional) and English, each line's language recognised automatically; text already in the "
+                "'Translate into' language is left alone. Pick one language to translate only that one (for example "
+                "English only, to leave Japanese signs in an English game alone).", f)
+        target = setting_widget("translator.language", f, self.error)
+        # the step options depend on the languages (Ultrafast / Visual novel are Japanese only): show them again
+        self.src_combo.currentIndexChanged.connect(lambda _i: QTimer.singleShot(0, self.languages_changed))
+        if isinstance(target, QComboBox):
+            target.currentIndexChanged.connect(lambda _i: QTimer.singleShot(0, self.languages_changed))
+        explain(target, "The language the translations are written in. Portuguese (Brazil) on the processor uses "
+                "the OPUS model (Brazilian Portuguese); the language model and online services write it too.", f)
+
+        box = self._wrap(form([("Translate from", self.src_combo), ("Translate into", target),
+                               ("Ready-made menu translations",
+                                setting_widget("translator.seed_packs", f, self.error))]))
+        box.setEnabled(not self.measuring())   # (a change now would change what is being measured)
+        return page(box)
+
     def _translation_settings(self):
-        """Below the preset steps: the language model's own options (when it translates), languages, online."""
+        """Under the translator's step: online, and the language model's own options (when it translates)."""
         f = self.flt
         current = cfgmod.get("translator.kind")
         self.online_warn = message(_("⚠ Online: the text on screen is sent to the online service."), "warning")
@@ -2444,32 +2497,6 @@ class Window(QWidget):
         self.llm_combo.currentIndexChanged.connect(pick_model)
         explain(self.llm_combo, "%s: %s" % (_(cfgmod.BY_KEY["translator.llm_model"].label),
                                             _(cfgmod.BY_KEY["translator.llm_model"].help)), f)
-
-        # Translate from: Auto (every supported language, recognised per line) or one language only
-        self.src_combo = QComboBox()
-        self.src_combo.addItem(_("Auto (Japanese, Chinese, English)"), ",".join(langs.SOURCES))
-        for code, name in langs.SOURCES.items():
-            self.src_combo.addItem(_("%s only") % _(name), code)
-        for code, name in langs.OWN_READER.items():     # their own reader model: never part of Auto
-            self.src_combo.addItem(_("%s (and English)") % _(name), code + ",en")
-        enabled = sorted(langs.sources(cfgmod.get("translator.sources")))
-        own = next((c for c in langs.OWN_READER if c in enabled), None)
-        idx = (max(0, self.src_combo.findData(own + ",en")) if own else
-               0 if len(enabled) != 1 else max(0, self.src_combo.findData(enabled[0])))
-        self.src_combo.setCurrentIndex(idx)
-        self.src_combo.currentIndexChanged.connect(
-            lambda i: save("translator.sources", self.src_combo.itemData(i), self.error))
-        explain(self.src_combo, "Which languages lenslate translates. Auto: Japanese, Chinese (Simplified and "
-                "Traditional) and English, each line's language recognised automatically; text already in the "
-                "'Translate into' language is left alone. Pick one language to translate only that one (for example "
-                "English only, to leave Japanese signs in an English game alone).", f)
-        target = setting_widget("translator.language", f, self.error)
-        # the step options depend on the languages (Ultrafast / Visual novel are Japanese only): show them again
-        self.src_combo.currentIndexChanged.connect(lambda _i: QTimer.singleShot(0, self.languages_changed))
-        if isinstance(target, QComboBox):
-            target.currentIndexChanged.connect(lambda _i: QTimer.singleShot(0, self.languages_changed))
-        explain(target, "The language the translations are written in. Portuguese (Brazil) on the processor uses "
-                "the OPUS model (Brazilian Portuguese); the language model and online services write it too.", f)
 
         provider = setting_widget("translator.online_provider", f, self.error)
         self.deepl_row = self._wrap(small_form([(N_("DeepL API key"), setting_widget("translator.deepl_key", f, self.error))]))
@@ -2533,19 +2560,7 @@ class Window(QWidget):
         ctx.setEnabled(current == "llm")
         el.addWidget(self._wrap(small_form([("Use earlier lines as context", ctx)])))
 
-        langs_box = QWidget()
-        ll = QVBoxLayout(langs_box)
-        ll.setContentsMargins(0, 0, 0, 0)
-        ll.setSpacing(10)
-        top = FlowLayout(hspacing=8, vspacing=4)     # (the links wrap under the title in a narrow window)
-        top.addWidget(section_label("Languages"))
-        for b in getattr(self, "_head_buttons", []):
-            top.addWidget(b)
-        ll.addWidget(self._wrap(top))
-        ll.addWidget(self._wrap(form([("Translate from", self.src_combo), ("Translate into", target),
-                                      ("Ready-made menu translations",
-                                       setting_widget("translator.seed_packs", f, self.error))])))
-        return langs_box, extra
+        return extra
 
     @staticmethod
     def _wrap(layout):
@@ -2825,20 +2840,9 @@ class Window(QWidget):
             self._show_game_task()
         nsec = section_label("Names & terms")
         explain(nsec, "Character names and game terms, so they are translated the same way every time.", f)
+        settings = form([(cfgmod.BY_KEY[k].label, setting_widget(k, f, self.error)) for k in self.ON_GAMES_PAGE])
         return page(gsec, prow, self.game_info, brow, self.game_bar, self.game_log,
-                    nsec, self.section_names())
-
-    def page_addons(self):
-        """The settings of the game hooks and of the browser add-on (their actions are in Tools > Game tools)."""
-        f = self.flt
-        tools = explain(set_role(QPushButton(_("Open game tools…")), "secondary"), "Install or remove a hook, "
-                        "translate a game's text ahead of time, and its character names.", f)
-        tools.clicked.connect(lambda: self.open_tool("gametools"))
-        tools.setMaximumWidth(max(200, tools.sizeHint().width()))
-        return page(section_label("Game hooks"),
-                    form([(cfgmod.BY_KEY[k].label, setting_widget(k, f, self.error))
-                          for k in ("hook.port", "general.game_profiles")]), tools,
-                    section_label("In your browser"), self._browser_box())
+                    nsec, self.section_names(), section_label("Settings for games"), settings)
 
     def _show_game_task(self):
         st = self.tasks.get("game")
@@ -3346,11 +3350,12 @@ class Window(QWidget):
         cfg.clicked.connect(lambda: subprocess.Popen(["xdg-open", cfgmod.CONFIG_PATH]))
         files.addWidget(set_role(cfg, "secondary"))
         return page(*self._capture_section(), notif, self._sharing_box(),
+                    section_label("In your browser"), self._browser_box(),
                     section_label("Updates"), self._wrap(urow),
                     section_label("Troubleshooting"), self._wrap(files),
-                    self.fold(N_("Debug log"), ("debug.enabled",),
+                    self.fold(N_("Advanced: debug log"), ("debug.enabled",),
                               _("A detailed log of what lenslate does, for a bug report. Off normally.")),
-                    self.fold(N_("Files and folders"), ("paths.cache", "paths.models")))
+                    self.fold(N_("Advanced: files and folders"), ("paths.cache", "paths.models")))
 
     def show_about(self):
         """Help > About lenslate: the version (to give in a bug report), a check for updates, the licences."""

@@ -11,6 +11,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   - In a thin window (under 600 px), a row of icon tabs replaces the sidebar, and a ☰ button holds the menus.
   - View lists the pages (Alt+1 … Alt+6).
   - The separate settings window and tool windows are gone. The old `--page=` names open the matching page.
+  - Settings in seven categories: Languages, Quality, Boxes, Timing, Shortcuts, Appearance, System. A thin window
+    shows a drop-down of the categories under the search. Rarely used settings are in folds named Advanced. The
+    hook port and the game profiles are on the Games page (a search for them says so); the browser add-on is under
+    System.
 - A new main window made to sit beside the game (the 0.6 redesign, to try out), in the classic desktop layout: a menu
   bar, a toolbar (Pick, Again, Auto, Cards, Stop, Configure) and a status bar
   that says what lenslate is doing. Before an area is picked it asks one thing, *Pick what to translate*; after, it

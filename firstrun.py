@@ -238,7 +238,7 @@ class LanguagesPage(QWizardPage):
         lay.addLayout(row)
         lay.addSpacing(8)
         lay.addWidget(plan)
-        lay.addWidget(set_role(_label(_("You can change these later on the Languages & quality page.")), "muted"))
+        lay.addWidget(set_role(_label(_("You can change these later in Settings.")), "muted"))
         lay.addStretch(1)
         lay.addWidget(help_bar(self))
         self.refresh()
@@ -302,7 +302,7 @@ class PresetPage(QWizardPage):
         self.wiz = wiz
         self.setTitle(_("How should lenslate work on this PC?"))
         self.setSubTitle(_("A preset picks several settings at once. The recommended one fits the hardware lenslate "
-                         "found; you can pick any other, and change it any time on the Languages & quality page."))
+                         "found; you can pick any other, and change it any time in Settings > Quality."))
         self.chosen = None
         self.lay = QVBoxLayout(self)
         self.pc = _label(_(""))
@@ -623,7 +623,7 @@ class DownloadsPage(QWizardPage):
             self.warned = True
             self.status.setText(_("<span style='%s'>⚠ Nothing is ticked or installed that can translate your "
                                   "languages, so lenslate could only read the text. Tick a translator above, or "
-                                  "press Next again to continue anyway (Tools > Downloads can download one later, or pick Online in Languages & quality).</span>") % _c("warning_text"))
+                                  "press Next again to continue anyway (Tools > Downloads can download one later, or pick Online in Settings > Quality).</span>") % _c("warning_text"))
             return False
         return True
 
@@ -649,7 +649,7 @@ class DonePage(QWizardPage):
         self.lay.addWidget(self.text)
         self.measure = QCheckBox(_("Measure this PC's speed now (about 15-40 seconds)"))
         wiz.explain(self.measure, "Reads and translates a sample dialogue box with each installed method, so the "
-                    "Languages & quality page can show real numbers for your processor and graphics card. The processor is busy "
+                    "Quality settings can show real numbers for your processor and graphics card. The processor is busy "
                     "for a moment.")
         self.lay.addWidget(self.measure)
         import appmenu

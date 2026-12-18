@@ -95,7 +95,7 @@ class AccessibilityTests(unittest.TestCase):
         self.assertEqual(len(seen), len(win.page_defs))
         win.close()
 
-    def test_the_narrow_window_menu_names_every_page(self):
+    def test_the_narrow_window_drop_down_names_every_category(self):
         import gui
         win = gui.MainWindow()
         win.resize(420, 700)
@@ -103,8 +103,8 @@ class AccessibilityTests(unittest.TestCase):
         self.app.processEvents()
         self.assertTrue(win.topbar.isVisible())
         self.assertFalse(win.nav_side.isVisible())
-        self.assertTrue(win.menu_btn.accessibleName())
-        names = [a.text() for a in win.menu_btn.menu().actions() if a.text() and not a.isSeparator()]
+        self.assertTrue(win.category_box.accessibleName())
+        names = [win.category_box.itemText(i) for i in range(win.category_box.count())]
         for key, name, *_r in win.page_defs:
             self.assertIn(name, names)
         win.close()

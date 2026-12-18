@@ -52,13 +52,13 @@ class Search(unittest.TestCase):
 
 class Ranking(unittest.TestCase):
     def test_the_page_where_the_words_can_be_seen_opens(self):
-        """'key' is in hover texts on several pages; the keyboard shortcuts are on Timing & keys."""
+        """'key' is in hover texts on several pages; the keyboard shortcuts have their own category."""
         import gui
         QApplication.instance() or QApplication(["t"])
         win = gui.MainWindow()
         self.addCleanup(win.deleteLater)
         win.show_page("translation")
         win.find("keyboard shortcuts")
-        self.assertEqual(win.page_keys[win.pages.currentIndex()], "timing")
+        self.assertEqual(win.page_keys[win.pages.currentIndex()], "shortcuts")
         marked = [w for w in win.pages.currentWidget().findChildren(gui.QWidget) if w.property("found")]
         self.assertTrue(marked)

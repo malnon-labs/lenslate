@@ -6,7 +6,7 @@ import unittest
 from tests import ROOT  # noqa: F401 - sets up the scratch folders first
 from PySide6.QtWidgets import QApplication, QPushButton, QSystemTrayIcon, QWidget
 
-SETTINGS = ["Languages & quality", "Cards", "Timing & keys", "Appearance", "Games & browser", "System"]
+SETTINGS = ["Languages", "Quality", "Boxes", "Timing", "Shortcuts", "Appearance", "System"]   # docs/SPEC.md chunk 2
 
 
 class SettingsWindow(unittest.TestCase):
@@ -38,7 +38,7 @@ class SettingsWindow(unittest.TestCase):
                     where.setdefault(k, win.page_keys[i])
         expect = {"overlay.style": "cards", "overlay.opacity": "cards", "overlay.font": "cards",
                   "refresh.interval": "timing", "overlay.remember_area": "timing",
-                  "general.ui_language": "appearance", "hook.port": "games", "general.game_profiles": "games",
+                  "general.ui_language": "appearance",       # (hook.port and the game profiles: the Games page)
                   "general.check_updates": "system", "debug.enabled": "system", "paths.models": "system",
                   "capture.ignore_notifications": "system"}
         for key, page in expect.items():

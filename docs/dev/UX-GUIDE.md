@@ -7,11 +7,13 @@ clearer hierarchy, calmer layout. It is written to be applied directly. Design r
 - since 0.6 the main window is the companion panel (`companion.py`, direction C of
   ~/Projects/lenslate-notes/ui-0.6/RESEARCH.md, in the classic style D1: menu bar, toolbar, status bar); the settings
   window opens from Settings > Configure… and has no Home page;
-- the settings window (0.6) holds only settings (docs/SPEC-0.6-settings.md, docs/adr/0001-settings-hold-only-settings.md): six
-  pages (Languages & quality, Cards, Timing & keys, Appearance, Games & browser, System), names always visible (a
-  ☰ Menu over one column below 700 px), a search box above the page (`tests/test_settings_search.py`). No Advanced
-  page: rarely used settings fold inside their page (`adaptive.Expander`). Things you *do* are tool windows
-  (`gui.ToolWindow`: Downloads, Translate pictures, Saved translations, Game tools) opened from the main window's
+- since design B (docs/SPEC.md, docs/adr/0002-one-window-design-b.md) everything is a page of the main window:
+  Play, Pictures, Games, Saved, Downloads, Settings (`companion.Panel.pages`). The Settings page (`gui.Window`,
+  embedded) holds only settings, in seven categories (Languages, Quality, Boxes, Timing, Shortcuts, Appearance,
+  System), names always visible (a drop-down under the search below 700 px), a search box above the page
+  (`tests/test_settings_search.py`). No Advanced page: rarely used settings fold inside their category in folds named
+  "Advanced…" (`adaptive.Expander`). Things you *do* are tool pages (`gui.ToolWindow`, embedded: Downloads, Pictures,
+  Saved, Games) opened from the sidebar or the main window's
   menus. No help bar: explanations are tooltips (also on Tab focus); messages float at the bottom of the window
   (`gui.MessageStrip`) only when there is one. `tests/test_adaptive_layout.py` checks every page and tool at several
   widths. The sections below describe the older pages and still hold for their parts;

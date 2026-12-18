@@ -170,28 +170,33 @@ your wording; Enter saves, Esc cancels) and Hide. Its window takes clicks only o
 every other click; it goes about ¾ s after the pointer leaves the card and the bar. It needs a desktop that tells
 where the pointer is (KDE through kdotool, X11, Hyprland); Cards > *Bar on the cards* turns it off.
 
-The settings window (Settings > *Configure lenslate…*, Ctrl+, or `lenslate gui --page=NAME`) holds only settings;
-changes apply at once. A search box above the page keeps only the pages with the words typed and marks the matching
-settings. Rarely used settings are folded ("▸ More card settings") inside the page they belong to:
+Everything is in the main window, one page at a time: **Play**, **Pictures**, **Games**, **Saved**, **Downloads** and
+**Settings**. Wide, a sidebar lists them (Settings at the bottom); in a thin window (under 600 px) a row of icon tabs
+does, and a ☰ button holds the menus. View lists the pages (Alt+1 … Alt+6), and `lenslate gui --page=NAME` opens one.
 
-| Page | What is on it |
+The Settings page holds only settings; changes apply at once. A search box keeps only the categories with the words
+typed and marks the matching settings. Rarely used settings are folded ("▸ Advanced") inside their category:
+
+| Category | What is in it |
 | --- | --- |
-| Languages & quality (`translation`) | languages, quality (Quick / Balanced / Detailed), graphics card use, the reading and translating steps, the "Your PC" panel; folded: model and reading fine-tuning |
-| Cards (`cards`) | card style (over / replace / above the text), colours, text size, opacity, which cards to show, placeholder cards, the bar on the cards; folded: card font, fade-in, reading tip |
-| Timing & keys (`timing`) | when to look again, the typewriter wait, remember the area, the keyboard shortcuts (Change keys…) |
+| Languages (`languages`) | translate from, translate into, ready-made menu translations |
+| Quality (`translation`, `quality`) | quality (Quick / Balanced / Detailed), graphics card use, the reading and translating steps, the "Your PC" panel; folded: language model, translator and reading settings |
+| Boxes (`cards`, `boxes`) | box style (over / replace / above the text), colours, text size, opacity, which boxes to show, placeholders, the bar on the boxes; folded: font, fade-in, reading tip |
+| Timing (`timing`) | when to look again, the typewriter wait, remember the area |
+| Shortcuts (`shortcuts`, `keys`) | the keyboard shortcuts (Change keys…) |
 | Appearance (`appearance`) | light / dark / follow the system, accent colour, corners, spacing, text size and language of lenslate's own windows |
-| Games & browser (`games`, settings only) | hook port, profile per game; set up the Firefox add-on |
-| System (`system`) | how lenslate sees the screen, skip notifications, screen sharing, updates, config.toml; folded: debug log, files and folders |
+| System (`system`) | how lenslate sees the screen, skip notifications, screen sharing, the Firefox add-on, updates, config.toml; folded: debug log, files and folders |
 
-The tools are their own windows, opened from the main window's menus (and from `--page=`):
+The other pages (and their `--page=` names):
 
-| Window | Menu | What it does |
+| Page | Menu | What it does |
 | --- | --- | --- |
 | Downloads (`downloads`, `models`, `extras`) | Tools > Downloads… | translation models (and offline packs), Piper voices for Read aloud, the Chinese and Japanese dictionaries |
-| Game tools (`names`, `hooks`; `--page=games` too) | Tools > Game tools… | hooks, translate a game's text in advance, find character names, the Names & terms list |
-| Translate pictures (`pictures`, `files`) | File > Translate pictures… | translate a folder of pictures |
-| Saved translations (`fixes`) | Edit > Saved translations… | every remembered translation: correct or delete |
-| About lenslate (`about`) | Help > About lenslate | version, check for updates, licences |
+| Games (`games`, `names`, `hooks`) | Tools > Game tools… | hooks, translate a game's text in advance, find character names, the Names & terms list, the hook port and the profile per game |
+| Pictures (`pictures`, `files`) | File > Translate pictures… | translate a folder of pictures |
+| Saved (`saved`, `fixes`) | Edit > Saved translations… | every remembered translation: correct or delete |
+
+Help > About lenslate shows the version, a check for updates and the licences.
 
 Help also has *Copy debug info*, *Open reports folder* and *Run setup again…*. The old page names still work with
 `--page=` (`presets`, `overlay`, `advanced`, `help`; `home` opens the main window). The settings window adapts to its

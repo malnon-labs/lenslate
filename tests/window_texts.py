@@ -80,12 +80,12 @@ def collect(lang):
         e.btn.setChecked(True)
     for _i, _name, _page in win.each_page():
         walk(win, "settings window")
-    for width in (1200, 800, 500):        # names, icons only, the ☰ menu
+    for width in (1200, 800, 500):        # names, icons only, the category drop-down
         win.resize(width, 700)
         app.processEvents()
         walk(win, "settings window")
-    for a in win.menu_btn.menu().actions():
-        add(a.text(), "settings window")
+    for i in range(win.category_box.count()):
+        add(win.category_box.itemText(i), "settings window")
     QSystemTrayIcon.isSystemTrayAvailable = staticmethod(lambda: True)
     tray = gui.make_tray(app, win)
     menu(tray.contextMenu(), "tray menu")

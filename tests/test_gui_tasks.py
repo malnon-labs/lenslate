@@ -130,8 +130,8 @@ class Pages(unittest.TestCase):
             for _ in range(5):
                 self.app.processEvents()
             self.assertEqual(win.page_keys[win.pages.currentIndex()], key)
-        win.nav.item(win.nav.row(win.nav_items[win.page_keys.index("games")])).setSelected(True)   # a click
-        self.assertEqual(win.page_keys[win.pages.currentIndex()], "games")
+        win.nav.item(win.nav.row(win.nav_items[win.page_keys.index("shortcuts")])).setSelected(True)   # a click
+        self.assertEqual(win.page_keys[win.pages.currentIndex()], "shortcuts")
         win.close()
         win.close()
 
@@ -260,7 +260,7 @@ class Folds(unittest.TestCase):
         win.show()
         win.show_page("advanced")                # the old name opens System
         self.assertEqual(win.page_keys[win.pages.currentIndex()], "system")
-        box = next(e for e in win.pages.currentWidget().findChildren(Expander) if e.btn.text() == "Files and folders")
+        box = next(e for e in win.pages.currentWidget().findChildren(Expander) if e.btn.text() == "Advanced: files and folders")
         self.assertIn("Model folder", box.summary.text())  # says what is folded without opening it
         self.assertTrue(box.body.isHidden())
         box.btn.click()

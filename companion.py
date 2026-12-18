@@ -172,7 +172,8 @@ class Panel(QMainWindow):
         s = mb.addMenu(_("&Settings"))
         self.lang_menu = s.addMenu(_("Translate into"))
         self.lang_menu.aboutToShow.connect(self._fill_lang_menu)
-        s.addAction(_("Languages & quality…").replace("&", "&&"), lambda: self.open_settings("translation"))
+        s.addAction(_("Languages…"), lambda: self.open_settings("languages"))
+        s.addAction(_("Quality…"), lambda: self.open_settings("translation"))
         s.addAction(_("Keyboard shortcuts…"), self.edit_shortcuts)
         self.share_act = s.addAction(_("Choose what to share…"), lambda: self.say(
             self.send("share") or _("lenslate is not running.")))

@@ -183,8 +183,8 @@ SCHEMA = [
     S("translator.context", True, "LENSLATE_USE_CONTEXT", "Use earlier lines as context",
       "Language model only: a new line of dialogue is translated together with the lines before it, so the model "
       "knows who is speaking and what 'it' refers to. A little slower per line. Lines translated before keep their "
-      "translation, and menus and labels never get context. How many lines: Language model and translator "
-      "fine-tuning."),
+      "translation, and menus and labels never get context. How many lines: Settings > Quality > "
+      "Advanced: language model and translator."),
     S("translator.context_lines", 5, "LENSLATE_CONTEXT", "Lines of context",
       "How many earlier dialogue lines go along with a new one while 'Use earlier lines as context' is on. More "
       "lines can help in long conversations and cost a little more time per line.", lo=0, hi=8),
@@ -350,8 +350,8 @@ SCHEMA = [
       "compact, normal or roomy: the height of buttons and the room around them.",
       choices=("compact", "normal", "roomy")),
     S("appearance.text", "normal", "", "Text size",
-      "smaller, normal or bigger: the text in lenslate's windows (the cards over the game have their own size on the "
-      "Cards page).", choices=("smaller", "normal", "bigger")),
+      "smaller, normal or bigger: the text in lenslate's windows (the cards over the game have their own size in "
+      "Settings > Boxes).", choices=("smaller", "normal", "bigger")),
     S("debug.enabled", False, "LENSLATE_DEBUG", "Debug log",
       "Print what lenslate does and record every refresh with its screenshot to ~/.cache/lenslate/debug/. "
       "Uses disk space; turn it off when not troubleshooting."),
