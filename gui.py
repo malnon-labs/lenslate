@@ -2269,15 +2269,15 @@ class Window(QWidget):
         self.bench_asked = True
         r = QMessageBox.question(
             self, _("Measure this PC?"),
-            _("lenslate will now measure how fast this PC reads and translates text, so the Translation page can show "
+            _("lenslate will now measure how fast this PC reads and translates text, so the Languages & quality page can show "
               "real numbers for your processor and graphics card.\n\nIt takes about 1-2 minutes. The processor is "
               "busy for a moment, and the language model (if downloaded) is loaded onto the graphics card briefly."
-              "\n\nMeasure now? (You can also do it later on the Translation page.)"),
+              "\n\nMeasure now? (You can also do it later on the Languages & quality page.)"),
             QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes)
         if r == QMessageBox.Yes:
             self.show_page("Translation")
             self.run_benchmark()
-        else:   # No: not again at every start (it said "You can also do it later on the Translation page")
+        else:   # No: not again at every start (it said "You can also do it later on the Languages & quality page")
             bench.decline()
 
     def start_job(self, job, key=None):

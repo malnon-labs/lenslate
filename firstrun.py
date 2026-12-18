@@ -238,7 +238,7 @@ class LanguagesPage(QWizardPage):
         lay.addLayout(row)
         lay.addSpacing(8)
         lay.addWidget(plan)
-        lay.addWidget(set_role(_label(_("You can change these later on the Translation page.")), "muted"))
+        lay.addWidget(set_role(_label(_("You can change these later on the Languages & quality page.")), "muted"))
         lay.addStretch(1)
         lay.addWidget(help_bar(self))
         self.refresh()
@@ -302,7 +302,7 @@ class PresetPage(QWizardPage):
         self.wiz = wiz
         self.setTitle(_("How should lenslate work on this PC?"))
         self.setSubTitle(_("A preset picks several settings at once. The recommended one fits the hardware lenslate "
-                         "found; you can pick any other, and change it any time on the Translation page."))
+                         "found; you can pick any other, and change it any time on the Languages & quality page."))
         self.chosen = None
         self.lay = QVBoxLayout(self)
         self.pc = _label(_(""))
@@ -649,7 +649,7 @@ class DonePage(QWizardPage):
         self.lay.addWidget(self.text)
         self.measure = QCheckBox(_("Measure this PC's speed now (about 15-40 seconds)"))
         wiz.explain(self.measure, "Reads and translates a sample dialogue box with each installed method, so the "
-                    "Translation page can show real numbers for your processor and graphics card. The processor is busy "
+                    "Languages & quality page can show real numbers for your processor and graphics card. The processor is busy "
                     "for a moment.")
         self.lay.addWidget(self.measure)
         import appmenu
