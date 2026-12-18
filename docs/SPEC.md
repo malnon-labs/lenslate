@@ -1,46 +1,89 @@
-# Spec: settings and menus redesign (0.6)
+# SPEC: the one-window UI (design B)
 
-2026-12-18. Follows the new main window (companion panel, style D1). The settings window was still the old main
-window: it held tools that are not settings (Pictures, Saved translations, Game hooks, Models, Voices & study,
-Help & about) and a permanent help bar. Decision record: [adr/0001-settings-hold-only-settings.md](adr/0001-settings-hold-only-settings.md).
+Decision: docs/adr/0002-one-window-design-b.md. Design: docs/design/ui-design-b.md ("B"). Owner, 2026-12-18:
+"build it as is". The 0.6 settings spec is in docs/SPEC-0.6-settings.md.
 
-## Principles used (sources in the ADR)
+Each chunk is built test first and committed on its own; the app works after every chunk.
 
-1. Settings hold only settings: persistent options changed rarely. Things you *do* (translate a folder, fix a saved
-   line, install a hook, download a model) are commands, reached from the main window's menus.
-2. Changes apply at once (no OK / Apply); a change that restarts something says so.
-3. 5-7 plain-named categories, most used first; page names always visible (no icons-only sidebar).
-4. One place for each thing: no menu item or button reached in two unrelated places with different names.
-5. Help on hover and on keyboard focus (tooltip), not in a permanent bar; messages appear only when there is one,
-   errors stay until closed.
-6. Standard desktop menus: File, Edit, Translate, View, Tools, Settings, Help; "…" when a window opens.
+## Where lenslate's real behaviour wins over B
 
-## Chunks (each one testable)
+B was written by a designer who never saw lenslate. Where it guessed, the real behaviour stays:
+- **Hotkeys:** the real defaults and the user's own keys stay. B invented Ctrl+Shift+A/T/R/H; changing them would
+  break keys already written to the desktop.
+- **Translators:** the real list stays: quickmt, Visual novel (Sugoi), language model, online. Language list, quality
+  levels, models and sizes are the real ones too.
+- **Old names:** `lenslate gui --page=NAME` and every old page name keep working; they open the matching page.
+- **Command names:** the command line and config keys keep their names. Only the visible texts change.
 
-1. **Settings pages.** The settings window has exactly these pages, in this order: Languages & quality, Cards,
-   Timing & keys, Appearance, Games & browser, System. No tool lives there.
-   - Cards: style, colours, text size, opacity, which cards, placeholder cards, bar on the cards; folded: font, fade in,
-     reading tip.
-   - Timing & keys: when to look again; the keyboard shortcuts with Change…; remember the area.
-   - Appearance: theme, accent, corners, spacing, text size, window language.
-   - Games & browser: hook server port, a profile per game; the Firefox add-on.
-   - System: how lenslate sees the screen, screen sharing, skip desktop notifications; updates; app-menu entry;
-     debug log; files and folders; open config.toml.
-2. **Sidebar names at every width** where there is a sidebar; below that the ☰ menu (unchanged).
-3. **Tool windows**, each its own window, opened once and raised when asked again:
-   Downloads (translation models, voices, dictionaries), Translate pictures (a folder of pictures), Saved
-   translations, Game tools (hooks, translate all text, character names).
-4. **Old page names** (`--page=`, links) open where their contents are now: models / voices / extras -> Downloads;
-   pictures / files -> Translate pictures; fixes -> Saved translations; games / names -> Game tools;
-   about / help -> the About window; advanced -> System; overlay -> Cards.
-5. **About window** (Help > About lenslate): version, Check for updates now, licences.
-6. **Messages**: a message strip floating over the bottom of the window the message belongs to (the window the user
-   is in, or was last in; the panel when no lenslate window is in use), so the page never moves when one appears;
-   info hides itself, an error stays until closed. No permanent help bar; keyboard focus shows the control's explanation as a tooltip.
-7. **Main window menus**: File (Pick…, Recent areas, Translate pictures…, Stop lenslate, Close window);
-   Edit (Copy …, Saved translations…); Translate (Again, Auto, Cards, Stop, Read aloud, Stop reading, Report…);
-   View (Theme, Appearance…); Tools (Downloads…, Game tools…); Settings (Translate into, Languages & quality…,
-   Keyboard shortcuts…, Choose what to share…, Configure lenslate…); Help (About lenslate, Copy debug info, Open
-   reports folder, Run setup again…).
-8. **Tray menu** follows the main window: Open lenslate; Pick…, Again, Auto, Cards, Copy translations, Read aloud;
-   Quality (Quick / Balanced / Detailed); Configure lenslate…; Stop lenslate; Quit.
+## Chunks
+
+1. **One window.** The main window holds every page: Play, Pictures, Games, Saved, Downloads, Settings.
+   - **Wide (≥ 600 px):** a sidebar with icon and name, Settings pinned at the bottom.
+   - **Narrow (< 600 px):** a row of icon tabs (name as tooltip) and a ☰ button holding the menus. The menu bar is
+     hidden, and the current page's name shows under the tabs.
+   - **No separate settings window or tool windows.** "Settings…", Tools entries, tray entries and old page names
+     switch to the page.
+   - **The only other windows:** dialogs (About, Correct, Report, Remove, file pickers), setup, the area picker and
+     the overlay.
+   - View > the six pages, Alt+1 … Alt+6.
+   - A page is built the first time it is shown, so the window opens as fast as now.
+2. **Settings categories:** Languages, Quality, Boxes, Timing, Shortcuts, Appearance, System, in that order.
+   - Search stays.
+   - Wide: a category list on the left. Narrow: a category drop-down at the top.
+   - Each category shows its basic settings, then an "Advanced" fold.
+   - Settings that are per game (hook port, timing per game) move to the Games page. The browser add-on moves to
+     System.
+   - Every setting has exactly one place, as now.
+3. **Play page** (replaces the idle and running views and the toolbar):
+   - **Top:** the status line and the area with a "Change ▾" menu (Choose area…, the recent areas).
+   - **Buttons:** Translate now (primary), Auto (toggle), Show boxes (toggle), Stop.
+   - **Settings on the page:** Into (target language) and Quality (Quick / Balanced / Detailed segmented, one grey line
+     with its cost).
+   - **Lines:** each line shows its original, its reading when one is known, and its translation. The selected line
+     has Original, Read aloud, Correct… and ⋯ (Hide this box, Report this line). Above the list: Copy ▾ and
+     Read aloud ▾. Under it: Report a problem….
+   - **States:**
+     - no area: "Choose what to translate", a Choose area button, its key, Recent;
+     - stopped: "Stopped. Memory freed." with Start;
+     - boxes hidden: "Paused: boxes hidden" with Show boxes;
+     - a needed download missing: a banner with a Download button.
+   - **Wide (≥ 900 px):** two columns, with Lines on the right.
+4. **Compact mode:** View > Compact (Ctrl+Shift+M). Only the status line and one row: Translate now, Auto, Boxes, ⤢
+   (back). About 360 × 110 px.
+5. **One vocabulary** (B section 2), in every window text, menu, tray entry, message and translation.
+
+   | Old | New |
+   |---|---|
+   | cards | boxes |
+   | Pick | Choose area |
+   | Again | Translate now |
+   | Fix | Correct |
+   | Saved translations | Saved |
+   | hook | game plugin |
+   | Configure | Settings |
+
+   Commands and config keys keep their names.
+6. **Menus and tray.** The menu bar is File / Translate / View / Help, as in B section 1. The tray menu starts with
+   a status line, as in B. Each entry is in one place, and every action shows its hotkey.
+7. **Tool pages:**
+   - **Games:** a game chooser, then tabs In-game / Names / Timing / Whole game.
+   - **Saved:** a search field and Show (All / My corrections / Machine).
+   - **Downloads:** grouped sections, with a filter (All / Installed / Needed by your settings) and "Download all
+     needed".
+   - **Pictures:** folder, save to, and Options in a fold.
+8. **Dialogs:**
+   - Correct this line: original, machine translation, your translation.
+   - Report a problem: what went wrong, and whether to include a screenshot.
+9. **Setup:** five steps.
+   1. Welcome.
+   2. Languages.
+   3. This PC: quality and graphics card, with a warning when a choice won't fit.
+   4. Downloads: a list with sizes; nothing downloads before the button.
+   5. Shortcuts: the keys, each with a Test that lights up when pressed.
+10. **Box buttons:**
+    - The buttons on a box hold only that line's actions: Original, Read aloud, Correct, Copy, ⋯ (Hide this box,
+      Report this line). Translate now, Auto and Hide all leave the bar.
+    - Optional "Line actions" hotkey: numbers on the boxes, then a key for the action.
+
+Choices everywhere use the segmented switch buttons, never radio lists. A row of choices turns into a column only
+when it doesn't fit.

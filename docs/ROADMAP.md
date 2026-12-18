@@ -19,7 +19,7 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
 ## Next
 
 ### In the next update
-- **Settings and the other menus, redesigned** (built 2026-12-18 on the 0.6 branch, docs/SPEC.md): Settings holds
+- **Settings and the other menus, redesigned** (built 2026-12-18 on the 0.6 branch, docs/SPEC-0.6-settings.md): Settings holds
   only settings in six pages with their names always shown; the tools have their own windows from the main window's
   menus (File > Translate pictures…, Edit > Saved translations…, Tools > Downloads…, Tools > Game tools…, Help >
   About lenslate); standard menu order; no help bar. Still to do: try it on the real desktop (KDE, the laptop's

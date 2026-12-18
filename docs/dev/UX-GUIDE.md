@@ -7,7 +7,7 @@ clearer hierarchy, calmer layout. It is written to be applied directly. Design r
 - since 0.6 the main window is the companion panel (`companion.py`, direction C of
   ~/Projects/lenslate-notes/ui-0.6/RESEARCH.md, in the classic style D1: menu bar, toolbar, status bar); the settings
   window opens from Settings > Configure… and has no Home page;
-- the settings window (0.6) holds only settings (docs/SPEC.md, docs/adr/0001-settings-hold-only-settings.md): six
+- the settings window (0.6) holds only settings (docs/SPEC-0.6-settings.md, docs/adr/0001-settings-hold-only-settings.md): six
   pages (Languages & quality, Cards, Timing & keys, Appearance, Games & browser, System), names always visible (a
   ☰ Menu over one column below 700 px), a search box above the page (`tests/test_settings_search.py`). No Advanced
   page: rarely used settings fold inside their page (`adaptive.Expander`). Things you *do* are tool windows

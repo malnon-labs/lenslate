@@ -11,7 +11,7 @@ under different names. The owner: "Settings is just the whole old app".
 
 ## Decision
 
-- Settings = persistent options only, six plain categories (docs/SPEC.md chunk 1), names always shown.
+- Settings = persistent options only, six plain categories (docs/SPEC-0.6-settings.md chunk 1), names always shown.
 - Tools become their own small windows opened from the main window's menus (File, Edit, Tools) and the tray.
 - Changes apply instantly; messages in a strip that appears only when needed; help in tooltips (also on keyboard
   focus) instead of a bar.
