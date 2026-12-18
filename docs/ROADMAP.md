@@ -19,6 +19,11 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
 ## Next
 
 ### In the next update
+- **Settings and the other menus, redesigned** (next, after the new main window of 2026-12-18). The settings window
+  is still the old main window with a new order and a search box, and it holds tools that are not settings. Plan:
+  Settings holds only settings (Languages & quality, Cards & timing, Appearance, Voices, Help & about), with page
+  names shown at every width; the tools get their own small windows from the main window's menus (File > Translate
+  pictures…, Edit > Saved translations…, Tools > Models…, Tools > Game tools…). Prototypes first, then building.
 - **Redesign of "How it reads and translates"** (owner's request, 2026-12-17; the whole settings window gets a
   redesign in the next release). What is decided so far:
   - Ultrafast is shown only when Japanese (or automatic detection) is among the languages.
@@ -53,6 +58,9 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
 ### Bugs to fix
 - **lenslate doesn't close from the tray icon** (seen 2026-12-16): choosing close in the tray icon's menu leaves
   lenslate running. Not looked into yet.
+- **Cards flicker while they are being made** (seen 2026-12-18): while a translation streams in, the card flickers
+  each time a new word is added. What it should look like instead: once a card is placed and nothing on screen has
+  moved, the card stays put and the new words type into it (a typewriter effect), with no redraw of the card.
 
 ### Models, settings and web pages (2026-12-16)
 - **Test every model properly, then say what each is good for.** The same texts through every translator lenslate
