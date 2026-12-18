@@ -23,7 +23,14 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
   only settings in six pages with their names always shown; the tools have their own windows from the main window's
   menus (File > Translate pictures…, Edit > Saved translations…, Tools > Downloads…, Tools > Game tools…, Help >
   About lenslate); standard menu order; no help bar. Still to do: try it on the real desktop (KDE, the laptop's
-  Cinnamon), and the owner's review.
+  Cinnamon). Owner's review (2026-12-18): good enough for now, but not satisfying; only the main window (menu bar,
+  toolbar, quality, list of lines) is good.
+- **Try a few more UI redesigns, starting from the main window** (owner's request, 2026-12-18). Idea to try first:
+  one window instead of several. Settings and the tools (Downloads, Translate pictures, Saved translations, Game
+  tools) open in the main window itself, as a tab or view that replaces the list of lines, with a way back, rather
+  than as separate windows. It must still work when the window is made as small as the main window is now
+  (about 360 px wide): it scales down, as the main window already does. Make two or three variants as prototypes
+  first; the owner picks before anything is built.
 - **Redesign of "How it reads and translates"** (owner's request, 2026-12-17; the whole settings window gets a
   redesign in the next release). What is decided so far:
   - Ultrafast is shown only when Japanese (or automatic detection) is among the languages.
