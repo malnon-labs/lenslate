@@ -31,8 +31,8 @@ class Search(unittest.TestCase):
 
     def test_settings_inside_a_fold_are_found_and_the_fold_opens(self):
         from adaptive import Expander
-        self.win.find("remember the area")
-        self.assertEqual(self.win.page_keys[self.win.pages.currentIndex()], "overlay")
+        self.win.find("card font")
+        self.assertEqual(self.win.page_keys[self.win.pages.currentIndex()], "cards")
         folds = [e for e in self.win.pages.currentWidget().findChildren(Expander) if e.btn.isChecked()]
         self.assertTrue(folds)
 
@@ -45,20 +45,20 @@ class Search(unittest.TestCase):
                           if w.property("found")])
 
     def test_old_page_names_still_open_their_page(self):
-        for old, key in (("Translation", "translation"), ("Overlay", "overlay"), ("Fixes", "fixes")):
+        for old, key in (("Translation", "translation"), ("Overlay", "cards"), ("Advanced", "system")):
             self.win.show_page(old)
             self.assertEqual(self.win.page_keys[self.win.pages.currentIndex()], key)
 
 
 class Ranking(unittest.TestCase):
     def test_the_page_where_the_words_can_be_seen_opens(self):
-        """'key' is in hover texts on several pages; the keyboard shortcuts are on Cards & timing."""
+        """'key' is in hover texts on several pages; the keyboard shortcuts are on Timing & keys."""
         import gui
         QApplication.instance() or QApplication(["t"])
         win = gui.MainWindow()
         self.addCleanup(win.deleteLater)
         win.show_page("translation")
         win.find("keyboard shortcuts")
-        self.assertEqual(win.page_keys[win.pages.currentIndex()], "overlay")
+        self.assertEqual(win.page_keys[win.pages.currentIndex()], "timing")
         marked = [w for w in win.pages.currentWidget().findChildren(gui.QWidget) if w.property("found")]
         self.assertTrue(marked)

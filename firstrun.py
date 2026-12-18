@@ -23,7 +23,7 @@ from theme import set_role
 
 def _c(token):
     return "color:%s;" % theme.color(token)
-HELP = "Hover over anything to see what it does."
+HELP = N_("Hover over anything to see what it does.")
 _JOBS = []   # running download threads outlive a closed window (a QThread must not be destroyed while running)
 
 
@@ -421,7 +421,7 @@ class DownloadsPage(QWizardPage):
         self.wiz = wiz
         self.setTitle(_("Downloads"))
         self.setSubTitle(_("What the chosen preset and languages need. Nothing is downloaded until you press "
-                         "Download. Everything can also be added or removed later on the Models page."))
+                         "Download. Everything can also be added or removed later in Tools > Downloads."))
         self.lay = QVBoxLayout(self)
         self.grid = QGridLayout()
         self.lay.addLayout(self.grid)
@@ -623,8 +623,7 @@ class DownloadsPage(QWizardPage):
             self.warned = True
             self.status.setText(_("<span style='%s'>⚠ Nothing is ticked or installed that can translate your "
                                   "languages, so lenslate could only read the text. Tick a translator above, or "
-                                  "press Next again to continue anyway (the Models page can download one later, "
-                                  "or pick Online on the Translation page).</span>") % _c("warning_text"))
+                                  "press Next again to continue anyway (Tools > Downloads can download one later, or pick Online in Languages & quality).</span>") % _c("warning_text"))
             return False
         return True
 
@@ -659,7 +658,7 @@ class DonePage(QWizardPage):
         self.menu.setChecked(True)
         self.menu.setVisible(bool(appmenu.appimage()) and appmenu.state() is None)
         wiz.explain(self.menu, "Puts lenslate in your desktop's app menu, with its icon. The entry starts this "
-                    "AppImage file where it is now: after moving the file, add it again (Help & about page).")
+                    "AppImage file where it is now: after moving the file, add it again (Settings > System).")
         self.lay.addWidget(self.menu)
         keys = set_role(QPushButton(_("Keyboard shortcuts…")), "secondary")
         wiz.explain(keys, "See and change the four hotkeys. lenslate checks that a key is free before it uses it.")

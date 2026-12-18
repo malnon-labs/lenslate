@@ -16,7 +16,7 @@ translate only if you turn on an online translator yourself, and to look for a n
 - **A crash log**, `~/.cache/lenslate/crash.log` (under 200 KB): when lenslate hits an unexpected error, the error
   and where it happened are appended there, with your home folder written as `~`. It is never sent anywhere. The full
   error message is kept in that file, so it can hold text from your screen or a game's name; next to it,
-  `crash.log.share` keeps the same crashes without the messages. The **Copy debug info** button (Help & about page)
+  `crash.log.share` keeps the same crashes without the messages. The **Copy debug info** entry (Help menu)
   and `lenslate debug-info` put the version, desktop, PC parts, main settings and the end of `crash.log.share` on the
   clipboard / screen so you can paste them into a bug report; they hold no game names, read text or keys. Deleting
   `crash.log` clears both.
@@ -47,7 +47,7 @@ contains the reader and three translators, so it needs none of these unless you 
 These are normal file downloads: the sites see your IP address and which file you asked for, as with any
 download.
 
-**2. The update check: off unless you turn it on.** With *Check for updates* on (Help & about page, or
+**2. The update check: off unless you turn it on.** With *Check for updates* on (Settings > System, or
 `[general] check_updates = true`) the settings window asks GitHub's public list of lenslate releases once a day;
 `lenslate update-check` asks once. It is one plain request: no version, setting or identifier is sent, and nothing
 is downloaded or installed.

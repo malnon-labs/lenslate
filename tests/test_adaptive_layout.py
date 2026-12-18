@@ -46,10 +46,11 @@ class Widths(unittest.TestCase):
         self.assertTrue(self.win.nav_side.isVisible())
         self.assertFalse(self.win.topbar.isVisible())
 
-    def test_medium_window_folds_the_sidebar_to_icons(self):
+    def test_medium_window_keeps_the_page_names_in_a_narrower_sidebar(self):
         self.assertEqual(self.layout_at(800), [])
         self.assertEqual(self.win.nav_mode, "medium")
-        self.assertEqual(self.win.nav.width(), 60)
+        self.assertEqual(self.win.nav.width(), 170)
+        self.assertTrue(all(self.win.nav.item(r).text() for r in range(self.win.nav.count())))
 
     def test_narrow_window_is_one_column_with_a_menu(self):
         for width in (520, 340):                            # 340: the window's smallest width

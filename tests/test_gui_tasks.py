@@ -14,10 +14,11 @@ except ImportError:      # the GUI toolkit is a system package: skip where it is
 
 
 @unittest.skipIf(QApplication is None, "PySide6 is not installed")
-class HelpBar(unittest.TestCase):
-    """A long explanation was cut off after two lines in the bar at the bottom of the settings window."""
+class Messages(unittest.TestCase):
+    """Messages float at the bottom of the window (no help bar since 0.6): a long one is shown whole and the page
+    never moves under the pointer when it comes or goes."""
 
-    def test_the_bar_grows_over_the_page_to_fit_its_text(self):
+    def test_a_long_message_is_shown_whole_and_the_page_does_not_move(self):
         import gui
         import theme
         app = QApplication.instance() or QApplication(["test"])
@@ -26,25 +27,17 @@ class HelpBar(unittest.TestCase):
         win.resize(820, 640)
         win.show()
         app.processEvents()
-        bar = win.helpbar
-        short, page = bar.height(), win.pages.geometry()
-        win.flt.show("A long explanation of a setting, with what it does and what it costs. " * 6)
+        page = win.pages.geometry()
+        bar = win.messages
+        win.say("A long explanation of what happened, with what it means and what to do next. " * 6)
         app.processEvents()
-        self.assertGreaterEqual(bar.height(), bar.heightForWidth(bar.width()))
-        self.assertGreater(bar.height(), short)
-        self.assertEqual(win.pages.geometry(), page)      # the page does not move under the pointer
-        win.flt.show("Short.", "idle")
+        self.assertTrue(bar.isVisible())
+        self.assertGreaterEqual(bar.label.height(), bar.label.heightForWidth(bar.label.width()))
+        self.assertLessEqual(bar.geometry().bottom(), win.height())
+        self.assertEqual(win.pages.geometry(), page)
+        win.resize(600, 640)                               # it follows the window
         app.processEvents()
-        self.assertEqual(bar.height(), short)
-        # a control right above the bar: the long text goes to the top instead of over it
-        from PySide6.QtWidgets import QPushButton
-        low = QPushButton("low", win)
-        low.setGeometry(100, win.help_slot.y() - 34, 120, 30)
-        low.show()
-        win.flt.show("A long explanation of a setting, with what it does and what it costs. " * 6, anchor=low)
-        app.processEvents()
-        self.assertFalse(bar.geometry().intersects(low.geometry()))
-        self.assertGreaterEqual(bar.height(), bar.heightForWidth(bar.width()))
+        self.assertLessEqual(bar.geometry().right(), win.width())
         win.close()
 
 
@@ -114,27 +107,24 @@ class Pages(unittest.TestCase):
         theme.install(cls.app)
         cls.gui = gui
 
-    def test_a_page_opens_by_name_with_the_sidebar_folded(self):
-        # the sidebar's texts are translated, or empty when folded: pages were looked up by their English text
+    def test_a_page_opens_by_its_english_name_and_the_sidebar_marks_it(self):
+        # the sidebar's texts are translated: pages are looked up by their English name or key
         win = self.gui.MainWindow()
-        win.set_nav_collapsed(True)
+        self.addCleanup(win.close_tools)
         win.show_page("Translation")
         self.assertEqual(win.page_keys[win.pages.currentIndex()], "translation")
         self.assertIs(win.nav.currentItem(), win.nav_items[win.pages.currentIndex()])
-        win.show_page("names & fixes")         # an old page name opens the page that has its contents now
-        self.assertEqual(win.page_keys[win.pages.currentIndex()], "fixes")
-        win.show_page("models")                # a sub-page: the sidebar keeps its parent marked
-        self.assertEqual(win.page_keys[win.pages.currentIndex()], "models")
-        self.assertIs(win.nav.currentItem(), win.nav_items[win.page_keys.index("translation")])
-        win.show_page("Help & about")          # the pinned list at the bottom: the main list has nothing marked
-        self.assertEqual(win.nav.selectedItems(), [])
-        self.assertIs(win.nav_bottom.currentItem(), win.nav_items[win.page_keys.index("about")])
+        win.show_page("Timing & keys")
+        self.assertIs(win.nav.currentItem(), win.nav_items[win.page_keys.index("timing")])
+        win.show_page("models")                # a tool: its own window; the settings stay where they were
+        self.assertTrue(win.tools["downloads"].isVisible())
+        self.assertEqual(win.page_keys[win.pages.currentIndex()], "timing")
 
     def test_a_page_outside_the_main_list_stays_open_when_the_window_gets_the_focus(self):
         # the main list, with nothing current, made its first item (Home) current on focus: the window went Home
         win = self.gui.MainWindow()
         win.show()
-        for key in ("about", "models"):
+        for key in ("system", "appearance"):
             win.show_page(key)
             win.nav.setFocus()
             for _ in range(5):
@@ -142,17 +132,17 @@ class Pages(unittest.TestCase):
             self.assertEqual(win.page_keys[win.pages.currentIndex()], key)
         win.nav.item(win.nav.row(win.nav_items[win.page_keys.index("games")])).setSelected(True)   # a click
         self.assertEqual(win.page_keys[win.pages.currentIndex()], "games")
-        self.assertEqual(win.nav_bottom.selectedItems(), [])
         win.close()
         win.close()
 
     def test_files_page_needs_a_folder(self):
         win = self.gui.MainWindow()
-        win.show_page("files")
-        self.assertEqual(win.page_keys[win.pages.currentIndex()], "pictures")
+        self.addCleanup(win.close_tools)
+        tool = win.show_page("files")          # the old page name: the Translate pictures window
+        self.assertIs(tool, win.tools["pictures"])
         errors = []
         win.error = errors.append
-        go = [b for b in win.pages.currentWidget().findChildren(self.gui.QPushButton) if b.text() == "Translate folder"][0]
+        go = [b for b in tool.findChildren(self.gui.QPushButton) if b.text() == "Translate folder"][0]
         go.click()
         self.assertEqual(errors, ["Choose a folder first."])
         self.assertIsNone(win.files_proc)
@@ -166,7 +156,8 @@ class Pages(unittest.TestCase):
             f.write(nm.HEADER.format(game="zz-test-game") + "リゲル\tRigel\n")
         try:
             win = self.gui.MainWindow()
-            win.show_page("Names & fixes")
+            self.addCleanup(win.close_tools)
+            win.show_page("names")             # Game tools
             self.app.processEvents()
             win.name_game.setCurrentIndex(win.name_game.findData("zz-test-game"))
             self.assertEqual(win.name_table.rowCount(), 1)
@@ -267,8 +258,8 @@ class Folds(unittest.TestCase):
         app = QApplication.instance() or QApplication(["test"])
         win = gui.MainWindow()
         win.show()
-        win.show_page("advanced")                # the old name opens Help & about
-        self.assertEqual(win.page_keys[win.pages.currentIndex()], "about")
+        win.show_page("advanced")                # the old name opens System
+        self.assertEqual(win.page_keys[win.pages.currentIndex()], "system")
         box = next(e for e in win.pages.currentWidget().findChildren(Expander) if e.btn.text() == "Files and folders")
         self.assertIn("Model folder", box.summary.text())  # says what is folded without opening it
         self.assertTrue(box.body.isHidden())
@@ -322,7 +313,8 @@ class FixTranslations(unittest.TestCase):
     def window(self):
         import gui
         win = gui.MainWindow()
-        win.show_page("Names & fixes")
+        self.addCleanup(win.close_tools)
+        win.show_page("Names & fixes")         # Saved translations
         self.app.processEvents()
         return win
 

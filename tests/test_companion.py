@@ -184,9 +184,13 @@ class Review(unittest.TestCase):
         win = p.settings()
         self.addCleanup(win.deleteLater)
         self.assertFalse(win.isVisible())
-        win.show_page("models")
+        win.show_page("translation")                     # a settings page: the settings window opens
         self.assertTrue(win.isVisible())
         win.hide()
+        win.show_page("models")                          # a download: the Downloads window opens, not the settings
+        self.addCleanup(win.close_tools)
+        self.assertTrue(win.tools["downloads"].isVisible())
+        self.assertFalse(win.isVisible())
 
     def test_panel_and_settings_window_have_different_titles(self):
         """KDE (kdotool) finds a window by its title to save and restore its place."""

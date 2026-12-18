@@ -6,14 +6,19 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 ## Unreleased
 
 - A new main window made to sit beside the game (the 0.6 redesign, to try out), in the classic desktop layout: a menu
-  bar (File, Translate, View, Settings, Help), a toolbar (Pick, Again, Auto, Cards, Stop, Configure) and a status bar
+  bar, a toolbar (Pick, Again, Auto, Cards, Stop, Configure) and a status bar
   that says what lenslate is doing. Before an area is picked it asks one thing, *Pick what to translate*; after, it
   shows the quality and a table of the lines on screen. Double-click a translation (or press *Fix*) to correct it
   right there; lenslate keeps your wording from then on. Settings > Translate into changes the language at once.
-- The settings window is one plain list in the order people change things (Languages & quality, Cards & timing,
-  Appearance, Games, Pictures, Voices & study, Saved translations, Help & about), with a search box: type a word and
-  only the pages that have it stay, the matching settings are marked and folds holding them open. No Home page any
-  more; screen sharing and *Remember the area* moved to Cards & timing. Old page names still work with `--page=`.
+- Settings and menus redesigned (docs/SPEC.md, docs/adr/0001): the settings window holds only settings, in six
+  pages with their names always shown: Languages & quality, Cards, Timing & keys, Appearance, Games & browser and
+  System, with a search box. The tools are their own windows from the main window's menus: Tools > Downloads (models,
+  voices and dictionaries, in tabs), Tools > Game tools (hooks, translating a game ahead of time, character names),
+  File > Translate pictures, Edit > Saved translations, and Help > About lenslate. The main window's menus follow the
+  usual order (File, Edit, Translate, View, Tools, Settings, Help) and every entry is in one place only; the tray menu
+  matches it, with the quality level instead of the translator. No help bar any more: a control explains itself when
+  the pointer rests on it or when Tab reaches it, and messages show at the bottom of the window only when there is
+  one. Old page names still work with `--page=` and open the window that has their contents now.
 - The reading mode once called *Quick* is now **Standard** (Extra careful / Standard / Ultrafast), so it is not
   mistaken for the Quick quality level.
 - Quality levels instead of the presets (the roadmap's redesign): **Quick** (quickmt, with Sugoi for Japanese; on

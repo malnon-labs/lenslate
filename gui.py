@@ -9,6 +9,7 @@ accident), and runs slow jobs (downloads, pre-translation, name scans) in backgr
 """
 import json
 import os
+import shiboken6
 import shutil
 import subprocess
 import sys
@@ -20,7 +21,8 @@ from PySide6.QtWidgets import (QListWidgetItem, QToolButton, QLayout, QBoxLayout
                                QDialog, QFormLayout, QFrame, QHBoxLayout, QHeaderView,
                                QLabel, QLineEdit,
                                QListWidget, QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
-                               QScrollArea, QSlider, QSpinBox, QStackedWidget, QSystemTrayIcon, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
+                               QScrollArea, QSlider, QSpinBox, QStackedWidget, QSystemTrayIcon, QTableWidget, QTableWidgetItem,
+                               QToolTip, QVBoxLayout, QWidget)
 
 from adaptive import Text
 import config as cfgmod
@@ -116,81 +118,87 @@ class Job(QThread):
             self.failed.emit(str(e))
 
 
-# ------------------------------------------------------------------------------------------------- help bar
-class HelpBar(QLabel):
-    """The explanation bar at the bottom of the window. It stands on `slot`, which keeps its height in the layout, and
-    grows upwards over the page when a text needs more lines: a bar that pushed the page up would move the control
-    under the pointer, and a fixed one cut long explanations off."""
+# ------------------------------------------------------------------------------------------------ messages
+class MessageStrip(QFrame):
+    """A message shown only when there is one (no permanent help bar, docs/SPEC.md chunk 6), floating at the bottom of
+    its window over the page: the page never moves under the pointer when a message comes or goes. Information hides
+    itself after a few seconds; an error stays until it is closed."""
 
-    def __init__(self, text, slot, parent):
-        super().__init__(text, parent)
-        self.slot = slot
-        self.anchor = None      # the control being explained, never covered when there is another place
-        self.setWordWrap(True)
-        self.setAlignment(Qt.AlignLeft | Qt.AlignTop)
-        self.setAttribute(Qt.WA_TransparentForMouseEvents)     # hovering goes on working under it
-        slot.installEventFilter(self)
+    INFO_MS = 6000
+    MAX_W = 640
 
-    def fit(self):
-        g = self.slot.geometry()
-        need = self.heightForWidth(g.width()) if g.width() > 0 else 0
-        h = max(g.height(), min(need, self.parentWidget().height() - 60))
-        y = g.y() + g.height() - h
-        a = self.anchor
-        if h > g.height() and a is not None:
-            r = a.rect().translated(a.mapTo(self.window(), QPoint(0, 0)))
-            if r.bottom() >= y and r.top() > h:      # it would cover the control, and there is room at the top
-                y = 0
-        self.setGeometry(g.x(), y, g.width(), h)
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        set_role(self, "tip")
+        self.setAutoFillBackground(True)
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(12, 6, 6, 6)
+        self.label = QLabel()
+        self.label.setWordWrap(True)
+        self.label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.close_btn = set_role(QPushButton(_("Close")), "quiet")
+        self.close_btn.clicked.connect(self.hide)
+        lay.addWidget(self.label, 1)
+        lay.addWidget(self.close_btn, 0, Qt.AlignTop)
+        self.timer = QTimer(self, singleShot=True, interval=self.INFO_MS, timeout=self.hide)
+        self.kind = None
+        if parent is not None:
+            parent.installEventFilter(self)
+        self.hide()
+
+    def text(self):
+        return self.label.text()
+
+    def place(self):
+        p = self.parentWidget()
+        if p is None:
+            return
+        w = min(self.MAX_W, max(200, p.width() - 32))
+        h = self.heightForWidth(w) if self.hasHeightForWidth() else self.sizeHint().height()
+        h = max(h, self.sizeHint().height())
+        self.setGeometry(16, max(0, p.height() - h - 16), w, h)
         self.raise_()
 
-    def setText(self, text):
-        super().setText(text)
-        self.fit()
-
     def eventFilter(self, obj, ev):
-        if obj is self.slot and ev.type() in (QEvent.Move, QEvent.Resize, QEvent.Show):
-            self.fit()
+        if obj is self.parentWidget() and ev.type() == QEvent.Resize and self.isVisible():
+            self.place()
         return False
+
+    def show_message(self, text, kind="info"):
+        self.kind = kind
+        self.label.setText(("⚠ " if kind == "error" else "") + _(text))
+        set_role(self, "error" if kind == "error" else "tip")
+        self.label.setAccessibleName(self.label.text())
+        self.show()
+        self.place()
+        if kind == "error":
+            self.timer.stop()
+        else:
+            self.timer.start()
 
 
 class HelpFilter(QObject):
-    """Shows a widget's explanation (property "help") in the help bar while the mouse is over it or the widget has
-    the keyboard focus (Tab), so the explanations are there without a mouse too."""
+    """Explanations (property "help") are tooltips on hover; with the keyboard (Tab) the same text shows as a
+    tooltip when a control gets the focus, so it is there without a mouse too. `show` puts a message in the window's
+    message strip."""
 
-    def __init__(self, bar):
+    def __init__(self, strip):
         super().__init__()
-        self.bar = bar
-        self.pending = None     # an error message: shown again after the hover help, until the next click
+        self.bar = strip
 
     def show(self, text, state="help", anchor=None):
-        """state: idle (the default hint), help (hover text), error (red, stays until the next click)."""
-        if state == "error":
-            self.pending = text
-            text = "⚠ " + _(text)
-        if isinstance(self.bar, HelpBar):
-            self.bar.anchor = anchor
-        self.bar.setText(_(text))
-        set_role(self.bar, "helpbar", state=state)
-        if isinstance(self.bar, HelpBar):
-            self.bar.fit()      # (the style sets the padding)
+        """state: error (stays until closed) or anything else (information, hides itself); idle shows nothing."""
+        if state == "idle" or not text:
+            return
+        self.bar.show_message(text, "error" if state == "error" else "info")
 
     def eventFilter(self, obj, ev):
-        if ev.type() in (QEvent.Enter, QEvent.FocusIn):
-            text = obj.property("help")
-            if text:
-                self.show(text, anchor=obj if isinstance(obj, QWidget) else None)
-        elif ev.type() in (QEvent.Leave, QEvent.FocusOut) and obj.property("help"):
-            if self.pending:
-                self.show(self.pending, "error")
-            else:
-                self.show(DEFAULT_HELP, "idle")
-        elif ev.type() == QEvent.MouseButtonPress:
-            self.pending = None
+        if ev.type() == QEvent.FocusIn and isinstance(obj, QWidget) and obj.property("help") \
+                and ev.reason() in (Qt.TabFocusReason, Qt.BacktabFocusReason, Qt.ShortcutFocusReason):
+            QToolTip.showText(obj.mapToGlobal(QPoint(0, obj.height())), obj.toolTip() or obj.property("help"), obj)
         return False
 
 
-DEFAULT_HELP = N_("Hover over anything to see what it does.")
 
 # Game settings that help OCR (shown on the Overlay page). Measured reasons: the reader is trained on plain printed
 # fonts; busy art behind text adds false "text" the reader must check; small text is read at 2x (slower).
@@ -297,8 +305,7 @@ def setting_widget(key, flt, on_error):
     return w
 
 
-RESTART_TEXT = N_("Restart lenslate to use the new language: close it from the tray menu (Close this window and "
-                  "tray icon) and start it again.")
+RESTART_TEXT = N_("Restart lenslate to use the new language: choose Quit in its tray menu, then start it again.")
 
 
 def language_picker(combo):
@@ -837,6 +844,94 @@ class Compare(QDialog):
         QVBoxLayout(self).addWidget(t)
 
 
+def fit_forms(root, narrow):
+    """Forms in a narrow window: every label on the left above its field. Wider: right-aligned labels in a 230 px
+    column (KDE HIG, forms), wrapped one by one."""
+    for f in root.findChildren(QFormLayout, "form"):
+        f.setRowWrapPolicy(QFormLayout.WrapAllRows if narrow else QFormLayout.WrapLongRows)
+        align = (Qt.AlignLeft if narrow else Qt.AlignRight) | Qt.AlignVCenter
+        f.setLabelAlignment(align)
+        for r in range(f.rowCount()):
+            it = f.itemAt(r, QFormLayout.LabelRole)
+            lab = it.widget() if it is not None else None
+            if isinstance(lab, QLabel):
+                lab.setMinimumWidth(1 if narrow else LABEL_W)    # (1: not QLabel's guess for wrapped text)
+                lab.setAlignment(align)
+                if isinstance(lab, Text):
+                    lab.cap = CONTENT_W if narrow else LABEL_W
+                    lab.updateGeometry()
+
+
+class ToolWindow(QWidget):
+    """A tool (docs/SPEC.md chunk 3: Downloads, Translate pictures, Saved translations, Game tools): its own window
+    with a title, a line saying what it is for, a message strip and its page. The page is built by the settings
+    window, which keeps the background jobs and downloads; closing only hides it, so a running job goes on."""
+
+    NARROW = 700
+
+    def __init__(self, key, title, about, builder):
+        # no parent: a child window would be "transient" for the settings window (minimised with it, kept above it)
+        super().__init__(None, Qt.Window)
+        self.key, self.title, self.about, self.builder = key, title, about, builder
+        self.setWindowTitle(_("%s – lenslate") % _(title))
+        self.setWindowIcon(app_icon())
+        self.messages = MessageStrip(self)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(0)
+        self.holder = lay
+        self.body = None
+        self.stale = False
+        self.narrow = None
+        self.build()
+        self.setMinimumSize(340, 300)
+        from PySide6.QtCore import QSettings
+        size = QSettings("lenslate", "gui").value("tool_size_" + key)
+        self.resize(size if isinstance(size, QSize) and size.isValid() else QSize(860, 660))
+
+    def build(self):
+        old = self.body
+        self.body = framed(_(self.title), _(self.about), self.builder())
+        self.holder.addWidget(self.body, 1)
+        if old is not None:
+            self.holder.removeWidget(old)
+            old.deleteLater()
+        self.stale = False
+        self.narrow = None
+        self.adapt()
+        self.messages.raise_()       # (over the new page)
+
+    def rebuild(self):
+        """Built again now if it is open, else the next time it opens."""
+        if self.isVisible():
+            self.build()
+        else:
+            self.stale = True
+
+    def adapt(self, narrow=None):
+        narrow = self.width() < self.NARROW if narrow is None else narrow
+        if narrow != self.narrow:
+            self.narrow = narrow
+            fit_forms(self.body, narrow)
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        self.adapt()
+
+    def showEvent(self, ev):
+        if self.stale:
+            self.build()
+        super().showEvent(ev)
+
+    def closeEvent(self, ev):
+        from PySide6.QtCore import QSettings
+        st = QSettings("lenslate", "gui")
+        if not self.isMaximized():
+            st.setValue("tool_size_" + self.key, self.size())
+        st.sync()
+        super().closeEvent(ev)
+
+
 # ----------------------------------------------------------------------------------------------- the window
 class Window(QWidget):
     def __init__(self):
@@ -848,11 +943,14 @@ class Window(QWidget):
         self.resize(1120, 700)
         self.jobs = []
         self.tasks = {}     # running background work by key: {"value": 0-1000 or None (busy), "text": str}
-        self.help_slot = QWidget()
-        self.help_slot.setFixedHeight(58)     # two lines of help; a longer text grows over the page
-        self.helpbar = HelpBar(_(DEFAULT_HELP), self.help_slot, self)
-        set_role(self.helpbar, "helpbar", state="idle")
-        self.flt = HelpFilter(self.helpbar)
+        self.messages = MessageStrip(self)
+        self.flt = HelpFilter(self.messages)
+        self.tools = {}         # key -> ToolWindow, made the first time it is opened
+        self.about_box = None
+        self._last_window = None   # the lenslate window the user was last in (see focus_moved)
+        QApplication.instance().focusWindowChanged.connect(self.focus_moved)
+        tools = self.tools      # (they have no parent: deleted with this window all the same)
+        self.destroyed.connect(lambda *_a: [t.deleteLater() for t in tools.values() if shiboken6.isValid(t)])
 
         from PySide6.QtCore import QSettings
         self.gui_state = QSettings("lenslate", "gui")      # ~/.config/lenslate/gui.conf (window-only state)
@@ -861,80 +959,41 @@ class Window(QWidget):
         # pages are built; a notice above the page says what changed and stays until it is closed
         startup_changes = enforce_steps()
         self.notice_bar = self._make_notice_bar()
-        # (key, name, sidebar group, icon, about, builder). Grouped by what people come to do: the launch view, the
-        # two other things to translate, then settings and data. Models is a sub-page of Translation (not in the
-        # sidebar); Help & about sits at the bottom. docs/dev/UX-GUIDE.md, ~/Projects/lenslate-notes/ui-0.3/IA.md.
+        # (key, name, group, icon, about, builder). Settings only (docs/SPEC.md, docs/adr/0001): the tools that used
+        # to be pages here (pictures, saved translations, game hooks, downloads) are their own windows (TOOL_DEFS).
         self.page_defs = (
-            # (key, name, group, icon, about, builder). 0.6: one plain list in the order people change things, no
-            # group headers (the panel is where you translate); a search box above the page finds any setting.
             ("translation", N_("Languages & quality"), "", "\U0001F310",
              N_("Which languages, and how lenslate reads and translates them. The panel shows what your choices cost "
                 "on this PC."), self.page_presets),
-            ("overlay", N_("Cards & timing"), "", "\U0001F50D",
-             N_("How the translation cards look, when lenslate looks again, its keys, and how it sees the screen."),
-             self.page_overlay),
+            ("cards", N_("Cards"), "", "\U0001F5C2\uFE0F",
+             N_("How the translation cards on the screen look."), self.page_cards),
+            ("timing", N_("Timing & keys"), "", "\u23F1\uFE0F",
+             N_("When lenslate looks at the screen again, and the keys that work inside a game."), self.page_timing),
             ("appearance", N_("Appearance"), "", "\U0001F3A8",
-             N_("How lenslate's own windows look: light or dark, the accent colour, corners, spacing and text size. "
-                "Every change shows at once."), self.page_appearance),
-            ("games", N_("Games"), "", "\U0001F3AE",
-             N_("Translate inside a game (hooks), prepare its text in advance, and keep its character names right."),
-             self.page_games),
-            ("pictures", N_("Pictures"), "", "\U0001F5BC\uFE0F",
-             N_("Translate pictures instead of the screen: a folder of screenshots, comics or UI art, or a picture in "
-                "your browser. The originals are never changed."), self.page_pictures),
-            ("extras", N_("Voices & study"), "", "\U0001F50A",
-             N_("Optional: voices that read translations aloud, and dictionaries for readings and meanings. Nothing "
-                "here is needed to translate."), self.page_extras),
-            ("fixes", N_("Saved translations"), "", "\u270F\uFE0F",
-             N_("Every translation lenslate remembers, so a line is never translated twice. Correct one, or delete it "
-                "to have it translated again."), self.section_fixes),
-            ("about", N_("Help & about"), "", "\u2139\uFE0F",
-             N_("Version, updates, the window language, and tools for reporting a problem."), self.page_about),
-            ("models", N_("Models"), None, "\U0001F4E6", N_("Download or remove translation models."),
-             self.page_models))
+             N_("How lenslate's own windows look: light or dark, the accent colour, corners, spacing, text size and "
+                "language. Every change shows at once."), self.page_appearance),
+            ("games", N_("Games & browser"), "", "\U0001F3AE",
+             N_("How lenslate works with game hooks and with your web browser."), self.page_addons),
+            ("system", N_("System"), "", "\U0001F5A5\uFE0F",
+             N_("How lenslate sees the screen, updates, and its files. Rarely needed."), self.page_system))
         self.page_keys = [d[0] for d in self.page_defs]
-        self.page_specs = [(d[1], d[5], d[4]) for d in self.page_defs]     # (name, builder, about) by page index
+        # (name, builder, about) by page index; the tool windows follow the settings pages (each_page shows them too)
+        self.page_specs = [(d[1], d[5], d[4]) for d in self.page_defs] + [(d[1], d[3], d[2]) for d in self.TOOL_DEFS]
         icons = page_icons({d[0]: d[3] for d in self.page_defs})
         self.nav = self._nav_list()
-        self.nav_bottom = self._nav_list()
-        self.nav_bottom.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.nav_items = {}     # page index -> its sidebar item
-        last = None
-        for i, (key, name, group, _ic, about, builder) in enumerate(self.page_defs):
+        for i, (key, name, _g, _ic, about, builder) in enumerate(self.page_defs):
             self.pages.addWidget(framed(_(name), _(about), builder()))
-            if group is None:
-                continue           # a sub-page: reached from its parent page
-            target = self.nav_bottom if key == "about" else self.nav
-            if group != last and group and target is self.nav:
-                if self.nav.count():
-                    gap = QListWidgetItem("")
-                    gap.setFlags(Qt.NoItemFlags)
-                    gap.setSizeHint(QSize(10, 8))
-                    gap.setData(Qt.UserRole + 1, "gap")
-                    self.nav.addItem(gap)
-                head = QListWidgetItem(_(group).upper())
-                head.setFlags(Qt.NoItemFlags)
-                f = head.font()
-                f.setPointSizeF(f.pointSizeF() * 0.8)
-                f.setWeight(QFont.DemiBold)
-                head.setFont(f)
-                head.setForeground(QColor(theme.color("text_muted")))
-                head.setData(Qt.UserRole + 1, "header")
-                self.nav.addItem(head)
-            if target is self.nav:
-                last = group
             it = QListWidgetItem(icons[key], _(name))
             it.setData(Qt.UserRole, i)
-            it.setData(Qt.AccessibleTextRole, _(name))     # a folded item has no text: a screen reader still needs it
+            it.setData(Qt.AccessibleTextRole, _(name))
             it.setData(Qt.AccessibleDescriptionRole, _(about))
             it.setToolTip(_(about))
-            target.addItem(it)
+            self.nav.addItem(it)
             self.nav_items[i] = it
-        self.nav_bottom.setFixedHeight(self.nav_bottom.sizeHintForRow(0) + 8)
         # a selection (a click, the arrow keys), not the current item: a list that gets the focus with nothing current
-        # makes its first item current by itself, and that switched the window back to Home
-        self.nav.itemSelectionChanged.connect(lambda: self._nav_selected(self.nav, self.nav_bottom))
-        self.nav_bottom.itemSelectionChanged.connect(lambda: self._nav_selected(self.nav_bottom, self.nav))
+        # makes its first item current by itself
+        self.nav.itemSelectionChanged.connect(self._nav_selected)
         self.pages.currentChanged.connect(self._page_shown)
         self.nav_side = QFrame()
         self.nav_side.setObjectName("navside")
@@ -942,7 +1001,6 @@ class Window(QWidget):
         nv.setContentsMargins(0, 8, 0, 8)
         nv.setSpacing(0)
         nv.addWidget(self.nav, 1)
-        nv.addWidget(self.nav_bottom)
 
         # a narrow window (a strip beside the game): no sidebar, a menu button on top instead
         self.menu_btn = QToolButton()
@@ -950,17 +1008,9 @@ class Window(QWidget):
         self.menu_btn.setPopupMode(QToolButton.InstantPopup)
         self.menu_btn.setToolButtonStyle(Qt.ToolButtonTextOnly)
         self.menu_btn.setAccessibleName(_("Pages"))
-        explain(self.menu_btn, "Every page of lenslate. Make the window wider to see them as a sidebar.", self.flt)
+        explain(self.menu_btn, "Every page of the settings. Make the window wider to see them as a sidebar.", self.flt)
         menu = QMenu(self.menu_btn)
-        last = None
-        for i, (key, name, group, _ic, _ab, _b) in enumerate(self.page_defs):
-            if group is None:
-                continue
-            if key == "about":
-                menu.addSeparator()
-            elif group != last and group:
-                menu.addSection(_(group))
-            last = group
+        for i, (key, name, *_r) in enumerate(self.page_defs):
             menu.addAction(icons[key], _(name), lambda i=i: self.show_index(i))
         self.menu_btn.setMenu(menu)
         self.topbar = QFrame()
@@ -987,7 +1037,6 @@ class Window(QWidget):
         lay.setSpacing(0)
         lay.addWidget(self.topbar)
         lay.addLayout(body, 1)
-        lay.addWidget(self.help_slot)
         self.setMinimumSize(340, 420)
         self.nav_mode = None
         self.nav_forced = None
@@ -1047,8 +1096,6 @@ class Window(QWidget):
         q = query.strip().lower()
         score = {}
         for i in range(self.pages.count()):
-            if self.page_defs[i][2] is None:
-                continue                        # a sub-page (Models): reached from its parent
             if not q:
                 score[i] = 1
                 continue
@@ -1094,11 +1141,10 @@ class Window(QWidget):
         w.setObjectName("nav")
         w.setFrameShape(QFrame.NoFrame)
         w.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        w.installEventFilter(self)
         return w
 
     def check_for_updates(self, by_hand=False):
-        """Only with Check for updates on (off by default) and at most once a day, or by the Check now button: one
+        """Only with Check for updates on (off by default) and at most once a day, or by the Check for updates button: one
         request, in a thread."""
         import updates
         if not by_hand and not updates.due():
@@ -1132,18 +1178,67 @@ class Window(QWidget):
             self.error(_("Could not change the app menu entry: %s") % e)
         self.rebuild_pages()
 
-    # the pages' old names (links, --page=, scripts) and the page that now has what they held
-    PAGE_ALIASES = {"languages & quality": "translation", "cards & timing": "overlay", "saved translations": "fixes",
-                    "presets": "translation", "files": "pictures", "names": "games", "names & fixes": "fixes",
-                    "fix translations": "fixes", "advanced": "about", "help": "about", "voices": "extras",
-                    "dictionaries": "extras", "study": "extras", "voices & study": "extras", "help & about": "about",
-                    "home": "translation"}    # (Home is the companion panel since 0.6)
+    # the tool windows (docs/SPEC.md chunk 3): (key, title, about, builder method), opened from the main window's menus
+    TOOL_DEFS = (
+        ("downloads", N_("Downloads"),
+         N_("Everything lenslate can download: translation models, voices that read aloud, and dictionaries. "
+            "Nothing is downloaded without a click here or in setup."), "page_downloads"),
+        ("pictures", N_("Translate pictures"),
+         N_("Translate a folder of pictures (screenshots, comics, UI art) instead of the screen. The originals are "
+            "never changed: translated copies go to a new folder next to them."), "page_pictures"),
+        ("saved", N_("Saved translations"),
+         N_("Every translation lenslate remembers, so a line is never translated twice. Correct one, or delete it "
+            "to have it translated again."), "section_fixes"),
+        ("gametools", N_("Game tools"),
+         N_("Translate inside a game (hooks), prepare its text in advance, and keep its character names right."),
+         "page_games"))
 
-    def show_page(self, name):
-        """Open a page by its key or English name ("translation", "Models"); an old page name opens the page that
-        holds its settings now (Advanced -> Help & about, Names & fixes -> Fixes, Files -> Pictures)."""
+    def open_tool(self, key):
+        """Open (or bring forward) a tool window; it is made the first time."""
+        t = self.tools.get(key)
+        if t is None:
+            d = next(d for d in self.TOOL_DEFS if d[0] == key)
+            t = self.tools[key] = ToolWindow(key, d[1], d[2], getattr(self, d[3]))
+        t.showNormal()
+        t.raise_()
+        t.activateWindow()
+        self._last_window = t       # (brought forward: the user is there now, even before the desktop says so)
+        return t
+
+    def close_tools(self):
+        for t in list(self.tools.values()):
+            t.close()
+            t.deleteLater()
+        self.tools.clear()
+        if self.about_box is not None:
+            self.about_box.close()
+
+    # the pages' old names (links, --page=, scripts) and the place that now has what they held: a settings page key,
+    # or "tool:<key>" for a tool window, or "about" for the About window
+    PAGE_ALIASES = {"languages & quality": "translation", "presets": "translation", "home": "translation",
+                    "overlay": "cards", "cards & timing": "cards", "advanced": "system",
+                    "models": "tool:downloads", "extras": "tool:downloads", "voices": "tool:downloads",
+                    "dictionaries": "tool:downloads", "study": "tool:downloads", "voices & study": "tool:downloads",
+                    "downloads": "tool:downloads",
+                    "pictures": "tool:pictures", "files": "tool:pictures", "translate pictures": "tool:pictures",
+                    "fixes": "tool:saved", "saved translations": "tool:saved", "names & fixes": "tool:saved",
+                    "fix translations": "tool:saved",
+                    "names": "tool:gametools", "game tools": "tool:gametools", "hooks": "tool:gametools",
+                    "help": "about", "help & about": "about"}
+    OLD_GAMES = "tool:gametools"     # --page=games meant the hooks and names (now Game tools)
+
+    def show_page(self, name, from_link=True):
+        """Open a settings page by its key or English name ("translation", "Cards"); an old page name opens the place
+        that holds its contents now (Models -> Downloads, Pictures -> Translate pictures, Help & about -> About).
+        `from_link`: "games" (the old Games page) opens Game tools; the settings page is "Games & browser"."""
         want = name.lower()
+        if want == "games" and from_link:
+            want = self.OLD_GAMES
         want = self.PAGE_ALIASES.get(want, want)
+        if want.startswith("tool:"):
+            return self.open_tool(want[5:])
+        if want == "about":
+            return self.show_about()
         for i, (key, eng, *_r) in enumerate(self.page_defs):
             if want in (key, eng.lower()):
                 self.show_index(i)
@@ -1151,52 +1246,48 @@ class Window(QWidget):
                     self.showNormal()
                     self.raise_()
                     self.activateWindow()
-                return
+                return self
 
     def show_index(self, i):
         self.pages.setCurrentIndex(i)
         self._sync_nav()
 
     def each_page(self):
-        """Show every page in turn: yields (index, English name, page widget). For checks over the whole window."""
+        """Show every settings page, then every tool window, in turn: yields (index, English name, page widget), the
+        index into page_specs. For checks over the whole window (layout, focus, texts); a tool window gets the
+        settings window's size."""
         for i in range(self.pages.count()):
             self.show_index(i)
             QApplication.processEvents()
             yield i, self.page_defs[i][1], self.pages.widget(i)
+        for j, d in enumerate(self.TOOL_DEFS):
+            t = self.open_tool(d[0])
+            t.resize(self.size())
+            t.adapt(self.nav_mode == "narrow")
+            QApplication.processEvents()
+            yield self.pages.count() + j, d[1], t.body
+            t.hide()
 
-    def _nav_selected(self, lst, other):
-        items = lst.selectedItems()
-        if items:
-            self._nav_clicked(items[0], other)
-
-    def _nav_clicked(self, item, other):
-        if item is None or item.data(Qt.UserRole) is None:
-            return
-        other.blockSignals(True)
-        other.setCurrentRow(-1)
-        other.clearSelection()
-        other.blockSignals(False)
-        i = item.data(Qt.UserRole)
-        if self.pages.currentIndex() != i:
-            self.pages.setCurrentIndex(i)
+    def _nav_selected(self):
+        items = self.nav.selectedItems()
+        if items and items[0].data(Qt.UserRole) is not None:
+            i = items[0].data(Qt.UserRole)
+            if self.pages.currentIndex() != i:
+                self.pages.setCurrentIndex(i)
 
     def _sync_nav(self):
-        """The sidebar marks the page shown (a sub-page marks its parent: Models -> Translation)."""
-        i = self.pages.currentIndex()
-        if self.page_defs[i][2] is None:
-            i = self.page_keys.index("translation")
-        it = self.nav_items.get(i)
-        for lst in (self.nav, self.nav_bottom):
-            lst.blockSignals(True)
-            if it is not None and it.listWidget() is lst:
-                lst.setCurrentItem(it)
-            else:
-                lst.setCurrentRow(-1)
-                lst.clearSelection()
-            lst.blockSignals(False)
+        """The sidebar marks the page shown."""
+        it = self.nav_items.get(self.pages.currentIndex())
+        self.nav.blockSignals(True)
+        if it is not None:
+            self.nav.setCurrentItem(it)
+        else:
+            self.nav.setCurrentRow(-1)
+            self.nav.clearSelection()
+        self.nav.blockSignals(False)
 
-    # window width: >= WIDE the sidebar with names; >= MEDIUM icons only (names on hover); below, a menu on top and
-    # every page in one column (a tall thin window beside a game)
+    # window width: >= WIDE a sidebar with names; >= MEDIUM a narrower sidebar, still with names (an icons-only
+    # sidebar hid what the pages are); below, a menu on top and every page in one column (a thin window beside a game)
     WIDE, MEDIUM = 980, 700
 
     def adapt(self):
@@ -1205,68 +1296,14 @@ class Window(QWidget):
         if mode == self.nav_mode:
             return
         self.nav_mode = mode
-        self.nav_collapsed = mode != "wide"
         self.nav_side.setVisible(mode != "narrow")
         self.topbar.setVisible(mode == "narrow")
-        width = 190 if mode == "wide" else 60
-        for lst in (self.nav, self.nav_bottom):
-            lst.setFixedWidth(width)
-            lst.setIconSize(QSize(18, 18) if mode == "wide" else QSize(26, 26))
-            for r in range(lst.count()):
-                it = lst.item(r)
-                if it.data(Qt.UserRole + 1) == "header":
-                    it.setHidden(mode != "wide")
-                elif it.data(Qt.UserRole) is not None:
-                    i = it.data(Qt.UserRole)
-                    name, about = _(self.page_defs[i][1]), _(self.page_defs[i][4])
-                    it.setText(name if mode == "wide" else "")
-                    it.setToolTip(about if mode == "wide" else "%s: %s" % (name, about))
-        self.nav.setStyleSheet("")
-        self.nav_bottom.setStyleSheet("")
-        if mode == "medium":      # centred once the strip has its final width (and again on every resize)
-            QTimer.singleShot(0, self._centre_nav_icons)
-        self.help_slot.setFixedHeight(58 if mode != "narrow" else 76)    # a thin window: more lines of help
+        self.nav.setFixedWidth(200 if mode == "wide" else 170)
+        self.nav.setIconSize(QSize(18, 18))
         self.fit_forms()
 
     def fit_forms(self, root=None):
-        """Forms in a narrow window: every label on the left above its field (right-aligned labels in a 230 px
-        column, wrapped one by one, floated in the middle of the page). Wider: the label column again."""
-        narrow = self.nav_mode == "narrow"
-        for f in (root or self.pages).findChildren(QFormLayout, "form"):
-            f.setRowWrapPolicy(QFormLayout.WrapAllRows if narrow else QFormLayout.WrapLongRows)
-            align = (Qt.AlignLeft if narrow else Qt.AlignRight) | Qt.AlignVCenter
-            f.setLabelAlignment(align)
-            for r in range(f.rowCount()):
-                it = f.itemAt(r, QFormLayout.LabelRole)
-                lab = it.widget() if it is not None else None
-                if isinstance(lab, QLabel):
-                    lab.setMinimumWidth(1 if narrow else LABEL_W)    # (1: not QLabel's guess for wrapped text)
-                    lab.setAlignment(align)
-                    if isinstance(lab, Text):
-                        lab.cap = CONTENT_W if narrow else LABEL_W
-                        lab.updateGeometry()
-
-    def set_nav_collapsed(self, collapsed):
-        """Icons-only sidebar (True) or names (False), whatever the width; None goes back to following the width."""
-        self.nav_forced = None if collapsed is None else ("medium" if collapsed else "wide")
-        self.nav_mode = None
-        self.adapt()
-
-    def _centre_nav_icons(self):
-        """Icons-only sidebar: left padding = half of the free room, measured on the strip as it really is."""
-        if self.nav_mode != "medium":
-            return
-        icon = self.nav.iconSize().width()
-        pad = max(0, (self.nav.viewport().width() - icon) // 2 - 3)   # the style adds ~3 px inside each item
-        css = "QListWidget#nav::item { padding: 0 0 0 %dpx; border-left: none; }" % pad
-        for lst in (self.nav, self.nav_bottom):
-            if lst.styleSheet() != css:
-                lst.setStyleSheet(css)
-
-    def eventFilter(self, obj, ev):
-        if obj in (getattr(self, "nav", None), getattr(self, "nav_bottom", None)) and ev.type() == QEvent.Resize:
-            QTimer.singleShot(0, self._centre_nav_icons)
-        return super().eventFilter(obj, ev)
+        fit_forms(root or self.pages, self.nav_mode == "narrow")
 
     def resizeEvent(self, ev):
         super().resizeEvent(ev)
@@ -1279,6 +1316,12 @@ class Window(QWidget):
         self.stale = set(range(self.pages.count()))
         self._rebuild_page(self.pages.currentIndex())
         self.settled = steps_snapshot()
+        # the tools that show what settings change: which models are installed (Downloads) and which translator's
+        # saved lines are listed; Translate pictures and Game tools keep their state (a running job, a game folder)
+        if "downloads" in self.tools:
+            self.tools["downloads"].rebuild()
+        if "saved" in self.tools and getattr(self, "fix_file", None) is not None:
+            self.reload_fix_files()
 
     def _page_shown(self, i):
         if i < 0:
@@ -1289,7 +1332,6 @@ class Window(QWidget):
         if getattr(self, "search", None) is not None and self.search.text().strip():
             QTimer.singleShot(0, lambda: self._mark_found(self.pages.widget(i), self.search.text().strip().lower()))
         self.fit_forms(self.pages.widget(i))       # (a page built again has new forms)
-        self.flt.show(self.page_defs[i][4], "idle")
 
     def _rebuild_page(self, i):
         if i < 0:
@@ -1445,7 +1487,7 @@ class Window(QWidget):
                 self.show_page("Translation")
                 self.run_benchmark()
         else:
-            self.say(_("Setup closed; nothing changed. Translation page > Run setup again brings it back."))
+            self.say(_("Setup closed; nothing changed. Help > Run setup again brings it back."))
 
     def first_launch(self):
         """Setup window the first time; afterwards the older one-question checks."""
@@ -1463,7 +1505,7 @@ class Window(QWidget):
         m = models.find(cfgmod.get("translator.llm_model"))
         if m is None or m.installed(wait=True):
             return
-        r = QMessageBox.question(self, _("Download the language model?"),
+        r = QMessageBox.question(self._host(), _("Download the language model?"),
                                  _("This quality translates with %s (%.1f GB download, about %.1f GB of GPU memory).\n\n"
                                    "Download it now? If not, lenslate uses Quick: the small translators on the "
                                    "processor.") % (m.title, m.size_gb, m.vram_gb or 0))
@@ -1477,10 +1519,44 @@ class Window(QWidget):
         """The panel to talk through while this window is closed (it opens on demand; messages must not vanish)."""
         return self.panel if self.panel is not None and not self.isVisible() else None
 
+    def focus_moved(self, qwindow):
+        """Remember which lenslate window the user was last in (another program, None, changes nothing: a job that
+        ends while they are in a game still speaks where they left it). Any other window (the panel, the About
+        box) means none of these: the message then goes to the panel when the settings are closed."""
+        if qwindow is None:
+            return
+        if self.windowHandle() is qwindow:
+            self._last_window = self
+            return
+        for t in self.tools.values():
+            if t.windowHandle() is qwindow:
+                self._last_window = t
+                return
+        self._last_window = None
+
+    def _host(self):
+        """The window a question or file dialog belongs over: the one the user is in (a tool window, or this one), or
+        the panel while every lenslate window is closed (a dialog over a hidden window is placed anywhere)."""
+        last = self._last_window
+        if last is not None and last.isVisible():
+            return last
+        if self.isVisible() or self.panel is None:
+            return self
+        return self.panel
+
+    def _speaker(self):
+        """Where a message goes: the tool window the user is in, or was last in while it is still open; else this
+        window's strip (and the panel too while this window is closed, see say and error)."""
+        last = self._last_window
+        if last is not None and last is not self and last.isVisible():
+            return last.messages
+        return self.messages
+
     def error(self, text):
-        if self._hidden_panel():
+        strip = self._speaker()
+        if strip is self.messages and self._hidden_panel():
             self.panel.say(text, kind="error")
-        self.flt.show(text, "error")
+        strip.show_message(text, "error")
 
     def _make_notice_bar(self):
         outer = QWidget()       # the page's own margins around the box (it sits above the page title)
@@ -1522,11 +1598,11 @@ class Window(QWidget):
             undo()
 
     def say(self, text):
-        """A status message in the help bar (normal text)."""
-        if self._hidden_panel():
+        """A status message (hides itself after a few seconds)."""
+        strip = self._speaker()
+        if strip is self.messages and self._hidden_panel():
             self.panel.say(text)
-        self.flt.pending = None
-        self.flt.show(text, "help")
+        strip.show_message(text, "info")
 
     # ---------------------------------------------------------------------------------------------- home page
     def _sharing_box(self):
@@ -1583,7 +1659,7 @@ class Window(QWidget):
         elif r.startswith("error: nothing is translated"):
             self.error(_("Nothing is translated on screen yet: translate something first."))
         elif r.startswith("error: no voice"):
-            self.error(_("No voice found: download one on the Voices & study page, or install speech-dispatcher or "
+            self.error(_("No voice found: download one in Tools > Downloads, or install speech-dispatcher or "
                          "espeak-ng."))
         elif r.startswith("error"):
             self.error(r)
@@ -1591,16 +1667,15 @@ class Window(QWidget):
             self.say(_("Copied to the clipboard."))
 
     # ------------------------------------------------------------------------------------------- overlay page
-    def page_overlay(self):
-        """How the cards look and behave: opacity, timing, keys, and how lenslate sees the screen."""
+    def page_cards(self):
+        """How the cards on the screen look."""
         f = self.flt
-        import shortcutsdialog
-        keys = shortcutsdialog.keys_now()
         op = cfgmod.BY_KEY["overlay.opacity"]
         self.opacity = QSlider(Qt.Horizontal)
         self.opacity.setRange(10, 100)
         self.opacity.setAccessibleName(_(cfgmod.BY_KEY["overlay.opacity"].label))   # a screen reader says what it is
         self.opacity.setValue(int(round(cfgmod.get("overlay.opacity") * 100)))
+        self.opacity.setting_key = "overlay.opacity"
         self.opacity_label = QLabel(_("%d%%") % self.opacity.value())
         self.opacity.valueChanged.connect(lambda v: (self.opacity_label.setText(_("%d%%") % v),
                                                      save("overlay.opacity", v / 100, self.error)))
@@ -1612,9 +1687,23 @@ class Window(QWidget):
         orow.addWidget(self.opacity)
         orow.addWidget(self.opacity_label)
         orow.addStretch(1)
+        look = form([("Card style", setting_widget("overlay.style", f, self.error)),
+                     ("Card colours", setting_widget("overlay.colors", f, self.error)),
+                     ("Card text size", setting_widget("overlay.text_size", f, self.error)),
+                     ("Card opacity", self._wrap(orow)),
+                     ("Show cards", setting_widget("overlay.show", f, self.error)),
+                     ("Placeholder cards", setting_widget("overlay.placeholder", f, self.error)),
+                     ("Bar on the cards", setting_widget("overlay.card_bar", f, self.error))])
+        return page(look, self.fold(N_("More card settings"), ("overlay.font", "overlay.fade", "overlay.reading_tip")))
 
+    def page_timing(self):
+        """When lenslate looks again, and its keys."""
+        f = self.flt
+        import shortcutsdialog
+        keys = shortcutsdialog.keys_now()
         refresh = form([(cfgmod.BY_KEY[k].label, setting_widget(k, f, self.error))
-                        for k in ("refresh.interval", "refresh.settle_step", "refresh.settle_max")])
+                        for k in ("refresh.interval", "refresh.settle_step", "refresh.settle_max",
+                                  "overlay.remember_area")])
         grid = QFormLayout()
         grid.setObjectName("form")           # (a narrow window: the key under its action, like every form)
         grid.setRowWrapPolicy(QFormLayout.WrapLongRows)
@@ -1623,22 +1712,13 @@ class Window(QWidget):
         for action, label in shortcutsdialog.LABELS.items():
             k = keys.get(action)
             grid.addRow(QLabel(_(label)), set_role(QLabel(k), "kbd") if k else hint(_("not set")))
-        b_change = explain(set_role(QPushButton(_("Change…")), "secondary"), "See and change the hotkeys. lenslate "
-                           "checks that a key is free before it uses it, and writes it to KDE, GNOME or Cinnamon.", f)
+        b_change = explain(set_role(QPushButton(_("Change keys…")), "secondary"), "See and change the hotkeys. "
+                           "lenslate checks that a key is free before it uses it, and writes it to KDE, GNOME or "
+                           "Cinnamon.", f)
         b_change.clicked.connect(self.edit_shortcuts)
-        look = form([("Card style", setting_widget("overlay.style", f, self.error)),
-                     ("Card colours", setting_widget("overlay.colors", f, self.error)),
-                     ("Card text size", setting_widget("overlay.text_size", f, self.error)),
-                     ("Card opacity", self._wrap(orow)),
-                     ("Show cards", setting_widget("overlay.show", f, self.error)),
-                     ("Placeholder cards", setting_widget("overlay.placeholder", f, self.error)),
-                     ("Bar on the cards", setting_widget("overlay.card_bar", f, self.error))])
-        return page(section_label("Cards"), look,
-                    section_label("When to look again"), refresh,
-                    section_label("Keyboard shortcuts"), self._wrap(grid), b_change,
-                    *self._capture_section(), self._sharing_box(),
-                    self.fold(N_("More overlay settings"), ("overlay.font", "overlay.fade", "overlay.reading_tip",
-                                                             "overlay.remember_area", "capture.ignore_notifications")))
+        b_change.setMaximumWidth(max(200, b_change.sizeHint().width()))
+        return page(section_label("When to look again"), refresh,
+                    section_label("Keyboard shortcuts"), self._wrap(grid), b_change)
 
     def _capture_section(self):
         """How lenslate sees the screen on this desktop, with the advice that goes with it (captureinfo.py)."""
@@ -1646,7 +1726,7 @@ class Window(QWidget):
         method = captureinfo.platform()
         g = captureinfo.guide(method)
         sec = section_label("How lenslate sees the screen")
-        explain(sec, "The capture method depends on your desktop (Home > Use screen sharing switches to the "
+        explain(sec, "The capture method depends on your desktop (Use screen sharing, below, switches to the "
                 "screen-sharing portal). Full guide: docs/CAPTURE.md.", self.flt)
         body = note(_("<b>%s.</b> %s<ul style='margin-left:-18px'>%s</ul>") % (
             _(g["title"]), _(g["summary"]), "".join("<li>%s</li>" % _(t) for t in g["tips"])), CONTENT_W)
@@ -1926,7 +2006,7 @@ class Window(QWidget):
         if key == "ocr.gpu" and value == "all":
             import ocrgpu
             if not ocrgpu.allowed():
-                QMessageBox.information(self, _("Older graphics card"), _(
+                QMessageBox.information(self._host(), _("Older graphics card"), _(
                     "Reading on the processor is the better choice for this graphics card.\n\nTo try it anyway, "
                     "turn on “Graphics-card reading on older cards (experimental)” under Reading fine-tuning."))
                 self.rebuild_pages()
@@ -1945,7 +2025,7 @@ class Window(QWidget):
             ok = checked
             self._click_log("  graphics-card reader installed: %s" % ok)
             if not ok:
-                if QMessageBox.question(self, _("Download the graphics-card reader?"), _(
+                if QMessageBox.question(self._host(), _("Download the graphics-card reader?"), _(
                         "Reading on the graphics card needs the CUDA build of the text reader: a one-time 3.4 GB "
                         "download.\n\nDownload it now?")) != QMessageBox.Yes:
                     self._click_log("  download declined: GPU not switched on")
@@ -1965,7 +2045,7 @@ class Window(QWidget):
         if key == "translator.kind" and value == "sugoi":
             m = models.BY_NAME["sugoi-v4-ja-en"]
             if not m.installed(wait=True):
-                if QMessageBox.question(self, _("Download Sugoi?"), _(
+                if QMessageBox.question(self._host(), _("Download Sugoi?"), _(
                         "Visual novel (quickmt + Sugoi) needs Sugoi (1.1 GB, NTT non-commercial licence).\n\n"
                         "Download it now?")) != QMessageBox.Yes:
                     self.rebuild_pages()
@@ -1980,7 +2060,7 @@ class Window(QWidget):
         self.say(_("Now: %s preset.") % _(p["label"]) if p else _("Now: Custom (your own combination)."))
 
     def confirm_online(self):
-        return QMessageBox.question(self, _("Send text to an online service?"), _(
+        return QMessageBox.question(self._host(), _("Send text to an online service?"), _(
             "With the online service, the text on your screen is sent to that company to be translated.\n\n"
             "Switch to it?")) == QMessageBox.Yes
 
@@ -2008,13 +2088,10 @@ class Window(QWidget):
         b_cmp = explain(QPushButton(_("Compare all…")), "Every translation method side by side: where it runs, memory, "
                         "download, speed, menus, dialogue, names, languages, privacy and licence.", f)
         b_cmp.clicked.connect(lambda: Compare(self).exec())
-        b_setup = explain(QPushButton(_("Run setup again…")), "The first-launch setup: languages, settings that fit "
-                          "this PC (with a hardware check), and the downloads they need.", f)
-        b_setup.clicked.connect(self.run_setup)
-        b_models = explain(QPushButton(_("Manage models…")), "Every translation model: download, remove, licences "
-                           "and disk space.", f)
-        b_models.clicked.connect(lambda: self.show_page("models"))
-        self._head_buttons = [set_role(b_models, "quiet"), set_role(b_cmp, "quiet"), set_role(b_setup, "quiet")]
+        b_models = explain(QPushButton(_("Downloads…")), "Every translation model, voice and dictionary: download, "
+                           "remove, licences and disk space (also in Tools > Downloads).", f)
+        b_models.clicked.connect(lambda: self.open_tool("downloads"))
+        self._head_buttons = [set_role(b_cmp, "quiet"), set_role(b_models, "quiet")]
 
         pc = card_frame("panel")
         pc.setMinimumWidth(250)
@@ -2095,7 +2172,7 @@ class Window(QWidget):
             self.usage_timer.start(1000)
         self.presets_widget = outer
         if measuring:       # a click now would change what is being measured (and the numbers it shows)
-            for w in (langs_w, level_w, presets_w, steps_w, *self._head_buttons[2:]):
+            for w in (langs_w, level_w, presets_w, steps_w):
                 w.setEnabled(False)
         self._show_bench_state()
         self.show_estimate()
@@ -2317,19 +2394,19 @@ class Window(QWidget):
             name = self.llm_combo.itemData(i)
             if name == "__gguf__":     # any third-party translation model the built-in runner can load
                 from PySide6.QtWidgets import QFileDialog
-                path, _f = QFileDialog.getOpenFileName(self, _("Model file"), os.path.expanduser("~"),
+                path, _f = QFileDialog.getOpenFileName(self._host(), _("Model file"), os.path.expanduser("~"),
                                                        _("Language model files (*.gguf)"))
                 if path:
                     save("translator.llm_model", path, self.error)
                     import llm
                     if not llm.server_binary():   # a model file needs the built-in runner (llama.cpp)
                         self.error(_("The built-in runner that loads model files is not installed yet: download "
-                                     "any language model on the Models page, or run: lenslate models runtime"))
+                                     "any language model in Tools > Downloads, or run: lenslate models runtime"))
                 QTimer.singleShot(0, self.rebuild_pages)
                 return
             if name == "__other__":
                 from PySide6.QtWidgets import QInputDialog
-                text, ok = QInputDialog.getText(self, _("Ollama model"), _("Name of a model in your Ollama (as "
+                text, ok = QInputDialog.getText(self._host(), _("Ollama model"), _("Name of a model in your Ollama (as "
                                                 "`ollama list` shows it), for example qwen3:8b:"))
                 if ok and text.strip():
                     save("translator.llm_model", text.strip(), self.error)
@@ -2455,13 +2532,7 @@ class Window(QWidget):
         import llm
         import models
         f = self.flt
-        back = explain(set_role(QPushButton(_("‹ Translation")), "quiet"), "Back to the Translation page, where the "
-                       "model that translates is chosen.", f)
-        back.clicked.connect(lambda: self.show_page("translation"))
-        brow = QHBoxLayout()
-        brow.addWidget(back)
-        brow.addStretch(1)
-        rows = [self._wrap(brow)]
+        rows = []
         info = llm.runtime_info()
         self.runtime_label = hint(_("Built-in model runner: %s") % (
             "llama.cpp %s (%s)" % (info["build"], info["flavor"]) if info else _("not installed yet (it comes with "
@@ -2492,7 +2563,22 @@ class Window(QWidget):
                 if m.kind != kind:
                     continue
                 rows.append(self._model_row(m))
-        return page(*rows)
+        return rows
+
+    def page_downloads(self):
+        """Everything lenslate can download, in one place, one tab a kind: translators, voices, dictionaries."""
+        from PySide6.QtWidgets import QTabWidget
+        tabs = QTabWidget()
+        tabs.setDocumentMode(True)
+        extras = self.page_extras()
+        cut = next(i for i, w in enumerate(extras) if i and isinstance(w, Section))   # the Dictionaries title
+        tabs.addTab(page(*self.page_models()), _("Translators"))
+        tabs.addTab(page(*extras[1:cut]), _("Voices"))
+        tabs.addTab(page(*extras[cut + 1:]), _("Dictionaries"))
+        cur = getattr(self, "downloads_tab", 0)       # built again (a download ended): the same tab stays open
+        tabs.setCurrentIndex(cur)
+        tabs.currentChanged.connect(lambda i: setattr(self, "downloads_tab", i))
+        return tabs
 
     def _model_row(self, m):
         f = self.flt
@@ -2563,7 +2649,7 @@ class Window(QWidget):
             return
         if os.path.exists(os.path.join(m.path, ".complete")):
             box = QMessageBox(QMessageBox.Question, _("Remove model"), _("Delete %s from this computer?") % m.title,
-                              parent=self)
+                              parent=self._host())
             yes = set_role(box.addButton(_("Remove"), QMessageBox.DestructiveRole), "danger")
             box.addButton(QMessageBox.Cancel)
             box.exec()
@@ -2604,7 +2690,7 @@ class Window(QWidget):
 
     def _load_pack(self):
         import models
-        path, _f = QFileDialog.getOpenFileName(self, "Load offline pack", os.path.expanduser("~/Downloads"),
+        path, _f = QFileDialog.getOpenFileName(self._host(), "Load offline pack", os.path.expanduser("~/Downloads"),
                                                "lenslate offline pack (*.tar);;All files (*)")
         if not path:
             return
@@ -2713,8 +2799,19 @@ class Window(QWidget):
         nsec = section_label("Names & terms")
         explain(nsec, "Character names and game terms, so they are translated the same way every time.", f)
         return page(gsec, prow, self.game_info, brow, self.game_bar, self.game_log,
-                    nsec, self.section_names(),
-                    self.fold(N_("Hook server and game profiles"), ("hook.port", "general.game_profiles")))
+                    nsec, self.section_names())
+
+    def page_addons(self):
+        """The settings of the game hooks and of the browser add-on (their actions are in Tools > Game tools)."""
+        f = self.flt
+        tools = explain(set_role(QPushButton(_("Open game tools…")), "secondary"), "Install or remove a hook, "
+                        "translate a game's text ahead of time, and its character names.", f)
+        tools.clicked.connect(lambda: self.open_tool("gametools"))
+        tools.setMaximumWidth(max(200, tools.sizeHint().width()))
+        return page(section_label("Game hooks"),
+                    form([(cfgmod.BY_KEY[k].label, setting_widget(k, f, self.error))
+                          for k in ("hook.port", "general.game_profiles")]), tools,
+                    section_label("In your browser"), self._browser_box())
 
     def _show_game_task(self):
         st = self.tasks.get("game")
@@ -2732,7 +2829,7 @@ class Window(QWidget):
             pass
 
     def choose_game(self):
-        d = QFileDialog.getExistingDirectory(self, "Game folder", self.game_path.text() or os.path.expanduser("~/Games"))
+        d = QFileDialog.getExistingDirectory(self._host(), "Game folder", self.game_path.text() or os.path.expanduser("~/Games"))
         if d:
             self.game_path.setText(d)
             self.game_changed()
@@ -2857,7 +2954,7 @@ class Window(QWidget):
         b_pick = explain(QPushButton(_("Choose folder…")), "Pick the folder with the pictures to translate.", f)
 
         def pick():
-            d = QFileDialog.getExistingDirectory(self, _("Folder of pictures"), self.files_dir.text() or os.path.expanduser("~"))
+            d = QFileDialog.getExistingDirectory(self._host(), _("Folder of pictures"), self.files_dir.text() or os.path.expanduser("~"))
             if d:
                 self.files_dir.setText(d)
         b_pick.clicked.connect(pick)
@@ -2913,8 +3010,7 @@ class Window(QWidget):
         row.addWidget(set_role(b_go, "primary"))
         row.addWidget(set_role(b_stop, "quiet"))
         row.addWidget(set_role(b_open, "quiet"))
-        return page(section_label("A folder of pictures"), self._wrap(top), self._wrap(row), self.files_log,
-                    section_label("In your browser"), self._browser_box())
+        return page(self._wrap(top), self._wrap(row), self.files_log)
 
     def _browser_box(self):
         """Set up / remove the link between Firefox and lenslate (nativehost.py), and how Chrome gets it."""
@@ -3192,22 +3288,24 @@ class Window(QWidget):
             subprocess.Popen(["xdg-open", reply[len("saved: "):]])
             self.notice(_("Report saved. The folder is open: attach its files to an issue if you want."))
 
-    def page_about(self):
-        """lenslate itself: version and updates, the window language, the app menu entry, and the tools for
-        reporting a problem; the rarely used folders and the debug log folded below."""
+    def page_system(self):
+        """How lenslate sees the screen, updates, the app menu entry, and the rarely used files and debug log."""
         f = self.flt
-        ver = explain(QLabel(_("<b>lenslate %s</b>") % version.describe()), "The version of lenslate that is installed "
-                      "(and the commit it was made from). Give it when you report a problem.", f)
-        ver.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        check = explain(set_role(QPushButton(_("Check now")), "secondary"), "Ask GitHub once whether a newer lenslate "
-                        "is out. Nothing about you is sent.", f)
-        check.clicked.connect(lambda: (self.say(_("Checking for updates…")), self.check_for_updates(by_hand=True)))
-        vrow = FlowLayout(hspacing=12, vspacing=6)
-        vrow.addWidget(ver)
-        vrow.addWidget(check)
-        upd = form([("Check for updates", setting_widget("general.check_updates", f, self.error))])
-        lang = form([("Window language", setting_widget("general.ui_language", f, self.error))])
-        tools = FlowLayout(hspacing=8, vspacing=8)    # wraps: a fixed row of buttons was squeezed at large fonts
+
+        def check(key, text):
+            """A setting that is on or off, as a checkbox with its words beside it (like Use screen sharing)."""
+            w = setting_widget(key, f, self.error)
+            w.setText(_(text))
+            return w
+        notif = check("capture.ignore_notifications", cfgmod.BY_KEY["capture.ignore_notifications"].label)
+        upd = check("general.check_updates", N_("Check for updates once a day"))
+        now = explain(set_role(QPushButton(_("Check for updates")), "secondary"), "Ask GitHub once whether a newer lenslate "
+                      "is out. Nothing about you is sent.", f)
+        now.clicked.connect(lambda: (self.say(_("Checking for updates…")), self.check_for_updates(by_hand=True)))
+        urow = FlowLayout(hspacing=16, vspacing=6)
+        urow.addWidget(upd)
+        urow.addWidget(now)
+        files = FlowLayout(hspacing=8, vspacing=8)
         import appmenu
         if appmenu.appimage() and appmenu.state() != "installed":   # the AppImage: its own app menu entry
             has = appmenu.state() == "ours"
@@ -3215,34 +3313,49 @@ class Window(QWidget):
                            "lenslate's entry in your desktop's app menu, for this AppImage. The entry starts the "
                            "AppImage file where it is now: after moving the file, add it again.", f)
             menu.clicked.connect(self.toggle_app_menu)
-            tools.addWidget(set_role(menu, "secondary"))
-        dbg_btn = explain(QPushButton(_("Copy debug info")), "Copies the lenslate version, your desktop, the PC's parts, "
-                          "the main settings and the end of lenslate's crash log (a file on this PC, "
-                          "~/.cache/lenslate/crash.log) to the clipboard, for a bug report. Nothing is sent "
-                          "anywhere; it has no game names, no read text and no keys.", f)
-        dbg_btn.clicked.connect(self.copy_debug_info)
-        tools.addWidget(set_role(dbg_btn, "secondary"))
-        reports = explain(QPushButton(_("Open reports folder")), "The folder where 'Report a bad translation' saves "
-                          "its pictures and lines (~/.local/share/lenslate/reports).", f)
-        reports.clicked.connect(self.open_reports)
-        tools.addWidget(set_role(reports, "secondary"))
+            files.addWidget(set_role(menu, "secondary"))
         cfg = explain(QPushButton(_("Open config.toml")), "Open the settings file in your text editor. Every "
                       "setting is explained in it; changes apply while lenslate runs.", f)
         cfg.clicked.connect(lambda: subprocess.Popen(["xdg-open", cfgmod.CONFIG_PATH]))
-        tools.addWidget(set_role(cfg, "quiet"))
-        setup = explain(QPushButton(_("Run setup again…")), "The first-launch setup: languages, settings that fit "
-                        "this PC (with a hardware check), and the downloads they need.", f)
-        setup.clicked.connect(self.run_setup)
-        tools.addWidget(set_role(setup, "quiet"))
-        lic = note(_("lenslate: GPL-3.0. Each model's licence is on the Models page; voices and dictionaries on "
-                     "Voices & study. What lenslate sends where: docs/PRIVACY.md."), CONTENT_W)
-        return page(section_label("lenslate"), self._wrap(vrow), upd,
-                    section_label("This window"), lang,
-                    section_label("Troubleshooting"), self._wrap(tools),
+        files.addWidget(set_role(cfg, "secondary"))
+        return page(*self._capture_section(), notif, self._sharing_box(),
+                    section_label("Updates"), self._wrap(urow),
+                    section_label("Troubleshooting"), self._wrap(files),
                     self.fold(N_("Debug log"), ("debug.enabled",),
                               _("A detailed log of what lenslate does, for a bug report. Off normally.")),
-                    self.fold(N_("Files and folders"), ("paths.cache", "paths.models")),
-                    section_label("Licences"), lic)
+                    self.fold(N_("Files and folders"), ("paths.cache", "paths.models")))
+
+    def show_about(self):
+        """Help > About lenslate: the version (to give in a bug report), a check for updates, the licences."""
+        if self.about_box is None:
+            d = self.about_box = QDialog(self.panel if self.panel is not None else self)
+            d.setWindowTitle(_("About lenslate"))
+            d.setWindowIcon(app_icon())
+            d.setMinimumWidth(460)
+            lay = QVBoxLayout(d)
+            lay.setContentsMargins(20, 20, 20, 16)
+            lay.setSpacing(10)
+            lay.addWidget(set_role(QLabel("lenslate"), "title"))
+            ver = QLabel(_("Version %s") % version.describe())
+            ver.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            lay.addWidget(ver)
+            lay.addWidget(note(_("Translates the text of games and other windows on your screen, on your own PC."),
+                               420))
+            lay.addWidget(note(_("lenslate: GPL-3.0. Each model's, voice's and dictionary's licence is in "
+                                 "Tools > Downloads. What lenslate sends where: docs/PRIVACY.md."), 420))
+            row = QHBoxLayout()
+            check = set_role(QPushButton(_("Check for updates")), "secondary")
+            check.clicked.connect(lambda: (self.say(_("Checking for updates…")), self.check_for_updates(by_hand=True)))
+            close = set_role(QPushButton(_("Close")), "primary")
+            close.clicked.connect(d.close)
+            row.addWidget(check)
+            row.addStretch(1)
+            row.addWidget(close)
+            lay.addLayout(row)
+        self.about_box.show()
+        self.about_box.raise_()
+        self.about_box.activateWindow()
+        return self.about_box
 
     def open_reports(self):
         d = os.path.join(cfgmod.DATA_DIR, "reports")
@@ -3324,7 +3437,8 @@ class Window(QWidget):
                                                                           ("roomy", N_("Roomy"))))),
                           (N_("Text size"), chooser("appearance.text", (("smaller", N_("Smaller")),
                                                                          ("normal", N_("Normal")),
-                                                                         ("bigger", N_("Bigger")))))]),
+                                                                         ("bigger", N_("Bigger"))))),
+                          (N_("Window language"), setting_widget("general.ui_language", self.flt, self.error))]),
                     preview, reset)
 
     def set_look(self, key, value):
@@ -3372,7 +3486,7 @@ class Window(QWidget):
             "dict:ja", _("Japanese dictionary (JMdict)"), self._licence_link(dictionary.JA_LICENCE),
             lambda: os.path.exists(dictionary.JA_PATH), lambda progress: dictionary.install_ja(),
             lambda: self._remove_files(os.path.dirname(dictionary.JA_PATH), os.path.basename(dictionary.JA_PATH))))
-        return page(*rows)
+        return rows
 
     @staticmethod
     def _licence_link(text):
@@ -3438,7 +3552,8 @@ class Window(QWidget):
 
 # ------------------------------------------------------------------------------------------------- tray icon
 def make_tray(app, panel):
-    """The tray icon; `panel` is the companion panel (companion.Panel), which builds the settings window on demand."""
+    """The tray icon; `panel` is the companion panel (companion.Panel). Its menu follows the panel's (docs/SPEC.md
+    chunk 8): open it, the actions used while playing, the quality level, the settings, stop and quit."""
     if not QSystemTrayIcon.isSystemTrayAvailable():
         return None
     show = lambda w: (w.showNormal(), w.raise_(), w.activateWindow())   # noqa: E731
@@ -3446,15 +3561,13 @@ def make_tray(app, panel):
     tray.setToolTip("lenslate %s" % version.VERSION)
     menu = QMenu()
     acts = [(N_("Open lenslate"), lambda: show(panel)),
-            (N_("Settings…"), lambda: panel.open_settings()),
             (None, None),
-            (N_("Pick window or area…"), lambda: send("select") or run_lenslate("select")),
-            (N_("Translate now"), lambda: send("now")),
+            (N_("Pick…"), lambda: send("select") or run_lenslate("select")),
+            (N_("Again"), lambda: send("now")),
+            (N_("Auto"), lambda: send("auto")),
+            (N_("Cards"), lambda: send("toggle")),
             (N_("Copy translations"), lambda: send("copy")),
             (N_("Read aloud"), lambda: send("speak")),
-            (N_("Stop reading aloud"), lambda: send("speak stop")),
-            (N_("Automatic on / off"), lambda: send("auto")),
-            (N_("Show / hide"), lambda: send("toggle")),
             (None, None)]
     for text, fn in acts:
         if text is None:
@@ -3463,22 +3576,25 @@ def make_tray(app, panel):
         a = QAction(_(text), menu)
         a.triggered.connect(fn)
         menu.addAction(a)
-    sub = menu.addMenu(_("Translator"))
+    sub = menu.addMenu(_("Quality"))
     grp = QActionGroup(sub)
-    for k, t in TRANSLATOR_NAMES.items():
-        a = QAction(_(t), sub, checkable=True)
-        a.setChecked(cfgmod.get("translator.kind") == k)
-        a.triggered.connect(lambda _c=False, k=k: panel.settings().tray_translator(k))
+    for k in cfgmod.LEVEL_ORDER:
+        a = QAction(_(cfgmod.LEVELS[k]["label"]), sub, checkable=True)
+        a.triggered.connect(lambda _c=False, k=k: panel.pick_level(k))
         grp.addAction(a)
         sub.addAction(a)
         a.setData(k)
     # the settings can change elsewhere: the tick shows what is set when the menu opens
-    sub.aboutToShow.connect(lambda: [a.setChecked(a.data() == cfgmod.get("translator.kind")) for a in grp.actions()])
+    sub.aboutToShow.connect(lambda: [a.setChecked(a.data() == cfgmod.current_level()) for a in grp.actions()])
+    a = QAction(_("Configure lenslate…"), menu)
+    a.triggered.connect(lambda: panel.open_settings())
+    menu.addAction(a)
     menu.addSeparator()
-    a = QAction(_("Stop the overlay"), menu)
+    a = QAction(_("Stop lenslate (frees its memory)"), menu)
     a.triggered.connect(lambda: send("quit"))
     menu.addAction(a)
-    a = QAction(_("Close this window and tray icon"), menu)
+    a = QAction(_("Quit"), menu)
+    a.setToolTip(_("Close lenslate's windows and the tray icon. A running translation goes on until Stop lenslate."))
     a.triggered.connect(app.quit)
     menu.addAction(a)
     tray.setContextMenu(menu)

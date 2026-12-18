@@ -19,11 +19,11 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
 ## Next
 
 ### In the next update
-- **Settings and the other menus, redesigned** (next, after the new main window of 2026-12-18). The settings window
-  is still the old main window with a new order and a search box, and it holds tools that are not settings. Plan:
-  Settings holds only settings (Languages & quality, Cards & timing, Appearance, Voices, Help & about), with page
-  names shown at every width; the tools get their own small windows from the main window's menus (File > Translate
-  pictures…, Edit > Saved translations…, Tools > Models…, Tools > Game tools…). Prototypes first, then building.
+- **Settings and the other menus, redesigned** (built 2026-12-18 on the 0.6 branch, docs/SPEC.md): Settings holds
+  only settings in six pages with their names always shown; the tools have their own windows from the main window's
+  menus (File > Translate pictures…, Edit > Saved translations…, Tools > Downloads…, Tools > Game tools…, Help >
+  About lenslate); standard menu order; no help bar. Still to do: try it on the real desktop (KDE, the laptop's
+  Cinnamon), and the owner's review.
 - **Redesign of "How it reads and translates"** (owner's request, 2026-12-17; the whole settings window gets a
   redesign in the next release). What is decided so far:
   - Ultrafast is shown only when Japanese (or automatic detection) is among the languages.

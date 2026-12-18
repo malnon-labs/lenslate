@@ -86,13 +86,13 @@ QLabel[role="message"][kind="warning"] { background: $warning_tint; color: $text
 QLabel[role="message"][kind="error"]   { background: $danger_tint; color: $danger_text_on_tint;
                                          border-left-color: $danger; }
 
-/* ---------- help bar ---------- */
+QFrame[role="error"] { border-radius: $r_btn; background: $danger_tint; border-left: 4px solid $danger; }
+QFrame[role="error"] QLabel { background: transparent; color: $danger_text_on_tint; }
+QLabel[role="muted"][state="error"] { color: $danger_text; }
+/* ---------- the setup wizard's help bar ---------- */
 QLabel[role="helpbar"] { background: $surface_sunken; border: none; border-top: 1px solid $border_subtle;
                          padding: 8px 12px; color: $text; }
 QLabel[role="helpbar"][state="idle"]  { color: $text_muted; }
-QLabel[role="muted"][state="error"] { color: $danger_text; }
-QLabel[role="helpbar"][state="error"] { background: $danger_tint; color: $danger_text_on_tint;
-                                        border-top: 2px solid $danger; }
 
 /* ---------- buttons (only widgets with a role; the rest stay native Breeze) ---------- */
 QPushButton[role] { min-height: $btn_h; padding: $btn_pad; border-radius: $r_btn;

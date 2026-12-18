@@ -1682,7 +1682,7 @@ class Translator:
         missing, no_model = self.missing_models(kind)
         parts = []
         if missing:
-            parts.append("%s needs %s, which %s not downloaded (Models page, or: lenslate models get %s)"
+            parts.append("%s needs %s, which %s not downloaded (Tools > Downloads, or: lenslate models get %s)"
                          % (kind, ", ".join(missing), "is" if len(missing) == 1 else "are", missing[0]))
         if no_model:
             parts.append("%s has no model for %s (%s)" % (
@@ -1719,7 +1719,7 @@ class Translator:
             if m is not None and not m.installed():
                 fallback = self.set_kind("mt") if self.kind != "mt" else ""
                 return ("%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now "
-                        "(Models page or: lenslate models get %s)%s" % (m.title, m.name, "; " + fallback if fallback else ""))
+                        "(Tools > Downloads, or: lenslate models get %s)%s" % (m.title, m.name, "; " + fallback if fallback else ""))
         note = ""
         if kind in ("mt", "sugoi"):
             missing, _ = self.missing_models(kind)

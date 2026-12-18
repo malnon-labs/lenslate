@@ -168,28 +168,38 @@ only, the language model on the card, or reading on the card too.
 Auto, Original (shows the text the card was translated from), Copy (this card), Read aloud (this card), Fix (type
 your wording; Enter saves, Esc cancels) and Hide. Its window takes clicks only on the bar itself, so the game gets
 every other click; it goes about ¾ s after the pointer leaves the card and the bar. It needs a desktop that tells
-where the pointer is (KDE through kdotool, X11, Hyprland); Cards & timing > *Bar on the cards* turns it off.
+where the pointer is (KDE through kdotool, X11, Hyprland); Cards > *Bar on the cards* turns it off.
 
-The settings window (Settings > *Configure…*, Ctrl+, or `lenslate gui --page=NAME`) has these pages, with a search
-box above them that keeps only the pages with the words typed and marks the matching settings. There is no Advanced
-page; the rarely used settings are folded ("▸ More overlay settings") inside the page they belong to:
+The settings window (Settings > *Configure lenslate…*, Ctrl+, or `lenslate gui --page=NAME`) holds only settings;
+changes apply at once. A search box above the page keeps only the pages with the words typed and marks the matching
+settings. Rarely used settings are folded ("▸ More card settings") inside the page they belong to:
 
 | Page | What is on it |
 | --- | --- |
 | Languages & quality (`translation`) | languages, quality (Quick / Balanced / Detailed), graphics card use, the reading and translating steps, the "Your PC" panel; folded: model and reading fine-tuning |
-| Models (`models`, from Languages & quality > Manage models…) | download and remove models, offline packs |
-| Cards & timing (`overlay`) | card style (over / replace / above the text), colours, text size, opacity, which cards to show, the bar on the cards, timing, keyboard shortcuts, how lenslate sees the screen, screen sharing; folded: card font, fade-in, reading tip, remember the area, notifications |
-| Appearance (`appearance`) | light / dark / follow the system, accent colour, corners, spacing, text size of lenslate's own windows |
-| Games (`games`) | hooks, translate a game's text in advance, find character names, the Names & terms list; folded: hook port, profile per game |
-| Pictures (`pictures`) | translate a folder of pictures; set up the Firefox add-on |
-| Voices & study (`extras`) | Piper voices for Read aloud, the Chinese and Japanese dictionaries |
-| Saved translations (`fixes`) | every remembered translation: correct or delete |
-| Help & about (`about`) | version and updates, window language, debug info, reports folder, config.toml, setup; folded: debug log, files and folders |
+| Cards (`cards`) | card style (over / replace / above the text), colours, text size, opacity, which cards to show, placeholder cards, the bar on the cards; folded: card font, fade-in, reading tip |
+| Timing & keys (`timing`) | when to look again, the typewriter wait, remember the area, the keyboard shortcuts (Change keys…) |
+| Appearance (`appearance`) | light / dark / follow the system, accent colour, corners, spacing, text size and language of lenslate's own windows |
+| Games & browser (`games`, settings only) | hook port, profile per game; set up the Firefox add-on |
+| System (`system`) | how lenslate sees the screen, skip notifications, screen sharing, updates, config.toml; folded: debug log, files and folders |
 
-The old page names still work with `--page=` (`presets`, `files`, `names`, `advanced`, `translation`, `overlay`, `fixes`; `home` opens the main window). The window adapts to its
-width: a sidebar with names, icons only (narrower than 980 px), or a ☰ Menu over one column (narrower than 700 px,
-e.g. a thin window beside the game). An environment variable can override one setting for a test run
-(e.g. LENSLATE_DEBUG=1); the variable names are in config.py.
+The tools are their own windows, opened from the main window's menus (and from `--page=`):
+
+| Window | Menu | What it does |
+| --- | --- | --- |
+| Downloads (`downloads`, `models`, `extras`) | Tools > Downloads… | translation models (and offline packs), Piper voices for Read aloud, the Chinese and Japanese dictionaries |
+| Game tools (`names`, `hooks`; `--page=games` too) | Tools > Game tools… | hooks, translate a game's text in advance, find character names, the Names & terms list |
+| Translate pictures (`pictures`, `files`) | File > Translate pictures… | translate a folder of pictures |
+| Saved translations (`fixes`) | Edit > Saved translations… | every remembered translation: correct or delete |
+| About lenslate (`about`) | Help > About lenslate | version, check for updates, licences |
+
+Help also has *Copy debug info*, *Open reports folder* and *Run setup again…*. The old page names still work with
+`--page=` (`presets`, `overlay`, `advanced`, `help`; `home` opens the main window). The settings window adapts to its
+width: a sidebar with the page names, or a ☰ Menu over one column (narrower than 700 px, e.g. a thin window beside the
+game). Messages show at the bottom of the window only when there is one (an error stays until it is closed); the
+explanation of a control shows when the pointer rests on it, or when it gets the keyboard focus with Tab. An
+environment variable can override one setting for a test run (e.g. LENSLATE_DEBUG=1); the variable names are in
+config.py.
 
 ## Models
     lenslate models               # catalog: what is installed, size, memory

@@ -108,29 +108,33 @@ class Panel(QMainWindow):
                                % k("toggle"), True)
         self.stop_act = self._act(N_("Stop"), self.stop_area, (("media-playback-stop",), "■"), None,
                                   _("Remove the cards and forget the area. lenslate stays ready for the next pick."))
-        self.config_act = self._act(N_("Configure…"), lambda: self.open_settings(), (("configure",), "⚙"),
+        self.config_act = self._act(N_("Configure lenslate…"), lambda: self.open_settings(), (("configure",), "⚙"),
                                     "Ctrl+,", _("All of lenslate's settings."))
+        self.config_act.setIconText(_("Configure"))      # (the toolbar: a short word under the gear)
         self.running_acts = (self.again_act, self.auto, self.cards, self.stop_act)
 
     def _menus(self):
+        """The standard menus (docs/SPEC.md chunk 7): each entry is in one place only, "…" when a window opens."""
         mb = self.menuBar()
         m = mb.addMenu(_("&File"))
         m.addAction(self.pick_act)
         self.recent_menu = m.addMenu(_("Recent areas"))
         self.recent_menu.aboutToShow.connect(self._fill_recent_menu)
-        m.addAction(_("Translate a folder of pictures…"), lambda: self.open_settings("pictures"))
+        m.addAction(_("Translate pictures…"), lambda: self.open_tool("pictures"))
         m.addSeparator()
         self.quit_act = m.addAction(_("Stop lenslate (frees its memory)"), self.stop_all)
         m.addAction(_("Close window"), self.close)
         m.aboutToShow.connect(lambda: self.quit_act.setEnabled(self.status is not None))
-        t = mb.addMenu(_("&Translate"))
-        for a in self.running_acts:
-            t.addAction(a)
-        t.addSeparator()
+        e = mb.addMenu(_("&Edit"))
         for label, what in ((N_("Copy the translations"), "translation"), (N_("Copy the original text"), "original"),
                             (N_("Copy both"), "both"), (N_("Copy for study (original, reading, translation)"),
                                                         "study")):
-            t.addAction(_(label), lambda w=what: self._cmd("copy " + w))
+            e.addAction(_(label), lambda w=what: self._cmd("copy " + w))
+        e.addSeparator()
+        e.addAction(_("Saved translations…"), lambda: self.open_tool("saved"))
+        t = mb.addMenu(_("&Translate"))
+        for a in self.running_acts:
+            t.addAction(a)
         t.addSeparator()
         t.addAction(_("Read aloud"), lambda: self._cmd("speak"))
         t.addAction(_("Stop reading aloud"), lambda: self._cmd("speak stop"))
@@ -148,19 +152,26 @@ class Panel(QMainWindow):
         self.theme_menu.aboutToShow.connect(lambda: [a.setChecked(a.data() == cfgmod.get("appearance.theme"))
                                                      for a in self.theme_group.actions()])
         v.addAction(_("Appearance…"), lambda: self.open_settings("appearance"))
+        tl = mb.addMenu(_("T&ools"))
+        tl.addAction(_("Downloads…"), lambda: self.open_tool("downloads"))
+        tl.addAction(_("Game tools…"), lambda: self.open_tool("gametools"))
         s = mb.addMenu(_("&Settings"))
         self.lang_menu = s.addMenu(_("Translate into"))
         self.lang_menu.aboutToShow.connect(self._fill_lang_menu)
-        s.addAction(_("Languages to read…"), lambda: self.open_settings("translation"))
+        s.addAction(_("Languages & quality…").replace("&", "&&"), lambda: self.open_settings("translation"))
         s.addAction(_("Keyboard shortcuts…"), self.edit_shortcuts)
-        s.addAction(_("Fix saved translations…"), lambda: self.open_settings("fixes"))
         self.share_act = s.addAction(_("Choose what to share…"), lambda: self.say(
             self.send("share") or _("lenslate is not running.")))
         s.aboutToShow.connect(lambda: self.share_act.setVisible((self.status or {}).get("capture") == "portal"))
         s.addSeparator()
         s.addAction(self.config_act)
         h = mb.addMenu(_("&Help"))
-        h.addAction(_("Help and about"), lambda: self.open_settings("about"))
+        h.addAction(_("About lenslate"), lambda: self.settings().show_about())
+        h.addSeparator()
+        h.addAction(_("Copy debug info"), lambda: self.settings().copy_debug_info())
+        h.addAction(_("Open reports folder"), lambda: self.settings().open_reports())
+        h.addAction(_("Run setup again…"), lambda: self.settings().run_setup())
+        self.menus = (m, e, t, v, tl, s, h)
 
     def _toolbar(self):
         tb = QToolBar(_("Main toolbar"))
@@ -403,7 +414,7 @@ class Panel(QMainWindow):
         elif r.startswith("error: nothing is translated"):
             self.say(_("Nothing is translated on screen yet."), kind="error")
         elif r.startswith("error: no voice"):
-            self.say(_("No voice found: download one in the settings (Voices & study), or install speech-dispatcher "
+            self.say(_("No voice found: download one in Tools > Downloads, or install speech-dispatcher "
                        "or espeak-ng."), kind="error")
         elif r.startswith("error"):
             self.say(r, kind="error")
@@ -566,10 +577,15 @@ class Panel(QMainWindow):
                 self.say(win.notice_text.text(), kind="warning")
         return self._settings
 
+    def open_tool(self, key):
+        """A tool window (Downloads, Translate pictures, Saved translations, Game tools): not the settings."""
+        return self.settings().open_tool(key)
+
     def open_settings(self, page=None):
         win = self.settings()
-        if page:
-            win.show_page(page)
+        shown = win.show_page(page) if page else None
+        if shown is not None and shown is not win:
+            return             # an old page name that is a tool window (pictures, models) or About: that opened
         win.showNormal()
         win.raise_()
         win.activateWindow()

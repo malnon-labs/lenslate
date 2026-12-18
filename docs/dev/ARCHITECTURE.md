@@ -9,7 +9,7 @@ each module starts with a docstring that says what it is for. The other develope
 | Process | Runs on | What it does |
 |---|---|---|
 | **overlay daemon** (`lenslate.py`, class `Daemon`) | the system Python with the distro's PySide6 (or lenslate's own Qt on distros without one) | captures the picked area, draws the cards (`overlay.qml`, `overlay-x11.qml`), listens for commands (`lenslate start`, `quit`, ...) |
-| **settings window and tray** (`gui.py`, `lenslate gui`) | same | settings pages, presets, downloads, the tray menu |
+| **main window, settings and tray** (`companion.py` + `gui.py`, `lenslate gui`) | same | the main window (panel), the settings window, the tool windows (downloads, pictures, saved translations, game tools), the tray menu |
 | **setup window** (`firstrun.py`) | same | languages, preset with the hardware check, downloads |
 | **OCR helper** (`ocr_server.py`) | the *engine* environment (`requirements-engine.txt`) | RapidOCR + onnxruntime; keeps the models loaded and answers one JSON request per line |
 | **translator helper** (`mt_server.py`) | the engine environment | CTranslate2 + sentencepiece (quickmt, Sugoi) |
@@ -50,7 +50,7 @@ own text arrives at `hookserve.py`, which translates it with the same translator
 - `adaptive.py`: what makes the settings window fit any width: `Text` (a wrapping label that asks for its natural
   width), `Expander` (a folded group of settings) and `problems()`, the check `tests/test_adaptive_layout.py` runs on
   every page at several widths (no sideways scrolling, nothing cut off). `gui.Window.adapt()` switches the sidebar:
-  names (>= 980 px), icons (>= 700 px), or a ☰ Menu on top.
+  a sidebar with the page names (narrower below 980 px) or a ☰ Menu on top (below 700 px).
 - `hotkeys.py`, `notifications.py`, `appmenu.py`, `captureinfo.py`: desktop glue.
 
 ## Tests

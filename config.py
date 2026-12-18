@@ -351,7 +351,7 @@ SCHEMA = [
       choices=("compact", "normal", "roomy")),
     S("appearance.text", "normal", "", "Text size",
       "smaller, normal or bigger: the text in lenslate's windows (the cards over the game have their own size on the "
-      "Cards & timing page).", choices=("smaller", "normal", "bigger")),
+      "Cards page).", choices=("smaller", "normal", "bigger")),
     S("debug.enabled", False, "LENSLATE_DEBUG", "Debug log",
       "Print what lenslate does and record every refresh with its screenshot to ~/.cache/lenslate/debug/. "
       "Uses disk space; turn it off when not troubleshooting."),
