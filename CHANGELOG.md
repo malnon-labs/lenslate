@@ -14,6 +14,8 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   Appearance, Games, Pictures, Voices & study, Saved translations, Help & about), with a search box: type a word and
   only the pages that have it stay, the matching settings are marked and folds holding them open. No Home page any
   more; screen sharing and *Remember the area* moved to Cards & timing. Old page names still work with `--page=`.
+- The reading mode once called *Quick* is now **Standard** (Extra careful / Standard / Ultrafast), so it is not
+  mistaken for the Quick quality level.
 - Quality levels instead of the presets (the roadmap's redesign): **Quick** (quickmt, with Sugoi for Japanese; on
   the processor), **Balanced** (PLaMo 3 Translate 0.8B; Gemma 4 E2B where PLaMo lacks your language) and
   **Detailed** (Gemma 4 E4B with Extra careful reading; PLaMo for Chinese). Pick one in the window's Quality list or

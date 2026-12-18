@@ -321,10 +321,10 @@ def check(name, info=None, sources=None, target=None, downloads=True, llm=None):
         src = langs.sources(sources if sources is not None else cfgmod.get("translator.sources"))
         if "ja" not in src:
             out.append(_("Its reader (meikiocr) only reads Japanese; your source languages would be read badly. "
-                       "Quick reading reads every language."))
+                       "Standard reading reads every language."))
         elif "zh" in src:
             out.append(_("Its reader (meikiocr) only reads Japanese: Chinese text is read wrong (English is read by "
-                       "the normal reader). Quick reading reads every language."))
+                       "the normal reader). Standard reading reads every language."))
     if cfgmod.values_of(name)["translator.kind"] == "sugoi":
         src = langs.sources(sources if sources is not None else cfgmod.get("translator.sources"))
         tgt = (target or cfgmod.get("translator.language"))

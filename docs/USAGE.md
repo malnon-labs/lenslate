@@ -157,8 +157,8 @@ File > *Stop lenslate* frees its memory. The window uses `lenslate lines` and `l
 
 | Level | Translator | Reading | Cost |
 | --- | --- | --- | --- |
-| Quick | quickmt; Sugoi for Japanese into English | fast | 0.04-0.1 s a line, processor only |
-| Balanced | PLaMo 3 Translate 0.8B; Gemma 4 E2B into Portuguese or Spanish, or from Korean | fast | 0.2-0.4 s a line, 0.5-1.7 GB graphics memory |
+| Quick | quickmt; Sugoi for Japanese into English | Standard | 0.04-0.1 s a line, processor only |
+| Balanced | PLaMo 3 Translate 0.8B; Gemma 4 E2B into Portuguese or Spanish, or from Korean | Standard | 0.2-0.4 s a line, 0.5-1.7 GB graphics memory |
 | Detailed | Gemma 4 E4B (PLaMo for Chinese only) | Extra careful | 3.2 GB graphics memory, 5 GB download |
 
 *Graphics card use* (on Languages & quality; `lenslate preset nogpu|balanced|fastest`) is separate: the processor
@@ -247,23 +247,23 @@ with the Your PC panel estimating exactly the steps set. Change any step to make
 Custom). `lenslate level quick|balanced|detailed` and `lenslate preset nogpu|balanced|fastest` from the command
 line (old preset names light/fast still work).
 1. **Reading** (PaddleOCR PP-OCRv6 small models; quick finder PP-OCRv6 tiny), with a **CPU | GPU** switch:
-   *Quick* = the finder marks each line once (area shrunk to at most 1920 px), the reader reads only those boxes.
+   *Standard* = the finder marks each line once (area shrunk to at most 1920 px), the reader reads only those boxes.
    *Ultrafast* = meikiocr (trained on Japanese game text) finds and reads, English lines re-read by PaddleOCR;
    Japanese only, tiny UI text is missed. GPU = NVIDIA/CUDA (one-time 3.4 GB download; used only when the memory
    is free, otherwise the processor reads and a notice says why); Ultrafast on the GPU uses a 512 MB arena, batch 2.
    *Extra careful* (`[ocr] reading = "accurate"`) = a much bigger finder (PP-OCRv6 medium, 62 MB) looks at the
    whole area at full size, small text is re-read enlarged. It read every small line and pixel font of the test
-   screens (Quick missed about 1 small line in 14), but whole 1080p screens take 3-5 s on a desktop processor,
+   screens (Standard missed about 1 small line in 14), but whole 1080p screens take 3-5 s on a desktop processor,
    ~15-20 s on a laptop one, 0.2-7 s on the graphics card. (As plain *Careful*, with the small finder, it was hidden
-   from 2026-11-10 to 2026-12-17: it found nothing Quick missed.)
+   from 2026-11-10 to 2026-12-17: it found nothing Standard missed.)
 2. **Translator**: *Cheapest (quickmt)*, *Visual novel (quickmt + Sugoi)*, *Language model* (the chosen model;
    your own Ollama model too), *Online*. An "if the local translator fails, use online" box sits under it.
 
 | Preset | Reading | Runs on | Translator |
 | --- | --- | --- | --- |
-| No GPU | Quick | Processor | Cheapest (quickmt) |
-| Balanced (recommended) | Quick | Processor | Language model |
-| Fastest | Quick | Graphics card (NVIDIA) | Language model |
+| No GPU | Standard | Processor | Cheapest (quickmt) |
+| Balanced (recommended) | Standard | Processor | Language model |
+| Fastest | Standard | Graphics card (NVIDIA) | Language model |
 
 Presets never change the language model you chose or the typewriter wait (Overlay page). The setup window (or,
 without a desktop, the installer: `lenslate models get --needed`, then `models pick` / `models use`) offers the
@@ -375,7 +375,7 @@ Typewriter text
    read. A small spot that keeps changing by itself (a spinning "next" mark) is not counted as a change. Otherwise a fast text finder (PP-OCRv6 tiny detector) looks at the changed parts; only text whose own
    pixels changed is read again. Animated backgrounds and moving sprites next to unchanged text cost ~0.1-0.5 s.
    Areas that keep changing but hold nothing to translate are ignored for 30 s.
-3. Found lines go to the reader (Quick: the finder's boxes straight to the recogniser; small text is read again at
+3. Found lines go to the reader (Standard: the finder's boxes straight to the recogniser; small text is read again at
    2x). Pieces on one row are merged; a row continues the block above only when that row is full and does not end
    a sentence (real wrapped text). Menus, labels and separate dialogue lines stay separate cards. Implausible
    "text" (a sprite read as one huge character) is dropped; rows in different languages never merge.
@@ -420,7 +420,7 @@ checks 250 ms later and re-maps once.)
 
 ## Resources (RTX 4060 8 GB, Ryzen 5 5500, measured with a game running)
 - Idle / hidden: ~0. Auto on a quiet scene: ~4% of the machine. A tick with nothing new: ~0.13 s; a new dialogue
-  line: ~0.3-0.9 s. A whole 1080p screen: ~1-3 s Quick on the processor, ~0.2-0.6 s on the graphics card.
+  line: ~0.3-0.9 s. A whole 1080p screen: ~1-3 s Standard on the processor, ~0.2-0.6 s on the graphics card.
 - RAM: lenslate ~0.2-0.3 GB, OCR helper ~0.6-1 GB, model runner ~0.9 GB (model on the GPU). Language-model requests
   use a 4096-token context to keep GPU memory low.
 - Stylised logo lettering and thick outlined title fonts read badly (オプション -> オブション); normal UI and dialogue

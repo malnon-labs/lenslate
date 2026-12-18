@@ -166,7 +166,7 @@ def run(here, progress=lambda done, total, text="": None):
     try:
         boxes, _s = ocr.detect(img, _finder_side(img))
         ocr.read_lines(img, boxes)                     # warm up (model load)
-        progress(7, steps, "Dialogue box: Quick reading, processor")
+        progress(7, steps, "Dialogue box: Standard reading, processor")
         c, t = _cpu_s(ocr.proc.pid), time.time()
         for _ in range(2):
             boxes, _s = ocr.detect(img, _finder_side(img))
@@ -190,7 +190,7 @@ def run(here, progress=lambda done, total, text="": None):
         ocr.stop()
     res["ocr_gpu_all"] = res["cpu_gpu_all"] = res["ocr_gpu_fast"] = res["cpu_gpu_fast"] = None
     if ocrgpu.installed() and ocrgpu.allowed():
-        progress(13, steps, "Dialogue box: Extra careful and Quick, graphics card")
+        progress(13, steps, "Dialogue box: Extra careful and Standard, graphics card")
         gpu = dict(cpu, LENSLATE_OCR_GPU="all")
         ocr = None
         try:   # Extra careful and Quick apart: one failing (e.g. out of graphics memory) keeps the other's numbers
@@ -292,7 +292,7 @@ def measure_scenes(here, gpu, progress=lambda text, frac=0.0: None, repeats=3):
     # each helper gets its settings as env= (never os.environ: the GUI reads settings in this process)
     # one helper per reading mode, with that mode's models (Extra careful: the medium ones)
     runs_plan = [(d, m) for d in ["cpu"] + (["gpu"] if gpu else []) for m in ("accurate", "fast", "ultrafast")]
-    names = {"accurate": "Extra careful", "fast": "Quick", "ultrafast": "Ultrafast"}
+    names = {"accurate": "Extra careful", "fast": "Standard", "ultrafast": "Ultrafast"}
     for n, (dev, mode) in enumerate(runs_plan):
         env = {"LENSLATE_OCR_GPU": "all" if dev == "gpu" else "off",
                "LENSLATE_OCR_READER": "meiki" if mode == "ultrafast" else "paddle", **tf.ocr_models(mode)}

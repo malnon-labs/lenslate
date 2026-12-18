@@ -101,9 +101,9 @@ msgstr "图像模型（vlm）"
 msgid "Extra careful"
 msgstr "超精确"
 
-#: gui.py:231 gui.py:585 config.py:LEVELS[quick]
-msgid "Quick"
-msgstr "快速"
+#: gui.py:231 gui.py:585
+msgid "Standard"
+msgstr "标准"
 
 #: gui.py:231 gui.py:581
 msgid "Ultrafast"
@@ -182,8 +182,8 @@ msgid "A small finder model looks at the area once, shrunk to at most 1920 px, a
 msgstr "一个小型查找模型把区域看一遍（最多缩小到 1920 px），给每行画一个框。识别模型只逐行识别这些框，采用它的第一判断（不再复查）。整个 1080p 画面在处理器上约 0.5-1.2 秒，在显卡上约 0.2-0.4 秒。测试画面识别了 98%；约每 14 行小字漏掉 1 行，也会漏掉一些很大的标题。"
 
 #: gui.py:589
-msgid "A much bigger finder model looks at the whole area at full size, then the reader reads every line it found; small text is read again enlarged. Read every small line and pixel font in tests, where Quick missed about 1 in 14. MUCH SLOWER: whole 1080p screens took 3-5 s on a desktop processor (Ryzen 5 5500), ~15-20 s on a laptop one (i7-8750H) and 0.2-7 s on the graphics card (RTX 4060); its cards appear only when the whole area is done. A one-time 62 MB download."
-msgstr "一个大得多的查找模型以原尺寸查看整个区域，然后识别找到的每一行；小字会放大后再识别一次。测试中所有小字和像素字体都识别出来了（快速约每 14 行漏 1 行）。慢得多：整个 1080p 画面在台式机处理器（Ryzen 5 5500）上 3-5 秒，在笔记本处理器（i7-8750H）上 约 15-20 秒，在显卡（RTX 4060）上 0.2-7 秒；整个区域完成后才显示卡片。需要一次性下载 62 MB。"
+msgid "A much bigger finder model looks at the whole area at full size, then the reader reads every line it found; small text is read again enlarged. Read every small line and pixel font in tests, where Standard missed about 1 in 14. MUCH SLOWER: whole 1080p screens took 3-5 s on a desktop processor (Ryzen 5 5500), ~15-20 s on a laptop one (i7-8750H) and 0.2-7 s on the graphics card (RTX 4060); its cards appear only when the whole area is done. A one-time 62 MB download."
+msgstr "一个大得多的查找模型以原尺寸查看整个区域，然后识别找到的每一行；小字会放大后再识别一次。测试中所有小字和像素字体都识别出来了（标准约每 14 行漏 1 行）。慢得多：整个 1080p 画面在台式机处理器（Ryzen 5 5500）上 3-5 秒，在笔记本处理器（i7-8750H）上 约 15-20 秒，在显卡（RTX 4060）上 0.2-7 秒；整个区域完成后才显示卡片。需要一次性下载 62 MB。"
 
 #: gui.py:594
 msgid "Reading runs on"
@@ -194,8 +194,8 @@ msgid "The finder and the reader run on the processor (3 threads). No graphics m
 msgstr "查找和识别都在处理器上运行（3 线程）。不占显存；识别文字时游戏需要和它共享处理器。"
 
 #: gui.py:597
-msgid "The finder and the reader run on the NVIDIA card (CUDA): whole screens 2-3x faster with Quick and Ultrafast reading, and the processor stays almost idle. Extra careful reading gains less: 0.2-7 s a 1080p screen (on busy screens its big finder falls back to the processor). Needs ~0.7-1.2 GB of free graphics memory (checked when lenslate starts reading; if it is not free the processor reads and you get a notice) and a one-time 3.4 GB download."
-msgstr "查找和识别都在 NVIDIA 显卡（CUDA）上运行：使用快速和极速识别时整个画面快 2-3 倍，处理器几乎空闲。超精确识别收益较小：每个 1080p 画面 0.2-7 秒（复杂画面上其大型查找模型会退回处理器）。需要约 0.7-1.2 GB 空闲显存（lenslate 开始识别时检查；若不够则改用处理器识别并提示你）以及一次性下载 3.4 GB。"
+msgid "The finder and the reader run on the NVIDIA card (CUDA): whole screens 2-3x faster with Standard and Ultrafast reading, and the processor stays almost idle. Extra careful reading gains less: 0.2-7 s a 1080p screen (on busy screens its big finder falls back to the processor). Needs ~0.7-1.2 GB of free graphics memory (checked when lenslate starts reading; if it is not free the processor reads and you get a notice) and a one-time 3.4 GB download."
+msgstr "查找和识别都在 NVIDIA 显卡（CUDA）上运行：使用标准和极速识别时整个画面快 2-3 倍，处理器几乎空闲。超精确识别收益较小：每个 1080p 画面 0.2-7 秒（复杂画面上其大型查找模型会退回处理器）。需要约 0.7-1.2 GB 空闲显存（lenslate 开始识别时检查；若不够则改用处理器识别并提示你）以及一次性下载 3.4 GB。"
 
 #: gui.py:602 gui.py:3032 gui.py:3466 config.py:translator.kind
 msgid "Translator"
@@ -2582,12 +2582,12 @@ msgid "It needs %.1f GB of downloads, but only %.1f GB of disk space is free."
 msgstr "它需要下载 %.1f GB，但磁盘只剩 %.1f GB 空闲。"
 
 #: hwcheck.py:323
-msgid "Its reader (meikiocr) only reads Japanese; your source languages would be read badly. Quick reading reads every language."
-msgstr "它的识别器（meikiocr）只能读日文；你的源语言会被识别得很差。快速识别可以读所有语言。"
+msgid "Its reader (meikiocr) only reads Japanese; your source languages would be read badly. Standard reading reads every language."
+msgstr "它的识别器（meikiocr）只能读日文；你的源语言会被识别得很差。标准识别可以读所有语言。"
 
 #: hwcheck.py:326
-msgid "Its reader (meikiocr) only reads Japanese: Chinese text is read wrong (English is read by the normal reader). Quick reading reads every language."
-msgstr "它的识别器（meikiocr）只能读日文：中文会被识别错（英文由普通识别器读取）。快速识别可以读所有语言。"
+msgid "Its reader (meikiocr) only reads Japanese: Chinese text is read wrong (English is read by the normal reader). Standard reading reads every language."
+msgstr "它的识别器（meikiocr）只能读日文：中文会被识别错（英文由普通识别器读取）。标准识别可以读所有语言。"
 
 #: hwcheck.py:332
 msgid "Its dialogue translator (Sugoi) only knows Japanese; your languages would all use the plain processor translator, the same as No GPU."
@@ -2864,6 +2864,10 @@ msgstr "在显卡上识别和翻译：整屏速度约快 2 倍，处理器几乎
 #: config.py:PRESETS[fastest]
 msgid "NVIDIA only. More graphics memory (reading ~0.7-1.2 GB + the language model) and a one-time 3.4 GB download. When that memory is not free, the processor reads instead (you get a notice)."
 msgstr "仅限 NVIDIA。占用更多显存（识别约 0.7-1.2 GB + 语言模型），并需一次性下载 3.4 GB。显存不足时改由处理器识别（会有提示）。"
+
+#: config.py:LEVELS[quick]
+msgid "Quick"
+msgstr "快速"
 
 #: config.py:LEVELS[quick]
 msgid "Small translators on the processor (quickmt; Sugoi for Japanese dialogue): 0.04-0.1 s a line, no graphics card needed."
@@ -3230,8 +3234,8 @@ msgid "Big text (4K screens)"
 msgstr "大字（4K 屏幕）"
 
 #: config.py:ocr.big_text
-msgid "normal = text is read at its own size. half = areas whose text is taller than about 48 pixels (menus and dialogue on a 4K screen, or very large game fonts) are read at half size, where the reader still sees it as large as 1080p text. Helps the careful (accurate) full reads: a whole 4K screen with Balanced measured 11.7 s -> 10.5 s. Fast reading already reads each found line at a fixed size, so it gains nothing. Off by default."
-msgstr "normal = 按文字原尺寸识别。half = 文字高于约 48 像素的区域（4K 屏幕上的菜单和对话，或很大的游戏字体）以一半尺寸识别，识别器看到的仍相当于 1080p 文字大小。对精确（accurate）全屏识别有帮助：在 Balanced 下一个完整 4K 画面从 11.7 秒降到 10.5 秒。快速识别本来就以固定尺寸识别每一行，所以没有收益。默认关闭。"
+msgid "normal = text is read at its own size. half = areas whose text is taller than about 48 pixels (menus and dialogue on a 4K screen, or very large game fonts) are read at half size, where the reader still sees it as large as 1080p text. Helps the careful (accurate) full reads: a whole 4K screen with Balanced measured 11.7 s -> 10.5 s. Standard (fast) reading already reads each found line at a fixed size, so it gains nothing. Off by default."
+msgstr "normal = 按文字原尺寸识别。half = 文字高于约 48 像素的区域（4K 屏幕上的菜单和对话，或很大的游戏字体）以一半尺寸识别，识别器看到的仍相当于 1080p 文字大小。对精确（accurate）全屏识别有帮助：在 Balanced 下一个完整 4K 画面从 11.7 秒降到 10.5 秒。标准（fast）识别本来就以固定尺寸识别每一行，所以没有收益。默认关闭。"
 
 #: config.py:ocr.vlm_model
 msgid "Image model (vlm)"

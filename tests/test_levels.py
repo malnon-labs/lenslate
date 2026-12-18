@@ -76,3 +76,18 @@ class DetailedModel(unittest.TestCase):
         self.assertEqual(m.gguf, ("unsloth/gemma-4-E4B-it-GGUF", "gemma-4-E4B-it-Q4_K_M.gguf"))
         self.assertNotEqual(models.revision(m.gguf[0]), "main")
         self.assertTrue(m.can)
+
+
+class NoNameUsedTwice(unittest.TestCase):
+    def test_reading_modes_and_quality_levels_have_different_names(self):
+        import gui
+        reading = set(gui.CHOICE_LABELS["ocr.reading"].values())
+        levels = {cfgmod.LEVELS[n]["label"] for n in cfgmod.LEVEL_ORDER}
+        steps = {lab for _t, k, opts in gui.STEPS if k == "ocr.reading" for _v, lab, _x in opts}
+        self.assertTrue(steps)
+        self.assertEqual((reading | steps) & levels, set())
+
+    def test_no_text_calls_the_reading_quick(self):
+        import i18n
+        said = [m.id for m in i18n.entries() if any(w in m.id for w in ("Quick reading", "Quick and", "Quick missed"))]
+        self.assertEqual(said, [])

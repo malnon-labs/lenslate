@@ -101,9 +101,9 @@ msgstr "画像モデル（vlm）"
 msgid "Extra careful"
 msgstr "超丁寧"
 
-#: gui.py:231 gui.py:585 config.py:LEVELS[quick]
-msgid "Quick"
-msgstr "Quick"
+#: gui.py:231 gui.py:585
+msgid "Standard"
+msgstr "標準"
 
 #: gui.py:231 gui.py:581
 msgid "Ultrafast"
@@ -182,8 +182,8 @@ msgid "A small finder model looks at the area once, shrunk to at most 1920 px, a
 msgstr "小さな検出モデルが領域を一度だけ見て（最大 1920 px に縮小）、各行を枠で囲みます。読み取りモデルはその枠だけを 1 行ずつ読み、最初の答えを採用します（見直しなし）。1080p の画面全体でプロセッサーなら約 0.5〜1.2 秒、グラフィックカードなら約 0.2〜0.4 秒。テスト画面の 98% を読み取り、小さな行の約 14 行に 1 行と、とても大きなタイトルの一部は読み落とします。"
 
 #: gui.py:589
-msgid "A much bigger finder model looks at the whole area at full size, then the reader reads every line it found; small text is read again enlarged. Read every small line and pixel font in tests, where Quick missed about 1 in 14. MUCH SLOWER: whole 1080p screens took 3-5 s on a desktop processor (Ryzen 5 5500), ~15-20 s on a laptop one (i7-8750H) and 0.2-7 s on the graphics card (RTX 4060); its cards appear only when the whole area is done. A one-time 62 MB download."
-msgstr "ずっと大きな検出モデルが領域全体を原寸で見て、見つけた行をすべて読み取ります。小さな文字は拡大してもう一度読みます。テストでは小さな行もドット文字もすべて読めました（Quick は約 14 行に 1 行を読み落とし）。とても遅い：1080p の画面全体でデスクトップのプロセッサー（Ryzen 5 5500）で 3〜5 秒、ノート PC のプロセッサー（i7-8750H）で 約 15〜20 秒、グラフィックカード（RTX 4060）で 0.2〜7 秒。カードは領域全体が終わってから表示されます。初回だけ 62 MB のダウンロード。"
+msgid "A much bigger finder model looks at the whole area at full size, then the reader reads every line it found; small text is read again enlarged. Read every small line and pixel font in tests, where Standard missed about 1 in 14. MUCH SLOWER: whole 1080p screens took 3-5 s on a desktop processor (Ryzen 5 5500), ~15-20 s on a laptop one (i7-8750H) and 0.2-7 s on the graphics card (RTX 4060); its cards appear only when the whole area is done. A one-time 62 MB download."
+msgstr "ずっと大きな検出モデルが領域全体を原寸で見て、見つけた行をすべて読み取ります。小さな文字は拡大してもう一度読みます。テストでは小さな行もドット文字もすべて読めました（標準は約 14 行に 1 行を読み落とし）。とても遅い：1080p の画面全体でデスクトップのプロセッサー（Ryzen 5 5500）で 3〜5 秒、ノート PC のプロセッサー（i7-8750H）で 約 15〜20 秒、グラフィックカード（RTX 4060）で 0.2〜7 秒。カードは領域全体が終わってから表示されます。初回だけ 62 MB のダウンロード。"
 
 #: gui.py:594
 msgid "Reading runs on"
@@ -194,8 +194,8 @@ msgid "The finder and the reader run on the processor (3 threads). No graphics m
 msgstr "検出も読み取りもプロセッサーで動きます（3 スレッド）。グラフィックメモリは使わず、文字を読む間はゲームとプロセッサーを分け合います。"
 
 #: gui.py:597
-msgid "The finder and the reader run on the NVIDIA card (CUDA): whole screens 2-3x faster with Quick and Ultrafast reading, and the processor stays almost idle. Extra careful reading gains less: 0.2-7 s a 1080p screen (on busy screens its big finder falls back to the processor). Needs ~0.7-1.2 GB of free graphics memory (checked when lenslate starts reading; if it is not free the processor reads and you get a notice) and a one-time 3.4 GB download."
-msgstr "検出も読み取りも NVIDIA のカード（CUDA）で動きます：Quick と Ultrafast で画面全体が 2〜3 倍速く、プロセッサーはほぼ空きます。超丁寧な読み取りはそれほど速くなりません：1080p の画面 1 枚で 0.2〜7 秒（込み入った画面では大きな検出モデルがプロセッサーに戻ります）。空きグラフィックメモリ約 0.7〜1.2 GB（lenslate が読み始めるときに確認し、足りなければプロセッサーで読んでお知らせします）と、初回だけ 3.4 GB のダウンロードが必要です。"
+msgid "The finder and the reader run on the NVIDIA card (CUDA): whole screens 2-3x faster with Standard and Ultrafast reading, and the processor stays almost idle. Extra careful reading gains less: 0.2-7 s a 1080p screen (on busy screens its big finder falls back to the processor). Needs ~0.7-1.2 GB of free graphics memory (checked when lenslate starts reading; if it is not free the processor reads and you get a notice) and a one-time 3.4 GB download."
+msgstr "検出も読み取りも NVIDIA のカード（CUDA）で動きます：標準と Ultrafast で画面全体が 2〜3 倍速く、プロセッサーはほぼ空きます。超丁寧な読み取りはそれほど速くなりません：1080p の画面 1 枚で 0.2〜7 秒（込み入った画面では大きな検出モデルがプロセッサーに戻ります）。空きグラフィックメモリ約 0.7〜1.2 GB（lenslate が読み始めるときに確認し、足りなければプロセッサーで読んでお知らせします）と、初回だけ 3.4 GB のダウンロードが必要です。"
 
 #: gui.py:602 gui.py:3032 gui.py:3466 config.py:translator.kind
 msgid "Translator"
@@ -2582,12 +2582,12 @@ msgid "It needs %.1f GB of downloads, but only %.1f GB of disk space is free."
 msgstr "%.1f GB のダウンロードが必要ですが、ディスクの空きは %.1f GB しかありません。"
 
 #: hwcheck.py:323
-msgid "Its reader (meikiocr) only reads Japanese; your source languages would be read badly. Quick reading reads every language."
-msgstr "読み取り（meikiocr）は日本語しか読めません。選んだ元の言語はうまく読めません。Quick 読み取りはすべての言語を読めます。"
+msgid "Its reader (meikiocr) only reads Japanese; your source languages would be read badly. Standard reading reads every language."
+msgstr "読み取り（meikiocr）は日本語しか読めません。選んだ元の言語はうまく読めません。標準読み取りはすべての言語を読めます。"
 
 #: hwcheck.py:326
-msgid "Its reader (meikiocr) only reads Japanese: Chinese text is read wrong (English is read by the normal reader). Quick reading reads every language."
-msgstr "読み取り（meikiocr）は日本語しか読めません：中国語は誤って読まれます（英語は通常の読み取りで読みます）。Quick 読み取りはすべての言語を読めます。"
+msgid "Its reader (meikiocr) only reads Japanese: Chinese text is read wrong (English is read by the normal reader). Standard reading reads every language."
+msgstr "読み取り（meikiocr）は日本語しか読めません：中国語は誤って読まれます（英語は通常の読み取りで読みます）。標準読み取りはすべての言語を読めます。"
 
 #: hwcheck.py:332
 msgid "Its dialogue translator (Sugoi) only knows Japanese; your languages would all use the plain processor translator, the same as No GPU."
@@ -2864,6 +2864,10 @@ msgstr "読み取りも翻訳もグラフィックカードで：画面全体が
 #: config.py:PRESETS[fastest]
 msgid "NVIDIA only. More graphics memory (reading ~0.7-1.2 GB + the language model) and a one-time 3.4 GB download. When that memory is not free, the processor reads instead (you get a notice)."
 msgstr "NVIDIA のみ。ビデオメモリをより多く使い（読み取り約 0.7〜1.2 GB ＋言語モデル）、1 回だけ 3.4 GB のダウンロードがあります。そのメモリが空いていないときはプロセッサーが代わりに読み取ります（通知が出ます）。"
+
+#: config.py:LEVELS[quick]
+msgid "Quick"
+msgstr "Quick"
 
 #: config.py:LEVELS[quick]
 msgid "Small translators on the processor (quickmt; Sugoi for Japanese dialogue): 0.04-0.1 s a line, no graphics card needed."
@@ -3230,8 +3234,8 @@ msgid "Big text (4K screens)"
 msgstr "大きな文字（4K 画面）"
 
 #: config.py:ocr.big_text
-msgid "normal = text is read at its own size. half = areas whose text is taller than about 48 pixels (menus and dialogue on a 4K screen, or very large game fonts) are read at half size, where the reader still sees it as large as 1080p text. Helps the careful (accurate) full reads: a whole 4K screen with Balanced measured 11.7 s -> 10.5 s. Fast reading already reads each found line at a fixed size, so it gains nothing. Off by default."
-msgstr "normal = 文字をそのままの大きさで読みます。half = 文字の高さが約 48 ピクセルを超える範囲（4K 画面のメニューや会話、とても大きなゲームのフォント）を半分の大きさで読みます。それでも 1080p の文字と同じくらいの大きさに見えます。丁寧な（accurate）全体読み取りに効果があり、Balanced で 4K 画面全体が 11.7 秒 -> 10.5 秒になりました。高速読み取りはもともと各行を固定の大きさで読むので効果はありません。既定はオフ。"
+msgid "normal = text is read at its own size. half = areas whose text is taller than about 48 pixels (menus and dialogue on a 4K screen, or very large game fonts) are read at half size, where the reader still sees it as large as 1080p text. Helps the careful (accurate) full reads: a whole 4K screen with Balanced measured 11.7 s -> 10.5 s. Standard (fast) reading already reads each found line at a fixed size, so it gains nothing. Off by default."
+msgstr "normal = 文字をそのままの大きさで読みます。half = 文字の高さが約 48 ピクセルを超える範囲（4K 画面のメニューや会話、とても大きなゲームのフォント）を半分の大きさで読みます。それでも 1080p の文字と同じくらいの大きさに見えます。丁寧な（accurate）全体読み取りに効果があり、Balanced で 4K 画面全体が 11.7 秒 -> 10.5 秒になりました。標準（fast）の読み取りはもともと各行を固定の大きさで読むので効果はありません。既定はオフ。"
 
 #: config.py:ocr.vlm_model
 msgid "Image model (vlm)"

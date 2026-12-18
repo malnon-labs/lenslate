@@ -228,7 +228,7 @@ CHOICE_LABELS = {
     "translator.device": {"auto": N_("Automatic"), "gpu": N_("Graphics card"), "cpu": N_("Processor")},
     "translator.online_provider": {"google": "Google", "bing": "Bing", "yandex": "Yandex", "deepl": "DeepL"},
     "ocr.engine": {"ocr": N_("Text reader (OCR)"), "vlm": N_("Picture model (vlm)")},
-    "ocr.reading": {"accurate": N_("Extra careful"), "fast": N_("Quick"), "ultrafast": N_("Ultrafast")},
+    "ocr.reading": {"accurate": N_("Extra careful"), "fast": N_("Standard"), "ultrafast": N_("Ultrafast")},
     "ocr.gpu": {"off": N_("Processor"), "reader": N_("Reader on the graphics card"), "all": N_("Graphics card")},
     "ocr.big_text": {"normal": N_("Normal"), "half": N_("Half size")},
     "capture.backend": {"auto": N_("Automatic"), "portal": N_("Screen sharing (portal)")},
@@ -582,20 +582,20 @@ STEPS = (
          "them (long lines in pieces). Whole 1080p screens in ~0.3-0.9 s on the processor, ~0.1-0.5 s on the "
          "graphics card. Japanese only: English lines are read again by the normal reader, Chinese comes out "
          "wrong; tiny text and version numbers are missed."),
-        ("fast", "Quick", "A small finder model looks at the area once, shrunk to at most 1920 px, and draws a box "
+        ("fast", "Standard", "A small finder model looks at the area once, shrunk to at most 1920 px, and draws a box "
          "around each line. The reader reads only those boxes, line by line, and keeps its best guess (no second "
          "look). Whole 1080p screens in ~0.5-1.2 s on the processor, ~0.2-0.4 s on the graphics card. Read 98% "
          "of the test screens; about 1 small line in 14 and some very big titles are missed."),
         ("accurate", "Extra careful", "A much bigger finder model looks at the whole area at full size, then the "
          "reader reads every line it found; small text is read again enlarged. Read every small line and pixel "
-         "font in tests, where Quick missed about 1 in 14. MUCH SLOWER: whole 1080p screens took 3-5 s on a "
+         "font in tests, where Standard missed about 1 in 14. MUCH SLOWER: whole 1080p screens took 3-5 s on a "
          "desktop processor (Ryzen 5 5500), ~15-20 s on a laptop one (i7-8750H) and 0.2-7 s on the "
          "graphics card (RTX 4060); its cards appear only when the whole area is done. A one-time 62 MB download."))),
     ("Reading runs on", "ocr.gpu", (
         ("off", "Processor", "The finder and the reader run on the processor (3 threads). No graphics memory; the "
          "game shares the processor while text is read."),
         ("all", "Graphics card", "The finder and the reader run on the NVIDIA card (CUDA): whole screens 2-3x faster "
-         "with Quick and Ultrafast reading, and the processor stays almost idle. Extra careful reading gains less: "
+         "with Standard and Ultrafast reading, and the processor stays almost idle. Extra careful reading gains less: "
          "0.2-7 s a 1080p screen (on busy screens its big finder falls back to the processor). Needs ~0.7-1.2 GB of free "
          "graphics memory (checked when lenslate starts reading; if it is not free the processor reads and you "
          "get a notice) and a one-time 3.4 GB download."))),
@@ -650,7 +650,7 @@ OPTION_LIMITS = {
     ("ocr.gpu", "all"): lambda src, tgt, nv: None if nv else _("Needs an NVIDIA graphics card; none was found."),
 }
 # options not shown at all (other blocked options are shown greyed out). Careful reading was here from 2026-11-10 (it
-# found nothing Quick missed on 18 screens); it came back 2026-12-17 as Extra careful, with a bigger finder model
+# found nothing Standard reading missed on 18 screens); it came back 2026-12-17 as Extra careful, with a bigger finder model
 RETIRED = set()
 STEP_FALLBACK = {"ocr.reading": ("fast", "accurate"), "translator.kind": ("mt", "llm", "online"),   # first that fits
                  "ocr.gpu": ("off",)}

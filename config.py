@@ -312,7 +312,7 @@ SCHEMA = [
       "normal = text is read at its own size. half = areas whose text is taller than about 48 pixels (menus and "
       "dialogue on a 4K screen, or very large game fonts) are read at half size, where the reader still sees it as "
       "large as 1080p text. Helps the careful (accurate) full reads: a whole 4K screen with Balanced measured "
-      "11.7 s -> 10.5 s. Fast reading already reads each found line at a fixed size, so it gains nothing. Off by "
+      "11.7 s -> 10.5 s. Standard (fast) reading already reads each found line at a fixed size, so it gains nothing. Off by "
       "default.",
       choices=("normal", "half")),
     S("ocr.vlm_model", "qwen3-vl:4b-instruct", "LENSLATE_VLM_MODEL", "Image model (vlm)",

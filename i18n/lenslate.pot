@@ -100,8 +100,8 @@ msgstr ""
 msgid "Extra careful"
 msgstr ""
 
-#: gui.py:231 gui.py:585 config.py:LEVELS[quick]
-msgid "Quick"
+#: gui.py:231 gui.py:585
+msgid "Standard"
 msgstr ""
 
 #: gui.py:231 gui.py:581
@@ -181,7 +181,7 @@ msgid "A small finder model looks at the area once, shrunk to at most 1920 px, a
 msgstr ""
 
 #: gui.py:589
-msgid "A much bigger finder model looks at the whole area at full size, then the reader reads every line it found; small text is read again enlarged. Read every small line and pixel font in tests, where Quick missed about 1 in 14. MUCH SLOWER: whole 1080p screens took 3-5 s on a desktop processor (Ryzen 5 5500), ~15-20 s on a laptop one (i7-8750H) and 0.2-7 s on the graphics card (RTX 4060); its cards appear only when the whole area is done. A one-time 62 MB download."
+msgid "A much bigger finder model looks at the whole area at full size, then the reader reads every line it found; small text is read again enlarged. Read every small line and pixel font in tests, where Standard missed about 1 in 14. MUCH SLOWER: whole 1080p screens took 3-5 s on a desktop processor (Ryzen 5 5500), ~15-20 s on a laptop one (i7-8750H) and 0.2-7 s on the graphics card (RTX 4060); its cards appear only when the whole area is done. A one-time 62 MB download."
 msgstr ""
 
 #: gui.py:594
@@ -193,7 +193,7 @@ msgid "The finder and the reader run on the processor (3 threads). No graphics m
 msgstr ""
 
 #: gui.py:597
-msgid "The finder and the reader run on the NVIDIA card (CUDA): whole screens 2-3x faster with Quick and Ultrafast reading, and the processor stays almost idle. Extra careful reading gains less: 0.2-7 s a 1080p screen (on busy screens its big finder falls back to the processor). Needs ~0.7-1.2 GB of free graphics memory (checked when lenslate starts reading; if it is not free the processor reads and you get a notice) and a one-time 3.4 GB download."
+msgid "The finder and the reader run on the NVIDIA card (CUDA): whole screens 2-3x faster with Standard and Ultrafast reading, and the processor stays almost idle. Extra careful reading gains less: 0.2-7 s a 1080p screen (on busy screens its big finder falls back to the processor). Needs ~0.7-1.2 GB of free graphics memory (checked when lenslate starts reading; if it is not free the processor reads and you get a notice) and a one-time 3.4 GB download."
 msgstr ""
 
 #: gui.py:602 gui.py:3032 gui.py:3466 config.py:translator.kind
@@ -2562,11 +2562,11 @@ msgid "It needs %.1f GB of downloads, but only %.1f GB of disk space is free."
 msgstr ""
 
 #: hwcheck.py:323
-msgid "Its reader (meikiocr) only reads Japanese; your source languages would be read badly. Quick reading reads every language."
+msgid "Its reader (meikiocr) only reads Japanese; your source languages would be read badly. Standard reading reads every language."
 msgstr ""
 
 #: hwcheck.py:326
-msgid "Its reader (meikiocr) only reads Japanese: Chinese text is read wrong (English is read by the normal reader). Quick reading reads every language."
+msgid "Its reader (meikiocr) only reads Japanese: Chinese text is read wrong (English is read by the normal reader). Standard reading reads every language."
 msgstr ""
 
 #: hwcheck.py:332
@@ -2841,6 +2841,10 @@ msgstr ""
 
 #: config.py:PRESETS[fastest]
 msgid "NVIDIA only. More graphics memory (reading ~0.7-1.2 GB + the language model) and a one-time 3.4 GB download. When that memory is not free, the processor reads instead (you get a notice)."
+msgstr ""
+
+#: config.py:LEVELS[quick]
+msgid "Quick"
 msgstr ""
 
 #: config.py:LEVELS[quick]
@@ -3208,7 +3212,7 @@ msgid "Big text (4K screens)"
 msgstr ""
 
 #: config.py:ocr.big_text
-msgid "normal = text is read at its own size. half = areas whose text is taller than about 48 pixels (menus and dialogue on a 4K screen, or very large game fonts) are read at half size, where the reader still sees it as large as 1080p text. Helps the careful (accurate) full reads: a whole 4K screen with Balanced measured 11.7 s -> 10.5 s. Fast reading already reads each found line at a fixed size, so it gains nothing. Off by default."
+msgid "normal = text is read at its own size. half = areas whose text is taller than about 48 pixels (menus and dialogue on a 4K screen, or very large game fonts) are read at half size, where the reader still sees it as large as 1080p text. Helps the careful (accurate) full reads: a whole 4K screen with Balanced measured 11.7 s -> 10.5 s. Standard (fast) reading already reads each found line at a fixed size, so it gains nothing. Off by default."
 msgstr ""
 
 #: config.py:ocr.vlm_model
