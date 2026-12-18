@@ -49,10 +49,13 @@ class Store(unittest.TestCase):
 
 class InTheWindow(unittest.TestCase):
     def setUp(self):
+        from PySide6.QtGui import QGuiApplication
+        QApplication.instance() or QApplication(["t"])
+        self.sc = QGuiApplication.primaryScreen().name()     # (areas on monitors that are gone are left out)
         self.addCleanup(lastarea.forget_recent)
         lastarea.forget_recent()
-        lastarea.add_recent("DP-1", [10, 20, 640, 120])
-        lastarea.add_recent("DP-2", [0, 0, 1920, 400])
+        lastarea.add_recent(self.sc, [10, 20, 640, 120])
+        lastarea.add_recent(self.sc, [0, 0, 1920, 400])
 
     def make(self, overlay):
         import companion
@@ -68,15 +71,15 @@ class InTheWindow(unittest.TestCase):
         p = self.make(o)
         p.recent_menu.aboutToShow.emit()
         acts = [a for a in p.recent_menu.actions() if a.data()]
-        self.assertEqual([a.text() for a in acts], ["1920×400 on DP-2", "640×120 on DP-1"])
+        self.assertEqual([a.text() for a in acts], ["1920×400 on %s" % self.sc, "640×120 on %s" % self.sc])
         acts[1].trigger()
-        self.assertIn("region 10 20 640 120 DP-1", o.sent)
+        self.assertIn("region 10 20 640 120 %s" % self.sc, o.sent)
 
     def test_not_running_starts_lenslate_with_that_area(self):
         p = self.make(FakeOverlay())
         p.recent_menu.aboutToShow.emit()
         [a for a in p.recent_menu.actions() if a.data()][0].trigger()
-        self.assertEqual(self.ran, [("region", "0", "0", "1920", "400", "DP-2")])
+        self.assertEqual(self.ran, [("region", "0", "0", "1920", "400", self.sc)])
 
     def test_the_idle_view_offers_them_under_pick(self):
         p = self.make(FakeOverlay())

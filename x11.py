@@ -94,6 +94,7 @@ def _open():
             ("XDefaultScreen", c_int, [c_void_p]),
             ("XChangeProperty", c_int, [c_void_p, c_ulong, c_ulong, c_ulong, c_int, c_int, c_void_p, c_int]),
             ("XRaiseWindow", c_int, [c_void_p, c_ulong]),
+            ("XSetInputFocus", c_int, [c_void_p, c_ulong, c_int, c_ulong]),
             ("XQueryTree", c_int, [c_void_p, c_ulong, POINTER(c_ulong), POINTER(c_ulong), POINTER(c_void_p),
                                    POINTER(c_uint)]),
             ("XGetWindowAttributes", c_int, [c_void_p, c_ulong, POINTER(_XWindowAttributes)])):
@@ -269,6 +270,14 @@ def raise_window(wid):
     with _LOCK:
         if _open():
             _X.XRaiseWindow(_DPY, wid)
+            _ok()
+
+
+def focus_window(wid):
+    """Give the keyboard back to a window (the game, after a fix typed in the bar on the cards)."""
+    with _LOCK:
+        if _open():
+            _X.XSetInputFocus(_DPY, wid, 2, 0)     # RevertToParent, CurrentTime
             _ok()
 
 

@@ -1336,10 +1336,13 @@ class Window(QWidget):
         self.say(_("%s preset. %s Trade-off: %s") % (_(p["label"]), _(p["summary"]), _(p["tradeoff"])))
         QTimer.singleShot(0, self.offer_model)
 
-    def pick_level(self, name):
+    def pick_level(self, name, check=True):
         """Quick / Balanced / Detailed: the translator, its model and the reading (where it runs is kept)."""
         self._click_log("level %s" % name)
         if self.measuring():
+            self.rebuild_pages()
+            return
+        if check and not self.level_fits(name):
             self.rebuild_pages()
             return
         try:
@@ -1392,10 +1395,25 @@ class Window(QWidget):
         v.addWidget(holder)
         return w
 
+    def level_fits(self, name):
+        """The same hardware check as for Graphics card use, for a quality level: warn and ask. True = go ahead."""
+        import hwcheck
+        problems = hwcheck.check(hwcheck.with_choice(cfgmod.level_values(name)), downloads=False)
+        if not problems:
+            return True
+        label = _(cfgmod.LEVELS[name]["label"])
+        box = QMessageBox(QMessageBox.Warning, _("Check this quality"), _("%s may not suit this PC:\n\n%s") % (
+            label, "\n\n".join("• " + t for t in problems)), parent=self)
+        keep = set_role(box.addButton(_("Use %s anyway") % label, QMessageBox.AcceptRole), "secondary")
+        box.addButton(QMessageBox.Cancel)
+        box.exec()
+        return box.clickedButton() is keep
+
     def preset_fits(self, name):
         """Hardware check (roadmap step 5): warn and ask; never switch by itself. True = go ahead with this preset."""
         import hwcheck
-        problems = hwcheck.check(name, downloads=False)
+        # judged with the quality kept (since 0.6 this row only says where things run)
+        problems = hwcheck.check(hwcheck.with_choice(cfgmod.PRESETS[name]["values"]), downloads=False)
         if not problems:
             return True
         rec, _why = hwcheck.recommend(llm=cfgmod.get("translator.llm_model"))
@@ -1452,8 +1470,8 @@ class Window(QWidget):
         if r == QMessageBox.Yes:
             self.show_page("Models")   # download runs there
             self._model_action(m)
-        else:
-            self.pick_level("quick")
+        else:     # (no second question: refusing Quick here would leave a model that is not downloaded)
+            self.pick_level("quick", check=False)
 
     def _hidden_panel(self):
         """The panel to talk through while this window is closed (it opens on demand; messages must not vanish)."""
@@ -1686,8 +1704,9 @@ class Window(QWidget):
         mine = self._custom_steps()
         if cur == "custom":     # remember the user's own combination, so the Custom button can bring it back
             now = cfgmod.values_of("current")
-            self.gui_state.setValue("custom_steps", json.dumps({k: now[k] for k in ("ocr.reading", "ocr.gpu",
-                                                                                     "translator.kind")}))
+            # (since 0.6 this row says only where things run: the quality is not part of it)
+            self.gui_state.setValue("custom_steps", json.dumps({"ocr.gpu": now["ocr.gpu"],
+                                                                "translator.device": cfgmod.get("translator.device")}))
             mine = self._custom_steps()
         c = QPushButton(_("Custom"))
         c.setCheckable(True)
@@ -1715,11 +1734,16 @@ class Window(QWidget):
             d = json.loads(self.gui_state.value("custom_steps", "") or "null")
         except ValueError:
             return None
-        return d if isinstance(d, dict) and d else None
+        if not isinstance(d, dict):
+            return None
+        d = {k: v for k, v in d.items() if k in ("ocr.gpu", "translator.device")}   # (saved before 0.6: more keys)
+        return d or None
 
     @staticmethod
     def _describe_steps(d):
         names = {k: {v: lab for v, lab, _t in opts} for _title, k, opts in STEPS}
+        names["translator.device"] = {"gpu": _("translator on the graphics card"), "cpu": _("translator on the processor"),
+                                      "auto": _("translator where it is fastest")}
         return ", ".join(names[k].get(v, v) for k, v in d.items() if k in names)
 
     def restore_custom(self):

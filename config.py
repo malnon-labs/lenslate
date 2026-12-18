@@ -627,11 +627,15 @@ def _render(data):
 
 
 def migrate():
-    """Old ~/.config/lenslate/config.json (opacity, translator, llm_model) -> config.toml, once."""
+    """Old ~/.config/lenslate/config.json (opacity, translator, llm_model) -> config.toml, once. And 0.6: a No GPU
+    preset from before kept the language model off the card through its translator; now that the preset says only
+    where things run, it says so with translator.device = cpu."""
     old = os.path.join(CONFIG_DIR, "config.json")
     if os.path.exists(CONFIG_PATH) or not os.path.exists(old):
         if not os.path.exists(CONFIG_PATH):
             write({})
+        elif file_value("general.preset") == "nogpu" and file_value("translator.device") is None:
+            set("translator.device", "cpu")
         return
     import json
     try:

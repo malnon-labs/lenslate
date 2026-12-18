@@ -355,9 +355,10 @@ def images_4k(images, out):
 def _apply_env(preset):
     """The preset's settings as environment overrides (config.toml is not changed)."""
     import config as cfgmod
-    v = cfgmod.PRESETS[preset]["values"]
+    v = cfgmod.values_of(preset)      # (since 0.6 the translator a preset stands for is in its "assumes")
     env = {"LENSLATE_READING": v.get("ocr.reading", "accurate"), "LENSLATE_OCR_GPU": v.get("ocr.gpu", "off"),
-           "LENSLATE_TRANSLATOR": v["translator.kind"], "LENSLATE_SETTLE": str(v.get("refresh.settle_step", 0.0))}
+           "LENSLATE_TRANSLATOR": v["translator.kind"], "LENSLATE_SETTLE": str(v.get("refresh.settle_step", 0.0)),
+           "LENSLATE_DEVICE": v.get("translator.device", "auto")}
     if v.get("translator.llm_model"):
         env["LENSLATE_MODEL"] = v["translator.llm_model"]
     os.environ.update(env)

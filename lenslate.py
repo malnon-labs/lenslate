@@ -2516,6 +2516,7 @@ class QmlWindow:
 
 class Daemon(QObject):
     whole = False          # the area is a whole window, picked with a click
+    bar_pointer_got = Signal(object)    # the pointer, asked off the GUI thread for the bar on the cards
 
     _parked = False         # the cards are put away while another window covers the area
     _told_focus = False     # said once per area that the game window must be focused
@@ -2556,6 +2557,8 @@ class Daemon(QObject):
         self.bar_timer = QTimer(self)
         self.bar_timer.setInterval(250)
         self.bar_timer.timeout.connect(self.follow_bar)
+        self.bar_pointer_got.connect(self._bar_got)
+        self._bar_asking, self._bar_misses, self._bar_blind = False, 0, False
         import speech
         speech.on_event = lambda **what: trace("speech", **what)
         self._traced_settings = settings_snapshot() if LOG is not None and LOG.on else None
@@ -2674,6 +2677,8 @@ class Daemon(QObject):
             if w < 8 or h < 8:
                 return "region too small"
             named = [sc for sc in QGuiApplication.screens() if len(parts) > 5 and sc.name() == parts[5]]
+            if len(parts) > 5 and not named:     # (a recent area on a monitor that is not connected now)
+                return "error: monitor %s is not connected" % parts[5]
             self.screen = named[0] if named else mouse_screen()
             dbg("screens", [(sc.name(), sc.geometry().getRect()) for sc in QGuiApplication.screens()], "using", self.screen.name())
             self.on_chosen(QRect(x, y, w, h)); return "ok"
@@ -3082,6 +3087,7 @@ class Daemon(QObject):
         self.overlay.set("showCards", True)
         self.overlay.place(self.screen)
         self._remembered = None
+        self._bar_blind, self._bar_misses = False, 0      # a new area: try the pointer again
         if not restored:   # a restored area keeps its saved window until lenslate sees the game again
             self.remember()
         if self.screen is not None:
@@ -3408,26 +3414,61 @@ class Daemon(QObject):
     def _bar_editing(self):
         on = bool(self.bar.root.property("editing"))
         self.bar_follow.editing = on
-        if on and X11:
+        if X11 and on:      # (Wayland: the layer surface takes the keyboard while editing and gives it back itself)
+            self._bar_focus_before = xb.active_window()
             self.bar.root.requestActivate()
+        elif X11 and getattr(self, "_bar_focus_before", None):
+            # the game gets the keyboard back, unless another window took it meanwhile (alt-tab hides the bar)
+            if xb.active_window() == int(self.bar.root.winId()):
+                xb.focus_window(self._bar_focus_before)
+            self._bar_focus_before = None
         QTimer.singleShot(0, self._bar_fit)
 
+    BAR_BLIND_AFTER = 8      # pointer answers missing in a row (2 s) before the bar gives up until the next area
+
     def follow_bar(self):
-        p = pointer_pos()
-        if p is None:     # this desktop does not say where the pointer is: no bar (said in the setting's help)
-            self._bar_blind = True
-            self.bar_sync()
+        """Ask where the pointer is, off the GUI thread (kdotool or hyprctl can be slow under load): _bar_got."""
+        if self._bar_asking:
             return
+        self._bar_asking = True
+
+        def ask():
+            try:
+                p = pointer_pos()
+            except Exception:  # noqa: BLE001 - a failed answer is a missing one
+                p = None
+            self.bar_pointer_got.emit(p)
+        threading.Thread(target=ask, daemon=True, name="bar-pointer").start()
+
+    def _bar_got(self, p):
+        self._bar_asking = False
+        self._bar_pointer(p)
+
+    def _bar_pointer(self, p):
+        if p is None:       # this desktop does not say where the pointer is (or did not this time)
+            self._bar_misses += 1
+            if self._bar_misses >= self.BAR_BLIND_AFTER:
+                self._bar_blind = True
+                self.bar_sync()
+            return
+        self._bar_misses = 0
         if self.screen is None:
             return
-        bar = self.bar.root.property("barRect").toAlignedRect() if self.bar_card is not None else QRect()
-        r = self.bar_follow.step(p - self.screen.geometry().topLeft(), self.cards, bar)
+        # only the cards that are drawn: none while they are put away or an area is being picked, and none under
+        # another window in front of the game
+        drawn = [] if (self._parked or getattr(self, "selecting", False)) else uncovered(self.cards, self.cover)
+        bar = (self.bar.root.property("barRect").toAlignedRect() if self.bar is not None and self.bar_card is not None
+               else QRect())
+        r = self.bar_follow.step(p - self.screen.geometry().topLeft(), drawn, bar)
         if r is None:
             return
         what, card = r
         if what == "hide":
             self.bar_hide()
-            return
+        else:
+            self._bar_show(card)
+
+    def _bar_show(self, card):
         self.bar_card = card
         b = self._bar()
         raw = self._bar_raw()
@@ -3899,7 +3940,11 @@ def main():
     # for an explicit `lenslate select` (Pick area asks for a new one)
     restored = (not sys.argv[1:] or cmd in ("translator", "auto", "now", "toggle")) and d.restore_area()
     if not (restored and cmd in ("select", "toggle")):   # toggle would hide the area it just restored
-        d.handle(cmd)
+        said = d.handle(cmd)
+        if isinstance(said, str) and said.startswith("error:") and cmd.startswith("region"):
+            print(said, file=sys.stderr)   # (an area on a monitor that is gone: say so instead of idling with none)
+            lock.unlock()
+            return 1
     rc = app.exec()
     lock.unlock()
     d.ocr.stop()

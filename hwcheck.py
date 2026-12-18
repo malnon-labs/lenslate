@@ -156,11 +156,12 @@ AUTO_LLMS = ("gemma-4-e2b", "plamo-3-translate-0.8b")   # the language models th
 _DEDICATED = []   # whether this PC has a graphics card of its own, read once (it does not change while running)
 
 
-def model_on_card(info=None):
+def model_on_card(info=None, device=None):
     """True when the language model runs on the graphics card (translator.device): gpu = always, cpu = never,
     auto = only with a graphics card of its own (integrated graphics were 5x slower than the processor, 2026-12-17).
-    info = a PC description (the setup window's); without it the hardware is read once per process."""
-    device = cfgmod.get("translator.device")
+    info = a PC description (the setup window's); without it the hardware is read once per process. device = the
+    choice to judge instead of the one set now."""
+    device = device or cfgmod.get("translator.device")
     if device != "auto":
         return device == "gpu"
     if info is not None:
@@ -200,6 +201,12 @@ def pick_llm(sources=None, target=None, info=None):
     return "gemma-4-e2b", _("handles every language you chose")
 
 
+def _device(name):
+    """Where the language model would run: a settings dict (with_choice) says it; for a preset name the choice set
+    now counts (the setup window and the older checks judge a preset with the user's own Runs on)."""
+    return name.get("translator.device") if isinstance(name, dict) else None
+
+
 def preset_needs(name, sources=None, target=None, llm=None, info=None):
     """{"vram_gb", "ram_gb", "models": [catalog names], "ocr_gpu": bool, "nvidia": bool, "model_on_cpu": bool}.
     llm = the language model to count instead of the configured one (the setup window's pick); info = the PC."""
@@ -211,7 +218,7 @@ def preset_needs(name, sources=None, target=None, llm=None, info=None):
         m = models.find(llm or v.get("translator.llm_model") or cfgmod.get("translator.llm_model"))
         if m is not None:            # a model of the user's own (Ollama): its size is not known here
             need["models"].append(m.name)
-            if not model_on_card(info):   # Runs on: the processor (normal memory instead of the card's)
+            if not model_on_card(info, _device(name)):   # on the processor: normal memory instead
                 need["ram_gb"] += m.vram_gb or 0
                 need["model_on_cpu"] = True
             else:
@@ -256,8 +263,17 @@ def missing_downloads(name, sources=None, target=None, llm=None):
     return out
 
 
+def with_choice(values):
+    """The settings as they would be after one click: the current steps and where they run, with these values (a
+    quality level's or a Graphics card use row's) on top. What the window's checks judge since 0.6, as either row
+    leaves the other's settings alone."""
+    now = dict(cfgmod.values_of("current"), **{"translator.device": cfgmod.get("translator.device")})
+    return dict(now, **values)
+
+
 def check(name, info=None, sources=None, target=None, downloads=True, llm=None):
-    """Problems with this preset on this PC: [text]. Empty = fits. Never changes anything."""
+    """Problems with this preset (a name, "current" or a dict of settings: with_choice) on this PC: [text]. Empty =
+    fits. Never changes anything."""
     import langs
     info = info or summary()
     need = preset_needs(name, sources, target, llm, info)
@@ -269,7 +285,7 @@ def check(name, info=None, sources=None, target=None, downloads=True, llm=None):
                    "lone words (menus come from the ready-made lists); the language model reads more naturally."))
     if need["nvidia"] and not (g and g["vendor"] == "NVIDIA"):
         out.append(_("It reads text on the graphics card, which needs an NVIDIA card; none was found (the processor would read instead)."))
-    device = cfgmod.get("translator.device")
+    device = _device(name) or cfgmod.get("translator.device")
     if need.get("model_on_cpu") and device == "auto":
         out.append(_("This PC has %s: the language model runs on the processor, about 0.4-1 s per line (the "
                      "small PLaMo model is the quickest there).")

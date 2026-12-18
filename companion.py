@@ -430,8 +430,10 @@ class Panel(QMainWindow):
 
     # ----------------------------------------------------------------------------------------- recent areas
     def _recent(self):
+        """The recent areas on monitors that are connected now (one on a monitor that is gone cannot be read)."""
         import lastarea
-        return lastarea.recent()
+        here = {sc.name() for sc in QGuiApplication.screens()}
+        return [e for e in lastarea.recent() if e["screen"] in here]
 
     def _fill_recent_menu(self):
         import lastarea

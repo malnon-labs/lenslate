@@ -133,6 +133,7 @@ class Panel(unittest.TestCase):
         self.addCleanup(cfgmod.set_many, was)
         p = self.make(FakeOverlay(RUNNING))
         p.settings().offer_model = lambda: None          # (no download question in a test)
+        p.settings().level_fits = lambda name: True      # (nor a hardware warning, on a PC where Quick gets one)
         p.pick_level("quick")
         self.assertEqual(cfgmod.current_level(), "quick")
         self.assertEqual(p.level.currentData(), "quick")
