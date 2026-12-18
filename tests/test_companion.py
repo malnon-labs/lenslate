@@ -1,5 +1,5 @@
-"""The companion panel (lenslate's main window since 0.6): what it shows before and after an area is picked, the lines
-on screen with Fix, the language menu, and that it never starts lenslate except through Pick."""
+"""The main window (since 0.6): what it shows before and after an area is picked, the lines on screen with Correct…,
+the language menu, and that it never starts lenslate except through Choose area (the Play page: test_play_page)."""
 import json
 import unittest
 
@@ -45,65 +45,76 @@ class Panel(unittest.TestCase):
         return p
 
     def rows(self, p):
-        return [(p.table.item(r, 0).text(), p.table.item(r, 1).text()) for r in range(p.table.rowCount())]
+        return [(r.orig.text(), r.tr.text()) for r in p.line_rows()]
+
+    def correct(self, p, row, text):
+        """Correct… on a line (docs/SPEC.md chunk 3: a small dialog instead of typing into a table)."""
+        d = p.correct(p.lines[row])
+        self.addCleanup(d.deleteLater)
+        self.addCleanup(d.close)       # (a dialog left open takes the pointer from later tests: test_picker)
+        d.yours.setText(text)
+        d.accept()
+        return d
 
     def test_not_running_asks_one_thing_and_starts_nothing(self):
         p = self.make(FakeOverlay())
-        self.assertIs(p.stack.currentWidget(), p.idle)
-        self.assertFalse(any(a.isVisible() for a in p.running_acts))   # no greyed-out buttons before a pick
+        self.assertFalse(p.empty_state.isHidden())
+        self.assertFalse(any(a.isVisible() for a in p.running_acts))   # no greyed-out entries before a pick
         self.assertEqual(self.ran, [])                 # opening the window never starts lenslate
-        p.pick.click()
-        self.assertEqual(self.ran, [("select",)])      # Pick does: it starts it and asks for the area
+        p.choose_btn.click()
+        self.assertEqual(self.ran, [("select",)])      # Choose area does: it starts it and asks for the area
 
     def test_running_without_an_area_still_asks_to_pick(self):
         o = FakeOverlay(dict(RUNNING, region=None))
         p = self.make(o)
-        self.assertIs(p.stack.currentWidget(), p.idle)
+        self.assertFalse(p.empty_state.isHidden())
         p.pick_act.trigger()
         self.assertEqual(o.sent[-1], "select")
         self.assertEqual(self.ran, [])
 
-    def test_picked_area_shows_the_toolbar_actions_and_the_lines(self):
+    def test_picked_area_shows_the_buttons_and_the_lines(self):
         o = FakeOverlay(RUNNING, LINES)
         p = self.make(o)
-        self.assertIs(p.stack.currentWidget(), p.running)
+        self.assertFalse(p.actions_box.isHidden())
         self.assertTrue(all(a.isVisible() for a in p.running_acts))
-        self.assertTrue(p.auto.isChecked())
-        self.assertTrue(p.cards.isChecked())
+        self.assertTrue(p.auto_btn.isChecked())
+        self.assertTrue(p.boxes_btn.isChecked())
         self.assertEqual(self.rows(p), [("遅いよ", "You are slow"), ("はい", "Yes")])
-        self.assertTrue(p.empty.isHidden())
-        self.assertIn("800×200", p.state.text())
+        self.assertTrue(p.no_lines.isHidden())
+        self.assertIn("800×200", p.area_label.text())
         p.auto.trigger()
         self.assertIn("auto", o.sent)
 
-    def test_editing_a_translation_saves_it_through_the_overlay(self):
+    def test_correcting_a_translation_saves_it_through_the_overlay(self):
         o = FakeOverlay(RUNNING, LINES)
         p = self.make(o)
-        p.table.item(0, 1).setText("You're late")
+        self.correct(p, 0, "You're late")
         self.assertEqual(o.fixed, [{"orig": "遅いよ", "tr": "You're late"}])
         self.assertEqual(p.lines[0]["tr"], "You're late")
 
-    def test_an_unchanged_or_empty_edit_sends_nothing(self):
+    def test_an_unchanged_or_empty_correction_sends_nothing(self):
         o = FakeOverlay(RUNNING, LINES)
         p = self.make(o)
-        p.table.item(1, 1).setText("Yes")
-        p.table.item(1, 1).setText("   ")
+        self.correct(p, 1, "Yes")
+        self.correct(p, 1, "   ")
         self.assertEqual(o.fixed, [])
-        self.assertEqual(p.table.item(1, 1).text(), "Yes")
+        self.assertEqual(p.lines[1]["tr"], "Yes")
 
-    def test_a_failed_save_puts_the_line_back(self):
+    def test_a_failed_save_keeps_the_line_and_says_so(self):
         o = FakeOverlay(RUNNING, LINES)
         p = self.make(o)
         o.status = None                                   # lenslate stopped meanwhile
-        p.table.item(0, 1).setText("You're late")
-        self.assertEqual(p.table.item(0, 1).text(), "You are slow")
+        d = self.correct(p, 0, "You're late")
+        self.assertEqual(p.lines[0]["tr"], "You are slow")
         self.assertEqual(p.last_message[1], "error")
+        self.assertTrue(d.isVisible())                    # the dialog stays, with the text typed
 
-    def test_stop_forgets_the_area(self):
+    def test_stop_frees_the_memory(self):
+        """Design B: Stop stops lenslate (memory freed); the Play page then offers Start on the last area."""
         o = FakeOverlay(RUNNING, LINES)
         p = self.make(o)
         p.stop_act.trigger()
-        self.assertIn("reset", o.sent)
+        self.assertIn("quit", o.sent)
 
     def test_language_menu_changes_the_language_without_opening_the_settings(self):
         cfgmod.set("translator.language", "English")
@@ -124,8 +135,9 @@ class Panel(unittest.TestCase):
     def test_quality_shows_the_level_in_use(self):
         """0.6: Quick / Balanced / Detailed (the presets became "Runs on" in the settings)."""
         p = self.make(FakeOverlay(RUNNING))
-        self.assertEqual(p.level.currentData(), cfgmod.current_level())
-        self.assertEqual([p.level.itemData(i) for i in range(3)], list(cfgmod.LEVEL_ORDER))
+        self.assertEqual([b.property("level") for b in p.quality_buttons if b.isChecked()],
+                         [cfgmod.current_level()] if cfgmod.current_level() in cfgmod.LEVELS else [])
+        self.assertEqual([b.property("level") for b in p.quality_buttons], list(cfgmod.LEVEL_ORDER))
 
     def test_picking_a_level_sets_it(self):
         keys = ("translator.kind", "translator.llm_model", "ocr.reading")
@@ -136,7 +148,7 @@ class Panel(unittest.TestCase):
         p.settings().level_fits = lambda name: True      # (nor a hardware warning, on a PC where Quick gets one)
         p.pick_level("quick")
         self.assertEqual(cfgmod.current_level(), "quick")
-        self.assertEqual(p.level.currentData(), "quick")
+        self.assertEqual([b.property("level") for b in p.quality_buttons if b.isChecked()], ["quick"])
 
     def test_theme_menu_sets_the_theme(self):
         self.addCleanup(cfgmod.set, "appearance.theme", "system")
@@ -167,8 +179,8 @@ class Review(unittest.TestCase):
         real = o.send
         p.send = lambda cmd, t=0: '[{"orig": "遅' if cmd == "lines" else real(cmd, t)
         p.refresh()
-        self.assertEqual(p.table.rowCount(), 2)
-        self.assertTrue(p.empty.isHidden())
+        self.assertEqual(len(p.line_rows()), 2)
+        self.assertTrue(p.no_lines.isHidden())
 
     def test_messages_of_the_closed_settings_window_reach_the_panel(self):
         p = self.make(FakeOverlay())

@@ -84,6 +84,7 @@ class InTheWindow(unittest.TestCase):
     def test_the_idle_view_offers_them_under_pick(self):
         p = self.make(FakeOverlay())
         p.refresh()
+        self.assertFalse(p.empty_state.isHidden())       # (the box is inside it: both must be there)
         self.assertFalse(p.recent_box.isHidden())
         self.assertEqual(len(p.recent_buttons), 2)
 

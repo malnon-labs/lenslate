@@ -105,9 +105,15 @@ def collect(lang):
         menu(a.menu(), "panel")
     answers.update(status=json.dumps(status), lines=json.dumps([{"orig": "はい", "tr": "OK"}]))
     panel.refresh()
-    panel.edit_row(panel.table.item(0, 1))
+    panel.lines_list.setCurrentRow(0)          # the selected line shows its own buttons
     walk(panel, "panel")
-    for a in panel.toolbar.actions():
+    panel._fill_change_menu()
+    for m in (panel.change_menu, panel.copy_btn.menu(), panel.speak_btn.menu(), panel.line_rows()[0].more_btn.menu()):
+        menu(m, "panel")
+    d = panel.correct(panel.lines[0])
+    walk(d, "panel")
+    d.close()
+    for a in panel.running_acts:
         add(a.text(), "panel")
         add(a.toolTip(), "panel")
     panel.close()

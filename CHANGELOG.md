@@ -15,6 +15,12 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
     shows a drop-down of the categories under the search. Rarely used settings are in folds named Advanced. The
     hook port and the game profiles are on the Games page (a search for them says so); the browser add-on is under
     System.
+  - The Play page replaces the toolbar and the table: what lenslate is doing and on which area (*Change* picks
+    another), *Translate now*, *Auto*, *Show boxes*, *Stop* (frees the memory; *Start* goes on with the last area),
+    *Into* and *Quality*, then the lines. Each line shows its reading when one is known; the selected one has
+    *Original* (in its box on the screen), *Read aloud*, *Correct…* (a small dialog) and *⋯* (*Hide this box*, *Report
+    this line*). Copy and Read aloud menus above the list, a banner when a download is needed, and two columns from
+    900 px.
 - A new main window made to sit beside the game (the 0.6 redesign, to try out), in the classic desktop layout: a menu
   bar, a toolbar (Pick, Again, Auto, Cards, Stop, Configure) and a status bar
   that says what lenslate is doing. Before an area is picked it asks one thing, *Pick what to translate*; after, it

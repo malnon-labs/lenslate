@@ -4,7 +4,7 @@ The [README](../README.md) is the short tour. This page has the details: command
 presets, game hooks and how a refresh works.
 
 ## Hotkeys and commands
-Every action is in lenslate's window (its menus and toolbar) and in the tray icon's menu. The hotkeys are for
+Every action is in lenslate's window (its Play page and its menus) and in the tray icon's menu. The hotkeys are for
 use inside a game. They were Ctrl+Alt+arrows before 0.1.0; those switch workspaces on GNOME, Cinnamon, MATE and
 Xfce. Run `./install.sh` (KDE) or `lenslate hotkeys install` (Cinnamon, GNOME) again to move to the new keys, or
 choose your own (below).
@@ -145,13 +145,18 @@ Everything is in `~/.config/lenslate/config.toml`; each setting is explained in 
 shows on hover). Changes apply while lenslate runs. If you edit it and make a mistake, the next start of lenslate
 puts back the last settings that worked (kept in `config.toml.good`) and saves your version as `config.toml.broken`.
 
-`lenslate gui` opens lenslate's window, meant to sit beside the game: a menu bar (File, Translate, View, Settings,
-Help), a toolbar (Pick, Again, Auto, Cards, Stop, Configure) and a status bar. Before an area is picked it has one
-button, *Pick what to translate*. With an area picked it shows the quality and a table of the lines on screen:
-double-click a translation (or press *Fix*) to correct it; your wording is saved at once and used from then on.
-Settings > *Translate into* changes the language straight away; View > *Theme* switches light and dark; File >
-*Recent areas* picks one of the last five areas again (they are also listed under *Pick* while nothing is picked);
-File > *Stop lenslate* frees its memory. The window uses `lenslate lines` and `lenslate fix JSON`.
+`lenslate gui` opens lenslate's window, meant to sit beside the game. Its first page, **Play**, shows what lenslate
+is doing and on which area (*Change* chooses another, or a recent one), then its buttons: *Translate now*, *Auto*,
+*Show boxes* and *Stop* (stops lenslate and frees its memory; *Start* then translates the last area again). Under
+them, *Into* changes the language straight away and *Quality* is Quick, Balanced or Detailed. Before an area is
+chosen the page asks one thing: *Choose area*, with the areas used before.
+
+The lines on screen are listed with their original, how it is read (romaji, pinyin) when that is known, and their
+translation; in a wide window the original and the translation sit side by side. The selected line has its own
+buttons: *Original* (its box on the screen shows the original, or the translation again), *Read aloud*,
+*Correct…* (your wording is saved and used from then on) and *⋯* (*Hide this box*, *Report this line*). Above the
+list, *Copy* and *Read aloud* do the same for every line. When your settings need a download, a banner says which and
+leads to the Downloads page. The window uses `lenslate lines`, `lenslate line ACTION JSON` and `lenslate fix JSON`.
 
 *Quality* is Quick, Balanced or Detailed (`lenslate level NAME`):
 
