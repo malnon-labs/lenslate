@@ -102,10 +102,6 @@ class DaemonCommandTests(unittest.TestCase):
         self.assertTrue(self.handle("copy", []).startswith("error"))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 
 class PanelLines(unittest.TestCase):
     """The lines the companion panel lists beside the game: reading order, translated ones only."""
@@ -118,3 +114,78 @@ class PanelLines(unittest.TestCase):
         """(Pictures read without text, like an erased spot, have no original line to correct.)"""
         cards = [{"rect": QRect(0, 0, 9, 9), "orig": "", "tr": "x", "lh": 9}]
         self.assertEqual(cardtext.lines_of(cards), [])
+
+
+class OneLine(unittest.TestCase):
+    """The Play page's buttons for one line (docs/SPEC.md chunk 3): show its original in its box, read it aloud,
+    hide its box, report it; and each line's reading, when one is known."""
+
+    def daemon(self, cards):
+        import lenslate as ls
+        shown = []
+        d = types.SimpleNamespace(raw_cards=cards, line_flags={}, last_shot=None,
+                                  cache=types.SimpleNamespace(label=lambda: "test"))
+        d.show_cards = lambda c, partial=False: shown.append(c)
+        d.handle = lambda cmd: ls.Daemon.handle(d, cmd)
+        d.line_action = lambda arg: ls.Daemon.line_action(d, arg)
+        d.LINE_ACTIONS = ls.Daemon.LINE_ACTIONS
+        return d, shown
+
+    def test_hide_and_original_change_only_what_is_drawn(self):
+        import json
+        d, shown = self.daemon(list(CARDS))
+        self.assertEqual(d.handle("line original " + json.dumps({"orig": "a"})), "original shown")
+        self.assertEqual(d.handle("line hide " + json.dumps({"orig": "b"})), "hidden")
+        drawn = cardtext.as_shown(d.raw_cards, d.line_flags)
+        self.assertEqual([(c["orig"], c["tr"]) for c in drawn if c.get("tr")], [("c", "third"), ("a", "a")])
+        self.assertEqual(d.raw_cards, CARDS)               # the lines themselves are unchanged
+        self.assertTrue(shown)                               # and the boxes were drawn again
+        self.assertEqual(d.handle("line original " + json.dumps({"orig": "a"})), "translation shown")
+        lines = json.loads(d.handle("lines"))
+        self.assertEqual([(ln["orig"], ln.get("hidden", False), ln.get("original", False)) for ln in lines],
+                         [("a", False, False), ("b", True, False), ("c", False, False)])
+
+    def test_unknown_line_or_action(self):
+        import json
+        d, _shown = self.daemon(list(CARDS))
+        self.assertTrue(d.handle("line hide " + json.dumps({"orig": "zzz"})).startswith("error"))
+        self.assertTrue(d.handle("line jump " + json.dumps({"orig": "a"})).startswith("usage"))
+        self.assertTrue(d.handle("line hide {not json").startswith("error"))
+
+    def test_read_one_line_aloud(self):
+        import json
+        import speech
+        got = []
+        real = speech.speak
+        speech.speak = lambda cards, original=False, language="English", **kw: (got.append((cards, original)) or
+                                                                                  (len(cards), "test-voice"))
+        try:
+            d, _shown = self.daemon(list(CARDS))
+            self.assertEqual(d.handle("line speak " + json.dumps({"orig": "b"})), "reading 1 lines (test-voice)")
+        finally:
+            speech.speak = real
+        self.assertEqual([c["orig"] for c in got[0][0]], ["b"])
+
+    def test_report_one_line(self):
+        import json
+        import report
+        got = []
+        real = report.save
+        report.save = lambda lines, shot, label, note="": got.append(lines) or "/tmp/r"
+        try:
+            d, _shown = self.daemon(list(CARDS))
+            self.assertEqual(d.handle("line report " + json.dumps({"orig": "c"})), "saved: /tmp/r")
+        finally:
+            report.save = real
+        self.assertEqual([ln["orig"] for ln in got[0]], ["c"])
+
+    def test_a_line_has_its_reading_when_one_is_known(self):
+        cards = [{"rect": QRect(0, 0, 50, 20), "orig": "ねこ", "tr": "cat", "lh": 20},
+                 {"rect": QRect(0, 40, 50, 20), "orig": "dog", "tr": "chien", "lh": 20}]
+        lines = cardtext.lines_of(cards)
+        self.assertEqual(lines[0]["reading"], "neko")
+        self.assertNotIn("reading", lines[1])
+
+
+if __name__ == "__main__":
+    unittest.main()

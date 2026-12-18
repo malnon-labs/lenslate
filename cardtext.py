@@ -54,11 +54,50 @@ def text_of(cards, which="translation"):
     return "\n".join(out)
 
 
-def lines_of(cards):
-    """The lines for the companion panel (`lenslate lines`): {"orig", "tr"} in reading order; a card without an
-    original (nothing to correct) or without a translation is left out."""
-    return [{"orig": c["orig"], "tr": c["tr"]} for c in
-            reading_order([c for c in cards if (c.get("tr") or "").strip() and (c.get("orig") or "").strip()])]
+def lines_of(cards, flags=None):
+    """The lines for the main window's Play page (`lenslate lines`): {"orig", "tr"} in reading order, with "reading"
+    when one is known and "hidden" / "original" when the user changed that line's box (`flags`, see as_shown); a
+    card without an original (nothing to correct) or without a translation is left out."""
+    out = []
+    for c in reading_order([c for c in cards if (c.get("tr") or "").strip() and (c.get("orig") or "").strip()]):
+        ln = {"orig": c["orig"], "tr": c["tr"]}
+        r = reading_of(c["orig"])
+        if r:
+            ln["reading"] = r
+        for f in sorted((flags or {}).get(c["orig"], ())):
+            ln[f] = True
+        out.append(ln)
+    return out
+
+
+_READINGS = {}
+
+
+def reading_of(orig):
+    """How a line is read (romaji, pinyin), '' when there is nothing to add; remembered (the Play page asks for the
+    same lines every 1.5 s)."""
+    if orig not in _READINGS:
+        if len(_READINGS) > 500:
+            _READINGS.clear()
+        import reading
+        try:
+            r = reading.line_reading(orig)
+        except Exception:  # noqa: BLE001 - a reading is extra; a dictionary that fails to load must not stop the lines
+            r = ""
+        _READINGS[orig] = r if r and r.strip() != orig.strip() else ""
+    return _READINGS[orig]
+
+
+def as_shown(cards, flags):
+    """The cards as their boxes are drawn: without the ones the user hid, and with the original in the ones the user
+    asked to see it in. `flags`: {original line: {"hidden", "original"}}."""
+    out = []
+    for c in cards:
+        f = flags.get(c.get("orig"), ())
+        if "hidden" in f:
+            continue
+        out.append(dict(c, tr=c["orig"]) if "original" in f else c)
+    return out
 
 
 def to_clipboard(text, which=shutil.which, popen=subprocess.Popen, qt=None):

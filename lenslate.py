@@ -2574,6 +2574,7 @@ class Daemon(QObject):
         self.last_sig = None
         self.cards = []
         self.raw_cards = []
+        self.line_flags = {}      # original line -> {"hidden", "original"}: one box changed from the Play page
         # card background opacity: config.toml [overlay] opacity, or `lenslate opacity X`
         self.opacity = cfgmod.get("overlay.opacity")
         # pick up manual edits of the config file while running (checked every 2 s; a stat() call, no cost)
@@ -2749,6 +2750,7 @@ class Daemon(QObject):
             self.overlay.set("badge", "")
             self.auto.stop(); self.cards = []; self.history = []; self.junk = []; self.mem = {}; self.last_sig = None
             self.hidden, self.auto_was = True, False
+            self.line_flags = {}
             import lastarea
             lastarea.forget()   # "Forget area" also means: not on the next launch, and not in Recent areas
             lastarea.forget_recent()
@@ -2781,9 +2783,11 @@ class Daemon(QObject):
                 return "error: nothing is translated on screen yet"
             how = cardtext.to_clipboard(text, qt=QGuiApplication.clipboard().setText)
             return "copied %d lines (%s)" % (text.count("\n") + 1, how or "no clipboard tool")
-        if cmd == "lines":   # for the companion panel: the lines on screen, in reading order (JSON)
+        if cmd == "lines":   # for the main window's Play page: the lines on screen, in reading order (JSON)
             import cardtext
-            return json.dumps(cardtext.lines_of(self.raw_cards), ensure_ascii=False)
+            return json.dumps(cardtext.lines_of(self.raw_cards, getattr(self, "line_flags", {})), ensure_ascii=False)
+        if cmd.startswith("line "):   # the Play page's buttons for one line: line ACTION {"orig": the line}
+            return self.line_action(cmd[5:])
         if cmd.startswith("fix "):   # the panel's Fix: {"orig": line, "tr": corrected translation} (JSON)
             try:
                 fix = json.loads(cmd[4:])
@@ -2821,6 +2825,41 @@ class Daemon(QObject):
             self.close_picker()
             QTimer.singleShot(50, QGuiApplication.quit); return "bye"
         return "unknown command"
+
+    LINE_ACTIONS = ("original", "hide", "speak", "report")
+
+    def line_action(self, arg):
+        """One line's own action (docs/SPEC.md chunk 3): show its original in its box (again: the translation),
+        hide its box until another area is chosen, read it aloud, or save a report of it."""
+        action, _sp, data = arg.partition(" ")
+        if action not in self.LINE_ACTIONS:
+            return "usage: line original|hide|speak|report {\"orig\": LINE}"
+        try:
+            orig = json.loads(data)["orig"]
+        except (ValueError, KeyError, TypeError) as e:
+            return "error: %s" % e
+        raw = [c for c in self.raw_cards if c.get("orig") == orig]
+        if not raw:
+            return "error: that line is not on screen any more"
+        if action == "speak":
+            import speech
+            n, tool = speech.speak(raw, False, cfgmod.get("translator.language"))
+            return "reading %d lines (%s)" % (n, tool) if tool else \
+                "error: no voice found: install speech-dispatcher (spd-say) or espeak-ng"
+        if action == "report":
+            import report
+            lines = [{"orig": c["orig"], "tr": c["tr"], "rect": [c["rect"].x(), c["rect"].y(), c["rect"].width(),
+                                                                  c["rect"].height()]} for c in raw]
+            return "saved: " + report.save(lines, getattr(self, "last_shot", None), self.cache.label(), "")
+        flags = self.line_flags.setdefault(orig, set())
+        if action == "hide":
+            flags.add("hidden")
+            reply = "hidden"
+        else:
+            flags ^= {"original"}
+            reply = "original shown" if "original" in flags else "translation shown"
+        self.show_cards(self.raw_cards)
+        return reply
 
     def check_gpu(self):
         """gpu_auto: ask nvidia-smi in a thread (it can take a second) and let the OCR client decide."""
@@ -3067,6 +3106,7 @@ class Daemon(QObject):
               screen_rect=self.screen.geometry().getRect() if self.screen else None, restored=restored)
         self.region = rect
         self.whole = False
+        self.line_flags = {}
         self.gen += 1
         self.cancel_worker()
         self.last_sig = None
@@ -3277,8 +3317,9 @@ class Daemon(QObject):
             self.overlay.set("showCards", True)
 
     def show_cards(self, cards, partial=False):
+        import cardtext
         self.raw_cards = list(cards)
-        self.cards = self.card_model(cards)
+        self.cards = self.card_model(cardtext.as_shown(cards, self.line_flags))
         if not partial:     # (streamed results redraw many times a second: the recording keeps the finished ones)
             self._trace_cards()
         self._ptr_shown = None
