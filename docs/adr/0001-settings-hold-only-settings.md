@@ -1,6 +1,6 @@
 # 1. The settings window holds only settings; tools get their own windows
 
-Date: 2026-12-18. Status: accepted (built on branch ui-0.6-companion).
+Date: 2026-12-18. Status: accepted (built on branch ui-0.6-companion); the separate tool windows are superseded by ADR 0002 (one window, design B).
 
 ## Context
 

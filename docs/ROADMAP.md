@@ -25,12 +25,16 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
   About lenslate); standard menu order; no help bar. Still to do: try it on the real desktop (KDE, the laptop's
   Cinnamon). Owner's review (2026-12-18): good enough for now, but not satisfying; only the main window (menu bar,
   toolbar, quality, list of lines) is good.
-- **Try a few more UI redesigns, starting from the main window** (owner's request, 2026-12-18). Idea to try first:
-  one window instead of several. Settings and the tools (Downloads, Translate pictures, Saved translations, Game
-  tools) open in the main window itself, as a tab or view that replaces the list of lines, with a way back, rather
-  than as separate windows. It must still work when the window is made as small as the main window is now
-  (about 360 px wide): it scales down, as the main window already does. Make two or three variants as prototypes
-  first; the owner picks before anything is built.
+- **The next UI: one window, design B** (chosen 2026-12-18, docs/adr/0002-one-window-design-b.md).
+  - **Where it came from:** two independent designs were made and built as prototypes; the owner picked B, the one
+    made from scratch from a feature list.
+  - **Design B:** Play, Pictures, Games, Saved and Downloads in one window, with Settings pinned at the bottom.
+    Below 600 px: icon tabs plus a menu button. Also a compact strip and a 5-step setup that tests the hotkeys.
+  - **Next steps:**
+    - write the SPEC in testable chunks, with the owner's improvements and lenslate's real behaviour;
+    - then build it one page at a time, keeping the app working at each step;
+    - keep the old `--page=` names working.
+  - **Backup:** design A (docs/design/ui-design-a.md).
 - **Redesign of "How it reads and translates"** (owner's request, 2026-12-17; the whole settings window gets a
   redesign in the next release). What is decided so far:
   - Ultrafast is shown only when Japanese (or automatic detection) is among the languages.
