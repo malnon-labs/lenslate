@@ -120,7 +120,7 @@ class Job(QThread):
 
 # ------------------------------------------------------------------------------------------------ messages
 class MessageStrip(QFrame):
-    """A message shown only when there is one (no permanent help bar, docs/SPEC.md chunk 6), floating at the bottom of
+    """A message shown only when there is one (no permanent help bar, docs/SPEC-0.6-settings.md chunk 6), floating at the bottom of
     its window over the page: the page never moves under the pointer when a message comes or goes. Information hides
     itself after a few seconds; an error stays until it is closed."""
 
@@ -868,15 +868,17 @@ def fit_forms(root, narrow):
 
 
 class ToolWindow(QWidget):
-    """A tool (docs/SPEC.md chunk 3: Downloads, Translate pictures, Saved translations, Game tools): its own window
+    """A tool (docs/SPEC-0.6-settings.md chunk 3: Downloads, Translate pictures, Saved translations, Game tools): its own window
     with a title, a line saying what it is for, a message strip and its page. The page is built by the settings
     window, which keeps the background jobs and downloads; closing only hides it, so a running job goes on."""
 
     NARROW = 700
 
-    def __init__(self, key, title, about, builder):
-        # no parent: a child window would be "transient" for the settings window (minimised with it, kept above it)
-        super().__init__(None, Qt.Window)
+    def __init__(self, key, title, about, builder, embedded=False):
+        # no parent: a child window would be "transient" for the settings window (minimised with it, kept above it).
+        # embedded: a page of the main window (docs/SPEC.md chunk 1), not a window of its own
+        super().__init__(None) if embedded else super().__init__(None, Qt.Window)
+        self.embedded = embedded
         self.key, self.title, self.about, self.builder = key, title, about, builder
         self.setWindowTitle(_("%s – lenslate") % _(title))
         self.setWindowIcon(app_icon())
@@ -889,6 +891,8 @@ class ToolWindow(QWidget):
         self.stale = False
         self.narrow = None
         self.build()
+        if embedded:
+            return
         self.setMinimumSize(340, 300)
         from PySide6.QtCore import QSettings
         size = QSettings("lenslate", "gui").value("tool_size_" + key)
@@ -929,6 +933,8 @@ class ToolWindow(QWidget):
         super().showEvent(ev)
 
     def closeEvent(self, ev):
+        if self.embedded:
+            return super().closeEvent(ev)
         from PySide6.QtCore import QSettings
         st = QSettings("lenslate", "gui")
         if not self.isMaximized():
@@ -942,6 +948,7 @@ class Window(QWidget):
     def __init__(self):
         super().__init__()
         self.panel = None      # the companion panel that opens this window (None in tests and on its own)
+        self.host = None       # the main window that holds this one and the tools as its pages (docs/SPEC.md chunk 1)
         # (not plain "lenslate": that is the panel, and KDE finds windows by title to save and restore their place)
         self.setWindowTitle(_("lenslate settings"))
         self.setWindowIcon(app_icon())
@@ -964,7 +971,7 @@ class Window(QWidget):
         # pages are built; a notice above the page says what changed and stays until it is closed
         startup_changes = enforce_steps()
         self.notice_bar = self._make_notice_bar()
-        # (key, name, group, icon, about, builder). Settings only (docs/SPEC.md, docs/adr/0001): the tools that used
+        # (key, name, group, icon, about, builder). Settings only (docs/SPEC-0.6-settings.md, docs/adr/0001): the tools that used
         # to be pages here (pictures, saved translations, game hooks, downloads) are their own windows (TOOL_DEFS).
         self.page_defs = (
             ("translation", N_("Languages & quality"), "", "\U0001F310",
@@ -1183,7 +1190,7 @@ class Window(QWidget):
             self.error(_("Could not change the app menu entry: %s") % e)
         self.rebuild_pages()
 
-    # the tool windows (docs/SPEC.md chunk 3): (key, title, about, builder method), opened from the main window's menus
+    # the tool windows (docs/SPEC-0.6-settings.md chunk 3): (key, title, about, builder method), opened from the main window's menus
     TOOL_DEFS = (
         ("downloads", N_("Downloads"),
          N_("Everything lenslate can download: translation models, voices that read aloud, and dictionaries. "
@@ -1203,7 +1210,11 @@ class Window(QWidget):
         t = self.tools.get(key)
         if t is None:
             d = next(d for d in self.TOOL_DEFS if d[0] == key)
-            t = self.tools[key] = ToolWindow(key, d[1], d[2], getattr(self, d[3]))
+            t = self.tools[key] = ToolWindow(key, d[1], d[2], getattr(self, d[3]), embedded=self.host is not None)
+        if self.host is not None:            # a page of the main window
+            self.host.show_tool(key, t)
+            self._last_window = t
+            return t
         t.showNormal()
         t.raise_()
         t.activateWindow()
@@ -1226,7 +1237,7 @@ class Window(QWidget):
                     "dictionaries": "tool:downloads", "study": "tool:downloads", "voices & study": "tool:downloads",
                     "downloads": "tool:downloads",
                     "pictures": "tool:pictures", "files": "tool:pictures", "translate pictures": "tool:pictures",
-                    "fixes": "tool:saved", "saved translations": "tool:saved", "names & fixes": "tool:saved",
+                    "fixes": "tool:saved", "saved translations": "tool:saved", "saved": "tool:saved", "names & fixes": "tool:saved",
                     "fix translations": "tool:saved",
                     "names": "tool:gametools", "game tools": "tool:gametools", "hooks": "tool:gametools",
                     "help": "about", "help & about": "about"}
@@ -1247,7 +1258,11 @@ class Window(QWidget):
         for i, (key, eng, *_r) in enumerate(self.page_defs):
             if want in (key, eng.lower()):
                 self.show_index(i)
-                if self._hidden_panel():      # a flow asked for a page (a download, a measurement): show it
+                if self.host is not None:
+                    self.host.show_page("Settings")
+                    if not self.host.isVisible():      # (a flow asked for a page while the window was closed)
+                        self.host.bring_forward()
+                elif self._hidden_panel():      # a flow asked for a page (a download, a measurement): show it
                     self.showNormal()
                     self.raise_()
                     self.activateWindow()
@@ -1528,7 +1543,7 @@ class Window(QWidget):
         """Remember which lenslate window the user was last in (another program, None, changes nothing: a job that
         ends while they are in a game still speaks where they left it). Any other window (the panel, the About
         box) means none of these: the message then goes to the panel when the settings are closed."""
-        if qwindow is None:
+        if qwindow is None or self.host is not None:     # (pages of one window: the page shown decides)
             return
         if self.windowHandle() is qwindow:
             self._last_window = self
@@ -1552,6 +1567,9 @@ class Window(QWidget):
     def _speaker(self):
         """Where a message goes: the tool window the user is in, or was last in while it is still open; else this
         window's strip (and the panel too while this window is closed, see say and error)."""
+        if self.host is not None:      # the tool page shown, if one is
+            t = self.tools.get(self.host.current_tool())
+            return t.messages if t is not None and t.isVisible() else self.messages
         last = self._last_window
         if last is not None and last is not self and last.isVisible():
             return last.messages
@@ -2076,7 +2094,11 @@ class Window(QWidget):
             return
         why = option_blocks().get(("translator.kind", kind))
         if why:
-            self.showNormal()
+            if self.host is not None:
+                self.host.show_page("Settings")
+                self.host.bring_forward()
+            else:
+                self.showNormal()
             self.error(why)
             return
         if kind == "online" and not self.confirm_online():
@@ -3557,7 +3579,7 @@ class Window(QWidget):
 
 # ------------------------------------------------------------------------------------------------- tray icon
 def make_tray(app, panel):
-    """The tray icon; `panel` is the companion panel (companion.Panel). Its menu follows the panel's (docs/SPEC.md
+    """The tray icon; `panel` is the companion panel (companion.Panel). Its menu follows the panel's (docs/SPEC-0.6-settings.md
     chunk 8): open it, the actions used while playing, the quality level, the settings, stop and quit."""
     if not QSystemTrayIcon.isSystemTrayAvailable():
         return None
@@ -3676,7 +3698,7 @@ class MainWindow(Window):
             self.setWindowState(self.windowState() | Qt.WindowMaximized)
 
     def remember_window(self):
-        if not self.isVisible() or self.isMinimized():
+        if not self.isWindow() or not self.isVisible() or self.isMinimized():     # (a page of the main window)
             return
         self.gui_state.setValue("window_maximized", self.isMaximized())
         if not self.isMaximized() and not self.isFullScreen():
@@ -3697,7 +3719,7 @@ class MainWindow(Window):
 
     def showEvent(self, ev):
         super().showEvent(ev)
-        if not ev.spontaneous():     # opened (also again from the tray), not just un-minimised
+        if not ev.spontaneous() and self.isWindow():   # opened (also from the tray), not just un-minimised
             QTimer.singleShot(150, self.restore_position)
 
     def closeEvent(self, ev):
@@ -3724,7 +3746,6 @@ def main(args=()):
     follow_ollama(app, lambda: panel._settings)
     panel.tray = make_tray(app, panel)
     app.aboutToQuit.connect(panel.remember)
-    app.aboutToQuit.connect(lambda: panel._settings is not None and panel._settings.remember_window())
     pages = [a.split("=", 1)[1] for a in args if a.startswith("--page=")]
     if pages and pages[-1].lower() not in ("home", "panel"):  # --page=NAME opens the settings on that page (games,
         panel.open_settings(pages[-1])                          # pictures, translation, models, overlay, extras...)

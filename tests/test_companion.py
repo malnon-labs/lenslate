@@ -180,24 +180,17 @@ class Review(unittest.TestCase):
         self.assertEqual(p.last_message[1], "error")
 
     def test_a_flow_that_needs_a_settings_page_opens_the_window(self):
+        """Since docs/SPEC.md chunk 1 the settings and the tools are pages of the main window: a flow that asks for
+        one (a measurement, a download) brings the main window forward on that page."""
         p = self.make(FakeOverlay())
+        self.addCleanup(p.hide)
         win = p.settings()
-        self.addCleanup(win.deleteLater)
-        self.assertFalse(win.isVisible())
-        win.show_page("translation")                     # a settings page: the settings window opens
-        self.assertTrue(win.isVisible())
-        win.hide()
-        win.show_page("models")                          # a download: the Downloads window opens, not the settings
-        self.addCleanup(win.close_tools)
-        self.assertTrue(win.tools["downloads"].isVisible())
-        self.assertFalse(win.isVisible())
-
-    def test_panel_and_settings_window_have_different_titles(self):
-        """KDE (kdotool) finds a window by its title to save and restore its place."""
-        p = self.make(FakeOverlay())
-        win = p.settings()
-        self.addCleanup(win.deleteLater)
-        self.assertNotEqual(p.windowTitle(), win.windowTitle())
+        self.assertFalse(p.isVisible())
+        win.show_page("translation")
+        self.assertTrue(p.isVisible())
+        self.assertEqual(p.current_page(), "Settings")
+        win.show_page("models")                          # a download: the Downloads page
+        self.assertEqual(p.current_page(), "Downloads")
 
     def test_no_polling_while_hidden(self):
         p = self.make(FakeOverlay(RUNNING, LINES))

@@ -14,9 +14,9 @@ import json
 
 from PySide6.QtCore import QPoint, QSize, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QGuiApplication, QIcon, QKeySequence
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout, QHeaderView, QLabel, QMainWindow,
-                               QPushButton, QSizePolicy, QStackedWidget, QTableWidget, QTableWidgetItem, QToolBar,
-                               QToolButton, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFrame, QHBoxLayout, QHeaderView, QLabel, QMainWindow,
+                               QMenu, QPushButton, QSizePolicy, QStackedWidget, QTableWidget, QTableWidgetItem,
+                               QToolBar, QToolButton, QVBoxLayout, QWidget)
 
 import config as cfgmod
 import langs
@@ -26,6 +26,16 @@ from theme import set_role
 
 POLL_MS = 1500
 ORIG, TR, FIX = 0, 1, 2      # table columns
+NARROW = 600                 # below: icon tabs and a ☰ menu instead of the sidebar and the menu bar
+
+# the pages of the one window (docs/SPEC.md chunk 1): name, icon names in the icon theme, emoji when there is none
+PAGES = ((N_("Play"), ("media-playback-start",), "▶"),
+         (N_("Pictures"), ("folder-pictures", "image-x-generic"), "🖼"),
+         (N_("Games"), ("input-gaming", "applications-games"), "🎮"),
+         (N_("Saved"), ("view-history", "document-open-recent"), "🕘"),
+         (N_("Downloads"), ("download", "folder-download"), "⬇"),
+         (N_("Settings"), ("configure", "settings-configure"), "⚙"))
+TOOL_PAGE = {"downloads": "Downloads", "pictures": "Pictures", "saved": "Saved", "gametools": "Games"}
 
 
 def _icon(names, emoji):
@@ -66,7 +76,7 @@ class Panel(QMainWindow):
         self.running = self._running_view()
         self.stack.addWidget(self.idle)
         self.stack.addWidget(self.running)
-        self.setCentralWidget(self.stack)
+        self._pages()
         self.dot = QLabel("●")
         self.state = QLabel()
         # messages get their own label: QMainWindow turns every hover over a menu item or toolbar button into a
@@ -114,7 +124,7 @@ class Panel(QMainWindow):
         self.running_acts = (self.again_act, self.auto, self.cards, self.stop_act)
 
     def _menus(self):
-        """The standard menus (docs/SPEC.md chunk 7): each entry is in one place only, "…" when a window opens."""
+        """The standard menus (docs/SPEC-0.6-settings.md chunk 7): each entry is in one place only, "…" when a window opens."""
         mb = self.menuBar()
         m = mb.addMenu(_("&File"))
         m.addAction(self.pick_act)
@@ -141,6 +151,10 @@ class Panel(QMainWindow):
         t.addSeparator()
         t.addAction(_("Report a bad translation…"), self.report)
         v = mb.addMenu(_("&View"))
+        for i, (name, _icons, _emoji) in enumerate(PAGES):     # the pages, Alt+1 ... Alt+6
+            a = v.addAction(_(name), lambda n=name: self.show_page(n))
+            a.setShortcut(QKeySequence("Alt+%d" % (i + 1)))
+        v.addSeparator()
         self.theme_menu = v.addMenu(_("Theme"))
         self.theme_group = QActionGroup(self.theme_menu)
         for key, label in (("system", N_("Follow the system")), ("light", N_("Light")), ("dark", N_("Dark"))):
@@ -296,6 +310,148 @@ class Panel(QMainWindow):
         set_role(self.empty, "muted")
         v.addWidget(self.empty)
         return w
+
+    # ------------------------------------------------------------------------------------------------ pages
+    def _pages(self):
+        """Every page in this one window (docs/SPEC.md chunk 1): Play (the lines on screen), then the tools and the
+        settings, each built the first time it is shown. Wide: a sidebar, Settings at its bottom. Narrow: icon tabs,
+        the page's name under them and a ☰ button with the menus."""
+        self.pages = QStackedWidget()
+        self.page_widgets = {}
+        for name, _icons, _emoji in PAGES:
+            holder = QWidget()
+            lay = QVBoxLayout(holder)
+            lay.setContentsMargins(0, 0, 0, 0)
+            self.page_widgets[name] = holder
+            self.pages.addWidget(holder)
+        self.page_widgets["Play"].layout().addWidget(self.stack)
+        self.sidebar = QWidget()
+        self.sidebar.setObjectName("sidebar")
+        self.sidebar.setFixedWidth(170)
+        self.sidebar.setStyleSheet("QPushButton#page { text-align: left; padding: 7px 10px; border: none;"
+                                   " border-radius: 5px; }"
+                                   "QPushButton#page:hover { background: palette(midlight); }"
+                                   "QPushButton#page:checked { background: palette(highlight);"
+                                   " color: palette(highlighted-text); }")
+        sl = QVBoxLayout(self.sidebar)
+        sl.setContentsMargins(6, 8, 6, 8)
+        sl.setSpacing(2)
+        self.tabs = QWidget()
+        tl = QHBoxLayout(self.tabs)
+        tl.setContentsMargins(6, 4, 6, 0)
+        tl.setSpacing(2)
+        self.side_buttons, self.tab_buttons = [], []
+        for name, icons, emoji in PAGES:
+            icon = _icon(icons, emoji)
+            side = QPushButton(icon, _(name))      # (a push button: its text can sit on the left, like a list)
+            side.setFlat(True)
+            side.setObjectName("page")
+            tab = QToolButton()
+            tab.setIcon(icon)
+            tab.setIconSize(QSize(22, 22))
+            tab.setToolTip(_(name))
+            tab.setAccessibleName(_(name))
+            tab.setAutoRaise(True)
+            for b in (side, tab):
+                b.setCheckable(True)
+                b.setAutoExclusive(True)
+                b.clicked.connect(lambda _c=False, n=name: self.show_page(n))
+            if name == "Settings":
+                sl.addStretch(1)       # pinned at the bottom
+            sl.addWidget(side)
+            tl.addWidget(tab)
+            self.side_buttons.append(side)
+            self.tab_buttons.append(tab)
+        tl.addStretch(1)
+        self.menu_button = QToolButton()
+        self.menu_button.setText("☰")
+        self.menu_button.setToolTip(_("Menu"))
+        self.menu_button.setAccessibleName(_("Menu"))
+        self.menu_button.setPopupMode(QToolButton.InstantPopup)
+        burger = QMenu(self.menu_button)
+        for m in self.menus:
+            burger.addMenu(m)
+        self.menu_button.setMenu(burger)
+        tl.addWidget(self.menu_button)
+        self.page_title = QLabel()
+        set_role(self.page_title, "section")
+        self.page_title.setContentsMargins(10, 2, 0, 2)
+        right = QWidget()
+        rl = QVBoxLayout(right)
+        rl.setContentsMargins(0, 0, 0, 0)
+        rl.setSpacing(0)
+        rl.addWidget(self.tabs)
+        rl.addWidget(self.page_title)
+        rl.addWidget(self.pages, 1)
+        body = QWidget()
+        bl = QHBoxLayout(body)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.setSpacing(0)
+        bl.addWidget(self.sidebar)
+        self.side_line = QFrame()
+        self.side_line.setFrameShape(QFrame.VLine)
+        bl.addWidget(self.side_line)
+        bl.addWidget(right, 1)
+        self.setCentralWidget(body)
+        self.narrow = None
+        self.show_page("Play")
+
+    def current_page(self):
+        w = self.pages.currentWidget()
+        return next(n for n, h in self.page_widgets.items() if h is w)
+
+    def show_page(self, name):
+        """Switch to a page (its English name), building it the first time."""
+        if name == "Settings":
+            self.settings()
+        elif name != "Play":                  # a tool page: made, and shown again, by the settings window
+            key = next(k for k, v in TOOL_PAGE.items() if v == name)
+            return self.settings().open_tool(key)      # (comes back through show_tool)
+        return self._switch(name)
+
+    def _switch(self, name):
+        holder = self.page_widgets[name]
+        self.pages.setCurrentWidget(holder)
+        i = [p[0] for p in PAGES].index(name)
+        self.side_buttons[i].setChecked(True)
+        self.tab_buttons[i].setChecked(True)
+        self.page_title.setText(_(name))
+        return holder
+
+    def bring_forward(self):
+        """Out of the tray or the taskbar (a flow showed a page: a download, a measurement, a question)."""
+        if self.isMinimized() or not self.isVisible():
+            self.showNormal()
+        self.raise_()
+        self.activateWindow()
+
+    def show_tool(self, key, widget):
+        """A tool page made by the settings window (gui.Window.open_tool) goes into its place here."""
+        holder = self.page_widgets[TOOL_PAGE[key]]
+        if holder.layout().indexOf(widget) < 0:
+            holder.layout().addWidget(widget)
+        widget.show()                 # (each_page hides the tools it walked through)
+        self._switch(TOOL_PAGE[key])
+
+    def current_tool(self):
+        """The key of the tool page shown (gui.Window.TOOL_DEFS), or None."""
+        name = self.current_page()
+        return next((k for k, v in TOOL_PAGE.items() if v == name), None)
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        self.adapt()
+
+    def adapt(self):
+        narrow = self.width() < NARROW
+        if narrow == self.narrow:
+            return
+        self.narrow = narrow
+        self.sidebar.setVisible(not narrow)
+        self.side_line.setVisible(not narrow)
+        self.menuBar().setVisible(not narrow)
+        self.tabs.setVisible(narrow)
+        self.page_title.setVisible(narrow)
 
     # ------------------------------------------------------------------------------------------------ state
     def refresh(self):
@@ -570,25 +726,29 @@ class Panel(QMainWindow):
     def settings(self):
         """The settings window, built the first time it is needed."""
         if self._settings is None:
-            win = self._settings = self.gui.MainWindow()
-            win.tray = getattr(self, "tray", None)    # closing it only hides it
-            win.panel = self                          # its messages come here while it is closed
+            win = self._settings = self.gui.Window()  # (a page here: not MainWindow, which places a window)
+            win.setObjectName("settings")
+            win.panel = self                          # its messages come here while it is not shown
+            win.host = self                           # its pages and tools are pages of this window
+            self.page_widgets["Settings"].layout().addWidget(win)
             if not win.notice_bar.isHidden():         # said while it was being built (a setting lenslate changed)
                 self.say(win.notice_text.text(), kind="warning")
         return self._settings
 
     def open_tool(self, key):
-        """A tool window (Downloads, Translate pictures, Saved translations, Game tools): not the settings."""
+        """A tool page (Downloads, Pictures, Saved, Games)."""
         return self.settings().open_tool(key)
 
     def open_settings(self, page=None):
+        """The Settings page, or the page an old name meant (--page=models opens Downloads, home opens Play)."""
+        if page and page.lower() in ("home", "panel", "play"):
+            self.show_page("Play")
+            return
         win = self.settings()
         shown = win.show_page(page) if page else None
-        if shown is not None and shown is not win:
-            return             # an old page name that is a tool window (pictures, models) or About: that opened
-        win.showNormal()
-        win.raise_()
-        win.activateWindow()
+        if shown is None:          # no page asked for, or a name nobody knows
+            self.show_page("Settings")
+        self.bring_forward()
 
     # ------------------------------------------------------------------------------------------ the window
     def remember(self):

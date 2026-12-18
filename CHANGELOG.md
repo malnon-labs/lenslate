@@ -5,12 +5,18 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 ## Unreleased
 
+- One window (design B, docs/SPEC.md and docs/adr/0002, being built step by step):
+  - The settings and the tools are pages of the main window: Play, Pictures, Games, Saved, Downloads, and Settings
+    at the bottom of a sidebar.
+  - In a thin window (under 600 px), a row of icon tabs replaces the sidebar, and a ☰ button holds the menus.
+  - View lists the pages (Alt+1 … Alt+6).
+  - The separate settings window and tool windows are gone. The old `--page=` names open the matching page.
 - A new main window made to sit beside the game (the 0.6 redesign, to try out), in the classic desktop layout: a menu
   bar, a toolbar (Pick, Again, Auto, Cards, Stop, Configure) and a status bar
   that says what lenslate is doing. Before an area is picked it asks one thing, *Pick what to translate*; after, it
   shows the quality and a table of the lines on screen. Double-click a translation (or press *Fix*) to correct it
   right there; lenslate keeps your wording from then on. Settings > Translate into changes the language at once.
-- Settings and menus redesigned (docs/SPEC.md, docs/adr/0001): the settings window holds only settings, in six
+- Settings and menus redesigned (docs/SPEC-0.6-settings.md, docs/adr/0001): the settings window holds only settings, in six
   pages with their names always shown: Languages & quality, Cards, Timing & keys, Appearance, Games & browser and
   System, with a search box. The tools are their own windows from the main window's menus: Tools > Downloads (models,
   voices and dictionaries, in tabs), Tools > Game tools (hooks, translating a game ahead of time, character names),

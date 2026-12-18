@@ -1,4 +1,4 @@
-"""The settings and menus redesign (docs/SPEC.md): the settings window holds only settings, the tools have their own
+"""The settings and menus redesign (docs/SPEC-0.6-settings.md): the settings window holds only settings, the tools have their own
 windows, old page names open where their contents are now, messages show only when there is one, and the main
 window's and tray's menus follow the standard order."""
 import unittest
@@ -199,6 +199,7 @@ class Menus(unittest.TestCase):
         p = companion.Panel(send=FakeOverlay().send, run=lambda *a: None)
         p.timer.stop()
         self.addCleanup(p.deleteLater)
+        self.addCleanup(p.hide)        # (a page asked for brings it forward)
         return p
 
     @staticmethod
@@ -210,21 +211,20 @@ class Menus(unittest.TestCase):
         titles = [m.title().replace("&", "") for m in p.menus]
         self.assertEqual(titles, ["File", "Edit", "Translate", "View", "Tools", "Settings", "Help"])
 
-    def test_tools_and_edit_menus_open_the_tool_windows(self):
+    def test_tools_and_edit_menus_open_the_tool_pages(self):
         p = self.panel()
         menus = {m.title().replace("&", ""): m for m in p.menus}
         self.assertEqual(self.entries(menus["Tools"]), ["Downloads…", "Game tools…"])
         self.assertIn("Saved translations…", self.entries(menus["Edit"]))
         self.assertIn("Translate pictures…", self.entries(menus["File"]))
-        for a in menus["Tools"].actions():
+        # (since docs/SPEC.md chunk 1 the tools are pages of the main window, not windows of their own)
+        for a, page in zip(menus["Tools"].actions(), ("Downloads", "Games")):
             a.trigger()
-        self.addCleanup(lambda: p.settings().close_tools())
-        self.assertTrue(p.settings().tools["downloads"].isVisible())
-        self.assertTrue(p.settings().tools["gametools"].isVisible())
-        self.assertFalse(p.settings().isVisible())
+            self.assertEqual(p.current_page(), page)
+        self.assertIs(p.page_widgets["Games"].layout().itemAt(0).widget(), p.settings().tools["gametools"])
 
     def test_an_old_page_name_for_a_tool_opens_only_the_tool(self):
-        """`lenslate gui --page=pictures` and the flows that asked for a page: the tool window, not the settings."""
+        """`lenslate gui --page=pictures` and the flows that asked for a page: the tool page, not the settings."""
         p = self.panel()
         p.open_settings("pictures")
         win = p.settings()
