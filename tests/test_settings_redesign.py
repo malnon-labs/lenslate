@@ -264,5 +264,39 @@ class Menus(unittest.TestCase):
         self.assertEqual(self.entries(quality), ["Quick", "Balanced", "Detailed"])
 
 
+class StylesThatKeepFieldsSmall(unittest.TestCase):
+    """KDE's Breeze tells forms to keep each field at its smallest size: a row of choices that wraps then showed only
+    its first button (Appearance: Theme, Corners, Spacing, Text size; 3 of the accent colours)."""
+
+    def test_every_choice_shows_under_such_a_style(self):
+        import gui
+        from PySide6.QtWidgets import QFormLayout, QProxyStyle, QStyle
+        app = QApplication.instance() or QApplication(["t"])
+
+        class Small(QProxyStyle):
+            def styleHint(self, hint, *a):
+                if hint == QStyle.SH_FormLayoutFieldGrowthPolicy:
+                    return int(QFormLayout.FieldsStayAtSizeHint.value)
+                return super().styleHint(hint, *a)
+        before = app.style().name()
+        app.setStyle(Small(before))
+        self.addCleanup(lambda: app.setStyle(before))
+        win = gui.MainWindow()
+        self.addCleanup(win.deleteLater)
+        win.resize(1120, 800)
+        win.show()
+        win.show_page("appearance")
+        for _ in range(5):
+            app.processEvents()
+        page = win.pages.currentWidget()
+        for key in ("appearance.theme", "appearance.corners", "appearance.density", "appearance.text",
+                    "appearance.accent"):
+            row = [w for w in page.findChildren(QWidget) if getattr(w, "setting_key", None) == key][0]
+            for b in row.findChildren(QWidget):
+                if b.parent() is row:
+                    self.assertTrue(row.rect().contains(b.geometry()), "%s: %s cut off" % (key, b.toolTip() or
+                                                                                         getattr(b, "text", str)()))
+
+
 if __name__ == "__main__":
     unittest.main()

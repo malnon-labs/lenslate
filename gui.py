@@ -17,7 +17,7 @@ import sys
 from PySide6.QtCore import QPoint, QRect, QSize, QEvent, QObject, QThread, QTimer, Qt, Signal
 from PySide6.QtGui import QAction, QActionGroup, QColor, QFont, QGuiApplication, QIcon, QPainter, QPixmap
 from PySide6.QtNetwork import QLocalSocket
-from PySide6.QtWidgets import (QListWidgetItem, QToolButton, QLayout, QBoxLayout, QApplication, QButtonGroup, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog,
+from PySide6.QtWidgets import (QListWidgetItem, QSizePolicy, QToolButton, QLayout, QBoxLayout, QApplication, QButtonGroup, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog,
                                QDialog, QFormLayout, QFrame, QHBoxLayout, QHeaderView,
                                QLabel, QLineEdit,
                                QListWidget, QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
@@ -432,6 +432,8 @@ def _limit(widget):
     """Free-text fields stop at 480 px; spin boxes and short lists keep their natural width."""
     if isinstance(widget, QLineEdit):
         widget.setMaximumWidth(480)
+    elif isinstance(widget.layout(), FlowLayout):     # a row of choices that wraps: it takes the width there is
+        widget.setSizePolicy(QSizePolicy.Expanding, widget.sizePolicy().verticalPolicy())
     return widget
 
 
@@ -441,6 +443,9 @@ def form(rows):
     f.setLabelAlignment(Qt.AlignRight | Qt.AlignVCenter)
     f.setFormAlignment(Qt.AlignLeft | Qt.AlignTop)
     f.setRowWrapPolicy(QFormLayout.WrapLongRows)    # narrow window: the label goes above its field
+    if f.fieldGrowthPolicy() == QFormLayout.FieldsStayAtSizeHint:
+        # (Breeze: every field at its smallest, so a row of choices that wraps showed only its first one)
+        f.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
     f.setHorizontalSpacing(12)
     f.setVerticalSpacing(8)
     for label, widget in rows:
