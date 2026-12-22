@@ -14,6 +14,7 @@ import contextlib
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -156,7 +157,10 @@ def install(code, base=None, opener=urllib.request.urlopen, say=print, pins=None
             say("  sha256 %s" % _get(PIPER_URL, tgz, opener, 80 << 20, pins.get(PIPER_URL)))
             if plat.WIN:
                 import zipfile
-                with zipfile.ZipFile(tgz) as z:      # (extractall drops drive letters and ..)
+                with zipfile.ZipFile(tgz) as z:
+                    for n in z.namelist():
+                        if ".." in re.split(r"[/\\]", n) or n.startswith(("/", "\\")) or ":" in n:
+                            raise ValueError("the Piper download has a file outside its folder: %r" % n)
                     z.extractall(base)
             else:
                 with tarfile.open(tgz) as t:

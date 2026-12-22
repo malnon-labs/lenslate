@@ -92,5 +92,24 @@ class BrowserHost(unittest.TestCase):
             self.assertEqual((reg, os.listdir(d)), ({}, []))
 
 
+class FirstLook(unittest.TestCase):
+    """Seen on the first Windows PC (Russian Windows, 2026-12-22): the window was English, and the setup asked for a
+    Wayland package."""
+    def test_the_window_language_follows_windows(self):
+        import i18n
+        with mock.patch.object(i18n, "_windows_language", return_value="ru-RU"):
+            self.assertEqual(i18n.system_language({}), "ru")
+            self.assertEqual(i18n.system_language({"LANG": "pt_BR.UTF-8"}), "pt")     # said on purpose: it wins
+        with mock.patch.object(i18n, "_windows_language", return_value="de-DE"):
+            self.assertEqual(i18n.system_language({}), "en")
+
+    def test_the_setup_asks_for_no_linux_package(self):
+        import captureinfo
+        import firstrun
+        with mock.patch.object(captureinfo, "platform", return_value="windows"), \
+                mock.patch.object(firstrun.selftest, "layershell_missing", return_value=True):
+            self.assertEqual(firstrun.layershell_warning(), "")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -2,6 +2,7 @@
 import os
 import re
 import unittest
+from unittest import mock
 
 from tests import ROOT
 import i18n
@@ -124,7 +125,8 @@ class Catalogs(unittest.TestCase):
         self.assertEqual(i18n.system_language({"LANG": "pt_BR.UTF-8"}), "pt")
         self.assertEqual(i18n.system_language({"LANGUAGE": "zh_CN:en", "LANG": "en_US.UTF-8"}), "zh")
         self.assertEqual(i18n.system_language({"LANG": "de_DE.UTF-8"}), "en")
-        self.assertEqual(i18n.system_language({}), "en")
+        with mock.patch.object(i18n, "_windows_language", return_value=""):
+            self.assertEqual(i18n.system_language({}), "en")
 
 
 if __name__ == "__main__":

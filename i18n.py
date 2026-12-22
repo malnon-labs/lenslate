@@ -46,7 +46,18 @@ def system_language(env=None):
         # LANGUAGE is a list of choices ("de_DE:pt_BR"): the whole of it before giving up
         if any(p.split(".")[0].lower() not in ("", "c", "posix") for p in (env.get(var) or "").split(":")):
             return "en"
-    return "en"
+    code = _windows_language().split("-")[0].lower()
+    return code if code in LANGS else "en"
+
+
+def _windows_language():
+    """The language Windows shows its own windows in ("pt-BR"); empty elsewhere."""
+    if sys.platform != "win32":
+        return ""
+    import ctypes
+    k = ctypes.windll.kernel32
+    name = ctypes.create_unicode_buffer(85)
+    return name.value if k.LCIDToLocaleName(k.GetUserDefaultUILanguage(), name, 85, 0) else ""
 
 
 def language():
