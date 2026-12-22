@@ -169,11 +169,12 @@ leads to the Downloads page. The window uses `lenslate lines`, `lenslate line AC
 *Graphics card use* (on Languages & quality; `lenslate preset nogpu|balanced|fastest`) is separate: the processor
 only, the language model on the card, or reading on the card too.
 
-**The bar on the cards.** Rest the mouse pointer on a card for half a second: a bar shows above it with Again,
+**The bar on the cards** (off by default, because it can cover the game's own buttons; turn it on with Settings > Boxes >
+*Bar on the cards*). Rest the mouse pointer on a card for half a second: a bar shows above it with Again,
 Auto, Original (shows the text the card was translated from), Copy (this card), Read aloud (this card), Fix (type
 your wording; Enter saves, Esc cancels) and Hide. Its window takes clicks only on the bar itself, so the game gets
 every other click; it goes about ¾ s after the pointer leaves the card and the bar. It needs a desktop that tells
-where the pointer is (KDE through kdotool, X11, Hyprland); Cards > *Bar on the cards* turns it off.
+where the pointer is (KDE through kdotool, X11, Hyprland).
 
 Everything is in the main window, one page at a time: **Play**, **Pictures**, **Games**, **Saved**, **Downloads** and
 **Settings**. Wide, a sidebar lists them (Settings at the bottom); in a thin window (under 600 px) a row of icon tabs

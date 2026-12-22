@@ -240,7 +240,7 @@ SCHEMA = [
       "all: every translation in the area. pointer: only the translation under the mouse pointer, the rest of the "
       "screen stays as the game drew it (works on KDE, X11 desktops and Hyprland; elsewhere all cards are shown).",
       choices=("all", "pointer")),
-    S("overlay.card_bar", True, "LENSLATE_CARD_BAR", "Bar on the cards",
+    S("overlay.card_bar", False, "LENSLATE_CARD_BAR", "Bar on the cards",
       "Rest the mouse pointer on a card for half a second and a small bar shows above it: Again, Auto, Original "
       "(the text it was translated from), Copy, Read aloud, Fix (correct it right there) and Hide. Only the bar "
       "takes clicks; it goes when the pointer leaves. Needs a desktop that tells where the pointer is (KDE, X11, "

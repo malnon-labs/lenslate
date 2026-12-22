@@ -5,6 +5,8 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 ## Unreleased
 
+- The bar that appeared when the mouse pointer rested on a card is off by default: it got in the way of the game's own
+  buttons. It can be turned on under Settings > Boxes, *Bar on the cards*.
 - One window (design B, docs/SPEC.md and docs/adr/0002, being built step by step):
   - The settings and the tools are pages of the main window: Play, Pictures, Games, Saved, Downloads, and Settings
     at the bottom of a sidebar.
