@@ -352,7 +352,7 @@ def blank(got):
     return all(data[i:i + 3] == first for i in range(0, len(data) - 3, step))
 
 
-_FROM_SCREEN = {}     # (window, its process) -> only the screen has its picture (True), or it gives its own (False)
+_FROM_SCREEN = {}     # (window, its process) -> only the screen has its picture (True; "refused": it gives lenslate none), or it gives its own (False)
 
 
 def _own_size(wid):
@@ -380,13 +380,23 @@ def _stretch(got, width, height):
     return _draw(width, height, paint)
 
 
+_DENIED = [False]     # the last PrintWindow was refused: "access denied"
+
+
 def print_window(wid):
     """The window's own picture (contents only), whatever covers it, or None."""
+    _DENIED[0] = False
     g, part = _client(wid), geometry(wid)
     if g is None or part is None or u32.IsHungAppWindow(wid):       # (a hung program would hang the call too)
         return None
     own = _own_size(wid) or g[2:]
-    got = _draw(own[0], own[1], lambda dc: u32.PrintWindow(wid, dc, 1 | 2))    # PW_CLIENTONLY | PW_RENDERFULLCONTENT
+
+    def paint(dc):
+        ctypes.set_last_error(0)
+        ok = u32.PrintWindow(wid, dc, 1 | 2)            # PW_CLIENTONLY | PW_RENDERFULLCONTENT
+        _DENIED[0] = not ok and ctypes.get_last_error() == 5
+        return ok
+    got = _draw(own[0], own[1], paint)
     if got is not None and own != g[2:]:
         got = _stretch(got, g[2], g[3])
     return got if got is None or part == g else _cut(got, part[0] - g[0], part[1] - g[1], part[2], part[3])
@@ -394,7 +404,7 @@ def print_window(wid):
 
 def needs_screen(wid):
     """This window can only be read from the screen (known after the first grab_window)."""
-    return _FROM_SCREEN.get((wid, pid_of(wid)), False)
+    return bool(_FROM_SCREEN.get((wid, pid_of(wid))))
 
 
 def _remember(wid, screen):
@@ -414,16 +424,17 @@ def grab_window(wid):
     """The window's picture: its own, or for a game that gives none, its place on the screen - only while nothing is in
     front of it (else plat.Covered), and with lenslate's own windows left out. None when there is no picture."""
     known, got = _FROM_SCREEN.get((wid, pid_of(wid))), None
-    if not known:
-        ctypes.set_last_error(0)
+    if known is not True:
         got = print_window(wid)
         if got is None:
-            # "access denied": its program runs as administrator and lenslate does not. (A message sent to it is no test:
-            # Windows lets WM_NULL through, 2026-12-22)
-            if ctypes.get_last_error() != 5:
+            # refused: its program runs as administrator and lenslate does not. Asked again every time (it costs little):
+            # nothing says that it stays so. (A message sent to it is no test: Windows lets WM_NULL through, 2026-12-22)
+            if not _DENIED[0]:
                 return None
-            _remember(wid, True)
-            known = True
+            if known is False:
+                raise plat.Covered()         # it gave its picture before (the lock screen, an administrator question?)
+            _remember(wid, "refused")
+            known = "refused"
         elif not blank(got):
             _remember(wid, False)
             if _EXCLUDED[0]:                 # the game before this one needed it

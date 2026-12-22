@@ -246,7 +246,8 @@ class Review(unittest.TestCase):
 
     @staticmethod
     def no_picture(error):
-        ctypes.set_last_error(error)
+        import winapi as x
+        x._DENIED[0] = error == 5
 
     @unittest.skipUnless(plat.WIN, "asks Windows")
     def test_a_game_run_as_administrator_is_read_from_the_screen(self):
@@ -260,6 +261,24 @@ class Review(unittest.TestCase):
                 self.assertEqual(x.grab_window(5), want)
                 self.assertEqual(x.needs_screen(5), error == 5)
         self.assertEqual(asked, [True])
+
+    @unittest.skipUnless(plat.WIN, "asks Windows")
+    def test_a_picture_refused_once_does_not_settle_it(self):
+        """A lock screen or an administrator question may refuse one picture: the game is not read from the screen from
+        then on (review 2026-12-22)."""
+        import winapi as x
+        full, given = (b"\1\2\3\4" * 50 + b"\9" * 40000, 100, 100, 400), []
+        with mock.patch.multiple(x, exclude=lambda _on: None, _FROM_SCREEN={}, geometry=lambda _w: (0, 0, 100, 100),
+                                 windows_above=lambda _w: [], hidden=lambda _w: False, grab_screen=lambda *_a: full,
+                                 print_window=lambda _w: given[0] if given else self.no_picture(5)):
+            self.assertEqual(x.grab_window(5), full)
+            self.assertTrue(x.needs_screen(5))
+            given.append(full)
+            x.grab_window(5)
+            self.assertFalse(x.needs_screen(5))
+            given.clear()
+            self.assertRaises(plat.Covered, x.grab_window, 5)
+            self.assertFalse(x.needs_screen(5))
 
     @unittest.skipUnless(plat.WIN, "asks Windows")
     def test_a_covered_game_that_needs_the_screen_is_not_read(self):
