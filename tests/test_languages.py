@@ -114,6 +114,15 @@ class KatakanaLookalikes(unittest.TestCase):
         self.assertEqual(langs.fix_lookalikes("モ力"), "モカ")
         self.assertEqual(langs.fix_lookalikes("ブ口グ"), "ブログ")
         self.assertEqual(langs.fix_lookalikes("コミュ力"), "コミュ力")            # a real word: communication skill
+
+    def test_a_long_vowel_mark_read_as_a_hyphen(self):
+        """セーブ came back as "セ-ブ" and was translated as "Seb" (2026-12-22)."""
+        f = langs.fix_lookalikes
+        self.assertEqual(f("セ-ブ"), "セーブ")
+        self.assertEqual(f("ロ－ド中"), "ロード中")
+        self.assertEqual(f("オ-トセ-ブ"), "オートセーブ")
+        for same in ("A-B", "レベル-3", "セーブ - ロード", "第1章-ハジマリ", "ヒーロー-ソード", "エリア-A"):
+            self.assertEqual(f(same), same)
         self.assertEqual(langs.fix_lookalikes("攻撃力を上げる"), "攻撃力を上げる")
         self.assertEqual(langs.fix_lookalikes("入口はこちら"), "入口はこちら")
         self.assertEqual(langs.fix_lookalikes("レベル二"), "レベル二")
