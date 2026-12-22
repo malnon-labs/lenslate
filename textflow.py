@@ -1540,19 +1540,34 @@ def unmoved(boxes, changed, width, height):
 
 def is_empty_spot(box, spots):
     """The box is one of the spots again: the same place and size (at least half of both together is shared). Not just
-    any box in that place: the next dialogue may appear there. Or it is a sprite that walks: as big as spots at two
-    other places close by, and not wide like a line of text."""
-    bw, bh = box[2] - box[0], box[3] - box[1]
-    if bw <= 2 * bh:
-        near = [s for s in spots if abs(s[2] - s[0] - bw) <= bw / 4 and abs(s[3] - s[1] - bh) <= bh / 4
-                and abs(s[0] - box[0]) <= 2 * bw and abs(s[1] - box[1]) <= 2 * bh]
-        if any(abs(a[0] - b[0]) > bw / 3 or abs(a[1] - b[1]) > bh / 3 for a in near for b in near):
-            return True
+    any box in that place: the next dialogue may appear there."""
     for s in spots:
         w, h = min(box[2], s[2]) - max(box[0], s[0]), min(box[3], s[3]) - max(box[1], s[1])
         if w > 0 and h > 0 and 2 * w * h >= (box[2] - box[0]) * (box[3] - box[1]) + (s[2] - s[0]) * (s[3] - s[1]) - w * h:
             return True
     return False
+
+
+def walks(box, seen):
+    """Most likely a sprite that walks: as big as empty spots found close by at two places and at two times
+    (seen = [(spot, time)]), and neither wide like a line of text nor tall like a column. A short word can look the
+    same: hold it back for one look only, a word stands still."""
+    bw, bh = box[2] - box[0], box[3] - box[1]
+    if bw > 2 * bh or bh > 2 * bw:
+        return False
+    near = [(s, t) for s, t in seen if abs(s[2] - s[0] - bw) <= bw / 4 and abs(s[3] - s[1] - bh) <= bh / 4
+            and abs(s[0] - box[0]) <= 2 * bw and abs(s[1] - box[1]) <= 2 * bh]
+    return any(t != u and (abs(a[0] - b[0]) > bw / 3 or abs(a[1] - b[1]) > bh / 3) for a, t in near for b, u in near)
+
+
+def not_yet(grid, old, boxes):
+    """The grid with the old picture where the boxes are: what was held back there is a change again next time."""
+    out = grid.copy()
+    for x1, y1, x2, y2 in boxes:
+        part = (slice(max(0, int(y1) // CELL) * SAMPLES, (int(y2) // CELL + 1) * SAMPLES),
+                slice(max(0, int(x1) // CELL) * SAMPLES, (int(x2) // CELL + 1) * SAMPLES))
+        out[part] = old[part]
+    return out
 
 
 def grow_rects(rects, card_boxes, width, height, pad=6):

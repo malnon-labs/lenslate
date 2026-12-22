@@ -1258,7 +1258,13 @@ class OcrPipeline(QThread):
             now = time.time()
             self.junk[:] = [j for j in self.junk if j[1] > now]
             junk = [j[0] for j in self.junk]
-            want = [t for t in text_boxes if tf.cells_hit(mask, t, W, H) and not tf.is_empty_spot(t, junk)] + touched
+            fresh = [t for t in text_boxes if tf.cells_hit(mask, t, W, H) and not tf.is_empty_spot(t, junk)]
+            # a walking sprite, or a short word? The word is still there at the next look, and read then
+            held = [t for t in fresh if tf.walks(t, self.junk) and not tf.is_empty_spot(t, self.mem.get("held", []))]
+            self.mem["held"] = held
+            if held:
+                g = tf.not_yet(g, self.history[base_i][0], held)
+            want = [t for t in fresh if t not in held] + touched
             rects = tf.merge_boxes([tf.pad_box(t, W, H, (t[3] - t[1]) * 1.0, (t[3] - t[1]) * 0.5) for t in want])
             rects = tf.merge_boxes(tf.grow_rects(rects, boxes, W, H))
             if sum((r[2] - r[0]) * (r[3] - r[1]) for r in rects) > 0.6 * W * H:
@@ -1522,7 +1528,8 @@ class OcrPipeline(QThread):
             # areas re-read because something moved there, holding nothing to translate and no card: ignore them
             # for a while (an animated sprite next to pixel-art signs cost a ~1.5 s read every second)
             card_boxes = [[c["rect"].x(), c["rect"].y(), c["rect"].right(), c["rect"].bottom()] for c in base_cards]
-            self.junk += [(s, time.time() + JUNK_SECONDS)
+            until = time.time() + JUNK_SECONDS      # (one time for one read: tf.walks compares them)
+            self.junk += [(s, until)
                           for s in tf.empty_spots(rects, tf.unmoved(known or [], moved, W, H), [b["box"] for b in blocks], card_boxes)]
         t_first = first[0] if first else None
         dbg("ocr %.2fs blocks=%d new=%d first cards after %s s: %s" % (

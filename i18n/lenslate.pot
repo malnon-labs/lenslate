@@ -1338,7 +1338,7 @@ msgid "Names && terms"
 msgstr ""
 
 #: gui.py:3103 gui.py:3150 companion.py:1071 companion.py:1097
-#: lenslate.py:3434
+#: lenslate.py:3441
 msgid "Original"
 msgstr ""
 
@@ -1666,7 +1666,7 @@ msgid "The default look is back."
 msgstr ""
 
 #: gui.py:3515 gui.py:3619 companion.py:141 companion.py:376
-#: companion.py:1036 lenslate.py:3435
+#: companion.py:1036 lenslate.py:3442
 msgid "Read aloud"
 msgstr ""
 
@@ -1734,11 +1734,11 @@ msgstr ""
 msgid "Pick…"
 msgstr ""
 
-#: gui.py:3615 companion.py:106 lenslate.py:3434
+#: gui.py:3615 companion.py:106 lenslate.py:3441
 msgid "Again"
 msgstr ""
 
-#: gui.py:3616 companion.py:108 companion.py:308 lenslate.py:3434
+#: gui.py:3616 companion.py:108 companion.py:308 lenslate.py:3441
 msgid "Auto"
 msgstr ""
 
@@ -2012,7 +2012,7 @@ msgstr ""
 msgid "Lines"
 msgstr ""
 
-#: companion.py:368 lenslate.py:3434
+#: companion.py:368 lenslate.py:3441
 msgid "Copy"
 msgstr ""
 
@@ -2770,101 +2770,101 @@ msgstr ""
 msgid "The shared window does not fill the screen. Your desktop does not tell lenslate where a window is, so make the game fullscreen or borderless - or run `lenslate share` and share the whole screen (the cards then blink while lenslate reads)."
 msgstr ""
 
-#: lenslate.py:2614
+#: lenslate.py:2621
 msgid "The language model is not downloaded, so lenslate translates with the fast processor translator (machine-like wording). Download it in lenslate (Tools > Downloads) for better translations."
 msgstr ""
 
-#: lenslate.py:2620
+#: lenslate.py:2627
 #, python-format
 msgid ""
 "New names to check: %s\n"
 "lenslate names %s"
 msgstr ""
 
-#: lenslate.py:2622
+#: lenslate.py:2629
 msgid "OCR helper not installed (ocr-venv); using the vision model"
 msgstr ""
 
-#: lenslate.py:2629 lenslate.py:2776
+#: lenslate.py:2636 lenslate.py:2783
 #, python-format
 msgid "Screen sharing: %s"
 msgstr ""
 
-#: lenslate.py:2711
+#: lenslate.py:2718
 msgid "auto on"
 msgstr ""
 
-#: lenslate.py:2711
+#: lenslate.py:2718
 msgid "auto off"
 msgstr ""
 
-#: lenslate.py:2754
+#: lenslate.py:2761
 #, python-format
 msgid "translator: %s"
 msgstr ""
 
-#: lenslate.py:2957
+#: lenslate.py:2964
 msgid "Translating the whole shared window. To read only part of it, pick an area again."
 msgstr ""
 
-#: lenslate.py:2972
+#: lenslate.py:2979
 msgid "Click a window to translate all of it, or drag a box around the text  ·  Esc or right-click to cancel"
 msgstr ""
 
-#: lenslate.py:2973
+#: lenslate.py:2980
 msgid "Click to translate this window"
 msgstr ""
 
-#: lenslate.py:3009
+#: lenslate.py:3016
 msgid "No window found there. Drag a box around the text instead."
 msgstr ""
 
-#: lenslate.py:3024
+#: lenslate.py:3031
 #, python-format
 msgid "Capture failed: %s"
 msgstr ""
 
-#: lenslate.py:3178
+#: lenslate.py:3185
 msgid "The monitors changed since last time: pick the area again."
 msgstr ""
 
-#: lenslate.py:3190
+#: lenslate.py:3197
 msgid "The area from last time: click the game to read it, or pick a new area"
 msgstr ""
 
-#: lenslate.py:3202 lenslate.py:3206
+#: lenslate.py:3209 lenslate.py:3213
 msgid "translating…"
 msgstr ""
 
-#: lenslate.py:3261
+#: lenslate.py:3268
 msgid "auto needs a shared window, not a whole screen (lenslate share)"
 msgstr ""
 
-#: lenslate.py:3435
+#: lenslate.py:3442
 msgid "Fix"
 msgstr ""
 
-#: lenslate.py:3435
+#: lenslate.py:3442
 msgid "Hide"
 msgstr ""
 
-#: lenslate.py:3436
+#: lenslate.py:3443
 msgid "Enter saves your wording, Esc cancels"
 msgstr ""
 
-#: lenslate.py:3576
+#: lenslate.py:3583
 msgid "Copied"
 msgstr ""
 
-#: lenslate.py:3583
+#: lenslate.py:3590
 msgid "No voice found: install speech-dispatcher (spd-say) or espeak-ng"
 msgstr ""
 
-#: lenslate.py:3603
+#: lenslate.py:3610
 msgid "This desktop does not tell where the mouse pointer is: all cards are shown"
 msgstr ""
 
-#: lenslate.py:3731
+#: lenslate.py:3738
 #, python-format
 msgid "error: %s"
 msgstr ""

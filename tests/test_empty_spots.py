@@ -33,22 +33,37 @@ class EmptySpots(unittest.TestCase):
         self.assertEqual(tf.unmoved(lines, moved, 816, 624), [lines[0], lines[2]])
         self.assertEqual(tf.unmoved(lines, None, 816, 624), lines)
 
-    def test_a_sprite_that_walks_is_left_alone_after_two_places(self):
-        """Taken for text at two places already: the same size a step further is the same sprite."""
+    @staticmethod
+    def seen(*boxes, same_read=False):
+        return [(b, 100 if same_read else 100 + i) for i, b in enumerate(boxes)]
+
+    def test_a_sprite_that_walks_is_held_back_after_two_places(self):
+        """Taken for text at two places already: the same size a step further is most likely the same sprite."""
         walk = [[100 + 30 * i, 300, 140 + 30 * i, 350] for i in range(4)]
-        self.assertFalse(tf.is_empty_spot(walk[1], walk[:1]))
-        self.assertTrue(tf.is_empty_spot(walk[2], walk[:2]))
-        self.assertTrue(tf.is_empty_spot([161, 303, 199, 351], walk[:2]))        # (the finder's boxes vary a little)
-        self.assertFalse(tf.is_empty_spot([600, 300, 640, 350], walk[:2]))       # far away: something else
-        self.assertFalse(tf.is_empty_spot(walk[2], [walk[0], walk[0]]))          # one place seen twice is one place
+        self.assertFalse(tf.walks(walk[1], self.seen(walk[0])))
+        self.assertTrue(tf.walks(walk[2], self.seen(*walk[:2])))
+        self.assertTrue(tf.walks([161, 303, 199, 351], self.seen(*walk[:2])))     # (the finder's boxes vary a little)
+        self.assertFalse(tf.walks([600, 300, 640, 350], self.seen(*walk[:2])))    # far away: something else
+        self.assertFalse(tf.walks(walk[2], self.seen(walk[0], walk[0])))          # one place seen twice is one place
 
-    def test_new_dialogue_where_a_sprite_walked_is_read(self):
-        walk = [[180 + 30 * i, 520, 220 + 30 * i, 570] for i in range(4)]
-        self.assertEqual([t for t in self.LINES + [[180, 530, 300, 562]] if tf.is_empty_spot(t, walk)], [])
+    def test_two_things_that_stand_side_by_side_do_not_walk(self):
+        """Two icons found empty in one read, then はい between them (review 2026-12-22)."""
+        self.assertFalse(tf.walks([100, 332, 158, 362], self.seen([100, 300, 156, 330], [100, 364, 156, 394], same_read=True)))
 
-    def test_lines_of_text_are_never_taken_for_a_sprite(self):
-        """Lines of about one length, one under the other: wide boxes do not walk."""
-        self.assertFalse(tf.is_empty_spot([180, 565, 400, 598], [[180, 493, 400, 526], [180, 529, 400, 562]]))
+    def test_lines_and_columns_of_text_do_not_walk(self):
+        self.assertFalse(tf.walks([180, 565, 400, 598], self.seen([180, 493, 400, 526], [180, 529, 400, 562])))
+        self.assertFalse(tf.walks([180, 100, 210, 300], self.seen([100, 100, 130, 300], [140, 100, 170, 300])))
+
+    def test_what_was_held_back_is_still_a_change_at_the_next_look(self):
+        """A word that stands still is read then; a picture kept as if it had been read would hide it for good."""
+        import numpy as np
+        old, new = np.zeros((40 * tf.SAMPLES, 50 * tf.SAMPLES), np.uint8), np.full((40 * tf.SAMPLES, 50 * tf.SAMPLES), 200, np.uint8)
+        box = [100, 332, 158, 362]
+        kept = tf.not_yet(new, old, [box])
+        again = tf.changed_cells(new, kept)
+        self.assertTrue(tf.cells_hit(again, box, 50 * tf.CELL, 40 * tf.CELL))
+        self.assertFalse(tf.cells_hit(again, [400, 100, 500, 130], 50 * tf.CELL, 40 * tf.CELL))
+        self.assertEqual(int(new.min()), 200)          # (the picture itself is not touched)
 
     def test_an_area_with_text_or_a_card_has_no_empty_spots(self):
         text, card = [[180, 530, 540, 560]], [[500, 580, 700, 610]]
