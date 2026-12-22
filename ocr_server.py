@@ -15,6 +15,7 @@ less processor work; Japanese only (lines that come back as Latin text are read 
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -163,6 +164,7 @@ class Engine:
             return self._cpu(img)
 
 
+_HAN = re.compile("[\u3400-\u4dbf\u4e00-\u9fff]")
 NO_SHRINK = 8192   # see "Global.max_side_len" below
 
 def _main_engine():
@@ -286,6 +288,64 @@ def detect(path, side=1280):
     return out
 
 
+def detect_careful(path, side):
+    """Where text is, by the finder of the full read, the picture at most `side` px wide or high. It finds short words the
+    quick finder misses (30 game screens, 2026-12-22: 8 readable lines more, 0.6 s instead of 0.35 s at 1080p)."""
+    img = _open(path)
+    k = min(1.0, side / max(img.size))
+    if k < 1.0:
+        img = img.resize((max(1, round(img.width * k)), max(1, round(img.height * k))), Image.LANCZOS)
+    was = engine.e.use_rec
+    engine.e.use_rec = False     # (RapidOCR keeps what a call asks for: put back, or no full read would read any more)
+    try:
+        r = engine(_pad(img, EDGE_PAD))
+    finally:
+        engine.e.use_rec = was
+    out = []
+    for box in ([] if r.boxes is None else r.boxes):
+        xs = [(p[0] - EDGE_PAD) / k for p in box]; ys = [(p[1] - EDGE_PAD) / k for p in box]
+        out.append([float(min(xs)), float(min(ys)), float(max(xs)), float(max(ys))])
+    return out
+
+
+def _stroke_before(gray, box):
+    """Where a lone flat stroke starts right before a line, or None: the finder often leaves out a 一 that opens a line."""
+    x1, y1, x2, y2 = (int(round(v)) for v in box)
+    h = y2 - y1
+    a, y1, y2 = max(0, x1 - h), max(0, y1), min(gray.shape[0], y2)
+    b = min(gray.shape[1], x1 + h // 4)      # (the box may cut into the stroke)
+    if h < 10 or b - a < h // 2 or y2 - y1 < 10:
+        return None
+    part = gray[y1:y2, a:b].astype(np.int16)
+    ink = np.abs(part - np.median(part)) > 50
+    cols = np.where(ink.any(axis=0))[0]
+    if not len(cols) or a + cols[0] >= x1 - h // 4 or cols[0] == 0:
+        return None                          # nothing there, or it goes on further to the left
+    run = cols[:int(np.argmax(np.diff(cols) > 1)) + 1] if (np.diff(cols) > 1).any() else cols
+    rows = np.where(ink[:, run].any(axis=1))[0]
+    flat = rows[-1] - rows[0] + 1 <= max(3, 0.2 * h) and 0.3 * h <= rows.mean() <= 0.7 * h
+    return a + int(run[0]) if flat and 0.4 * h <= len(run) <= 1.1 * h else None
+
+
+def add_lost_ichi(path, lines):
+    """Read lines again that lost a 一 at their start (一緒に came back as 緒に, or as -緒に with the end of the stroke in
+    the box). Only that one stroke may be new."""
+    todo = [ln for ln in lines if _HAN.match(ln["text"].lstrip("-")) and not _is_column(ln["box"])]
+    if not todo:
+        return lines
+    gray = np.asarray(_open(path).convert("L"))
+    for ln in todo:
+        x = _stroke_before(gray, ln["box"])
+        if x is None:
+            continue
+        box = [float(x)] + list(ln["box"][1:])
+        got = read_lines(path, [box], False, join=False)
+        rest = ln["text"].lstrip("-")
+        if got and got[0]["text"][:1] in ("一", "ー", "-", "—", "―") and got[0]["text"][1:] == rest:
+            ln["text"], ln["box"] = "一" + rest, box
+    return lines
+
+
 def read(path, scale=1.0):
     if READER == "meiki":     # find the lines, then read them with meikiocr (it scales every line to 32 px itself)
         boxes = detect(path, 4096)
@@ -304,7 +364,7 @@ def read(path, scale=1.0):
             xs = [p[0] for p in box]; ys = [p[1] for p in box]
             out.append({"box": [float(v - pad) / scale for v in (min(xs), min(ys), max(xs), max(ys))],
                         "text": text, "score": float(score)})
-    return out
+    return add_lost_ichi(path, out)
 
 
 # the *recogniser* alone: reads text lines, no detection (the fast detector already found the lines;
@@ -763,7 +823,8 @@ def main():
                          read_lines(req["path"], req["boxes"], bool(req.get("latin_matters", True))))
                 resp = {"lines": split_gaps(req["path"], kana_spaces(req["path"], lines)), "secs": round(time.time() - t, 3)}
             elif req.get("op") == "detect":
-                resp = {"boxes": detect(req["path"], int(req.get("side", 1280))), "secs": round(time.time() - t, 3)}
+                resp = {"boxes": (detect_careful if req.get("careful") and READER != "meiki" else detect)(
+                    req["path"], int(req.get("side", 1280))), "secs": round(time.time() - t, 3)}
             else:
                 lines = read(req["path"], float(req.get("scale", 1.0)))
                 resp = {"lines": split_gaps(req["path"], kana_spaces(req["path"], lines)), "secs": round(time.time() - t, 3)}

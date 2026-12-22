@@ -52,7 +52,7 @@ class Worker(ls.OcrPipeline):
         return [ln for ln in self.lines
                 if rect[0] <= (ln[0][0] + ln[0][2]) / 2 <= rect[2] and rect[1] <= (ln[0][1] + ln[0][3]) / 2 <= rect[3]]
 
-    def detect_rect(self, crop, rect, side=1280):
+    def detect_rect(self, crop, rect, side=1280, careful=False):
         return [list(ln[0]) for ln in self._inside(rect)], 0.0
 
     def read_rect(self, crop, rect, scale):   # a line is (box, text) or (box, text, reader score)
@@ -91,6 +91,69 @@ class OldCards(unittest.TestCase):
         self.assertNotIn("ファラデースパー", texts)
         self.assertEqual(texts.count("戻る"), 1)
         self.assertEqual(len(cards2), 13)
+
+
+class SecondLook(unittest.TestCase):
+    """The quick finder misses a word now and then (セーブ on a full-screen menu, 2026-12-22) and an unchanged spot is
+    never looked at again: after a big read the careful finder looks once more."""
+    MENU = [([60, 40, 120, 70], "設定"), ([60, 90, 120, 120], "セーブ"), ([70, 390, 600, 430], "今日はいい天気ですね。")]
+
+    class Missing(Worker):
+        missed, careful = ("セーブ",), 0
+
+        def detect_rect(self, crop, rect, side=1280, careful=False):
+            self.careful += careful
+            return [list(ln[0]) for ln in self._inside(rect) if careful or ln[1] not in self.missed], 0.0
+
+        def read_known(self, crop, rect, boxes):
+            got, s = self.read_rect(crop, rect, 1.0)
+            return [g for g in got if g["box"] in [list(b) for b in boxes]], s
+
+    def look(self, lines, history=(), shade=20, **attrs):
+        w = self.Missing(lines, list(history))
+        w.shade, self.shown = shade, []
+        for k, v in attrs.items():
+            setattr(w, k, v)
+        w.partial.connect(lambda cards: self.shown.append(sorted(c["orig"] for c in cards)))
+        w._run()
+        return w, w.result
+
+    def test_a_word_the_quick_finder_missed_gets_its_card(self):
+        w, (cards, _state) = self.look(self.MENU)
+        self.assertEqual(sorted(c["orig"] for c in cards), sorted(t for _b, t in self.MENU))
+        self.assertEqual(w.careful, 1)
+
+    def test_the_other_cards_do_not_wait_for_it(self):
+        self.look(self.MENU)
+        self.assertIn(sorted(["設定", "今日はいい天気ですね。"]), self.shown)
+
+    def test_a_missed_line_inside_a_paragraph_does_not_leave_two_cards(self):
+        para = [([70, 390 + 40 * i, 600, 424 + 40 * i], t)
+                for i, t in enumerate(["明日の試験の準備は", "もう全部終わった", "のでしょうか。"])]
+        _w, (cards, _state) = self.look(para, missed=("もう全部終わった",))
+        self.assertEqual([c["orig"] for c in cards], ["明日の試験の準備はもう全部終わったのでしょうか。"])
+
+    def test_nothing_missed_changes_nothing(self):
+        w, (cards, _state) = self.look(self.MENU, missed=())
+        self.assertEqual((len(cards), w.careful), (3, 1))
+
+    def test_a_confident_old_card_that_stays_is_not_doubled(self):
+        back = ([60, 120, 120, 150], "戻る")
+        _w, (cards, state) = self.look(self.MENU + [back], missed=())
+        lit = self.MENU + [(back[0], "戾る", 0.74)]
+        _w, (cards, _state) = self.look(lit, [(state["grid"], cards)], shade=90)
+        self.assertEqual(sorted(c["orig"] for c in cards), sorted([t for _b, t in self.MENU] + ["戻る"]))
+
+    def test_a_small_change_gets_no_second_look(self):
+        _w, (cards, state) = self.look(self.MENU, missed=())
+        new = self.MENU[:2] + [([70, 390, 640, 430], "明日の準備はできましたか？")]
+        w, _result = self.look(new, [(state["grid"], cards)], missed=())
+        self.assertEqual(w.careful, 0)
+
+    def test_a_moving_picture_gets_no_second_look(self):
+        _w, (cards, state) = self.look(self.MENU)
+        w, _result = self.look(self.MENU, [(state["grid"], cards)], shade=90, mem={"churn": 50.0})
+        self.assertEqual(w.careful, 0)
 
 
 class HoverHighlight(unittest.TestCase):

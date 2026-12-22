@@ -202,9 +202,10 @@ class HelperClient:
         resp = self._call({"op": "read_lines", "path": path, "boxes": boxes, "latin_matters": latin})
         return resp["lines"], resp.get("secs", 0)
 
-    def detect(self, path, side=1280):
-        """Fast text detection only (no reading): returns ([[x1,y1,x2,y2]], seconds)."""
-        resp = self._call({"op": "detect", "path": path, "side": side})
+    def detect(self, path, side=1280, careful=False):
+        """Text detection only (no reading): returns ([[x1,y1,x2,y2]], seconds). careful: with the finder of the full
+        read (about twice as slow) instead of the quick one."""
+        resp = self._call({"op": "detect", "path": path, "side": side, "careful": careful})
         return resp["boxes"], resp.get("secs", 0)
 
     def _call(self, req):
@@ -1531,6 +1532,13 @@ def empty_spots(areas, found, texts, card_boxes):
     empty = [a for a in areas if not any(_hit(b, a) for b in texts) and not any(_hit(c, a) for c in card_boxes)]
     return [list(f) for f in found      # (its middle in the area: only those lines were read, see read_rects)
             if any(a[0] <= (f[0] + f[2]) / 2 <= a[2] and a[1] <= (f[1] + f[3]) / 2 <= a[3] for a in empty)]
+
+
+def missed_boxes(careful, quick):
+    """The careful finder's boxes that the quick finder's cover less than half of."""
+    def covered(b):
+        return sum(max(0, min(b[2], q[2]) - max(b[0], q[0])) * max(0, min(b[3], q[3]) - max(b[1], q[1])) for q in quick)
+    return [b for b in careful if 2 * covered(b) < (b[2] - b[0]) * (b[3] - b[1])]
 
 
 def unmoved(boxes, changed, width, height):

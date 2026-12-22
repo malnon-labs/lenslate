@@ -1129,6 +1129,10 @@ class Pipeline(QThread):
             self.failed.emit(str(e)[:120])
 
 
+def rect_box(r):
+    return [r.x(), r.y(), r.right() + 1, r.bottom() + 1]
+
+
 class OcrPipeline(QThread):
     """capture -> compare with recent frames -> OCR only the changed areas -> text cache -> translate misses."""
     captured = Signal()
@@ -1219,6 +1223,7 @@ class OcrPipeline(QThread):
 
         base_cards = self.history[base_i][1] if base_i is not None else []
         gate_s, dropped = 0.0, 0
+        look = []      # big areas where only the quick finder looked for text
         if base_i is None and W * H > FAST_FULL_READ_PX and (fast_reading() or cfgmod.get("ocr.gpu") == "all"):
             # Whole-screen read: the detector finds the lines once (~0.3-0.8 s at 1080p) and only those spots go to
             # the reader, instead of a full OCR pass over the whole frame (measured 2-4x slower).
@@ -1226,6 +1231,7 @@ class OcrPipeline(QThread):
             if boxes is None:
                 return
             known = list(boxes)
+            look = [[0, 0, W, H]]
             pads = [tf.pad_box(t, W, H, (t[3] - t[1]) * 1.0, (t[3] - t[1]) * 0.5) for t in boxes]
             rects, kept = tf.merge_boxes(pads), []
         elif base_i is None:
@@ -1286,6 +1292,7 @@ class OcrPipeline(QThread):
                 found += [tf.pad_box(t, W, H, (t[3] - t[1]) * 1.0, (t[3] - t[1]) * 0.5) for t in got]
                 known = list(known) + got
             rects = tf.merge_boxes(found + small)
+            look = big
             # old cards inside the big area are read again (or dropped if their text is gone) - and so are the ones
             # in the small areas, as before this step (they used to be put back among the kept cards here: read
             # again, nothing found, and the card stayed for good; a button got one more card on every refresh)
@@ -1343,6 +1350,8 @@ class OcrPipeline(QThread):
         misses, pending, tr_times = [], {}, {}
         lock = threading.Lock()
         work = queue.Queue()
+        replaced = {}    # id -> card of this read that the second look read again
+        again = []       # the areas of the second look
         stream = cfgmod.get("translator.stream")
         placeholder = cfgmod.get("overlay.placeholder")
         # until its own area has been read, an old card stays up (areas are read one by one, smallest first: the
@@ -1375,7 +1384,8 @@ class OcrPipeline(QThread):
                     tr_times[id(c)] = round(time.time() - t0, 2)
                     c["tr"] = tr
                     with lock:
-                        cards.append(c)
+                        if id(c) not in replaced:
+                            cards.append(c)
                         pending.pop(id(c), None)
                     self.cache.put(c["orig"], tr)
                     show()
@@ -1386,6 +1396,8 @@ class OcrPipeline(QThread):
                         return
                     last[0] = now
                     with lock:
+                        if id(batch[i]) in replaced:
+                            return
                         pending[id(batch[i])] = dict(batch[i], tr=so_far.strip() + " …")
                     show()
                 try:
@@ -1402,9 +1414,35 @@ class OcrPipeline(QThread):
         worker = threading.Thread(target=translator, daemon=True)
         worker.start()
         lines, blocks, secs = [], [], 0.0
+        made = []      # the cards of this read, translated or not
+
+        def areas():
+            """The areas to read; then, their cards being up, those with text the quick finder missed. (An unchanged
+            spot is never looked at again, so セーブ on a full-screen menu stayed untranslated for good, 2026-12-22.)"""
+            nonlocal known, secs
+            yield from list(rects)
+            if not look or churn or self.cancelled or cfgmod.get("ocr.reading") == "ultrafast":
+                return
+            found = []
+            for r in look:
+                got, s = self.detect_rect(crop, r, side=min(1920, max(r[2] - r[0], r[3] - r[1])), careful=True)
+                if got is None:
+                    return
+                secs += s
+                found += got
+            missed = tf.missed_boxes(found, known)
+            dbg("second look: %d box(es) the quick finder missed" % len(missed))
+            if missed:
+                # with the cards they touch: a line missed inside a paragraph belongs to its card
+                again.extend(tf.merge_boxes(tf.grow_rects(
+                    [tf.pad_box(t, W, H, (t[3] - t[1]) * 1.0, (t[3] - t[1]) * 0.5) for t in missed],
+                    [b["box"] for b in blocks], W, H)))
+                known = found + tf.missed_boxes(known, found)
+                rects.extend(again)
+                yield from list(again)
         gray = None    # the picture in grey levels, for the text boxes the cards stay in (tf.find_panel)
         try:
-            for rect in rects:
+            for rect in areas():
                 got, s = self.read_rects(crop, [rect], scale, known)
                 if got is None:
                     return
@@ -1454,6 +1492,14 @@ class OcrPipeline(QThread):
                         dbg("notification text left out: %s" % " | ".join(ln["text"] for ln in drop)[:200])
                         self.notif_boxes += [ln["box"] for ln in drop]
                         got = [ln for ln in got if not any(ln is d for d in drop)]
+                if rect in again:     # what was read there first makes way
+                    with lock:
+                        for c in [c for c in made if tf._hit(rect_box(c["rect"]), rect)]:
+                            replaced[id(c)] = c
+                            pending.pop(id(c), None)
+                        cards[:] = [c for c in cards if id(c) not in replaced]
+                    lines[:] = [ln for ln in lines if not tf._hit(ln["box"], rect)]
+                    blocks[:] = [b for b in blocks if not tf._hit(b["box"], rect)]
                 lines += got
                 new = []
                 here = []      # card rects made from this area
@@ -1471,8 +1517,9 @@ class OcrPipeline(QThread):
                         # that was read well stays.
                         steady = steady_card(gone, rect_q)
                         if steady is not None:
+                            made.append(dict(steady))
                             with lock:
-                                cards.append(dict(steady))
+                                cards.append(made[-1])
                             continue
                     bg, fg = sample_colors(crop, rect_q)
                     pan = tf.find_panel(gray, b["box"], b["line_h"],
@@ -1481,6 +1528,7 @@ class OcrPipeline(QThread):
                             "lh": int(b["line_h"]), "px_scale": ps, "score": b["score"],
                             "panel": None if pan is None else
                             QRect(pan[0], pan[1], max(1, pan[2] - pan[0]), max(1, pan[3] - pan[1]))}
+                    made.append(card)
                     if card["tr"] is None:
                         new.append(card)
                         old = next((o for o in gone if o["rect"].intersects(rect_q) and tf.grows(o["orig"], card["orig"])),
@@ -1496,8 +1544,9 @@ class OcrPipeline(QThread):
                     if o.get("score", 0.0) >= STEADY_SCORE and tf._hit(ob, rect) \
                             and not any(o["rect"].intersects(r) for r in here) \
                             and any(box_overlap(ob, w) >= 0.3 for w in weak):
+                        made.append(dict(o))
                         with lock:
-                            cards.append(dict(o))
+                            cards.append(made[-1])
                 misses += new
                 with lock:
                     for c in new:
@@ -1697,15 +1746,15 @@ class OcrPipeline(QThread):
             ln["box"] = [b[0] + x1, b[1] + y1, b[2] + x1, b[3] + y1]
         return got, s
 
-    def detect_rect(self, crop, rect, side=1280):
-        """Fast text detection on one area; boxes in crop coordinates."""
+    def detect_rect(self, crop, rect, side=1280, careful=False):
+        """Fast text detection on one area (careful: the slower finder of the full read); boxes in crop coordinates."""
         x1, y1, x2, y2 = rect
         if self.cancelled:
             return None, 0.0
         path = os.path.join(RUNTIME, "lenslate-gate-%d.bmp" % os.getpid())
         crop.copy(x1, y1, x2 - x1, y2 - y1).save(path, "BMP")
         try:
-            got, s = self.ocr.detect(path, side)
+            got, s = self.ocr.detect(path, side, careful)
         finally:
             try:
                 os.unlink(path)

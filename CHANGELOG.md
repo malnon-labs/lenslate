@@ -12,6 +12,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   buttons. It can be turned on under Settings > Boxes, *Bar on the cards*.
 - Fixed: new lines could stay untranslated for up to 30 seconds when they appeared where a moment before (between two
   pages of dialogue) nothing was found. Only the very same spot is left alone now, not the whole area around it.
+- Fixed: on a big area (a full-screen game) a short word could stay untranslated for as long as it did not change
+  (セーブ on a menu). Once the boxes of a big read are up, a more careful finder looks once more for text that was missed.
+- Fixed: セーブ was sometimes read with a hyphen (セ-ブ) and became "Seb", and a 一 that opens a line could get lost
+  (一緒に read as 緒に).
 - One window (design B, docs/SPEC.md and docs/adr/0002, being built step by step):
   - The settings and the tools are pages of the main window: Play, Pictures, Games, Saved, Downloads, and Settings
     at the bottom of a sidebar.

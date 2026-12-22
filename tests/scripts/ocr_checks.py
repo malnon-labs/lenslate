@@ -55,4 +55,17 @@ tp = os.path.join(out, "two.png")
 two.save(tp)
 pair = [[16, 22, 108, 70], [120, 22, 230, 70]]
 res["apart"] = [ln["box"] for ln in o.read_lines(tp, pair, join=False)]
+# a 一 that opens a line, left out by the finder; the same line without one; a line after a rule that is no letter
+ip = os.path.join(out, "ichi.png")
+img = Image.new("RGB", (700, 260), (16, 20, 24))
+d = ImageDraw.Draw(img)
+d.text((70, 20), "一緒に学校へ行きましょう。", font=f, fill=(240, 240, 240))
+d.text((102, 100), "緒に学校へ行きましょう。", font=f, fill=(240, 240, 240))
+d.text((102, 180), "緒に学校へ行きましょう。", font=f, fill=(240, 240, 240))
+d.line((0, 200, 98, 200), fill=(240, 240, 240), width=2)
+img.save(ip)
+cut = [{"box": [93.0, 18.0, 490.0, 60.0], "text": "-緒に学校へ行きましょう。", "score": 0.97}] + [{"box": [100.0, y, 490.0, y + 42.0], "text": "緒に学校へ行きましょう。", "score": 0.99} for y in (18.0, 98.0, 178.0)]
+res["ichi"] = [ln["text"][:3] for ln in o.add_lost_ichi(ip, cut)]
+# the careful finder on its own, then a full read: the reader still reads
+res["careful"] = len(o.detect_careful(ip, 1280)), len(o.detect_careful(ip, 350)), len(o.read(ip))
 print(json.dumps(res, ensure_ascii=False))
