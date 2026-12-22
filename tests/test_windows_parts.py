@@ -229,6 +229,21 @@ class Review(unittest.TestCase):
                     self.assertEqual(x.geometry(1), (0, 2, 4, 4))
 
     @unittest.skipUnless(plat.WIN, "asks Windows")
+    def test_an_old_game_on_a_scaled_screen_is_photographed_at_its_own_size(self):
+        """A game that knows nothing of scaling draws 960x540 and Windows shows it at 1200x675. PrintWindow gives the
+        small picture: in a big one it filled the top left corner, and every card was too high (2026-12-22)."""
+        import winapi as x
+        asked, small = [], (b"\x01\x02\x03\x00" * 2 + b"\x09\x08\x07\x00" * 2, 2, 2, 8)
+        with mock.patch.multiple(x, _client=lambda _w: (0, 0, 4, 4), geometry=lambda _w: (0, 0, 4, 4), _own_size=lambda _w: (2, 2)):
+            with mock.patch.object(x, "_draw", lambda w, h, paint: asked.append((w, h)) or small), \
+                    mock.patch.object(x, "_stretch", lambda got, w, h: (got, w, h)):
+                self.assertEqual(x.print_window(1), (small, 4, 4))
+        self.assertEqual(asked, [(2, 2)])
+        data, w, h, line = x._stretch(small, 4, 4)
+        self.assertEqual((w, h, line), (4, 4, 16))
+        self.assertEqual((data[:3], data[-4:-1]), (b"\x01\x02\x03", b"\x09\x08\x07"))
+
+    @unittest.skipUnless(plat.WIN, "asks Windows")
     def test_only_lenslates_own_runner_is_a_runner(self):
         import llm
         self.assertFalse(llm._is_runner(os.getpid()))

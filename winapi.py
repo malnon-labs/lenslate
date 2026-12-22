@@ -72,6 +72,11 @@ _sig(g32.SelectObject, w.HGDIOBJ, w.HDC, w.HGDIOBJ)
 _sig(g32.DeleteObject, w.BOOL, w.HGDIOBJ)
 _sig(g32.DeleteDC, w.BOOL, w.HDC)
 _sig(g32.BitBlt, w.BOOL, w.HDC, c_int, c_int, c_int, c_int, w.HDC, c_int, c_int, w.DWORD)
+_sig(g32.SetStretchBltMode, ctypes.c_int, w.HDC, ctypes.c_int)
+_sig(g32.SetBrushOrgEx, w.BOOL, w.HDC, ctypes.c_int, ctypes.c_int, c_void_p)
+_sig(g32.StretchDIBits, ctypes.c_int, w.HDC, *[ctypes.c_int] * 8, ctypes.c_char_p, c_void_p, w.UINT, w.DWORD)
+_sig(u32.GetWindowDpiAwarenessContext, c_void_p, w.HWND)
+_sig(u32.SetThreadDpiAwarenessContext, c_void_p, c_void_p)
 _sig(k32.GetModuleHandleW, w.HMODULE, w.LPCWSTR)
 _sig(dwm.DwmGetWindowAttribute, ctypes.c_long, w.HWND, w.DWORD, c_void_p, w.DWORD)
 
@@ -350,12 +355,40 @@ def blank(got):
 _FROM_SCREEN = {}     # window -> it answers PrintWindow with an empty picture (True), or not (False)
 
 
+def _own_size(wid):
+    """(w, h) of the contents as the program itself counts them. A program that knows nothing of display scaling draws
+    small and Windows enlarges it on the screen: PrintWindow gives the small picture."""
+    before = u32.SetThreadDpiAwarenessContext(u32.GetWindowDpiAwarenessContext(wid))
+    if not before:
+        return None
+    try:
+        r = w.RECT()
+        return (r.right, r.bottom) if u32.GetClientRect(wid, byref(r)) and r.right > 0 and r.bottom > 0 else None
+    finally:
+        u32.SetThreadDpiAwarenessContext(before)
+
+
+def _stretch(got, width, height):
+    """The picture in another size."""
+    data, gw, gh, _line = got
+    info = _BITMAPINFO(size=40, w=gw, h=-gh, planes=1, bits=32)
+
+    def paint(dc):
+        g32.SetStretchBltMode(dc, 4)      # HALFTONE
+        g32.SetBrushOrgEx(dc, 0, 0, None)
+        return g32.StretchDIBits(dc, 0, 0, width, height, 0, 0, gw, gh, data, byref(info), 0, 0x00CC0020)
+    return _draw(width, height, paint)
+
+
 def print_window(wid):
     """The window's own picture (contents only), whatever covers it, or None."""
     g, part = _client(wid), geometry(wid)
     if g is None or part is None or u32.IsHungAppWindow(wid):       # (a hung program would hang the call too)
         return None
-    got = _draw(g[2], g[3], lambda dc: u32.PrintWindow(wid, dc, 1 | 2))    # PW_CLIENTONLY | PW_RENDERFULLCONTENT
+    own = _own_size(wid) or g[2:]
+    got = _draw(own[0], own[1], lambda dc: u32.PrintWindow(wid, dc, 1 | 2))    # PW_CLIENTONLY | PW_RENDERFULLCONTENT
+    if got is not None and own != g[2:]:
+        got = _stretch(got, g[2], g[3])
     return got if got is None or part == g else _cut(got, part[0] - g[0], part[1] - g[1], part[2], part[3])
 
 
