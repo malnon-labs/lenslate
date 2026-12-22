@@ -16,6 +16,9 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   (セーブ on a menu). Once the boxes of a big read are up, a more careful finder looks once more for text that was missed.
 - Fixed: セーブ was sometimes read with a hyphen (セ-ブ) and became "Seb", and a 一 that opens a line could get lost
   (一緒に read as 緒に).
+- Fixed: the box of a text that faded out (a map's name) could stay up for good when lenslate took the scenery behind it
+  for doubtful letters. It is kept now only while the text is still in the picture, as on a button that lights up.
+- Fixed: two short menu rows with the same left edge became one box (コマンド記憶 / タッチUI).
 - One window (design B, docs/SPEC.md and docs/adr/0002, being built step by step):
   - The settings and the tools are pages of the main window: Play, Pictures, Games, Saved, Downloads, and Settings
     at the bottom of a sidebar.

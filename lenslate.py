@@ -573,6 +573,12 @@ def steady_card(cards, rect):
     return None
 
 
+def still_drawn(card, gray):
+    """The text of an old card is still in the picture (gray: tf.gray_array), maybe in other colours. A doubtful
+    reading in its place can also be the scenery behind a text that faded out."""
+    return tf.same_strokes(card.get("look"), tf.gray_patch(gray, rect_box(card["rect"])))
+
+
 def CLICK_HINT():
     """The overlay's message when no window covers the chosen area (the focused window is something else)."""
     return _("Click the game once, so lenslate knows which window to read")
@@ -1542,7 +1548,7 @@ class OcrPipeline(QThread):
                         # (a button under the mouse lights up and glows - "Back" came back as "Lu San"). The card
                         # that was read well stays.
                         steady = steady_card(gone, rect_q)
-                        if steady is not None:
+                        if steady is not None and still_drawn(steady, gray):
                             made.append(dict(steady))
                             with lock:
                                 cards.append(made[-1])
@@ -1552,6 +1558,7 @@ class OcrPipeline(QThread):
                                         [o for o in line_boxes if not tf._hit(o, b["box"])])
                     card = {"rect": rect_q, "orig": b["text"], "tr": self.cache.get(b["text"]), "bg": bg, "fg": fg,
                             "lh": int(b["line_h"]), "px_scale": ps, "score": b["score"],
+                            "look": tf.gray_patch(gray, rect_box(rect_q)),
                             "panel": None if pan is None else
                             QRect(pan[0], pan[1], max(1, pan[2] - pan[0]), max(1, pan[3] - pan[1]))}
                     made.append(card)
@@ -1569,7 +1576,7 @@ class OcrPipeline(QThread):
                     ob = [o["rect"].x(), o["rect"].y(), o["rect"].right() + 1, o["rect"].bottom() + 1]
                     if o.get("score", 0.0) >= STEADY_SCORE and tf._hit(ob, rect) \
                             and not any(o["rect"].intersects(r) for r in here) \
-                            and any(box_overlap(ob, w) >= 0.3 for w in weak):
+                            and any(box_overlap(ob, w) >= 0.3 for w in weak) and still_drawn(o, gray):
                         made.append(dict(o))
                         with lock:
                             cards.append(made[-1])

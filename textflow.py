@@ -666,6 +666,10 @@ def centred_wrap(rows, r):
         return False
     if abs(x1 - lx1) <= 0.5 * h and abs(x2 - lx2) <= 0.5 * h and not _running_text(last["text"], 8, 4):
         return False         # rows of the same width and short: a centred list of buttons
+    if abs(x1 - lx1) <= 0.25 * h and abs(x2 - lx2) > 0.5 * h and not _running_text(last["text"], 8, 4) \
+            and r["text"].rstrip()[-1:] not in "。．.！？!?…":
+        return False         # short rows with one left edge and different ends: a list at the left, not centred
+        # (a sentence's end below it: a short line wrapped in a bubble, "ここは危険だ" / "から逃げろ！")
     if _KATAKANA_WORD.match(last["text"].strip()) or _KATAKANA_WORD.match(r["text"].strip()):
         return False         # a katakana word alone on its row (オプション, クレジット) is a menu item
     return _running_text(last["text"])
@@ -1370,6 +1374,40 @@ def gray_array(img):
     g = img.convertToFormat(QImage.Format_Grayscale8)
     arr = np.frombuffer(g.constBits(), np.uint8, count=g.bytesPerLine() * g.height())
     return arr.reshape(g.height(), g.bytesPerLine())[:, :g.width()].copy()
+
+
+def gray_patch(gray, box):
+    """The part of a gray_array under box (x1,y1,x2,y2), as a copy."""
+    x1, y1, x2, y2 = [max(0, int(v)) for v in box]
+    return gray[y1:y2, x1:x2].copy()
+
+
+SAME_STROKES = 0.4    # on 2,700 recorded lines whose picture had changed (2026-12-22): the median likeness is 0.95 where
+                      # the text was still there (0.56 for the lowest tenth) and 0.13 where it was gone
+
+
+def same_strokes(a, b, shift=3):
+    """Do two pictures of one spot (gray_patch) show the same strokes, whatever their colours (also light on dark
+    turned dark on light), moved by up to shift pixels or grown a little (a button under the mouse)? True when there
+    is nothing to compare."""
+    if a is None or b is None or a.shape != b.shape or min(a.shape) <= 4 * shift:
+        return True
+    h, w = a.shape
+    a = a[shift:h - shift, shift:w - shift].astype(np.float32)
+    a -= a.mean()
+    size = float(np.sqrt((a * a).sum()))
+    if size < a.size ** 0.5:           # (an even surface, no strokes)
+        return True
+    for grown in (1.0, 1.08, 1.16, 0.92):
+        ys, xs = [np.clip(np.rint((np.arange(n) - n / 2) * grown + n / 2).astype(int), 0, n - 1) for n in (h, w)]
+        seen = b[np.ix_(ys, xs)].astype(np.float32)
+        for dy in range(2 * shift + 1):
+            for dx in range(2 * shift + 1):
+                c = seen[dy:dy + a.shape[0], dx:dx + a.shape[1]]
+                c = c - c.mean()
+                if abs(float((a * c).sum())) >= SAME_STROKES * size * max(1e-6, float(np.sqrt((c * c).sum()))):
+                    return True
+    return False
 
 
 BLINK_DECAY = 0.7     # how fast an animated spot is forgotten (per check, about one a second)

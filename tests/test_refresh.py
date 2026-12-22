@@ -332,6 +332,74 @@ class HoverHighlight(unittest.TestCase):
         self.assertNotIn("戻る", texts)
 
 
+class FadedText(unittest.TestCase):
+    """A map's name faded out and the scenery behind it was read as doubtful letters: its box was kept like a lit
+    button's and, the picture being still from then on, stayed for good (リゲル, 2026-12-22)."""
+    BOX = [535, 86, 643, 139]
+
+    class Drawn(Worker):
+        strokes, light, back = True, 240, 20
+
+        def grab(self):
+            img = scene([], self.back)
+            p = QPainter(img)
+            for i in range(9 if self.strokes else 0):          # (strokes at uneven distances, like letters)
+                p.fillRect(QRect(545 + i * 10 + i % 3 * 3, 92 + i % 4 * 5, 4, 24), QColor(*[self.light] * 3))
+            for i in range(0 if self.strokes else 12):         # scenery: slanted roof tiles
+                p.fillRect(QRect(530 + i * 11, 84 + i * 4 % 30, 9, 14), QColor(120, 90 + i * 8, 60))
+            p.end()
+            return img
+
+    def look(self, line, history=(), **attrs):
+        w = self.Drawn([line], list(history))
+        w.shade = 20
+        for k, v in attrs.items():
+            setattr(w, k, v)
+        w._run()
+        return w.result
+
+    def shown(self):
+        cards, state = self.look((self.BOX, "店屋"))
+        self.assertEqual([c["orig"] for c in cards], ["店屋"])
+        return [(state["grid"], cards)]
+
+    def test_the_box_goes_with_its_text(self):
+        for noise in (([550, 104, 671, 156], "HEHHE", 0.65), (self.BOX, "店尾", 0.65)):   # thrown away / doubtful
+            cards, _state = self.look(noise, self.shown(), strokes=False)
+            self.assertNotIn("店屋", [c["orig"] for c in cards], noise)
+
+    def test_the_box_stays_when_only_the_colours_change(self):
+        for light, back in ((255, 90), (20, 200)):             # lit up, and dark letters on a light button
+            for bad in ("HEHHE", "店尾"):
+                cards, _state = self.look((self.BOX, bad, 0.65), self.shown(), light=light, back=back)
+                self.assertEqual([c["orig"] for c in cards], ["店屋"], (light, bad))
+
+
+class SameStrokes(unittest.TestCase):
+    def picture(self, text, grow=1.0, size=30):
+        img = QImage(260, 50, QImage.Format_RGB32)
+        img.fill(QColor(40, 40, 60))
+        p = QPainter(img)
+        f = p.font()
+        f.setPixelSize(size)
+        p.setFont(f)
+        p.setPen(QColor(230, 230, 230))
+        p.translate(130, 25)
+        p.scale(grow, grow)
+        p.drawText(QRect(-130, -25, 260, 50), 0x84, text)      # (centred)
+        p.end()
+        g = ls.tf.gray_array(img)
+        return g[8:42, 60:200].copy()
+
+    def test_a_button_that_grows_under_the_mouse_is_the_same(self):
+        for text in ("Continue", "Back"):
+            for grow in (1.05, 1.1, 1.15, 1.2):
+                self.assertTrue(ls.tf.same_strokes(self.picture(text), self.picture(text, grow)), (text, grow))
+
+    def test_nothing_drawn_any_more_is_not(self):
+        self.assertFalse(ls.tf.same_strokes(self.picture("Continue"), self.picture("")))
+
+
 class ListRows(unittest.TestCase):
     """Rows of a form ("Label: value") are separate cards; a wrapped paragraph is still one."""
 
