@@ -141,11 +141,11 @@ msgstr "텍스트 위쪽에 (학습용)"
 msgid "Game colours"
 msgstr "게임 색상"
 
-#: gui.py:245 gui.py:3462 companion.py:151
+#: gui.py:245 gui.py:3462 companion.py:158
 msgid "Dark"
 msgstr "어둡게"
 
-#: gui.py:245 gui.py:3462 companion.py:151
+#: gui.py:245 gui.py:3462 companion.py:158
 msgid "Light"
 msgstr "밝게"
 
@@ -306,7 +306,7 @@ msgstr "언어"
 msgid "Which languages your games are in, and the language to translate into."
 msgstr "게임이 어떤 언어로 되어 있는지, 그리고 어떤 언어로 번역할지."
 
-#: gui.py:981 gui.py:1443 gui.py:3611 companion.py:349
+#: gui.py:981 gui.py:1443 gui.py:3611 companion.py:356
 msgid "Quality"
 msgstr "품질"
 
@@ -314,7 +314,7 @@ msgstr "품질"
 msgid "How good and how fast the translations are, and what that costs on this PC."
 msgstr "번역이 얼마나 좋고 빠른지, 그리고 이 PC에서 드는 비용."
 
-#: gui.py:983
+#: gui.py:983 companion.py:545
 msgid "Boxes"
 msgstr "상자"
 
@@ -409,7 +409,7 @@ msgstr "이제 lenslate가 앱 메뉴에 있습니다."
 msgid "Could not change the app menu entry: %s"
 msgstr "앱 메뉴 항목을 바꾸지 못했습니다: %s"
 
-#: gui.py:1202 companion.py:36 firstrun.py:422
+#: gui.py:1202 companion.py:37 firstrun.py:422
 msgid "Downloads"
 msgstr "다운로드"
 
@@ -537,7 +537,7 @@ msgstr "화면 공유"
 msgid "Use screen sharing"
 msgstr "화면 공유 사용"
 
-#: gui.py:1660 gui.py:1774 companion.py:169
+#: gui.py:1660 gui.py:1774 companion.py:176
 msgid "Choose what to share…"
 msgstr "공유할 대상 고르기…"
 
@@ -561,11 +561,11 @@ msgstr "lenslate가 볼 수 있는 창이나 화면을 데스크톱이 물어봅
 msgid "Nothing is translated on screen yet: translate something first."
 msgstr "화면에 아직 번역된 내용이 없습니다. 먼저 무언가를 번역하세요."
 
-#: gui.py:1698 companion.py:764
+#: gui.py:1698 companion.py:861
 msgid "No voice found: download one in Tools > Downloads, or install speech-dispatcher or espeak-ng."
 msgstr "음성이 없습니다: 도구 > 다운로드에서 내려받거나 speech-dispatcher 또는 espeak-ng를 설치하세요."
 
-#: gui.py:1703 companion.py:769
+#: gui.py:1703 companion.py:866
 msgid "Copied to the clipboard."
 msgstr "클립보드에 복사했습니다."
 
@@ -766,7 +766,7 @@ msgstr "모두 비교…"
 msgid "Every translation model, voice and dictionary: download, remove, licences and disk space (also in Tools > Downloads)."
 msgstr "모든 번역 모델, 음성, 사전: 내려받기, 제거, 라이선스, 디스크 공간(도구 > 다운로드에도 있음)."
 
-#: gui.py:2134 companion.py:161
+#: gui.py:2134 companion.py:168
 msgid "Downloads…"
 msgstr "다운로드…"
 
@@ -1289,7 +1289,7 @@ msgstr "폴더 번역"
 msgid "Stops the run now. Pictures already finished are kept, and the next run goes on from there."
 msgstr "실행을 바로 멈춥니다. 이미 끝난 그림은 그대로 남고 다음 실행은 거기서부터 이어집니다."
 
-#: gui.py:3002 companion.py:112 companion.py:316
+#: gui.py:3002 companion.py:113 companion.py:323
 msgid "Stop"
 msgstr "중지"
 
@@ -1353,7 +1353,7 @@ msgstr "어떤 게임의 목록을 보일지. '모든 게임'은 모든 게임�
 msgid "Names && terms"
 msgstr "이름과 용어"
 
-#: gui.py:3089 gui.py:3136 companion.py:1071 companion.py:1097
+#: gui.py:3089 gui.py:3136 companion.py:1172 companion.py:1198
 #: lenslate.py:3424
 msgid "Original"
 msgstr "원문"
@@ -1541,7 +1541,7 @@ msgstr "lenslate가 하는 일의 자세한 로그로, 버그 보고용입니다
 msgid "Advanced: files and folders"
 msgstr "고급: 파일과 폴더"
 
-#: gui.py:3364 companion.py:175
+#: gui.py:3364 companion.py:182
 msgid "About lenslate"
 msgstr "lenslate 정보"
 
@@ -1622,11 +1622,11 @@ msgstr "메시지는 이렇게 보입니다."
 msgid "Back to the default look"
 msgstr "기본 모양으로 되돌리기"
 
-#: gui.py:3461 companion.py:149 config.py:appearance.theme
+#: gui.py:3461 companion.py:156 config.py:appearance.theme
 msgid "Theme"
 msgstr "테마"
 
-#: gui.py:3461 companion.py:151
+#: gui.py:3461 companion.py:158
 msgid "Follow the system"
 msgstr "시스템 따르기"
 
@@ -1654,7 +1654,7 @@ msgstr "둥글게"
 msgid "Spacing"
 msgstr "간격"
 
-#: gui.py:3467
+#: gui.py:3467 companion.py:150
 msgid "Compact"
 msgstr "좁게"
 
@@ -1682,8 +1682,8 @@ msgstr "창 언어"
 msgid "The default look is back."
 msgstr "기본 모양으로 돌아왔습니다."
 
-#: gui.py:3500 gui.py:3602 companion.py:140 companion.py:375
-#: companion.py:1036 lenslate.py:3425
+#: gui.py:3500 gui.py:3602 companion.py:141 companion.py:382
+#: companion.py:1137 lenslate.py:3425
 msgid "Read aloud"
 msgstr "소리 내어 읽기"
 
@@ -1743,19 +1743,20 @@ msgstr "%s 내려받는 중…"
 msgid "Open lenslate"
 msgstr "lenslate 열기"
 
-#: gui.py:3597 companion.py:102
+#: gui.py:3597 companion.py:103
 msgid "Pick…"
 msgstr "고르기…"
 
-#: gui.py:3598 companion.py:105 lenslate.py:3424
+#: gui.py:3598 companion.py:106 lenslate.py:3424
 msgid "Again"
 msgstr "다시"
 
-#: gui.py:3599 companion.py:107 companion.py:307 lenslate.py:3424
+#: gui.py:3599 companion.py:108 companion.py:314 companion.py:544
+#: lenslate.py:3424
 msgid "Auto"
 msgstr "자동"
 
-#: gui.py:3600 companion.py:109
+#: gui.py:3600 companion.py:110
 msgid "Cards"
 msgstr "카드"
 
@@ -1763,7 +1764,7 @@ msgstr "카드"
 msgid "Copy translations"
 msgstr "번역 복사"
 
-#: gui.py:3621 companion.py:114
+#: gui.py:3621 companion.py:115
 msgid "Configure lenslate…"
 msgstr "lenslate 설정…"
 
@@ -1779,475 +1780,487 @@ msgstr "끝내기"
 msgid "Close lenslate's windows and the tray icon. A running translation goes on until Stop lenslate."
 msgstr "lenslate 창과 트레이 아이콘을 닫습니다. 진행 중인 번역은 lenslate 중지까지 계속됩니다."
 
-#: companion.py:32
+#: companion.py:33
 msgid "Play"
 msgstr "플레이"
 
-#: companion.py:33
+#: companion.py:34
 msgid "Pictures"
 msgstr "그림"
 
-#: companion.py:34
+#: companion.py:35
 msgid "Games"
 msgstr "게임"
 
-#: companion.py:35
+#: companion.py:36
 msgid "Saved"
 msgstr "저장됨"
 
-#: companion.py:37
+#: companion.py:38
 msgid "Settings"
 msgstr "설정"
 
-#: companion.py:101 companion.py:303
+#: companion.py:102 companion.py:310
 msgid "none"
 msgstr "없음"
 
-#: companion.py:103
+#: companion.py:104
 #, python-format
 msgid "Click a window to translate all of it, or drag a box around the text. In a game: %s."
 msgstr "창을 클릭하면 창 전체를, 글자 주위로 상자를 끌면 그 부분을 번역합니다. 게임 안에서: %s."
 
-#: companion.py:106 companion.py:305
+#: companion.py:107 companion.py:312
 #, python-format
 msgid "Read the whole area again. In a game: %s."
 msgstr "영역 전체를 다시 읽습니다. 게임 안에서: %s."
 
-#: companion.py:108
+#: companion.py:109
 #, python-format
 msgid "Keep translating new text as it appears. In a game: %s."
 msgstr "새 글자가 나오면 계속 번역합니다. 게임 안에서: %s."
 
-#: companion.py:110 companion.py:310
+#: companion.py:111 companion.py:317
 #, python-format
 msgid "Show the translations on the game screen, or hide them. In a game: %s."
 msgstr "게임 화면에 번역을 표시하거나 숨깁니다. 게임 안에서: %s."
 
-#: companion.py:113 companion.py:317
+#: companion.py:114 companion.py:324
 msgid "Stop translating and free the memory lenslate uses."
 msgstr "번역을 멈추고 lenslate가 쓰는 메모리를 비웁니다."
 
-#: companion.py:115
+#: companion.py:116
 msgid "All of lenslate's settings."
 msgstr "lenslate의 모든 설정."
 
-#: companion.py:116
+#: companion.py:117
 msgid "Configure"
 msgstr "설정"
 
-#: companion.py:122
+#: companion.py:123
 msgid "&File"
 msgstr "파일(&F)"
 
-#: companion.py:124
+#: companion.py:125
 msgid "Recent areas"
 msgstr "최근 영역"
 
-#: companion.py:126
+#: companion.py:127
 msgid "Translate pictures…"
 msgstr "그림 번역…"
 
-#: companion.py:128
+#: companion.py:129
 msgid "Close window"
 msgstr "창 닫기"
 
-#: companion.py:129
+#: companion.py:130
 msgid "&Edit"
 msgstr "편집(&E)"
 
-#: companion.py:130
+#: companion.py:131
 msgid "Copy the translations"
 msgstr "번역 복사"
 
-#: companion.py:130
+#: companion.py:131
 msgid "Copy the original text"
 msgstr "원문 복사"
 
-#: companion.py:131
+#: companion.py:132
 msgid "Copy both"
 msgstr "둘 다 복사"
 
-#: companion.py:131
+#: companion.py:132
 msgid "Copy for study (original, reading, translation)"
 msgstr "공부용으로 복사(원문, 읽기, 번역)"
 
-#: companion.py:135
+#: companion.py:136
 msgid "Saved translations…"
 msgstr "저장된 번역…"
 
-#: companion.py:136
+#: companion.py:137
 msgid "&Translate"
 msgstr "번역(&T)"
 
-#: companion.py:141
+#: companion.py:142
 msgid "Stop reading aloud"
 msgstr "소리 내어 읽기 멈추기"
 
-#: companion.py:143
+#: companion.py:144
 msgid "Report a bad translation…"
 msgstr "잘못된 번역 신고…"
 
-#: companion.py:144
+#: companion.py:145
 msgid "&View"
 msgstr "보기(&V)"
 
-#: companion.py:159
+#: companion.py:151
+msgid "Only the status and Translate now, Auto and Boxes: a small strip beside the game"
+msgstr "상태와 지금 번역, 자동, 상자만: 게임 옆의 작은 띠"
+
+#: companion.py:166
 msgid "Appearance…"
 msgstr "모양…"
 
-#: companion.py:160
+#: companion.py:167
 msgid "T&ools"
 msgstr "도구(&O)"
 
-#: companion.py:162
+#: companion.py:169
 msgid "Game tools…"
 msgstr "게임 도구…"
 
-#: companion.py:163
+#: companion.py:170
 msgid "&Settings"
 msgstr "설정(&S)"
 
-#: companion.py:164 companion.py:328 config.py:translator.language
+#: companion.py:171 companion.py:335 config.py:translator.language
 msgid "Translate into"
 msgstr "번역할 언어"
 
-#: companion.py:166
+#: companion.py:173
 msgid "Languages…"
 msgstr "언어…"
 
-#: companion.py:167
+#: companion.py:174
 msgid "Quality…"
 msgstr "품질…"
 
-#: companion.py:168 firstrun.py:663
+#: companion.py:175 firstrun.py:663
 msgid "Keyboard shortcuts…"
 msgstr "키보드 단축키…"
 
-#: companion.py:170 companion.py:874
+#: companion.py:177 companion.py:975
 msgid "lenslate is not running."
 msgstr "lenslate가 실행 중이 아닙니다."
 
-#: companion.py:174
+#: companion.py:181
 msgid "&Help"
 msgstr "도움말(&H)"
 
-#: companion.py:177
+#: companion.py:184
 msgid "Copy debug info"
 msgstr "디버그 정보 복사"
 
-#: companion.py:178
+#: companion.py:185
 msgid "Open reports folder"
 msgstr "보고서 폴더 열기"
 
-#: companion.py:179
+#: companion.py:186
 msgid "Run setup again…"
 msgstr "설정 다시 실행…"
 
-#: companion.py:197
+#: companion.py:204
 msgid "Download…"
 msgstr "다운로드…"
 
-#: companion.py:198
+#: companion.py:205
 msgid "Open the Downloads page"
 msgstr "다운로드 페이지 열기"
 
-#: companion.py:207
+#: companion.py:214
 msgid "An older version of lenslate is running. Restart it to use the new one."
 msgstr "이전 버전의 lenslate가 실행 중입니다. 다시 시작하면 새 버전을 씁니다."
 
-#: companion.py:210
+#: companion.py:217
 msgid "Restart"
 msgstr "다시 시작"
 
-#: companion.py:231
+#: companion.py:238
 msgid "Change"
 msgstr "변경"
 
-#: companion.py:232
+#: companion.py:239
 msgid "Choose another area, or one you used before"
 msgstr "다른 영역이나 전에 쓴 영역 고르기"
 
-#: companion.py:245
+#: companion.py:252
 msgid "Choose what to translate"
 msgstr "번역할 곳을 고르세요"
 
-#: companion.py:249
+#: companion.py:256
 msgid "Click a game window, or drag a box around the text you want."
 msgstr "게임 창을 클릭하거나 원하는 글자 둘레로 상자를 끌어 그리세요."
 
-#: companion.py:254
+#: companion.py:261
 msgid "Choose area"
 msgstr "영역 고르기"
 
-#: companion.py:262
+#: companion.py:269
 #, python-format
 msgid "From inside a game: %s"
 msgstr "게임 안에서: %s"
 
-#: companion.py:262 companion.py:409
+#: companion.py:269 companion.py:416
 msgid "no key set"
 msgstr "설정된 키 없음"
 
-#: companion.py:270
+#: companion.py:277
 msgid "Recent"
 msgstr "최근"
 
-#: companion.py:286
+#: companion.py:293
 msgid "Start"
 msgstr "시작"
 
-#: companion.py:287
+#: companion.py:294
 msgid "Translate the last area again"
 msgstr "마지막 영역을 다시 번역"
 
-#: companion.py:289
+#: companion.py:296
 msgid "Choose another area…"
 msgstr "다른 영역 고르기…"
 
-#: companion.py:304
+#: companion.py:311 companion.py:541
 msgid "Translate now"
 msgstr "지금 번역"
 
-#: companion.py:308
+#: companion.py:315
 #, python-format
 msgid "Look again every second and translate what changed. In a game: %s."
 msgstr "1초마다 다시 보고 바뀐 부분을 번역합니다. 게임 중: %s."
 
-#: companion.py:309
+#: companion.py:316
 msgid "Show boxes"
 msgstr "상자 표시"
 
-#: companion.py:333
+#: companion.py:340
 msgid "Into"
 msgstr "번역할 언어"
 
-#: companion.py:363
+#: companion.py:370
 msgid "Lines"
 msgstr "줄"
 
-#: companion.py:367 lenslate.py:3424
+#: companion.py:374 lenslate.py:3424
 msgid "Copy"
 msgstr "복사"
 
-#: companion.py:370
+#: companion.py:377
 msgid "Translations"
 msgstr "번역"
 
-#: companion.py:370
+#: companion.py:377
 msgid "Originals"
 msgstr "원문"
 
-#: companion.py:371
+#: companion.py:378
 msgid "For study"
 msgstr "공부용"
 
-#: companion.py:378
+#: companion.py:385
 msgid "Read translations"
 msgstr "번역 읽기"
 
-#: companion.py:378
+#: companion.py:385
 msgid "Read originals"
 msgstr "원문 읽기"
 
-#: companion.py:379
+#: companion.py:386
 msgid "Stop reading"
 msgstr "읽기 멈추기"
 
-#: companion.py:388
+#: companion.py:395
 msgid "<b>Tip:</b> in the game's settings, a solid text-box background, bigger text and the standard font make lenslate read faster and make fewer mistakes."
 msgstr "<b>팁:</b> 게임 설정에서 불투명한 텍스트 상자 배경, 더 큰 글자, 기본 글꼴을 쓰면 lenslate가 더 빨리 읽고 실수가 줄어듭니다."
 
-#: companion.py:392
+#: companion.py:399
 msgid "Got it"
 msgstr "알겠습니다"
 
-#: companion.py:398
+#: companion.py:405
 msgid "Lines on screen"
 msgstr "화면의 줄"
 
-#: companion.py:409
+#: companion.py:416
 #, python-format
 msgid "No lines yet. Press Translate now (%s)."
 msgstr "아직 줄이 없습니다. 지금 번역(%s)을 누르세요."
 
-#: companion.py:413
+#: companion.py:420
 msgid "Report a problem…"
 msgstr "문제 보고…"
 
-#: companion.py:414
+#: companion.py:421
 msgid "Save the screen and its lines into a folder on this PC (nothing is sent)."
 msgstr "화면과 그 줄들을 이 PC의 폴더에 저장합니다(아무것도 보내지 않음)."
 
-#: companion.py:485 companion.py:486
+#: companion.py:492 companion.py:493
 msgid "Menu"
 msgstr "메뉴"
 
-#: companion.py:608
+#: companion.py:554
+msgid "Back to the whole window"
+msgstr "전체 창으로 돌아가기"
+
+#: companion.py:555
+msgid "Back to the whole window (Ctrl+Shift+M)"
+msgstr "전체 창으로 돌아가기 (Ctrl+Shift+M)"
+
+#: companion.py:705
 msgid "○ Stopped. Memory freed."
 msgstr "○ 멈춤. 메모리를 비웠습니다."
 
-#: companion.py:609
+#: companion.py:706
 #, python-format
 msgid "● Ready · %s"
 msgstr "● 준비됨 · %s"
 
-#: companion.py:610
+#: companion.py:707
 msgid "○ Not running: Choose area starts it."
 msgstr "○ 실행 중 아님: 영역 고르기로 시작합니다."
 
-#: companion.py:620
+#: companion.py:717
 msgid "◐ Paused: boxes hidden"
 msgstr "◐ 일시 정지: 상자 숨김"
 
-#: companion.py:622
+#: companion.py:719
 msgid "● Translating"
 msgstr "● 번역 중"
 
-#: companion.py:622
+#: companion.py:719
 msgid "Auto on"
 msgstr "자동 켜짐"
 
-#: companion.py:622
+#: companion.py:719
 msgid "Auto off"
 msgstr "자동 꺼짐"
 
-#: companion.py:623
+#: companion.py:720
 msgid "working…"
 msgstr "처리 중…"
 
-#: companion.py:625
+#: companion.py:722
 #, python-format
 msgid "Area: %d×%d on %s"
 msgstr "영역: %d×%d (%s)"
 
-#: companion.py:625
+#: companion.py:722
 msgid "the screen"
 msgstr "화면"
 
-#: companion.py:646
+#: companion.py:743
 #, python-format
 msgid "Your settings need a download: %s."
 msgstr "지금 설정에는 다운로드가 필요합니다: %s."
 
-#: companion.py:714
+#: companion.py:811
 msgid "That box is hidden until you choose another area."
 msgstr "다른 영역을 고를 때까지 그 상자는 숨겨집니다."
 
-#: companion.py:731
+#: companion.py:828
 msgid "Your own combination, set in Settings > Quality."
 msgstr "설정 > 품질에서 직접 고른 조합입니다."
 
-#: companion.py:758 companion.py:882
+#: companion.py:855 companion.py:983
 msgid "lenslate is not running: pick what to translate first."
 msgstr "lenslate가 실행 중이 아닙니다. 먼저 번역할 대상을 고르세요."
 
-#: companion.py:760 companion.py:886
+#: companion.py:857 companion.py:987
 msgid "Nothing is translated on screen yet."
 msgstr "화면에 아직 번역된 것이 없습니다."
 
-#: companion.py:762 companion.py:884
+#: companion.py:859 companion.py:985
 msgid "That line is not on the screen any more."
 msgstr "그 줄은 이제 화면에 없습니다."
 
-#: companion.py:804
+#: companion.py:905
 msgid "None yet"
 msgstr "아직 없음"
 
-#: companion.py:806
+#: companion.py:907
 msgid "Clear recent areas"
 msgstr "최근 영역 지우기"
 
-#: companion.py:813
+#: companion.py:914
 msgid "Choose area…"
 msgstr "영역 고르기…"
 
-#: companion.py:833
+#: companion.py:934
 msgid "Translate this area again"
 msgstr "이 영역 다시 번역"
 
-#: companion.py:844 companion.py:855
+#: companion.py:945 companion.py:956
 msgid "Starting lenslate…"
 msgstr "lenslate 시작 중…"
 
-#: companion.py:865
+#: companion.py:966
 msgid "Restarting lenslate…"
 msgstr "lenslate 다시 시작 중…"
 
-#: companion.py:871
+#: companion.py:972
 msgid "Saved. lenslate uses your wording for this line from now on."
 msgstr "저장했습니다. 이후 lenslate는 이 줄에 당신의 번역을 씁니다."
 
-#: companion.py:874
+#: companion.py:975
 #, python-format
 msgid "Could not save the correction: %s"
 msgstr "수정을 저장하지 못했습니다: %s"
 
-#: companion.py:890
+#: companion.py:991
 msgid "Report saved and its folder opened. Look at the files before you share them: they hold the text that was on your screen."
 msgstr "보고서를 저장하고 폴더를 열었습니다. 공유하기 전에 파일을 확인하세요. 화면에 있던 글자가 들어 있습니다."
 
-#: companion.py:915
+#: companion.py:1016
 #, python-format
 msgid "Translations are now in %s."
 msgstr "이제 %s(으)로 번역합니다."
 
-#: companion.py:928
+#: companion.py:1029
 msgid "Hotkeys saved."
 msgstr "단축키를 저장했습니다."
 
-#: companion.py:1034
+#: companion.py:1135
 msgid "Show this line's original in its box on the screen, or its translation again"
 msgstr "화면의 이 줄 상자에 원문을 보여 주거나 다시 번역을 보여 줍니다"
 
-#: companion.py:1037
+#: companion.py:1138
 msgid "Read this line's translation aloud"
 msgstr "이 줄의 번역을 소리 내어 읽기"
 
-#: companion.py:1039
+#: companion.py:1140
 msgid "Correct…"
 msgstr "고치기…"
 
-#: companion.py:1040
+#: companion.py:1141
 msgid "Type your own translation of this line; lenslate keeps it from then on"
 msgstr "이 줄의 번역을 직접 입력합니다. 그 뒤로 lenslate가 그것을 씁니다"
 
-#: companion.py:1044
+#: companion.py:1145
 msgid "More"
 msgstr "더 보기"
 
-#: companion.py:1045
+#: companion.py:1146
 msgid "More for this line"
 msgstr "이 줄의 다른 동작"
 
-#: companion.py:1048
+#: companion.py:1149
 msgid "Hide this box"
 msgstr "이 상자 숨기기"
 
-#: companion.py:1049
+#: companion.py:1150
 msgid "Report this line"
 msgstr "이 줄 보고"
 
-#: companion.py:1070
+#: companion.py:1171
 msgid "Its box is hidden until you choose another area."
 msgstr "다른 영역을 고를 때까지 이 줄의 상자는 숨겨집니다."
 
-#: companion.py:1071
+#: companion.py:1172
 msgid "Translation"
 msgstr "번역"
 
-#: companion.py:1084
+#: companion.py:1185
 msgid "Correct this line"
 msgstr "이 줄 고치기"
 
-#: companion.py:1098
+#: companion.py:1199
 msgid "Machine translation"
 msgstr "기계 번역"
 
-#: companion.py:1099
+#: companion.py:1200
 msgid "Your translation"
 msgstr "내 번역"
 
-#: companion.py:1101
+#: companion.py:1202
 msgid "Used from now on whenever this exact line appears. Edit or remove it on the Saved page."
 msgstr "앞으로 똑같은 줄이 나올 때마다 쓰입니다. 저장됨 페이지에서 고치거나 지울 수 있습니다."
 

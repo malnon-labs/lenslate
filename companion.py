@@ -29,6 +29,7 @@ WIDE_PLAY = 900              # from this width the Play page puts the lines besi
 NARROW = 600                 # below: icon tabs and a ☰ menu instead of the sidebar and the menu bar
 
 # the pages of the one window (docs/SPEC.md chunk 1): name, icon names in the icon theme, emoji when there is none
+STRIP = QSize(360, 110)     # compact mode's size
 PAGES = ((N_("Play"), ("media-playback-start",), "▶"),
          (N_("Pictures"), ("folder-pictures", "image-x-generic"), "🖼"),
          (N_("Games"), ("input-gaming", "applications-games"), "🎮"),
@@ -145,6 +146,12 @@ class Panel(QMainWindow):
         for i, (name, _icons, _emoji) in enumerate(PAGES):     # the pages, Alt+1 ... Alt+6
             a = v.addAction(_(name), lambda n=name: self.show_page(n))
             a.setShortcut(QKeySequence("Alt+%d" % (i + 1)))
+        v.addSeparator()
+        self.compact_act = self._act(N_("Compact"), lambda on: self.set_compact(on), key="Ctrl+Shift+M",
+                                     tip=_("Only the status and Translate now, Auto and Boxes: a small strip beside "
+                                           "the game"), checkable=True)
+        v.addAction(self.compact_act)
+        self.addAction(self.compact_act)       # (its key works while the menu bar is hidden: in compact mode)
         v.addSeparator()
         self.theme_menu = v.addMenu(_("Theme"))
         self.theme_group = QActionGroup(self.theme_menu)
@@ -509,9 +516,81 @@ class Panel(QMainWindow):
         self.side_line.setFrameShape(QFrame.VLine)
         bl.addWidget(self.side_line)
         bl.addWidget(right, 1)
-        self.setCentralWidget(body)
+        self.top = QStackedWidget()          # the window, or compact mode's one row (docs/SPEC.md chunk 4)
+        self.top.addWidget(body)
+        self.compact_bar = self._compact_bar()
+        self.top.addWidget(self.compact_bar)
+        self.setCentralWidget(self.top)
+        self.compact = False
+        self._late_size = QTimer(self, singleShot=True, interval=1000)    # runs while one more size may still come:
+                                      # compact mode from a maximized window
         self.narrow = None
         self.show_page("Play")
+
+    def _compact_bar(self):
+        """Compact mode: the status line, then Translate now, Auto, Boxes and ⤢ (back to the whole window)."""
+        bar = QWidget()
+        v = QVBoxLayout(bar)
+        v.setContentsMargins(8, 6, 8, 6)
+        v.setSpacing(6)
+        self.compact_state = QLabel()
+        self.compact_state.setWordWrap(True)
+        v.addWidget(self.compact_state)
+        row = QHBoxLayout()
+        row.setSpacing(4)
+        self.compact_now = set_role(QPushButton(_("Translate now")), "primary")
+        self.compact_now.clicked.connect(lambda: self._cmd("now") if self.status and self.status.get("region")
+                                         else self.pick_area())
+        self.compact_auto = QPushButton(_("Auto"))
+        self.compact_boxes = QPushButton(_("Boxes"))
+        for b, cmd in ((self.compact_auto, "auto"), (self.compact_boxes, "toggle")):
+            b.setCheckable(True)
+            theme.segment_row([b])
+            b.clicked.connect(lambda _c=False, cmd=cmd: self._cmd(cmd))
+        self.compact_back = QToolButton()
+        self.compact_back.setText("⤢")
+        self.compact_back.setIcon(_icon(("view-restore", "window-restore", "view-fullscreen"), "⤢"))
+        self.compact_back.setIconSize(QSize(18, 18))
+        self.compact_back.setAccessibleName(_("Back to the whole window"))
+        self.compact_back.setToolTip(_("Back to the whole window (Ctrl+Shift+M)"))
+        self.compact_back.clicked.connect(lambda: self.set_compact(False))
+        for b in (self.compact_now, self.compact_auto, self.compact_boxes):
+            row.addWidget(b)
+        row.addStretch(1)
+        row.addWidget(self.compact_back)
+        v.addLayout(row)
+        return bar
+
+    def set_compact(self, on):
+        """Compact mode on or off; off gives back the window's size and page as they were."""
+        if on == self.compact:
+            return
+        self.compact = on
+        self.compact_act.setChecked(on)
+        if on:
+            self._was_maximized = self.isMaximized()
+            self._before_compact = self.normalGeometry().size() if self._was_maximized else self.size()
+            if self._was_maximized:           # (a window manager ignores the size of a maximized window)
+                self.showNormal()
+                # Wayland answers a moment later, with the size from before: the strip's size is set once more then
+                self._late_size.start()
+            self.top.setCurrentWidget(self.compact_bar)
+            self.menuBar().hide()
+            self.statusBar().hide()
+            self.setMinimumSize(300, 60)
+            self.resize(STRIP)
+            self.refresh()
+            if self.message.text():           # a message shown a moment ago goes on showing in the strip
+                self.compact_state.setText(self.message.text())
+        else:
+            self._late_size.stop()
+            self.top.setCurrentIndex(0)
+            self.menuBar().setVisible(not self.narrow)
+            self.statusBar().setVisible(bool(self.message.text()))
+            self.setMinimumSize(340, 420)
+            self.resize(getattr(self, "_before_compact", QSize(440, 680)))
+            if getattr(self, "_was_maximized", False):
+                self.showMaximized()
 
     def current_page(self):
         w = self.pages.currentWidget()
@@ -527,6 +606,8 @@ class Panel(QMainWindow):
         return self._switch(name)
 
     def _switch(self, name):
+        if self.compact:              # (a page in the hidden stack: nobody would see it)
+            self.set_compact(False)
         holder = self.page_widgets[name]
         self.pages.setCurrentWidget(holder)
         i = [p[0] for p in PAGES].index(name)
@@ -537,6 +618,8 @@ class Panel(QMainWindow):
 
     def bring_forward(self):
         """Out of the tray or the taskbar (a flow showed a page: a download, a measurement, a question)."""
+        if self.compact:
+            self.set_compact(False)
         if self.isMinimized() or not self.isVisible():
             self.showNormal()
         self.raise_()
@@ -557,9 +640,14 @@ class Panel(QMainWindow):
 
     def resizeEvent(self, ev):
         super().resizeEvent(ev)
+        if self._late_size.isActive() and self.compact and ev.size() != STRIP:
+            self._late_size.stop()
+            QTimer.singleShot(0, self, lambda: self.compact and self.resize(STRIP))
         self.adapt()
 
     def adapt(self):
+        if self.compact:
+            return
         narrow = self.width() < NARROW
         if narrow != self.narrow:
             self.narrow = narrow
@@ -579,6 +667,15 @@ class Panel(QMainWindow):
 
     # ------------------------------------------------------------------------------------------------ state
     def refresh(self):
+        self._refresh()
+        if not self.message.text():          # (a message shows until its time is up, see say)
+            self.compact_state.setText(self.state_line.text())
+        picked = bool(self.status and self.status.get("region"))      # (without an area the page hides its two)
+        for b, page in ((self.compact_auto, self.auto_btn), (self.compact_boxes, self.boxes_btn)):
+            b.setEnabled(picked)
+            b.setChecked(picked and page.isChecked())
+
+    def _refresh(self):
         r = self.send("status", 300)    # (blocks the window: short, and no polling while it is hidden)
         st = None
         if r is not None:
@@ -777,12 +874,16 @@ class Panel(QMainWindow):
         self.message.setText(mark + text)
         self.message.setToolTip(text)
         set_role(self.message, "error" if kind == "error" else "")
-        self.statusBar().show()
+        if getattr(self, "compact", False):     # (no status bar in compact mode: the status line says it)
+            self.compact_state.setText(mark + text)
+        else:
+            self.statusBar().show()
         self.message_timer.start(6000 if kind == "info" else 12000)
 
     def _message_done(self):
         self.message.clear()
         self.statusBar().hide()
+        self.compact_state.setText(self.state_line.text())
 
     # ----------------------------------------------------------------------------------------- recent areas
     def _recent(self):
@@ -960,7 +1061,7 @@ class Panel(QMainWindow):
         if not self.isVisible() or self.isMinimized():
             return
         st = QSettings("lenslate", "gui")
-        st.setValue("panel_size", self.size())
+        st.setValue("panel_size", self._before_compact if self.compact else self.size())   # (the whole window)
         pos = self.gui.window_position(self)
         if pos is not None:
             st.setValue("panel_pos", pos)

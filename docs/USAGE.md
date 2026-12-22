@@ -158,6 +158,9 @@ buttons: *Original* (its box on the screen shows the original, or the translatio
 list, *Copy* and *Read aloud* do the same for every line. When your settings need a download, a banner says which and
 leads to the Downloads page. The window uses `lenslate lines`, `lenslate line ACTION JSON` and `lenslate fix JSON`.
 
+*Compact* (View menu, Ctrl+Shift+M) shrinks the window to a strip of about 360 × 110 px: the status line and
+*Translate now*, *Auto*, *Boxes* and ⤢, which gives the whole window back as it was.
+
 *Quality* is Quick, Balanced or Detailed (`lenslate level NAME`):
 
 | Level | Translator | Reading | Cost |

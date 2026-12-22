@@ -21,6 +21,8 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
     *Original* (in its box on the screen), *Read aloud*, *Correct…* (a small dialog) and *⋯* (*Hide this box*, *Report
     this line*). Copy and Read aloud menus above the list, a banner when a download is needed, and two columns from
     900 px.
+  - Compact mode (View > Compact, Ctrl+Shift+M): only the status line and Translate now, Auto, Boxes and ⤢ (back),
+    in a strip of about 360 × 110 px. Back gives the window its size and page again.
 - A new main window made to sit beside the game (the 0.6 redesign, to try out), in the classic desktop layout: a menu
   bar, a toolbar (Pick, Again, Auto, Cards, Stop, Configure) and a status bar
   that says what lenslate is doing. Before an area is picked it asks one thing, *Pick what to translate*; after, it
