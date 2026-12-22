@@ -30,6 +30,7 @@ import i18n
 from i18n import N_, _, ngettext, pgettext
 import langs
 import re
+import plat
 import time
 import theme
 import version
@@ -61,7 +62,7 @@ def page_icons(spec):
     """{page: emoji} -> {page: QIcon}. Colour emojis on every desktop: icon themes mix flat monochrome icons with
     coloured ones (Breeze), and some setups have no icon theme at all."""
     return {page: emoji_icon(ch) for page, ch in spec.items()}
-SOCK = os.path.join(cfgmod.runtime_dir(), "lenslate-%d" % os.getuid())  # = lenslate.SOCK
+SOCK = plat.socket_name(cfgmod.runtime_dir())  # = lenslate.SOCK
 LENSLATE = os.path.expanduser("~/.local/bin/lenslate")
 
 
@@ -98,7 +99,7 @@ def run_lenslate(*args):
     """Start a lenslate command in the background (e.g. start the overlay)."""
     cmd = lenslate_cmd(*args)
     subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     start_new_session=True)
+                     **plat.detached())
 
 
 class Job(QThread):
@@ -804,12 +805,15 @@ def llm_description():
 
 
 class CpuMeter:
-    """CPU usage from /proc/stat (no extra packages)."""
+    """CPU usage from /proc/stat, or from Windows (no extra packages)."""
     def __init__(self):
         self.last = self._read()
 
     @staticmethod
     def _read():
+        if plat.WIN:
+            import winapi
+            return winapi.cpu_times()
         with open("/proc/stat") as f:
             v = [int(x) for x in f.readline().split()[1:]]
         return v[3] + v[4], sum(v)
@@ -3030,8 +3034,8 @@ class Window(QWidget):
         b_prev.clicked.connect(lambda: start(True))
         b_go.clicked.connect(lambda: start(False))
         b_stop.clicked.connect(lambda: self.files_proc and self.files_proc.terminate())   # SIGTERM: stops at once
-        b_open.clicked.connect(lambda: subprocess.Popen(["xdg-open", out_dir() if os.path.isdir(out_dir())
-                                                         else self.files_dir.text().strip() or os.path.expanduser("~")]))
+        b_open.clicked.connect(lambda: plat.open_path(out_dir() if os.path.isdir(out_dir())
+                                                        else self.files_dir.text().strip() or os.path.expanduser("~")))
         self.files_dir.setMinimumWidth(120)
         top = QHBoxLayout()            # (a field at least 160 px wide and one button fit even a 340 px window)
         top.addWidget(self.files_dir, 1)
@@ -3316,7 +3320,7 @@ class Window(QWidget):
         elif not reply.startswith("saved: ") or not in_reports(reply[len("saved: "):]):
             self.error(_("Nothing is translated on screen yet: translate something first."))
         else:
-            subprocess.Popen(["xdg-open", reply[len("saved: "):]])
+            plat.open_path(reply[len("saved: "):])
             self.notice(_("Report saved. The folder is open: attach its files to an issue if you want."))
 
     def page_system(self):
@@ -3347,7 +3351,7 @@ class Window(QWidget):
             files.addWidget(set_role(menu, "secondary"))
         cfg = explain(QPushButton(_("Open config.toml")), "Open the settings file in your text editor. Every "
                       "setting is explained in it; changes apply while lenslate runs.", f)
-        cfg.clicked.connect(lambda: subprocess.Popen(["xdg-open", cfgmod.CONFIG_PATH]))
+        cfg.clicked.connect(lambda: plat.open_path(cfgmod.CONFIG_PATH))
         files.addWidget(set_role(cfg, "secondary"))
         return page(*self._capture_section(), notif, self._sharing_box(),
                     section_label("In your browser"), self._browser_box(),
@@ -3392,7 +3396,7 @@ class Window(QWidget):
     def open_reports(self):
         d = os.path.join(cfgmod.DATA_DIR, "reports")
         os.makedirs(d, exist_ok=True)
-        subprocess.Popen(["xdg-open", d])
+        plat.open_path(d)
 
     # ------------------------------------------------------------------------------------------- appearance page
     ACCENTS = (("#1b6dac", N_("Blue (default)")), ("#3daee9", N_("Sky")), ("#1d7a3a", N_("Green")),
@@ -3654,7 +3658,7 @@ def _kde_window(title):
 
 def window_position(win):
     """Where the window is, or None if the desktop does not say. A Wayland program is never told; KDE can be asked."""
-    if QGuiApplication.platformName() == "xcb":
+    if QGuiApplication.platformName() in ("xcb", "windows"):
         return win.pos()
     if QGuiApplication.platformName().startswith("wayland") and shutil.which("kdotool"):
         wid = _kde_window(win.windowTitle())
@@ -3665,7 +3669,7 @@ def window_position(win):
 
 
 def move_window(win, pos):
-    if QGuiApplication.platformName() == "xcb":
+    if QGuiApplication.platformName() in ("xcb", "windows"):
         win.move(pos)
     elif QGuiApplication.platformName().startswith("wayland") and shutil.which("kdotool"):
         wid = _kde_window(win.windowTitle())

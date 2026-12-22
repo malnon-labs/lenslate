@@ -7,7 +7,6 @@ only marked installed once every file is complete.
 Language models (LLMs) are pulled through Ollama when it is installed. (A built-in runner that needs no Ollama
 is the next step; see README.)
 """
-import fcntl
 import hashlib
 import json
 import os
@@ -18,6 +17,7 @@ import urllib.error
 import urllib.request
 
 import config as cfgmod
+import plat
 
 HF = "https://huggingface.co"
 UA = {"User-Agent": "lenslate-model-downloader"}
@@ -278,7 +278,7 @@ def _download(url, dest, progress, done_before, total, size=0, sha=None):
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     lock = open(dest + ".lock", "w")
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        plat.lock(lock, wait=False)
     except OSError:
         lock.close()
         raise RuntimeError("%s is already being downloaded (by another lenslate window)" % os.path.basename(dest))
@@ -311,7 +311,7 @@ def _download_locked(url, dest, progress, done_before, total, size, sha):
             os.remove(part)
             raise RuntimeError("%s: the downloaded file is damaged (checksum differs); try again"
                                % os.path.basename(dest))
-    os.replace(part, dest)
+    plat.replace(part, dest)
     return have
 
 
@@ -437,7 +437,7 @@ def make_pack(out, names=None, progress=None):
             for f in manifest["models"][n]["files"]:
                 progress(0, 0, "adding " + n + "/" + f)
                 tar.add(os.path.join(BY_NAME[n].path, f), arcname="models/%s/%s" % (n, f))
-    os.replace(tmp, out)
+    plat.replace(tmp, out)
     return names
 
 
@@ -503,7 +503,7 @@ def import_pack(path, progress=None, only_missing=True):
                 if h.hexdigest() != sha:
                     os.remove(part)
                     raise RuntimeError("the pack's %s/%s is damaged (checksum differs)" % (n, f))
-                os.replace(part, dest)
+                plat.replace(part, dest)
             with open(os.path.join(m.path, ".complete"), "w") as f:
                 f.write(json.dumps({"repo": m.repo, "revision": revision(m.repo), "files": m.files,
                                     "from_pack": os.path.basename(path)}))

@@ -23,6 +23,7 @@ import threading
 import urllib.request
 
 import config as cfgmod
+import plat
 
 DIR = os.path.join(cfgmod.DATA_DIR, "voices")
 PIPER_URL = "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_x86_64.tar.gz"
@@ -81,7 +82,7 @@ def make_compatible(config_path):
     tmp = config_path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(cfg, f, ensure_ascii=False)
-    os.replace(tmp, config_path)
+    plat.replace(tmp, config_path)
     return len(pmap) - len(keep)
 
 
@@ -121,7 +122,7 @@ def _get(url, dest, opener, limit, sha256=None):
     if sha256 and h.hexdigest() != sha256:
         os.remove(tmp)
         raise ValueError("%s does not match its known checksum (got %s): refused" % (url.rsplit("/", 1)[-1], h.hexdigest()[:16]))
-    os.replace(tmp, dest)
+    plat.replace(tmp, dest)
     return h.hexdigest()
 
 

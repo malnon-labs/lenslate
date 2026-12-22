@@ -8,6 +8,7 @@ Flow per refresh:
   5. merge_rows() + group_blocks(): fragments -> lines -> text blocks (a dialogue box = one block)
   6. TextCache: exact original text -> translation; only misses go to translate_batch()
 """
+import importlib.util
 import itertools
 import json
 import math
@@ -22,6 +23,7 @@ import numpy as np
 
 import config as cfgmod
 import ocrgpu
+import plat
 import seeds
 import kanaspace
 import langs
@@ -47,6 +49,9 @@ NO_SPACE_CHARS = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff66-\uf
 
 
 # ------------------------------------------------------------------------------ OCR helper
+ENGINE_PYTHON = ("Scripts", "python.exe") if plat.WIN else ("bin", "python")
+
+
 def engine_python(here, old_venv):
     """Python of the shared engine environment (OCR + CPU translators): the installed one in
     ~/.local/share/lenslate/engine, a development one next to the code, or the older per-helper venvs.
@@ -55,10 +60,12 @@ def engine_python(here, old_venv):
     if own and os.path.exists(own):
         return own
     for d in (os.path.join(cfgmod.DATA_DIR, "engine"), os.path.join(here, "engine"), os.path.join(here, old_venv)):
-        py = os.path.join(d, "bin", "python")
+        py = os.path.join(d, *ENGINE_PYTHON)
         if os.path.exists(py):
             return py
-    return os.path.join(cfgmod.DATA_DIR, "engine", "bin", "python")
+    if plat.WIN and importlib.util.find_spec("onnxruntime"):    # the installer's one Python has everything
+        return plat.python()
+    return os.path.join(cfgmod.DATA_DIR, "engine", *ENGINE_PYTHON)
 
 
 class HelperClient:
@@ -78,7 +85,8 @@ class HelperClient:
     def __init__(self, here, debug=False, env=None):
         """env: settings for this helper only (e.g. {"LENSLATE_OCR_GPU": "off"} while measuring). They go to the
         helper's own environment; os.environ is never changed, so the GUI's config.get() keeps reading the file."""
-        self.cmd = [engine_python(here, self.VENV), "-I", os.path.join(here, self.SCRIPT)]
+        self.cmd = [engine_python(here, self.VENV), "-I"] + (["-X", "utf8"] if plat.WIN else []) \
+            + [os.path.join(here, self.SCRIPT)]
         self.debug = debug
         self.extra_env = dict(env or {})
         self.proc = None
@@ -89,7 +97,7 @@ class HelperClient:
         self.retry_at = 0.0
 
     def available(self):
-        return all(os.path.exists(p) for p in self.cmd[::2])
+        return os.path.exists(self.cmd[0]) and os.path.exists(self.cmd[-1])
 
     def _start(self):
         if self.proc is not None and self.proc.poll() is None:
@@ -103,7 +111,8 @@ class HelperClient:
         proc = subprocess.Popen(self.cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                 env=self._launch_env(self.started_env),
                                 stderr=None if self.debug else subprocess.DEVNULL,
-                                text=True, encoding="utf-8", bufsize=1)
+                                text=True, encoding="utf-8", bufsize=1, **plat.hidden())
+        plat.tie(proc)
         lines = queue.Queue()
 
         def pump():
@@ -873,7 +882,7 @@ class TextCache:
                     tmp = self.path + ".tmp.%d" % os.getpid()
                     with open(tmp, "w", encoding="utf-8") as f:
                         json.dump({"version": 1, "entries": keep}, f, ensure_ascii=False, indent=0)
-                    os.replace(tmp, self.path)
+                    plat.replace(tmp, self.path)
                     open(self.log_path, "w").close()
             with open(self.stamp_path, "w", encoding="utf-8") as f:
                 f.write(stamp + "\n")
@@ -972,10 +981,9 @@ class TextCache:
         self.fixed.add(k)
 
     def _locked(self):
-        import fcntl
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
         f = open(self.lock_path, "a")
-        fcntl.flock(f, fcntl.LOCK_EX)
+        plat.lock(f)
         return f
 
     # -- use -------------------------------------------------------------------------------------------------
@@ -1076,7 +1084,7 @@ class TextCache:
         tmp = self.path + ".tmp.%d" % os.getpid()
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"version": 1, "entries": data}, f, ensure_ascii=False, indent=0)
-        os.replace(tmp, self.path)
+        plat.replace(tmp, self.path)
         open(self.log_path, "w").close()
         self.data, self.mtime, self.log_pos = data, self._snap_mtime(), 0
 

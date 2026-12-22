@@ -59,7 +59,6 @@ import difflib
 import json
 import os
 import re
-import socket
 import subprocess
 import sys
 import queue
@@ -76,6 +75,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 
 import config as cfgmod
 import names as nm
+import plat
 import notifications as notif
 import textflow as tf
 
@@ -83,17 +83,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 APP_ID = "lenslate"
 # the command socket: a full path in the user's own runtime folder (a bare name would land in the shared /tmp,
 # where another user could take the name first); the lock file sits next to it
-SOCK = os.path.join(cfgmod.runtime_dir(), "lenslate-%d" % os.getuid())
+SOCK = plat.socket_name(cfgmod.runtime_dir())
+LOCK = os.path.join(cfgmod.runtime_dir(), "lenslate-%s.lock" % plat.user_id())
 
 
 def already_running():
     """Does a running lenslate answer on the command socket?"""
-    with socket.socket(socket.AF_UNIX) as s:
-        try:
-            s.connect(SOCK)
-        except OSError:
-            return False
-    return True
+    return plat.answers(SOCK)
 
 
 
@@ -3792,13 +3788,8 @@ def clean_stale_frames(folder=None):
         m = _FRAME_FILE.match(name)
         if not m:
             continue
-        try:
-            os.kill(int(m.group(1)), 0)       # signal 0: only asks whether that process exists
+        if plat.alive(int(m.group(1))):
             continue
-        except ProcessLookupError:
-            pass
-        except PermissionError:
-            continue                           # it exists and is somebody else's
         try:
             os.unlink(os.path.join(folder, name))
             gone.append(name)
@@ -3808,6 +3799,7 @@ def clean_stale_frames(folder=None):
 
 
 def main():
+    plat.console()
     cmd = " ".join(sys.argv[1:]).strip() or "select"
     clean_stale_frames()
     cfgmod.private_folders()
@@ -3955,7 +3947,7 @@ def main():
             cmd.startswith(("report ", "copy ", "speak ", "fix ")):   # never start lenslate
         print("lenslate is not running" if cmd != "status" else "not running"); return 0
     # two hotkey presses before the daemon is up must not start two daemons
-    lock = QLockFile(SOCK + ".lock")
+    lock = QLockFile(LOCK)
     if not lock.tryLock(0):
         for _try in range(30):
             QThread.msleep(100)

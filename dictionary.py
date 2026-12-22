@@ -24,6 +24,7 @@ import urllib.request
 import zipfile
 
 import config as cfgmod
+import plat
 
 DIR = os.path.join(cfgmod.DATA_DIR, "dict")
 PATH = os.path.join(DIR, "cedict_ts.u8")
@@ -180,7 +181,7 @@ def build_index(entries, path, kind):
                    ((w, e[0], "\t".join(e[1]) if kind == "zh" else e[1]) for w, e in entries.items()))
     db.commit()
     db.close()
-    os.replace(tmp, path)
+    plat.replace(tmp, path)
 
 
 def _indexed(path, kind, parser):
@@ -300,7 +301,7 @@ def install_ja(opener=urllib.request.urlopen, dest=None):
     tmp = dest + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
-    os.replace(tmp, dest)
+    plat.replace(tmp, dest)
     with open(dest + ".sha256", "w", encoding="utf-8") as f:
         f.write("%s  downloaded file, %s\n" % (digest, JA_URL))
     _ja_cache.pop(dest, None)
@@ -329,7 +330,7 @@ def install(opener=urllib.request.urlopen, dest=None):
     tmp = dest + ".tmp"
     with open(tmp, "wb") as f:
         f.write(text)
-    os.replace(tmp, dest)
+    plat.replace(tmp, dest)
     with open(dest + ".sha256", "w", encoding="utf-8") as f:
         f.write("%s  downloaded file, %s\n" % (digest, URL))
     _cache.pop(dest, None)

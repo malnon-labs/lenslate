@@ -322,7 +322,8 @@ def serve(here, cache_path, lang, url):
     def stop(*_):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, stop)
-    signal.signal(signal.SIGHUP, stop)
+    if hasattr(signal, "SIGHUP"):         # (not on Windows)
+        signal.signal(signal.SIGHUP, stop)
 
     def autosave():   # new translations reach the file within a few seconds even if nothing else arrives
         while True:

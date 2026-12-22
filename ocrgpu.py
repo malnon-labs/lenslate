@@ -11,8 +11,9 @@ import subprocess
 import time
 
 import config as cfgmod
+import plat
 
-ENGINE_PY = os.path.join(cfgmod.DATA_DIR, "engine", "bin", "python")
+ENGINE_PY = os.path.join(cfgmod.DATA_DIR, "engine", *(("Scripts", "python.exe") if plat.WIN else ("bin", "python")))
 GPU_PKG = "onnxruntime-gpu[cuda,cudnn]==1.23.2"     # tested with RapidOCR 3.10 on an RTX 4060
 CPU_PKG = "onnxruntime==1.31.1"
 # cards older than Turing (compute capability below 7.5: GTX 900 / 10 series): the newest cuDNN has no code for them

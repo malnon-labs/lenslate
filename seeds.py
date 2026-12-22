@@ -17,9 +17,11 @@ import os
 import re
 import unicodedata
 
+import plat
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIRS = [os.path.join(HERE, "seeds"),
-        os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "lenslate", "seeds")]
+        os.path.join(plat.folder("data"), "seeds")]
 
 TAIL = re.compile(r"\s*([:：]|\.\.\.|…|！|!|\?|？)$")
 LATIN_TARGETS = {"en", "es", "pt"}

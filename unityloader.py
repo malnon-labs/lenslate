@@ -22,6 +22,7 @@ import urllib.request
 import zipfile
 
 import config as cfgmod
+import plat
 
 GH = "https://github.com/"
 PACKAGES = {
@@ -123,7 +124,7 @@ def _fetch(name, progress):
     if _sha(dest + ".part") != sha:
         os.remove(dest + ".part")
         raise RuntimeError("download of %s did not match its checksum; nothing was installed" % name)
-    os.replace(dest + ".part", dest)
+    plat.replace(dest + ".part", dest)
     return dest
 
 

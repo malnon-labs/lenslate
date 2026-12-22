@@ -11,6 +11,7 @@ import subprocess
 import time
 
 import config as cfgmod
+import plat
 
 PATH = os.path.join(cfgmod.CACHE_DIR, "benchmark.json")
 LINES = ["とにかく進んでみましょう。ここに見取り図がありますし。", "最後のチェックポイントが記録されます。",
@@ -35,6 +36,9 @@ def hardware():
 def _hardware():
     cpu = "unknown CPU"
     try:
+        if plat.WIN:
+            import winapi
+            cpu = winapi.cpu_name() or cpu
         with open("/proc/cpuinfo") as f:
             for line in f:
                 if line.startswith("model name"):

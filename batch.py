@@ -31,6 +31,7 @@ import json
 import os
 import sys
 import time
+import plat
 
 IMG_EXT = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 MANIFEST = ".lenslate-batch.json"
@@ -111,7 +112,7 @@ def save_manifest(out, data):
     tmp = os.path.join(out, MANIFEST + ".tmp")
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, os.path.join(out, MANIFEST))   # a crash never leaves half a manifest
+    plat.replace(tmp, os.path.join(out, MANIFEST))   # a crash never leaves half a manifest
 
 
 def is_done(manifest, rel, digest, lang, out):

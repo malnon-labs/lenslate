@@ -21,19 +21,27 @@ import time
 import urllib.request
 
 import config as cfgmod
+import plat
 
 LLAMA_BUILD = "b12110"   # pinned: the version lenslate was tested with
-RELEASE = "https://github.com/ggml-org/llama.cpp/releases/download/%s/llama-%s-bin-%s.tar.gz"
-FLAVORS = {"vulkan": "ubuntu-vulkan-x64", "cpu": "ubuntu-x64"}
+RELEASE = "https://github.com/ggml-org/llama.cpp/releases/download/%s/llama-%s-bin-%s" + (".zip" if plat.WIN else ".tar.gz")
+FLAVORS = ({"vulkan": "win-vulkan-x64", "cpu": "win-cpu-x64"} if plat.WIN else
+           {"vulkan": "ubuntu-vulkan-x64", "cpu": "ubuntu-x64"})
 # SHA-256 of the release archives of LLAMA_BUILD (recorded 2026-11-12): this is a program that lenslate runs, so a
 # file that differs is not unpacked. When LLAMA_BUILD changes, download both archives once and put their sums here.
 RELEASE_SHA256 = {"vulkan": "a5d741940956ec62e8783aee7e5a4c7c761af867d6f027c3277a51e1a3ac59b0",
                   "cpu": "368227edcc229be5f9bed16a2223d79b5e41d0ac2e19bcf5825e82291c060e55"}
+if plat.WIN:          # (as GitHub lists them for this release, 2026-12-22)
+    RELEASE_SHA256 = {"vulkan": "9732a5e48887ca54d0bfe4af4324dc85fd56cd8cda19b52df3542fa6ebe6874f",
+                      "cpu": "98901e327c252875accaf2d1bf364e10e868843b0b63468baad1aa945cdc5da2"}
+SERVER = "llama-server.exe" if plat.WIN else "llama-server"
 RUNTIME_DIR = os.path.join(cfgmod.DATA_DIR, "runtime", "llama.cpp")
 
 
 # --------------------------------------------------------------------------------------------- runtime install
 def has_vulkan():
+    if plat.WIN:          # (comes with every graphics driver that can do it)
+        return os.path.exists(os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "vulkan-1.dll"))
     try:
         out = subprocess.run(["ldconfig", "-p"], capture_output=True, text=True, timeout=5).stdout
         return "libvulkan.so.1" in out
@@ -43,8 +51,8 @@ def has_vulkan():
 
 def server_binary():
     for root, _dirs, files in os.walk(RUNTIME_DIR):
-        if "llama-server" in files:
-            return os.path.join(root, "llama-server")
+        if SERVER in files:
+            return os.path.join(root, SERVER)
     return None
 
 
@@ -64,7 +72,7 @@ def install_runtime(progress=None, flavor=None):
     tmp = RUNTIME_DIR + ".download"
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp)
-    archive = os.path.join(tmp, "llama.tar.gz")
+    archive = os.path.join(tmp, "llama-archive")
     req = urllib.request.Request(url, headers={"User-Agent": "lenslate"})
     with urllib.request.urlopen(req, timeout=60) as r, open(archive, "wb") as f:
         total = int(r.headers.get("Content-Length") or 0)
@@ -90,14 +98,19 @@ def install_runtime(progress=None, flavor=None):
             shutil.rmtree(tmp, ignore_errors=True)
             raise RuntimeError("llama.cpp %s: the downloaded file is not the one lenslate was tested with "
                                "(checksum differs); nothing was installed" % LLAMA_BUILD)
-    with tarfile.open(archive) as t:
-        t.extractall(tmp, filter="data")
+    if plat.WIN:
+        import zipfile
+        with zipfile.ZipFile(archive) as z:       # (extractall drops drive letters and ..)
+            z.extractall(tmp)
+    else:
+        with tarfile.open(archive) as t:
+            t.extractall(tmp, filter="data")
     os.remove(archive)
     with open(os.path.join(tmp, "installed.json"), "w") as f:
         json.dump({"build": LLAMA_BUILD, "flavor": flavor}, f)
     shutil.rmtree(RUNTIME_DIR, ignore_errors=True)
     os.makedirs(os.path.dirname(RUNTIME_DIR), exist_ok=True)
-    os.replace(tmp, RUNTIME_DIR)
+    plat.replace(tmp, RUNTIME_DIR)
     if not server_binary():
         raise RuntimeError("llama-server not found in the downloaded build")
     progress(1, 1, "done")
@@ -147,6 +160,14 @@ def port_owner(port, tables=("/proc/net/tcp", "/proc/net/tcp6")):
     return None
 
 
+def port_ours(port):
+    """Nobody, or a program of this user, listens on the port."""
+    if plat.WIN:
+        pid = plat.port_pid(port)
+        return pid is None or plat.mine(pid)
+    return port_owner(port) in (None, os.getuid())
+
+
 class Runner:
     """One llama-server for this process. Several lenslate processes (overlay, hook server) share it: whoever
     needs it first starts it; the others find it on the port and use it."""
@@ -176,7 +197,7 @@ class Runner:
 
     def ensure(self, gguf):
         with self.lock:
-            if port_owner(self.port) not in (None, os.getuid()):   # it would get the text from your screen
+            if not port_ours(self.port):   # it would get the text from your screen
                 raise RuntimeError("another user's program holds port %d; pick another with [translator] runner_port"
                                    % self.port)
             serving = self._serving()
@@ -207,8 +228,11 @@ class Runner:
             env = dict(os.environ, LD_LIBRARY_PATH=os.path.dirname(binary) + ":" + os.environ.get("LD_LIBRARY_PATH", ""))
             # A small watchdog shell starts the server and stops it as soon as this lenslate process is gone, also
             # after a crash or kill -9 (atexit does not run then): an orphaned server kept 1.7-3 GB of GPU memory.
-            self.proc = subprocess.Popen(["sh", "-c", WATCHDOG, "lenslate-runner", str(os.getpid())] + cmd,
-                                         stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env)
+            # (Windows ends it with this process by itself: plat.tie)
+            watch = [] if plat.WIN else ["sh", "-c", WATCHDOG, "lenslate-runner", str(os.getpid())]
+            self.proc = subprocess.Popen(watch + cmd, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                         env=env, **plat.hidden())
+            plat.tie(self.proc)
             log.close()          # the server has its own handle
             self.model, self.layers = gguf, layers
             for _ in range(600):   # loading a 3 GB model onto the GPU takes a few seconds
@@ -240,7 +264,7 @@ class Runner:
             pid = _read_pid()
             if pid and _is_runner(pid):
                 try:
-                    os.kill(pid, 15)
+                    plat.end(pid)
                     time.sleep(1)
                 except OSError:
                     pass
@@ -314,6 +338,8 @@ def _remove_pid():
 
 def _is_runner(pid):
     """The process is lenslate's model runner (its watchdog shell or llama-server itself)."""
+    if plat.WIN:          # lenslate's own copy of it, not any llama-server
+        return os.path.normcase(plat.program(pid)).startswith(os.path.normcase(os.path.abspath(RUNTIME_DIR)) + os.sep)
     try:
         with open("/proc/%d/cmdline" % pid, "rb") as f:
             cmd = f.read()

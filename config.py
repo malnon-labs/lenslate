@@ -18,10 +18,12 @@ import sys
 import threading
 import tomllib
 
-CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "lenslate")
+import plat
+
+CONFIG_DIR = plat.folder("config")
 CONFIG_PATH = os.path.join(CONFIG_DIR, "config.toml")
-DATA_DIR = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "lenslate")
-CACHE_DIR = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "lenslate")
+DATA_DIR = plat.folder("data")
+CACHE_DIR = plat.folder("cache")
 
 
 def hook_token():
@@ -49,7 +51,7 @@ def hook_token():
         fd, tmp = tempfile.mkstemp(prefix="hook-token.", dir=CONFIG_DIR)      # (0600)
         with os.fdopen(fd, "w") as f:
             f.write(token)
-        os.replace(tmp, path)                   # whole or not at all: nobody reads a half-made one
+        plat.replace(tmp, path)                   # whole or not at all: nobody reads a half-made one
     return token
 
 
@@ -375,7 +377,7 @@ def _write_private(path, content):
     with os.fdopen(fd, "wb") as f:
         f.write(content)
     os.chmod(tmp, 0o600)
-    os.replace(tmp, path)
+    plat.replace(tmp, path)
 
 
 def _has_settings(data):
@@ -393,9 +395,8 @@ def _keep_good(content):
 
 @contextlib.contextmanager
 def _file_lock():
-    import fcntl
     with open(CONFIG_PATH + ".lock", "a") as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
+        plat.lock(f)
         yield
 
 
@@ -649,7 +650,7 @@ def migrate():
             sec, name = key.split(".", 1)
             data.setdefault(sec, {})[name] = BY_KEY[key].parse(j[jk])
     write(data)
-    os.replace(old, old + ".migrated")
+    plat.replace(old, old + ".migrated")
 
 
 def make_private(path):

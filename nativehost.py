@@ -23,6 +23,7 @@ import struct
 import sys
 
 import version
+import plat
 
 HOST_NAME = "net.local.lenslate"
 MAX_MESSAGE = 64 * 1024 * 1024   # a browser never sends more than 64 MiB; so a corrupt length cannot eat memory
@@ -59,7 +60,7 @@ def keep_pictures(before, after, mime):
     import time
     head = before[:12]
     ext = ("jpg" if head.startswith(b"\xff\xd8") else "webp" if head[8:] == b"WEBP" else "png")
-    d = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "lenslate", "browser-debug")
+    d = os.path.join(plat.folder("cache"), "browser-debug")
     try:
         os.makedirs(d, mode=0o700, exist_ok=True)
         stem = os.path.join(d, "%s-%d" % (time.strftime("%Y%m%d-%H%M%S"), time.time_ns()))
