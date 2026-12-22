@@ -208,6 +208,17 @@ class Review(unittest.TestCase):
             self.assertEqual(calls, [True, False])
 
     @unittest.skipUnless(plat.WIN, "asks Windows")
+    def test_a_chromium_games_own_title_bar_is_not_part_of_the_picture(self):
+        """Seen with a real RPG Maker MZ game (2026-12-22): its title was translated on every screen."""
+        import winapi as x
+        rects = {1: (100, 50, 4, 6), 2: (100, 52, 4, 4)}                   # the window, and its page two lines lower
+        whole = b"".join(bytes([row]) * 16 for row in range(6)), 4, 6, 16
+        with mock.patch.multiple(x, _client=rects.get, _page=lambda _w: 2, _draw=lambda *_a: whole):
+            with mock.patch.object(x.u32, "IsHungAppWindow", return_value=False, create=True):
+                self.assertEqual(x.geometry(1), rects[2])
+                self.assertEqual(x.print_window(1), (whole[0][32:], 4, 4, 16))
+
+    @unittest.skipUnless(plat.WIN, "asks Windows")
     def test_only_lenslates_own_runner_is_a_runner(self):
         import llm
         self.assertFalse(llm._is_runner(os.getpid()))

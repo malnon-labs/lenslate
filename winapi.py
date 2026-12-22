@@ -172,6 +172,35 @@ def active_window():
 
 def geometry(wid):
     """(x, y, w, h) of the window's contents on the screen, or None if it is gone or minimised."""
+    g = _client(wid)
+    page = _page(wid) if g else None
+    return _client(page) or g if page else g
+
+
+def _page(wid):
+    """The page inside a Chromium window (RPG Maker MV/MZ, Electron games, browsers), or None: such a window draws its
+    own title bar as part of its contents, and the game's name was read and translated all the time."""
+    if not _class(wid).startswith("Chrome_WidgetWin_"):
+        return None
+    best, size, child = None, 0, None
+    while True:
+        child = u32.FindWindowExW(wid, child, "Chrome_RenderWidgetHostHWND", None)
+        if not child:
+            return best
+        g = _client(child) if u32.IsWindowVisible(child) else None        # (a hidden one: another tab)
+        if g and g[2] * g[3] > size:
+            best, size = child, g[2] * g[3]
+
+
+def _cut(got, x, y, width, height):
+    """That part of a picture."""
+    data, _w, h, line = got
+    if x < 0 or y < 0 or (x + width) * 4 > line or y + height > h:
+        return None
+    return b"".join(data[r * line + x * 4:r * line + (x + width) * 4] for r in range(y, y + height)), width, height, width * 4
+
+
+def _client(wid):
     r, p = w.RECT(), w.POINT()
     if u32.IsIconic(wid) or not u32.GetClientRect(wid, byref(r)) or not u32.ClientToScreen(wid, byref(p)):
         return None
@@ -311,10 +340,11 @@ _FROM_SCREEN = {}     # window -> it answers PrintWindow with an empty picture (
 
 def print_window(wid):
     """The window's own picture (contents only), whatever covers it, or None."""
-    g = geometry(wid)
-    if g is None or u32.IsHungAppWindow(wid):       # (a hung program would hang the call too)
+    g, part = _client(wid), geometry(wid)
+    if g is None or part is None or u32.IsHungAppWindow(wid):       # (a hung program would hang the call too)
         return None
-    return _draw(g[2], g[3], lambda dc: u32.PrintWindow(wid, dc, 1 | 2))    # PW_CLIENTONLY | PW_RENDERFULLCONTENT
+    got = _draw(g[2], g[3], lambda dc: u32.PrintWindow(wid, dc, 1 | 2))    # PW_CLIENTONLY | PW_RENDERFULLCONTENT
+    return got if got is None or part == g else _cut(got, part[0] - g[0], part[1] - g[1], part[2], part[3])
 
 
 def needs_screen(wid):
