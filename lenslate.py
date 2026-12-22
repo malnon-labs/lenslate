@@ -144,7 +144,7 @@ FAST_LINES_MAX = 300             # fast reading: areas with more found lines tha
                                  # 2026-11-10: the fast route (no re-checks) was 1.5-3x faster on
                                  # menus and text pages at almost the same text; 6 sent every busy menu down the slow way)
 FAST_FULL_READ_PX = 900 * 600   # bigger first/forced reads: the detector finds the lines, the reader reads only those
-JUNK_SECONDS = 30.0             # an area re-read without finding anything to translate is ignored this long
+JUNK_SECONDS = 30.0             # a spot re-read without finding anything to translate is ignored this long
 ENGINE = cfgmod.get("ocr.engine")
 CONFIG_PATH = cfgmod.CONFIG_PATH
 DEBUG = cfgmod.get("debug.enabled")
@@ -1257,11 +1257,8 @@ class OcrPipeline(QThread):
             touched = [b for b in boxes if tf.cells_hit(mask, b, W, H)]
             now = time.time()
             self.junk[:] = [j for j in self.junk if j[1] > now]
-
-            def in_junk(t):
-                cx, cy = (t[0] + t[2]) / 2, (t[1] + t[3]) / 2
-                return any(j[0][0] <= cx <= j[0][2] and j[0][1] <= cy <= j[0][3] for j in self.junk)
-            want = [t for t in text_boxes if tf.cells_hit(mask, t, W, H) and not in_junk(t)] + touched
+            junk = [j[0] for j in self.junk]
+            want = [t for t in text_boxes if tf.cells_hit(mask, t, W, H) and not tf.is_empty_spot(t, junk)] + touched
             rects = tf.merge_boxes([tf.pad_box(t, W, H, (t[3] - t[1]) * 1.0, (t[3] - t[1]) * 0.5) for t in want])
             rects = tf.merge_boxes(tf.grow_rects(rects, boxes, W, H))
             if sum((r[2] - r[0]) * (r[3] - r[1]) for r in rects) > 0.6 * W * H:
@@ -1524,9 +1521,8 @@ class OcrPipeline(QThread):
             # areas re-read because something moved there, holding nothing to translate and no card: ignore them
             # for a while (an animated sprite next to pixel-art signs cost a ~1.5 s read every second)
             card_boxes = [[c["rect"].x(), c["rect"].y(), c["rect"].right(), c["rect"].bottom()] for c in base_cards]
-            for r in rects:
-                if not any(tf._hit(b["box"], r) for b in blocks) and not any(tf._hit(cb, r) for cb in card_boxes):
-                    self.junk.append((r, time.time() + JUNK_SECONDS))
+            self.junk += [(s, time.time() + JUNK_SECONDS)
+                          for s in tf.empty_spots(rects, known or [], [b["box"] for b in blocks], card_boxes)]
         t_first = first[0] if first else None
         dbg("ocr %.2fs blocks=%d new=%d first cards after %s s: %s" % (
             secs, len(blocks), len(misses), None if t_first is None else round(t_first, 2),

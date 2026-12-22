@@ -1526,6 +1526,22 @@ def _hit(a, b):
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
+def empty_spots(areas, found, texts, card_boxes):
+    """What the finder took for text (found) in the areas that were read without any text or card in them."""
+    empty = [a for a in areas if not any(_hit(b, a) for b in texts) and not any(_hit(c, a) for c in card_boxes)]
+    return [list(f) for f in found if any(_hit(f, a) for a in empty)]
+
+
+def is_empty_spot(box, spots):
+    """The box is one of the spots again: the same place and size (at least half of both together is shared). Not just
+    any box in that place: the next dialogue may appear there."""
+    for s in spots:
+        w, h = min(box[2], s[2]) - max(box[0], s[0]), min(box[3], s[3]) - max(box[1], s[1])
+        if w > 0 and h > 0 and 2 * w * h >= (box[2] - box[0]) * (box[3] - box[1]) + (s[2] - s[0]) * (s[3] - s[1]) - w * h:
+            return True
+    return False
+
+
 def grow_rects(rects, card_boxes, width, height, pad=6):
     """Grow each rect to fully contain any old card box it touches (so a block is never read in half),
     then merge overlapping rects. Repeats until stable."""
