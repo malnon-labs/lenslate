@@ -64,6 +64,27 @@ def runtime_info():
         return None
 
 
+def swap_in(new, folder):
+    """Put the unpacked folder in place of the old one: all of it, or nothing (Windows does not move programs that are
+    running, and half a runtime is worse than the old one)."""
+    old = folder + ".old"
+    shutil.rmtree(old, ignore_errors=True)
+    os.makedirs(os.path.dirname(folder), exist_ok=True)
+    try:
+        if os.path.exists(folder):
+            os.rename(folder, old)
+    except OSError as e:
+        shutil.rmtree(new, ignore_errors=True)
+        raise RuntimeError("the model runner is in use: quit lenslate and try again (%s)" % e) from e
+    try:
+        plat.replace(new, folder)
+    except OSError:
+        if os.path.exists(old):
+            os.rename(old, folder)
+        raise
+    shutil.rmtree(old, ignore_errors=True)
+
+
 def install_runtime(progress=None, flavor=None):
     """Download and unpack llama.cpp's release build. progress(done, total, status)."""
     progress = progress or (lambda *a: None)
@@ -108,9 +129,7 @@ def install_runtime(progress=None, flavor=None):
     os.remove(archive)
     with open(os.path.join(tmp, "installed.json"), "w") as f:
         json.dump({"build": LLAMA_BUILD, "flavor": flavor}, f)
-    shutil.rmtree(RUNTIME_DIR, ignore_errors=True)
-    os.makedirs(os.path.dirname(RUNTIME_DIR), exist_ok=True)
-    plat.replace(tmp, RUNTIME_DIR)
+    swap_in(tmp, RUNTIME_DIR)
     if not server_binary():
         raise RuntimeError("llama-server not found in the downloaded build")
     progress(1, 1, "done")

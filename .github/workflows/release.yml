@@ -93,7 +93,8 @@ jobs:
           $s = (Get-Item dist\*-setup.exe).FullName; $i = "$env:LOCALAPPDATA\Programs\lenslate"
           Start-Process $s "/VERYSILENT /SUPPRESSMSGBOXES /DIR=`"$i`"" -Wait
           & "$i\lenslate.cmd" --version; if ($LASTEXITCODE) { exit 1 }
-          Start-Process "$i\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES" -Wait
+          $u = Start-Process "$i\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES" -Wait -PassThru
+          if ($u.ExitCode -or (Test-Path "$i\python")) { throw "uninstall: code $($u.ExitCode)" }
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: |

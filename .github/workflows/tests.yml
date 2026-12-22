@@ -50,7 +50,12 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install PySide6-Essentials numpy
-      - run: python -X utf8 -m unittest discover -s tests -t .
+      # one process per file: in a single one the windows of every test pile up until Windows ends it
+      - shell: bash
+        run: |
+          bad=0
+          for f in tests/test_*.py; do m="${f%.py}"; python -X utf8 -m unittest "${m//\//.}" || { echo "FAILED $f"; bad=1; }; done
+          exit $bad
   # the optional Rust module: it builds, loads, and the whole suite passes with it (tests/test_native.py compares it
   # with the Python)
   native:

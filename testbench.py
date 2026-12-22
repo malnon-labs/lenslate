@@ -31,6 +31,8 @@ import shutil
 import sys
 import time
 
+import plat
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")   # no windows: drawing and fonts only
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -678,7 +680,7 @@ class _GpuWatch:
                 try:
                     out = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,used_memory",
                                           "--format=csv,noheader,nounits"], capture_output=True, text=True,
-                                         timeout=3).stdout
+                                         timeout=3, **plat.hidden()).stdout
                     for row in out.splitlines():
                         pid_s, mb = [x.strip() for x in row.split(",")]
                         if int(pid_s) == self.pid:

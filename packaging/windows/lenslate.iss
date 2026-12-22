@@ -48,16 +48,22 @@ pt.RemoveData=Excluir também as configurações, as traduções salvas e os mod
 ja.RemoveData=lenslate の設定、保存した翻訳、ダウンロードしたモデルも削除しますか？%n%n「いいえ」を選ぶと、次のインストールのために残します。
 ko.RemoveData=lenslate의 설정, 저장된 번역, 다운로드한 모델도 삭제할까요?%n%n아니요를 선택하면 나중에 다시 설치할 때를 위해 남겨 둡니다.
 ru.RemoveData=Удалить также настройки lenslate, сохранённые переводы и скачанные модели?%n%nВыберите «Нет», чтобы оставить их для следующей установки.
+en.NotEmpty=This folder already has other files in "app", "python" or "hf". Please choose an empty folder.
+pt.NotEmpty=Esta pasta já tem outros arquivos em "app", "python" ou "hf". Escolha uma pasta vazia.
+ja.NotEmpty=このフォルダーの「app」「python」「hf」には別のファイルがあります。空のフォルダーを選んでください。
+ko.NotEmpty=이 폴더의 "app", "python" 또는 "hf"에 다른 파일이 있습니다. 빈 폴더를 선택하세요.
+ru.NotEmpty=В этой папке уже есть другие файлы в «app», «python» или «hf». Выберите пустую папку.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 Name: "atlogin"; Description: "{cm:AtLogin}"; Flags: unchecked
 
 [InstallDelete]
+; (only in a folder that already holds lenslate: PrepareToInstall refuses others with folders of these names)
 ; an update leaves no file of the old version behind
-Type: filesandordirs; Name: "{app}\app"
-Type: filesandordirs; Name: "{app}\python"
-Type: filesandordirs; Name: "{app}\hf"
+Type: filesandordirs; Name: "{app}\app"; Check: Ours
+Type: filesandordirs; Name: "{app}\python"; Check: Ours
+Type: filesandordirs; Name: "{app}\hf"; Check: Ours
 Type: files; Name: "{userstartup}\lenslate.lnk"; Tasks: not atlogin
 
 [Files]
@@ -77,11 +83,16 @@ Type: filesandordirs; Name: "{app}\app"
 Type: filesandordirs; Name: "{app}\python"
 
 [Code]
+function Ours: Boolean;
+begin
+  Result := FileExists(ExpandConstant('{app}\app\packaging\windows\close.py'));
+end;
+
 function Close(More: String): Boolean;
 var Code: Integer;
 begin
   Result := True;
-  if FileExists(ExpandConstant('{app}\app\packaging\windows\close.py')) then
+  if Ours then
     Result := Exec(ExpandConstant('{app}\python\python.exe'),
       '-X utf8 "' + ExpandConstant('{app}\app\packaging\windows\close.py') + '"' + More, '', SW_HIDE, ewWaitUntilTerminated, Code)
       and (Code = 0);
@@ -90,7 +101,10 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
-  if not Close('') then
+  if not Ours and (DirExists(ExpandConstant('{app}\app')) or DirExists(ExpandConstant('{app}\python'))
+                   or DirExists(ExpandConstant('{app}\hf'))) then
+    Result := CustomMessage('NotEmpty')
+  else if not Close('') then
     Result := SetupMessage(msgSetupAppRunningError);
   StringChangeEx(Result, '%1', 'lenslate', True);
 end;

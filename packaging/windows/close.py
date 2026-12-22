@@ -10,11 +10,12 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.dirname(os.path.dirname(HERE))          # <install>\app
-ROOT = os.path.dirname(APP)                           # <install>
+PROGRAMS = os.path.join(os.path.dirname(APP), "python")      # <install>\python: every program lenslate runs as
 
 
 def ours(root, programs, me):
-    """The process ids whose program is inside `root`. programs = {pid: path}."""
+    """The process ids whose program is inside `root`. programs = {pid: path}. (Not the whole install folder: the
+    uninstaller itself runs from there and waits for this script.)"""
     root = os.path.normcase(os.path.abspath(root)) + os.sep
     return [pid for pid, path in programs.items() if pid != me and path and os.path.normcase(path).startswith(root)]
 
@@ -30,7 +31,7 @@ def main(args):
         except (OSError, subprocess.SubprocessError):
             pass
     for _ in range(20):
-        left = ours(ROOT, {pid: plat.program(pid) for pid in plat.pids()}, os.getpid())
+        left = ours(PROGRAMS, {pid: plat.program(pid) for pid in plat.pids()}, os.getpid())
         if not left:
             return 0
         for pid in left:

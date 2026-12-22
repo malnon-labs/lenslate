@@ -23,7 +23,7 @@ OLD_CARD_CUDNN = "nvidia-cudnn-cu12==9.10.2.21"
 
 def _uv(*args):
     uv = shutil.which("uv") or os.path.expanduser("~/.local/bin/uv")
-    subprocess.run([uv, "pip"] + list(args) + ["--python", ENGINE_PY], check=True)
+    subprocess.run([uv, "pip"] + list(args) + ["--python", ENGINE_PY], check=True, **plat.hidden())
 
 
 _INSTALLED = [None]   # once found installed, it stays installed for this process (install()/remove() reset it)
@@ -40,7 +40,7 @@ def installed():
     for _attempt in range(2):
         try:
             out = subprocess.run([ENGINE_PY, "-I", "-c", "import onnxruntime as o; print(','.join(o.get_available_providers()))"],
-                                 capture_output=True, text=True, timeout=60).stdout
+                                 capture_output=True, text=True, timeout=60, **plat.hidden()).stdout
             if "CUDAExecutionProvider" in out:
                 _INSTALLED[0] = True
                 return True
@@ -79,7 +79,7 @@ def old_card():
 def _ask_old_card():
     try:
         out = subprocess.run(["nvidia-smi", "--query-gpu=compute_cap", "--format=csv,noheader"],
-                             capture_output=True, text=True, timeout=10).stdout.split()
+                             capture_output=True, text=True, timeout=10, **plat.hidden()).stdout.split()
         return float(out[0]) < 7.5
     except (OSError, ValueError, IndexError, subprocess.SubprocessError):
         return False

@@ -518,7 +518,8 @@ def _ollama_blob(name):
         return None
     try:
         import subprocess
-        out = subprocess.run(["ollama", "show", "--modelfile", name], capture_output=True, text=True, timeout=20).stdout
+        out = subprocess.run(["ollama", "show", "--modelfile", name], capture_output=True, text=True, timeout=20,
+                             **plat.hidden()).stdout
     except (OSError, ValueError):
         return None
     for line in out.splitlines():   # first FROM is the model, later ones are projectors (images)

@@ -330,6 +330,8 @@ def grab_window(wid):
         if got is None or not blank(got):
             if got is not None:
                 _FROM_SCREEN[wid] = False
+                if _EXCLUDED[0]:             # the game before this one needed it
+                    exclude(False)
             return got
         # empty: a loading screen that really is black, or a game that never answers? The screen knows.
         if wid in _FROM_SCREEN:
@@ -343,6 +345,8 @@ def grab_window(wid):
     x, y, width, height = g
     for ox, oy, ow, oh in windows_above(wid):
         if ox < x + width and x < ox + ow and oy < y + height and y < oy + oh:
+            if not needs_screen(wid):
+                exclude(False)
             return None                 # it would be read as part of the game
     got = grab_screen(x, y, width, height)
     if got is not None and not blank(got) and wid not in _FROM_SCREEN:
@@ -533,6 +537,9 @@ class Hotkeys:
 _NOTE = [0]
 
 
+_ICONS = {}
+
+
 def notify(text, heading="lenslate", icon=None, seconds=6):
     """A notification in the corner (a tray icon that stays only as long as its message)."""
     m = messages()
@@ -546,8 +553,9 @@ def notify(text, heading="lenslate", icon=None, seconds=6):
         d = data()
         d.flags = 0x2 | 0x4 | 0x10           # icon, tip, message
         path = icon or os.path.join(os.path.dirname(os.path.abspath(__file__)), "packaging", "lenslate.ico")
-        d.icon = u32.LoadImageW(None, path, 1, 0, 0, 0x10 | 0x40) if os.path.exists(path) else None
-        d.icon = d.icon or u32.LoadIconW(None, 32512)
+        if path not in _ICONS:               # (loaded once: each load is a handle to give back)
+            _ICONS[path] = u32.LoadImageW(None, path, 1, 0, 0, 0x10 | 0x40) if os.path.exists(path) else None
+        d.icon = _ICONS[path] or u32.LoadIconW(None, 32512)
         d.balloon = d.icon
         d.tip, d.title, d.info = "lenslate", heading[:63], text[:255]
         d.info_flags = 0x4 | 0x20 | 0x10     # our own icon, in the large size (refused without saying so), no sound

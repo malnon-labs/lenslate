@@ -39,7 +39,10 @@ def hook_token():
             return None
         return got if len(got) >= 16 and all(c.isascii() and (c.isalnum() or c in "-_") for c in got) else None
 
-    token = read()
+    try:
+        token = read()
+    except PermissionError:     # Windows, while another process puts it in place: read it once that one is done
+        token = None
     if token:
         return token
     os.makedirs(CONFIG_DIR, exist_ok=True)
@@ -455,8 +458,7 @@ def _read():
         data, error = {}, None
         if m is not None:
             try:
-                with open(CONFIG_PATH, "rb") as f:
-                    raw = f.read()
+                raw = plat.read(CONFIG_PATH)
                 data = tomllib.loads(raw.decode("utf-8"))
                 if _has_settings(data):      # remember it for repair()
                     _keep_good(raw)

@@ -3041,7 +3041,9 @@ class Window(QWidget):
             proc.start()
         b_prev.clicked.connect(lambda: start(True))
         b_go.clicked.connect(lambda: start(False))
-        b_stop.clicked.connect(lambda: self.files_proc and self.files_proc.terminate())   # SIGTERM: stops at once
+        b_stop.clicked.connect(lambda: self.files_proc and (
+            self.files_proc.kill() if plat.WIN else self.files_proc.terminate()))   # stops at once (a program without a
+        # window does not hear terminate() on Windows; its list of finished pictures is always whole)
         b_open.clicked.connect(lambda: plat.open_path(out_dir() if os.path.isdir(out_dir())
                                                         else self.files_dir.text().strip() or os.path.expanduser("~")))
         self.files_dir.setMinimumWidth(120)

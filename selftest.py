@@ -18,6 +18,7 @@ import sys
 import tempfile
 import time
 
+import plat
 HERE = os.path.dirname(os.path.abspath(__file__))
 OK, WARN, FAIL, SKIP = "ok", "warning", "FAILED", "skipped"
 
@@ -102,7 +103,7 @@ def check_layershell():
 def check_overlay():
     try:
         r = subprocess.run([sys.executable, os.path.abspath(__file__), "--overlay"], capture_output=True, text=True,
-                           timeout=30)
+                           errors="replace", timeout=30, **plat.hidden())
     except subprocess.TimeoutExpired:
         return FAIL, "did not open within 30 s"
     if r.returncode == 0:

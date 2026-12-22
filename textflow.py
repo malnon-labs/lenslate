@@ -266,7 +266,7 @@ LLM_NEED_MB = 1700                                 # Gemma 4 E2B in the built-in
 def gpu_free_mb():
     try:
         out = subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
-                             capture_output=True, text=True, timeout=5).stdout.split()
+                             capture_output=True, text=True, timeout=5, **plat.hidden()).stdout.split()
         return int(out[0]) if out else None
     except (OSError, ValueError, subprocess.SubprocessError):
         return None

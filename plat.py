@@ -120,6 +120,19 @@ def replace(src, dst, _os=os.replace, _sleep=time.sleep):
             _sleep(0.025)
 
 
+def read(path, _open=open, _sleep=time.sleep):
+    """The file's bytes. Windows refuses for the moment in which another process puts a new version in place (replace):
+    taken for a broken file, that would run lenslate on its default settings."""
+    for left in range(40 if WIN else 0, -1, -1):
+        try:
+            with _open(path, "rb") as f:
+                return f.read()
+        except PermissionError:
+            if not left:
+                raise
+            _sleep(0.025)
+
+
 def private_dir(path):
     """Make a folder only this user can read. The user's profile on Windows already is that, and a mode would do harm
     there: Python 3.13 turns 0o700 into "only the owner", so a folder made by a lenslate that ran as administrator
@@ -134,7 +147,10 @@ def private_dir(path):
 def open_path(path):
     """Show a file or folder with the desktop's own program for it."""
     if WIN:
-        os.startfile(path)  # noqa: S606
+        try:
+            os.startfile(path)  # noqa: S606
+        except OSError:                     # no program is set for this kind of file (.toml on a new PC)
+            subprocess.Popen(["notepad.exe", path])
     else:
         subprocess.Popen(["xdg-open", path])
 

@@ -104,7 +104,9 @@ class Installer(unittest.TestCase):
         programs = {1: inside, 2: root + "-other" + os.sep + "python.exe", 3: os.path.join("X:" + os.sep, "python.exe"),
                     4: None, 5: inside}
         with mock.patch.object(close.os.path, "abspath", side_effect=lambda p: p):
-            self.assertEqual(close.ours(root, programs, me=5), [1])
+            self.assertEqual(close.ours(os.path.join(root, "python"), programs, me=5), [1])
+            # the uninstaller waits in the same folder: ending it made every uninstall look failed
+            self.assertEqual(close.ours(os.path.join(root, "python"), {9: os.path.join(root, "unins000.exe")}, 0), [])
 
     def test_the_setup_names_every_file_the_app_needs(self):
         """A new top-level folder the app reads must be added to build.ps1's list too."""
@@ -112,6 +114,103 @@ class Installer(unittest.TestCase):
             built = f.read()
         for name in ("seeds", "i18n", "samples", "hooks", "packaging", "requirements-engine.txt", "LICENSE", "NOTICE.md"):
             self.assertIn('"%s"' % name, built)
+
+
+class Review(unittest.TestCase):
+    """Found by the review of the port (2026-12-22)."""
+    LINUX_TOOLS = {"spectacle", "kdotool", "lspci", "ldconfig", "xdg-open", "notify-send", "gsettings"}
+
+    def test_no_background_program_opens_a_console_window(self):
+        """nvidia-smi is asked every second by the settings page's meter: a console window flashed each time."""
+        import ast
+        bad = []
+        for name in ("bench", "hwcheck", "textflow", "ocrgpu", "models", "testbench", "selftest", "version", "llm"):
+            with open(os.path.join(ROOT, name + ".py"), encoding="utf-8") as f:
+                tree = ast.parse(f.read())
+            for n in ast.walk(tree):
+                if not (isinstance(n, ast.Call) and ast.unparse(n.func) in ("subprocess.run", "subprocess.Popen")):
+                    continue
+                text = ast.unparse(n)
+                if "hidden()" not in text and not any(repr(t) in text for t in self.LINUX_TOOLS):
+                    bad.append("%s.py:%d" % (name, n.lineno))
+        self.assertEqual(bad, [])
+
+    def test_a_second_hook_server_is_refused(self):
+        import hookserve
+        from http.server import BaseHTTPRequestHandler
+        a = hookserve.Server(("127.0.0.1", 0), BaseHTTPRequestHandler)
+        self.addCleanup(a.server_close)
+        with self.assertRaises(OSError):
+            hookserve.Server(a.server_address, BaseHTTPRequestHandler).server_close()
+
+    def test_a_runtime_in_use_is_left_whole(self):
+        import llm
+        with tempfile.TemporaryDirectory() as d:
+            old, new = os.path.join(d, "llama.cpp"), os.path.join(d, "new")
+            for folder, text in ((old, "old"), (new, "new")):
+                os.makedirs(folder)
+                with open(os.path.join(folder, "installed.json"), "w") as f:
+                    f.write(text)
+
+            def text():
+                with open(os.path.join(old, "installed.json")) as f:
+                    return f.read()
+            with mock.patch.object(llm.os, "rename", side_effect=PermissionError("in use")):
+                with self.assertRaises(RuntimeError):
+                    llm.swap_in(new, old)
+            self.assertEqual((text(), os.path.exists(new)), ("old", False))
+            os.makedirs(new)
+            with open(os.path.join(new, "installed.json"), "w") as f:
+                f.write("new")
+            llm.swap_in(new, old)
+            self.assertEqual((text(), os.listdir(d)), ("new", ["llama.cpp"]))
+
+    def test_a_file_being_replaced_is_read_a_moment_later(self):
+        tries = []
+
+        def busy(path, mode):
+            tries.append(path)
+            if len(tries) < 4:
+                raise PermissionError(13, "in use")
+            return open(path, mode)
+        with mock.patch.object(plat, "WIN", True):
+            got = plat.read(os.path.join(ROOT, "LICENSE"), _open=busy, _sleep=lambda _s: None)
+        self.assertEqual(len(tries), 4)
+        self.assertIn(b"GNU GENERAL PUBLIC LICENSE", got)
+        with mock.patch.object(plat, "WIN", False), self.assertRaises(PermissionError):
+            tries.clear()
+            plat.read(os.path.join(ROOT, "LICENSE"), _open=busy, _sleep=lambda _s: None)
+
+    def test_a_file_without_a_program_opens_in_notepad(self):
+        with mock.patch.object(plat, "WIN", True), \
+                mock.patch.object(plat.os, "startfile", create=True, side_effect=OSError(1155, "no program")), \
+                mock.patch.object(plat.subprocess, "Popen") as popen:
+            plat.open_path("config.toml")
+        self.assertEqual(popen.call_args[0][0], ["notepad.exe", "config.toml"])
+
+    @unittest.skipUnless(plat.WIN, "asks Windows")
+    def test_cards_are_back_in_recordings_after_a_game_that_needed_the_screen(self):
+        import winapi as x
+        full, black = (b"\1\2\3\4" * 50 + b"\9" * 40000, 100, 100, 400), (bytes(40000), 100, 100, 400)
+        calls = []
+
+        def exclude(on):
+            calls.append(on)
+            x._EXCLUDED[0] = on
+        with mock.patch.multiple(x, exclude=exclude, _OWN=[1], _EXCLUDED=[False], _FROM_SCREEN={},
+                                 geometry=lambda _w: (0, 0, 100, 100), windows_above=lambda _w: [],
+                                 grab_screen=lambda *_a: full):
+            with mock.patch.object(x, "print_window", return_value=black):
+                self.assertEqual(x.grab_window(5), full)
+            self.assertEqual(calls, [True])                   # stays on while that game is read
+            with mock.patch.object(x, "print_window", return_value=full):
+                x.grab_window(6)
+            self.assertEqual(calls, [True, False])
+
+    @unittest.skipUnless(plat.WIN, "asks Windows")
+    def test_only_lenslates_own_runner_is_a_runner(self):
+        import llm
+        self.assertFalse(llm._is_runner(os.getpid()))
 
 
 class FirstLook(unittest.TestCase):

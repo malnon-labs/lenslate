@@ -12,7 +12,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: gui.py:143 gui.py:3394 shortcutsdialog.py:98
+#: gui.py:143 gui.py:3396 shortcutsdialog.py:98
 msgid "Close"
 msgstr "Fechar"
 
@@ -44,7 +44,7 @@ msgstr "escolha a fonte padrão do jogo em vez de fontes decorativas, manuscrita
 msgid "No GPU"
 msgstr "Sem GPU"
 
-#: gui.py:234 gui.py:3468 config.py:LEVELS[balanced]
+#: gui.py:234 gui.py:3470 config.py:LEVELS[balanced]
 msgid "Balanced"
 msgstr "Equilibrado"
 
@@ -113,7 +113,7 @@ msgstr "Ultrarrápido"
 msgid "Reader on the graphics card"
 msgstr "Leitor na placa de vídeo"
 
-#: gui.py:245 gui.py:3481 gui.py:3484
+#: gui.py:245 gui.py:3483 gui.py:3486
 msgid "Normal"
 msgstr "Normal"
 
@@ -141,11 +141,11 @@ msgstr "Acima do texto (aprendizado)"
 msgid "Game colours"
 msgstr "Cores do jogo"
 
-#: gui.py:249 gui.py:3475 companion.py:152
+#: gui.py:249 gui.py:3477 companion.py:152
 msgid "Dark"
 msgstr "Escuro"
 
-#: gui.py:249 gui.py:3475 companion.py:152
+#: gui.py:249 gui.py:3477 companion.py:152
 msgid "Light"
 msgstr "Claro"
 
@@ -169,7 +169,7 @@ msgstr "Fonte do sistema"
 msgid "Restart lenslate to use the new language: choose Quit in its tray menu, then start it again."
 msgstr "Reinicie o lenslate para usar o novo idioma: escolha Sair no menu da bandeja e abra-o de novo."
 
-#: gui.py:340 gui.py:3486 config.py:general.ui_language
+#: gui.py:340 gui.py:3488 config.py:general.ui_language
 msgid "Window language"
 msgstr "Idioma da janela"
 
@@ -201,11 +201,11 @@ msgstr "O localizador e o leitor rodam no processador (3 threads). Sem memória 
 msgid "The finder and the reader run on the NVIDIA card (CUDA): whole screens 2-3x faster with Standard and Ultrafast reading, and the processor stays almost idle. Extra careful reading gains less: 0.2-7 s a 1080p screen (on busy screens its big finder falls back to the processor). Needs ~0.7-1.2 GB of free graphics memory (checked when lenslate starts reading; if it is not free the processor reads and you get a notice) and a one-time 3.4 GB download."
 msgstr "O localizador e o leitor rodam na placa NVIDIA (CUDA): telas inteiras 2-3x mais rápidas com leitura Padrão e Ultrarrápida, e o processador fica quase ocioso. A leitura Extra cuidadosa ganha menos: 0,2-7 s por tela 1080p (em telas cheias o seu localizador grande volta para o processador). Precisa de ~0,7-1,2 GB de memória livre na placa de vídeo (verificado quando o lenslate começa a ler; se não estiver livre, o processador lê e você recebe um aviso) e de um download único de 3,4 GB."
 
-#: gui.py:619 gui.py:3171 config.py:translator.kind
+#: gui.py:619 gui.py:3173 config.py:translator.kind
 msgid "Translator"
 msgstr "Tradutor"
 
-#: gui.py:620 gui.py:3187
+#: gui.py:620 gui.py:3189
 msgid "Cheapest (quickmt)"
 msgstr "Mais barato (quickmt)"
 
@@ -213,7 +213,7 @@ msgstr "Mais barato (quickmt)"
 msgid "A small translation model per language pair, on the processor: ~0.03 s a line, 0.5 GB of memory. Word-for-word style: fine for menus, stiff on dialogue, no names or context."
 msgstr "Um modelo de tradução pequeno por par de idiomas, no processador: ~0,03 s por linha, 0,5 GB de memória. Estilo palavra por palavra: bom para menus, duro em diálogos, sem nomes nem contexto."
 
-#: gui.py:622 gui.py:3187
+#: gui.py:622 gui.py:3189
 msgid "Visual novel (quickmt + Sugoi)"
 msgstr "Visual novel (quickmt + Sugoi)"
 
@@ -310,7 +310,7 @@ msgstr "Idiomas"
 msgid "Which languages your games are in, and the language to translate into."
 msgstr "Em quais idiomas estão os seus jogos e para qual idioma traduzir."
 
-#: gui.py:989 gui.py:1451 gui.py:3626 companion.py:350
+#: gui.py:989 gui.py:1451 gui.py:3628 companion.py:350
 msgid "Quality"
 msgstr "Qualidade"
 
@@ -549,7 +549,7 @@ msgstr "Escolher o que compartilhar…"
 msgid "Ask your desktop again which window or screen lenslate may see (same as `lenslate share`). lenslate must be running."
 msgstr "Pergunta de novo ao seu desktop qual janela ou tela o lenslate pode ver (o mesmo que `lenslate share`). O lenslate precisa estar rodando."
 
-#: gui.py:1671 gui.py:1702 gui.py:1789 gui.py:3327
+#: gui.py:1671 gui.py:1702 gui.py:1789 gui.py:3329
 msgid "The overlay is not running: start it first."
 msgstr "A sobreposição não está rodando: inicie primeiro."
 
@@ -561,7 +561,7 @@ msgstr "Reiniciando o lenslate para aplicar."
 msgid "Your desktop asks which window or screen lenslate may see."
 msgstr "Sua área de trabalho pergunta qual janela ou tela o lenslate pode ver."
 
-#: gui.py:1704 gui.py:3329
+#: gui.py:1704 gui.py:3331
 msgid "Nothing is translated on screen yet: translate something first."
 msgstr "Ainda não há nada traduzido na tela: traduza algo primeiro."
 
@@ -1082,11 +1082,11 @@ msgstr "Tradutores"
 msgid "Voices"
 msgstr "Vozes"
 
-#: gui.py:2631 gui.py:3525
+#: gui.py:2631 gui.py:3527
 msgid "Dictionaries"
 msgstr "Dicionários"
 
-#: gui.py:2653 gui.py:3563
+#: gui.py:2653 gui.py:3565
 msgid "✓ Installed"
 msgstr "✓ Instalado"
 
@@ -1123,7 +1123,7 @@ msgstr "download de %.1f GB · %s · licença: %s"
 msgid "<b>Translates:</b> %s"
 msgstr "<b>Traduz:</b> %s"
 
-#: gui.py:2691 gui.py:2707 gui.py:3071 gui.py:3564
+#: gui.py:2691 gui.py:2707 gui.py:3073 gui.py:3566
 msgid "Remove"
 msgstr "Remover"
 
@@ -1156,7 +1156,7 @@ msgstr "Remover modelo"
 msgid "Delete %s from this computer?"
 msgstr "Apagar %s deste computador?"
 
-#: gui.py:2738 gui.py:3593
+#: gui.py:2738 gui.py:3595
 #, python-format
 msgid "%s is installed."
 msgstr "%s está instalado."
@@ -1317,476 +1317,476 @@ msgstr "Escolha uma pasta primeiro."
 msgid "Finished."
 msgstr "Concluído."
 
-#: gui.py:3069
+#: gui.py:3071
 msgid "<b>Firefox</b>"
 msgstr "<b>Firefox</b>"
 
-#: gui.py:3070
+#: gui.py:3072
 msgid "✓ Set up"
 msgstr "✓ Configurado"
 
-#: gui.py:3070
+#: gui.py:3072
 msgid "Not set up"
 msgstr "Não configurado"
 
-#: gui.py:3071
+#: gui.py:3073
 msgid "Set up"
 msgstr "Configurar"
 
-#: gui.py:3072
+#: gui.py:3074
 msgid "Remove the link between Firefox and lenslate."
 msgstr "Remove a ligação entre o Firefox e o lenslate."
 
-#: gui.py:3072
+#: gui.py:3074
 msgid "Let lenslate's Firefox add-on talk to lenslate: writes a small file into Firefox's settings folder (the same as `lenslate native-host install`)."
 msgstr "Permite que o complemento do lenslate para Firefox fale com o lenslate: grava um pequeno arquivo na pasta de configurações do Firefox (o mesmo que `lenslate native-host install`)."
 
-#: gui.py:3081
+#: gui.py:3083
 msgid "Firefox: removed."
 msgstr "Firefox: removido."
 
-#: gui.py:3081
+#: gui.py:3083
 msgid "Firefox: set up. Install lenslate's add-on in Firefox to use it."
 msgstr "Firefox: configurado. Instale o complemento do lenslate no Firefox para usá-lo."
 
-#: gui.py:3087
+#: gui.py:3089
 msgid "Adds <i>Translate this picture with lenslate</i> to the right-click menu of pictures on web pages. Firefox from Flatpak or Snap cannot use it. Chrome and other Chromium browsers need the add-on's id: <code>lenslate native-host install --chrome-id ID</code>."
 msgstr "Adiciona <i>Translate this picture with lenslate</i> ao menu de clique direito das imagens em páginas da web. O Firefox de Flatpak ou Snap não pode usá-lo. O Chrome e outros navegadores Chromium precisam do id do complemento: <code>lenslate native-host install --chrome-id ID</code>."
 
-#: gui.py:3095
+#: gui.py:3097
 msgid "Which game's list to show. 'All games' applies to every game. Names are found automatically in Japanese and Chinese text while you play, or with 'Find character names' above."
 msgstr "Qual lista de jogo mostrar. 'Todos os jogos' vale para todos. Os nomes são encontrados automaticamente em texto japonês e chinês enquanto você joga, ou com 'Encontrar nomes de personagens' acima."
 
-#: gui.py:3100
+#: gui.py:3102
 msgid "Names && terms"
 msgstr "Nomes e termos"
 
-#: gui.py:3101 gui.py:3148 companion.py:1072 companion.py:1098
+#: gui.py:3103 gui.py:3150 companion.py:1071 companion.py:1097
 #: lenslate.py:3437
 msgid "Original"
 msgstr "Original"
 
-#: gui.py:3101 gui.py:3148
+#: gui.py:3103 gui.py:3150
 msgctxt "table column"
 msgid "Translation"
 msgstr "Tradução"
 
-#: gui.py:3101
+#: gui.py:3103
 msgid "State"
 msgstr "Estado"
 
-#: gui.py:3104
+#: gui.py:3106
 msgid "Original = the name or term as the game writes it; Translation = how it must always be translated. State: used = applied to every translation; suggestion = found by lenslate, not used until you set it to used; rejected = not a name, never suggested again."
 msgstr "Original = o nome ou termo como o jogo escreve; Tradução = como deve ser traduzido sempre. Estado: usado = aplicado em toda tradução; sugestão = encontrado pelo lenslate, sem uso até você marcar como usado; rejeitado = não é um nome, nunca mais sugerido."
 
-#: gui.py:3107
+#: gui.py:3109
 msgid "Add a name or term by hand (for example 淫紋 → lewd crest)."
 msgstr "Adicione um nome ou termo à mão (por exemplo 淫紋 → lewd crest)."
 
-#: gui.py:3107
+#: gui.py:3109
 msgid "Add row"
 msgstr "Adicionar linha"
 
-#: gui.py:3109
+#: gui.py:3111
 msgid "Mark every suggestion as used."
 msgstr "Marca todas as sugestões como usadas."
 
-#: gui.py:3109
+#: gui.py:3111
 msgid "Use all suggestions"
 msgstr "Usar todas as sugestões"
 
-#: gui.py:3111
+#: gui.py:3113
 msgid "Write the list. The overlay and hook server pick it up within a few seconds."
 msgstr "Grava a lista. A sobreposição e o servidor do hook a usam em poucos segundos."
 
-#: gui.py:3111 gui.py:3157 shortcutsdialog.py:101
+#: gui.py:3113 gui.py:3159 shortcutsdialog.py:101
 msgid "Save"
 msgstr "Salvar"
 
-#: gui.py:3121
+#: gui.py:3123
 msgid "No names for this game yet. Add one, or use Find character names above."
 msgstr "Ainda não há nomes para este jogo. Adicione um ou use Encontrar nomes de personagens acima."
 
-#: gui.py:3127
+#: gui.py:3129
 msgid "Names for"
 msgstr "Nomes de"
 
-#: gui.py:3136
+#: gui.py:3138
 msgid "Which translator's saved translations to search. Every translator keeps its own, so you always see that model's wording."
 msgstr "Em quais traduções salvas de qual tradutor buscar. Cada tradutor guarda as suas, então você sempre vê a redação daquele modelo."
 
-#: gui.py:3138
+#: gui.py:3140
 msgid "Type part of the original or of the translation (for example a word that was translated wrong)."
 msgstr "Digite parte do original ou da tradução (por exemplo, uma palavra que foi traduzida errado)."
 
-#: gui.py:3140
+#: gui.py:3142
 msgid "Search…"
 msgstr "Buscar…"
 
-#: gui.py:3147
+#: gui.py:3149
 msgid "Fix translations"
 msgstr "Corrigir traduções"
 
-#: gui.py:3152
+#: gui.py:3154
 msgid "Double-click a translation to correct it, then Save. Only the translation can be edited: the original is what the game showed."
 msgstr "Clique duas vezes numa tradução para corrigi-la e depois Salvar. Só a tradução pode ser editada: o original é o que o jogo mostrou."
 
-#: gui.py:3154
+#: gui.py:3156
 msgid "Forget the selected translations: they are translated again the next time they appear (useful after changing a name or the model)."
 msgstr "Esquece as traduções selecionadas: elas serão traduzidas de novo na próxima vez que aparecerem (útil depois de mudar um nome ou o modelo)."
 
-#: gui.py:3154
+#: gui.py:3156
 msgid "Delete selected"
 msgstr "Excluir selecionados"
 
-#: gui.py:3157
+#: gui.py:3159
 msgid "Keep your corrections. A running overlay or hook server uses them within a few seconds."
 msgstr "Guarda suas correções. Uma sobreposição ou servidor de hook em execução as usa em poucos segundos."
 
-#: gui.py:3167 gui.py:3227 gui.py:3246
+#: gui.py:3169 gui.py:3229 gui.py:3248
 msgid "No saved translations yet: they appear here after lenslate has translated something."
 msgstr "Ainda não há traduções salvas: elas aparecem aqui depois que o lenslate traduzir algo."
 
-#: gui.py:3171
+#: gui.py:3173
 msgid "Find"
 msgstr "Buscar"
 
-#: gui.py:3231
+#: gui.py:3233
 msgid "Select the translations to delete first."
 msgstr "Selecione primeiro as traduções a apagar."
 
-#: gui.py:3240
+#: gui.py:3242
 #, python-format
 msgid "Deleted %d translation; it is translated again when it next appears."
 msgid_plural "Deleted %d translations; they are translated again when they next appear."
 msgstr[0] "%d tradução excluída; será traduzida de novo quando aparecer."
 msgstr[1] "%d traduções excluídas; serão traduzidas de novo quando aparecerem."
 
-#: gui.py:3256
+#: gui.py:3258
 #, python-format
 msgid "Saved %d correction."
 msgid_plural "Saved %d corrections."
 msgstr[0] "%d correção salva."
 msgstr[1] "%d correções salvas."
 
-#: gui.py:3270 gui.py:3315
+#: gui.py:3272 gui.py:3317
 msgid "All games"
 msgstr "Todos os jogos"
 
-#: gui.py:3288
+#: gui.py:3290
 msgid "used = applied to every translation of this game; suggestion = found by lenslate, waiting for you (not used yet); rejected = not a name, never suggested again."
 msgstr "usado = aplicado em toda tradução deste jogo; sugestão = encontrado pelo lenslate, esperando por você (ainda sem uso); rejeitado = não é um nome, nunca mais sugerido."
 
-#: gui.py:3314
+#: gui.py:3316
 #, python-format
 msgid "Saved %s (%d entry)."
 msgid_plural "Saved %s (%d entries)."
 msgstr[0] "%s salvo (%d item)."
 msgstr[1] "%s salvo (%d itens)."
 
-#: gui.py:3321
+#: gui.py:3323
 msgid "Debug info copied. Paste it into your bug report."
 msgstr "Informações de depuração copiadas. Cole-as no seu relato de erro."
 
-#: gui.py:3332
+#: gui.py:3334
 msgid "Report saved. The folder is open: attach its files to an issue if you want."
 msgstr "Relato salvo. A pasta está aberta: anexe os arquivos a um relato, se quiser."
 
-#: gui.py:3344
+#: gui.py:3346
 msgid "Check for updates once a day"
 msgstr "Verificar atualizações uma vez por dia"
 
-#: gui.py:3345
+#: gui.py:3347
 msgid "Ask GitHub once whether a newer lenslate is out. Nothing about you is sent."
 msgstr "Pergunta uma vez ao GitHub se há um lenslate mais novo. Nada sobre você é enviado."
 
-#: gui.py:3345 gui.py:3392 config.py:general.check_updates
+#: gui.py:3347 gui.py:3394 config.py:general.check_updates
 msgid "Check for updates"
 msgstr "Verificar atualizações"
 
-#: gui.py:3347 gui.py:3393
+#: gui.py:3349 gui.py:3395
 msgid "Checking for updates…"
 msgstr "Verificando atualizações…"
 
-#: gui.py:3355
+#: gui.py:3357
 msgid "lenslate's entry in your desktop's app menu, for this AppImage. The entry starts the AppImage file where it is now: after moving the file, add it again."
 msgstr "A entrada do lenslate no menu de aplicativos do seu desktop, para este AppImage. A entrada abre o arquivo AppImage onde ele está agora: se mover o arquivo, adicione de novo."
 
-#: gui.py:3355
+#: gui.py:3357
 msgid "Remove from app menu"
 msgstr "Remover do menu de aplicativos"
 
-#: gui.py:3355
+#: gui.py:3357
 msgid "Add to app menu"
 msgstr "Adicionar ao menu de aplicativos"
 
-#: gui.py:3360
+#: gui.py:3362
 msgid "Open the settings file in your text editor. Every setting is explained in it; changes apply while lenslate runs."
 msgstr "Abre o arquivo de configurações no seu editor de texto. Cada ajuste é explicado nele; as mudanças valem enquanto o lenslate roda."
 
-#: gui.py:3360
+#: gui.py:3362
 msgid "Open config.toml"
 msgstr "Abrir config.toml"
 
-#: gui.py:3366
+#: gui.py:3368
 msgid "In your browser"
 msgstr "No seu navegador"
 
-#: gui.py:3367
+#: gui.py:3369
 msgid "Updates"
 msgstr "Atualizações"
 
-#: gui.py:3368
+#: gui.py:3370
 msgid "Troubleshooting"
 msgstr "Solução de problemas"
 
-#: gui.py:3369
+#: gui.py:3371
 msgid "Advanced: debug log"
 msgstr "Avançado: registro de depuração"
 
-#: gui.py:3370
+#: gui.py:3372
 msgid "A detailed log of what lenslate does, for a bug report. Off normally."
 msgstr "Um registro detalhado do que o lenslate faz, para um relatório de erro. Normalmente desligado."
 
-#: gui.py:3371
+#: gui.py:3373
 msgid "Advanced: files and folders"
 msgstr "Avançado: arquivos e pastas"
 
-#: gui.py:3377 companion.py:176
+#: gui.py:3379 companion.py:176
 msgid "About lenslate"
 msgstr "Sobre o lenslate"
 
-#: gui.py:3384
+#: gui.py:3386
 #, python-format
 msgid "Version %s"
 msgstr "Versão %s"
 
-#: gui.py:3387
+#: gui.py:3389
 msgid "Translates the text of games and other windows on your screen, on your own PC."
 msgstr "Traduz o texto de jogos e de outras janelas na sua tela, no seu próprio PC."
 
-#: gui.py:3389
+#: gui.py:3391
 msgid "lenslate: GPL-3.0. Each model's, voice's and dictionary's licence is in Tools > Downloads. What lenslate sends where: docs/PRIVACY.md."
 msgstr "lenslate: GPL-3.0. A licença de cada modelo, voz e dicionário está em Ferramentas > Downloads. O que o lenslate envia e para onde: docs/PRIVACY.md."
 
-#: gui.py:3411
+#: gui.py:3413
 msgid "Blue (default)"
 msgstr "Azul (padrão)"
 
-#: gui.py:3411
+#: gui.py:3413
 msgid "Sky"
 msgstr "Céu"
 
-#: gui.py:3411
+#: gui.py:3413
 msgid "Green"
 msgstr "Verde"
 
-#: gui.py:3412
+#: gui.py:3414
 msgid "Purple"
 msgstr "Roxo"
 
-#: gui.py:3412
+#: gui.py:3414
 msgid "Pink"
 msgstr "Rosa"
 
-#: gui.py:3412
+#: gui.py:3414
 msgid "Red"
 msgstr "Vermelho"
 
-#: gui.py:3413
+#: gui.py:3415
 msgid "Orange"
 msgstr "Laranja"
 
-#: gui.py:3413
+#: gui.py:3415
 msgid "Grey"
 msgstr "Cinza"
 
-#: gui.py:3452
+#: gui.py:3454
 msgid "Other colour…"
 msgstr "Outra cor…"
 
-#: gui.py:3460
+#: gui.py:3462
 msgid "Preview"
 msgstr "Prévia"
 
-#: gui.py:3463
+#: gui.py:3465
 msgid "Main button"
 msgstr "Botão principal"
 
-#: gui.py:3463
+#: gui.py:3465
 msgid "Other button"
 msgstr "Outro botão"
 
-#: gui.py:3463
+#: gui.py:3465
 msgid "Quiet"
 msgstr "Discreto"
 
-#: gui.py:3467
+#: gui.py:3469
 msgid "Running"
 msgstr "Em execução"
 
-#: gui.py:3471
+#: gui.py:3473
 msgid "Messages look like this."
 msgstr "As mensagens ficam assim."
 
-#: gui.py:3472
+#: gui.py:3474
 msgid "Back to the default look"
 msgstr "Voltar à aparência padrão"
 
-#: gui.py:3474 companion.py:150 config.py:appearance.theme
+#: gui.py:3476 companion.py:150 config.py:appearance.theme
 msgid "Theme"
 msgstr "Tema"
 
-#: gui.py:3474 companion.py:152
+#: gui.py:3476 companion.py:152
 msgid "Follow the system"
 msgstr "Seguir o sistema"
 
-#: gui.py:3476 gui.py:3496 config.py:appearance.accent
+#: gui.py:3478 gui.py:3498 config.py:appearance.accent
 msgid "Accent colour"
 msgstr "Cor de destaque"
 
-#: gui.py:3477 config.py:appearance.corners
+#: gui.py:3479 config.py:appearance.corners
 msgid "Corners"
 msgstr "Cantos"
 
-#: gui.py:3477
+#: gui.py:3479
 msgid "Square"
 msgstr "Retos"
 
-#: gui.py:3478
+#: gui.py:3480
 msgid "Slightly round"
 msgstr "Levemente arredondados"
 
-#: gui.py:3479
+#: gui.py:3481
 msgid "Round"
 msgstr "Arredondados"
 
-#: gui.py:3480 config.py:appearance.density
+#: gui.py:3482 config.py:appearance.density
 msgid "Spacing"
 msgstr "Espaçamento"
 
-#: gui.py:3480
+#: gui.py:3482
 msgid "Compact"
 msgstr "Compacto"
 
-#: gui.py:3482
+#: gui.py:3484
 msgid "Roomy"
 msgstr "Espaçoso"
 
-#: gui.py:3483 config.py:appearance.text
+#: gui.py:3485 config.py:appearance.text
 msgid "Text size"
 msgstr "Tamanho do texto"
 
-#: gui.py:3483
+#: gui.py:3485
 msgid "Smaller"
 msgstr "Menor"
 
-#: gui.py:3485
+#: gui.py:3487
 msgid "Bigger"
 msgstr "Maior"
 
-#: gui.py:3506
+#: gui.py:3508
 msgid "The default look is back."
 msgstr "A aparência padrão voltou."
 
-#: gui.py:3513 gui.py:3617 companion.py:141 companion.py:376
-#: companion.py:1037 lenslate.py:3438
+#: gui.py:3515 gui.py:3619 companion.py:141 companion.py:376
+#: companion.py:1036 lenslate.py:3438
 msgid "Read aloud"
 msgstr "Ler em voz alta"
 
-#: gui.py:3514
+#: gui.py:3516
 msgid "Without a voice from here, Read aloud uses Windows' own voice. A voice is used for translations into its language."
 msgstr "Sem uma voz daqui, Ler em voz alta usa a voz do próprio Windows. Uma voz é usada para traduções para o idioma dela."
 
-#: gui.py:3516
+#: gui.py:3518
 msgid "Without a voice from here, Read aloud uses your system's speech (speech-dispatcher or espeak-ng), if it is installed. A voice is used for translations into its language."
 msgstr "Sem uma voz daqui, Ler em voz alta usa a fala do sistema (speech-dispatcher ou espeak-ng), se estiver instalada. Uma voz é usada para traduções para o idioma dela."
 
-#: gui.py:3520
+#: gui.py:3522
 #, python-format
 msgid "%s voice"
 msgstr "Voz em %s"
 
-#: gui.py:3521
+#: gui.py:3523
 #, python-format
 msgid "Piper voice %s · licence: <a href='%s'>model card</a>"
 msgstr "Voz Piper %s · licença: <a href='%s'>ficha do modelo</a>"
 
-#: gui.py:3526
+#: gui.py:3528
 msgid "Readings and meanings for 'Copy > For study' and the study cards: pinyin for Chinese, kana for Japanese."
 msgstr "Leituras e significados para 'Copiar > Para estudo' e os cartões de estudo: pinyin para chinês, kana para japonês."
 
-#: gui.py:3529
+#: gui.py:3531
 msgid "Chinese dictionary (CC-CEDICT)"
 msgstr "Dicionário de chinês (CC-CEDICT)"
 
-#: gui.py:3533
+#: gui.py:3535
 msgid "Japanese dictionary (JMdict)"
 msgstr "Dicionário de japonês (JMdict)"
 
-#: gui.py:3542
+#: gui.py:3544
 msgid "licence"
 msgstr "licença"
 
-#: gui.py:3564
+#: gui.py:3566
 msgid "↓ Download"
 msgstr "↓ Baixar"
 
-#: gui.py:3566
+#: gui.py:3568
 msgid "Delete it from this computer."
 msgstr "Apagar do computador."
 
-#: gui.py:3566
+#: gui.py:3568
 msgid "Download it (from the address in its licence line)."
 msgstr "Baixar (do endereço na linha da licença)."
 
-#: gui.py:3585
+#: gui.py:3587
 #, python-format
 msgid "%s: removed."
 msgstr "%s: removido."
 
-#: gui.py:3592 firstrun.py:550
+#: gui.py:3594 firstrun.py:550
 #, python-format
 msgid "Downloading %s…"
 msgstr "Baixando %s…"
 
-#: gui.py:3610
+#: gui.py:3612
 msgid "Open lenslate"
 msgstr "Abrir o lenslate"
 
-#: gui.py:3612 companion.py:103
+#: gui.py:3614 companion.py:103
 msgid "Pick…"
 msgstr "Escolher…"
 
-#: gui.py:3613 companion.py:106 lenslate.py:3437
+#: gui.py:3615 companion.py:106 lenslate.py:3437
 msgid "Again"
 msgstr "De novo"
 
-#: gui.py:3614 companion.py:108 companion.py:308 lenslate.py:3437
+#: gui.py:3616 companion.py:108 companion.py:308 lenslate.py:3437
 msgid "Auto"
 msgstr "Automático"
 
-#: gui.py:3615 companion.py:110
+#: gui.py:3617 companion.py:110
 msgid "Cards"
 msgstr "Cartões"
 
-#: gui.py:3616
+#: gui.py:3618
 msgid "Copy translations"
 msgstr "Copiar traduções"
 
-#: gui.py:3636 companion.py:115
+#: gui.py:3638 companion.py:115
 msgid "Configure lenslate…"
 msgstr "Configurar o lenslate…"
 
-#: gui.py:3640
+#: gui.py:3642
 msgid "Stop lenslate (frees its memory)"
 msgstr "Parar o lenslate (libera a memória)"
 
-#: gui.py:3643
+#: gui.py:3645
 msgid "Quit"
 msgstr "Sair"
 
-#: gui.py:3644
+#: gui.py:3646
 msgid "Close lenslate's windows and the tray icon. A running translation goes on until Stop lenslate."
 msgstr "Fecha as janelas do lenslate e o ícone da bandeja. Uma tradução em andamento continua até Parar o lenslate."
 
@@ -2193,72 +2193,72 @@ msgstr "Salvo. Daqui em diante, o lenslate usa o seu texto para esta linha."
 msgid "Could not save the correction: %s"
 msgstr "Não foi possível salvar a correção: %s"
 
-#: companion.py:891
+#: companion.py:890
 msgid "Report saved and its folder opened. Look at the files before you share them: they hold the text that was on your screen."
 msgstr "Relatório salvo e pasta aberta. Veja os arquivos antes de compartilhar: eles contêm o texto que estava na sua tela."
 
-#: companion.py:916
+#: companion.py:915
 #, python-format
 msgid "Translations are now in %s."
 msgstr "As traduções agora estão em %s."
 
-#: companion.py:929
+#: companion.py:928
 msgid "Hotkeys saved."
 msgstr "Teclas de atalho salvas."
 
-#: companion.py:1035
+#: companion.py:1034
 msgid "Show this line's original in its box on the screen, or its translation again"
 msgstr "Mostrar o original desta fala na caixa dela na tela, ou a tradução de novo"
 
-#: companion.py:1038
+#: companion.py:1037
 msgid "Read this line's translation aloud"
 msgstr "Ler em voz alta a tradução desta fala"
 
-#: companion.py:1040
+#: companion.py:1039
 msgid "Correct…"
 msgstr "Corrigir…"
 
-#: companion.py:1041
+#: companion.py:1040
 msgid "Type your own translation of this line; lenslate keeps it from then on"
 msgstr "Digite a sua tradução desta fala; o lenslate passa a usá-la"
 
-#: companion.py:1045
+#: companion.py:1044
 msgid "More"
 msgstr "Mais"
 
-#: companion.py:1046
+#: companion.py:1045
 msgid "More for this line"
 msgstr "Mais para esta fala"
 
-#: companion.py:1049
+#: companion.py:1048
 msgid "Hide this box"
 msgstr "Ocultar esta caixa"
 
-#: companion.py:1050
+#: companion.py:1049
 msgid "Report this line"
 msgstr "Relatar esta fala"
 
-#: companion.py:1071
+#: companion.py:1070
 msgid "Its box is hidden until you choose another area."
 msgstr "A caixa dela fica oculta até você escolher outra área."
 
-#: companion.py:1072
+#: companion.py:1071
 msgid "Translation"
 msgstr "Tradução"
 
-#: companion.py:1085
+#: companion.py:1084
 msgid "Correct this line"
 msgstr "Corrigir esta fala"
 
-#: companion.py:1099
+#: companion.py:1098
 msgid "Machine translation"
 msgstr "Tradução automática"
 
-#: companion.py:1100
+#: companion.py:1099
 msgid "Your translation"
 msgstr "A sua tradução"
 
-#: companion.py:1102
+#: companion.py:1101
 msgid "Used from now on whenever this exact line appears. Edit or remove it on the Saved page."
 msgstr "Usada daqui em diante sempre que esta mesma fala aparecer. Edite ou remova na página Salvas."
 
@@ -2895,21 +2895,21 @@ msgstr "Este ambiente não informa onde está o ponteiro do mouse: todos os cart
 msgid "error: %s"
 msgstr "erro: %s"
 
-#: config.py:441
+#: config.py:444
 #, python-format
 msgid "Your settings file had a mistake in it, so lenslate went back to the last settings that worked. The file with the mistake was kept as %s."
 msgstr "O arquivo de configurações tinha um erro, então o lenslate voltou para as últimas configurações que funcionavam. O arquivo com o erro foi guardado como %s."
 
-#: config.py:444
+#: config.py:447
 #, python-format
 msgid "Your settings file had a mistake in it and there was no earlier copy, so lenslate started with the standard settings. The file with the mistake was kept as %s."
 msgstr "O arquivo de configurações tinha um erro e não havia uma cópia anterior, então o lenslate começou com as configurações padrão. O arquivo com o erro foi guardado como %s."
 
-#: config.py:584
+#: config.py:586
 msgid "lenslate settings. Lines starting with # are explanations or unchanged defaults: remove the # in front of a setting to change it. lenslate picks up changes while running."
 msgstr "Configurações do lenslate. Linhas que começam com # são explicações ou valores padrão não alterados: tire o # da frente de uma configuração para mudá-la. O lenslate aplica as mudanças enquanto roda."
 
-#: config.py:597
+#: config.py:599
 #, python-format
 msgid "one of: %s"
 msgstr "um de: %s"
