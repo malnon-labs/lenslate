@@ -174,7 +174,19 @@ def geometry(wid):
     """(x, y, w, h) of the window's contents on the screen, or None if it is gone or minimised."""
     g = _client(wid)
     page = _page(wid) if g else None
-    return _client(page) or g if page else g
+    p = _client(page) if page else None
+    if p:
+        x, y = max(p[0], g[0]), max(p[1], g[1])
+        p = x, y, min(p[0] + p[2], g[0] + g[2]) - x, min(p[1] + p[3], g[1] + g[3]) - y
+        _PAGES[wid] = g[2:], (x - g[0], y - g[1], p[2], p[3])
+        return p
+    size, at = _PAGES.get(wid, (None, None))
+    if g and size == g[2:] and _class(wid).startswith("Chrome_WidgetWin_"):
+        return g[0] + at[0], g[1] + at[1], at[2], at[3]
+    return g
+
+
+_PAGES = {}     # window: (its size, where its page is). Chromium takes the page's window away while another one covers it
 
 
 def _page(wid):

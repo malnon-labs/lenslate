@@ -213,10 +213,20 @@ class Review(unittest.TestCase):
         import winapi as x
         rects = {1: (100, 50, 4, 6), 2: (100, 52, 4, 4)}                   # the window, and its page two lines lower
         whole = b"".join(bytes([row]) * 16 for row in range(6)), 4, 6, 16
-        with mock.patch.multiple(x, _client=rects.get, _page=lambda _w: 2, _draw=lambda *_a: whole):
+        with mock.patch.multiple(x, _client=rects.get, _page=lambda _w: 2, _draw=lambda *_a: whole, _PAGES={}):
             with mock.patch.object(x.u32, "IsHungAppWindow", return_value=False, create=True):
                 self.assertEqual(x.geometry(1), rects[2])
                 self.assertEqual(x.print_window(1), (whole[0][32:], 4, 4, 16))
+                # a window that covers the game: Chromium takes the page's own window away, the area must not jump
+                x._page = lambda _w: None
+                with mock.patch.object(x, "_class", return_value="Chrome_WidgetWin_1"):
+                    rects[1] = (300, 80, 4, 6)                             # (moved meanwhile)
+                    self.assertEqual(x.geometry(1), (300, 82, 4, 4))
+                    rects[1] = (300, 80, 9, 9)                             # another size: not known any more
+                    self.assertEqual(x.geometry(1), rects[1])
+                    rects.update({1: (0, 0, 4, 6), 2: (0, 2, 5, 5)})       # a page a little bigger than its window
+                    x._page = lambda _w: 2
+                    self.assertEqual(x.geometry(1), (0, 2, 4, 4))
 
     @unittest.skipUnless(plat.WIN, "asks Windows")
     def test_only_lenslates_own_runner_is_a_runner(self):
