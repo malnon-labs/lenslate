@@ -1074,6 +1074,7 @@ class Pipeline(QThread):
     partial = Signal(list)       # cards found so far (streamed)
     done = Signal(object, object)  # cards (None = picture unchanged), signature
     failed = Signal(str)
+    covered = Signal()           # not read: something is in front of a game that is read from the screen
 
     def __init__(self, screen_geo, region, last_sig, force, win_rect):
         super().__init__()
@@ -1090,7 +1091,7 @@ class Pipeline(QThread):
         if self.win_rect is not None:
             crop = capture_window(self.win_rect, area)
             if crop is not None:
-                self.screen_shot = PORTAL and not Shared.is_window()
+                self.screen_shot = (PORTAL and not Shared.is_window()) or (WIN and xb.needs_screen(int(self.win_rect.uuid)))
                 return cover_notifications(crop, area) if self.screen_shot else crop
             # the cards are on screen: a full capture now would read our own overlay
             self.hide_cards.emit()
@@ -1125,6 +1126,8 @@ class Pipeline(QThread):
 
             ask_model(image_to_b64(crop), on_item, lambda: self.cancelled)
             self.done.emit(cards, sig)
+        except plat.Covered:
+            self.covered.emit()
         except Exception as e:  # noqa: BLE001
             self.failed.emit(str(e)[:120])
 
@@ -1140,6 +1143,7 @@ class OcrPipeline(QThread):
     partial = Signal(list)
     done = Signal(object, object)  # cards (None = unchanged), {"grid", "replace"}
     failed = Signal(str)
+    covered = Signal()           # not read: something is in front of a game that is read from the screen
 
     def __init__(self, screen_geo, region, history, force, win_rect, ocr, cache, scale, junk=None, mem=None,
                  ocr_ultra=None):
@@ -1161,6 +1165,9 @@ class OcrPipeline(QThread):
     def run(self):
         try:
             self._run()
+        except plat.Covered:
+            dbg("another window is in front of a game that is read from the screen: not read")
+            self.covered.emit()
         except Exception as e:  # noqa: BLE001
             if LOG is not None:   # a debug recording shows the refreshes that failed too, with the reason
                 LOG.record({"kind": "failed", "forced": self.force, "error": "%s: %s" % (type(e).__name__, str(e)[:300])})
@@ -3373,6 +3380,7 @@ class Daemon(QObject):
         w.partial.connect(lambda c, g=gen: self.on_partial(c, g))
         w.done.connect(lambda c, sig, g=gen: self.on_done(c, sig, g))
         w.failed.connect(lambda m, g=gen: self.on_failed(m, g))
+        w.covered.connect(lambda g=gen, f=force: self.on_covered(f, g))
         w.finished.connect(self.on_finished)
         self.worker = w
         w.start()
@@ -3785,6 +3793,14 @@ class Daemon(QObject):
             self.overlay.set("showCards", True)
         if gen == self.gen:
             self.badge(_("error: %s") % msg, 4000)
+
+    def on_covered(self, forced, gen):
+        if gen != self.gen:
+            return
+        if forced:
+            self.badge(_("Another window is in front of the game"), 4000)
+        else:
+            self.clear_badge()
 
     def on_finished(self):
         self.worker = None

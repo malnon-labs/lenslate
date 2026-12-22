@@ -156,6 +156,36 @@ class SecondLook(unittest.TestCase):
         self.assertEqual(w.careful, 0)
 
 
+class CoveredGame(unittest.TestCase):
+    """A game that Windows only shows on the screen, with another window in front (review 2026-12-22)."""
+    def grab_with(self, needs, picture):
+        from unittest import mock
+        w = ls.OcrPipeline(QRect(0, 0, W, H), QRect(0, 0, W, H), [], True, ls.Target("7", QRect(0, 0, W, H)), None, Cache(), 1.0)
+        seen = []
+        for name in ("hide_cards", "covered", "failed", "done"):
+            getattr(w, name).connect(lambda *_a, n=name: seen.append(n))
+        with mock.patch.multiple(ls, WIN=True, capture_window=picture, capture_all=lambda: self.fail("read the whole screen"),
+                                 cover_notifications=lambda crop, _area: (seen.append("notifications"), crop)[1]), \
+                mock.patch.object(ls, "xb", mock.Mock(needs_screen=lambda _w: needs), create=True):
+            if needs and picture is self.nothing:
+                w.run()
+            else:
+                w.grab()
+        return seen, w.screen_shot
+
+    @staticmethod
+    def nothing(_target, _area):
+        raise ls.plat.Covered()
+
+    def test_what_covers_it_is_not_read(self):
+        self.assertEqual(self.grab_with(True, self.nothing)[0], ["covered"])
+
+    def test_a_picture_of_the_screen_can_hold_notifications(self):
+        img = scene([], 20)
+        self.assertEqual(self.grab_with(True, lambda *_a: img), (["notifications"], True))
+        self.assertEqual(self.grab_with(False, lambda *_a: img), ([], False))
+
+
 class HoverHighlight(unittest.TestCase):
     """A button that lights up under the mouse is read badly; its good card must stay (Risk of Rain 2: "Back")."""
     MENU = [([100, 300 + 60 * i, 400, 340 + 60 * i], t) for i, t in enumerate(["はじめから", "つづきから", "せってい"])]

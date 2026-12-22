@@ -10,6 +10,11 @@ import time
 
 WIN = sys.platform == "win32"
 
+
+class Covered(Exception):
+    """The game can only be read from the screen, and another window is in front of it there."""
+
+
 if WIN:
     import ctypes
     import msvcrt

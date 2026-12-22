@@ -1,4 +1,5 @@
 """The Windows variants of parts that ask the desktop (hotkeys, voice, browser host), as far as any system can run them."""
+import ctypes
 import json
 import os
 import tempfile
@@ -198,7 +199,7 @@ class Review(unittest.TestCase):
             calls.append(on)
             x._EXCLUDED[0] = on
         with mock.patch.multiple(x, exclude=exclude, _OWN=[1], _EXCLUDED=[False], _FROM_SCREEN={},
-                                 geometry=lambda _w: (0, 0, 100, 100), windows_above=lambda _w: [],
+                                 geometry=lambda _w: (0, 0, 100, 100), windows_above=lambda _w: [], hidden=lambda _w: False,
                                  grab_screen=lambda *_a: full):
             with mock.patch.object(x, "print_window", return_value=black):
                 self.assertEqual(x.grab_window(5), full)
@@ -243,17 +244,50 @@ class Review(unittest.TestCase):
         self.assertEqual((w, h, line), (4, 4, 16))
         self.assertEqual((data[:3], data[-4:-1]), (b"\x01\x02\x03", b"\x09\x08\x07"))
 
+    @staticmethod
+    def no_picture(error):
+        ctypes.set_last_error(error)
+
     @unittest.skipUnless(plat.WIN, "asks Windows")
     def test_a_game_run_as_administrator_is_read_from_the_screen(self):
         """Windows gives an ordinary program no picture of it (2026-12-22); any other missing picture is just missing."""
         import winapi as x
         full, asked = (b"\1\2\3\4" * 50 + b"\9" * 40000, 100, 100, 400), []
-        for guarded, want in ((True, full), (False, None)):
+        for error, want in ((5, full), (0, None), (1400, None)):         # (5: access denied, 1400: no such window)
             with mock.patch.multiple(x, exclude=lambda on: asked.append(on), _OWN=[1], _EXCLUDED=[False], _FROM_SCREEN={},
-                                     geometry=lambda _w: (0, 0, 100, 100), windows_above=lambda _w: [], print_window=lambda _w: None,
-                                     grab_screen=lambda *_a: full, _guarded=lambda _w, g=guarded: g):
+                                     geometry=lambda _w: (0, 0, 100, 100), windows_above=lambda _w: [], hidden=lambda _w: False,
+                                     print_window=lambda _w, e=error: self.no_picture(e), grab_screen=lambda *_a: full):
                 self.assertEqual(x.grab_window(5), want)
+                self.assertEqual(x.needs_screen(5), error == 5)
         self.assertEqual(asked, [True])
+
+    @unittest.skipUnless(plat.WIN, "asks Windows")
+    def test_a_covered_game_that_needs_the_screen_is_not_read(self):
+        """The window in front of it would be read as part of the game (review 2026-12-22). Nor is it read from another
+        virtual desktop, and the cards' windows are left alone meanwhile."""
+        import winapi as x
+        black, asked = (bytes(40000), 100, 100, 400), []
+        for above, away in (([(50, 50, 300, 300)], False), ([], True)):
+            with mock.patch.multiple(x, exclude=lambda on: asked.append(on), _OWN=[1], _EXCLUDED=[False], _FROM_SCREEN={},
+                                     geometry=lambda _w: (0, 0, 100, 100), windows_above=lambda _w, a=above: a,
+                                     hidden=lambda _w, h=away: h, print_window=lambda _w: self.no_picture(5),
+                                     grab_screen=lambda *_a: self.fail("read the screen")):
+                for _look in range(2):
+                    self.assertRaises(plat.Covered, x.grab_window, 5)
+                x.print_window = lambda _w: black                     # not known yet: maybe it really is black
+                self.assertEqual(x.grab_window(6), black)
+        self.assertEqual(asked, [])
+
+    @unittest.skipUnless(plat.WIN, "asks Windows")
+    def test_the_size_a_program_counts_in_is_asked_without_a_trace(self):
+        import winapi as x
+        u = ctypes.WinDLL("user32")
+        u.GetThreadDpiAwarenessContext.restype = u.GetDesktopWindow.restype = ctypes.c_void_p
+        u.AreDpiAwarenessContextsEqual.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+        before = u.GetThreadDpiAwarenessContext()
+        self.assertIsNotNone(x._own_size(u.GetDesktopWindow()))
+        self.assertIsNone(x._own_size(0))
+        self.assertTrue(u.AreDpiAwarenessContextsEqual(before, u.GetThreadDpiAwarenessContext()))
 
     @unittest.skipUnless(plat.WIN, "asks Windows")
     def test_only_lenslates_own_runner_is_a_runner(self):

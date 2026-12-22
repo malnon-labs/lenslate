@@ -352,7 +352,7 @@ def blank(got):
     return all(data[i:i + 3] == first for i in range(0, len(data) - 3, step))
 
 
-_FROM_SCREEN = {}     # window -> it answers PrintWindow with an empty picture (True), or not (False)
+_FROM_SCREEN = {}     # (window, its process) -> only the screen has its picture (True), or it gives its own (False)
 
 
 def _own_size(wid):
@@ -394,51 +394,60 @@ def print_window(wid):
 
 def needs_screen(wid):
     """This window can only be read from the screen (known after the first grab_window)."""
-    return _FROM_SCREEN.get(wid, False)
+    return _FROM_SCREEN.get((wid, pid_of(wid)), False)
 
 
-def _guarded(wid):
-    """The window's program runs as administrator and lenslate does not: Windows lets no message through to it."""
-    ctypes.set_last_error(0)
-    return not u32.PostMessageW(wid, 0, 0, 0) and ctypes.get_last_error() == 5      # (WM_NULL; "access denied")
+def _remember(wid, screen):
+    if len(_FROM_SCREEN) > 200:
+        _FROM_SCREEN.clear()
+    _FROM_SCREEN[wid, pid_of(wid)] = screen
+
+
+def _in_front(wid, area):
+    """Another window covers part of the area, or the window itself is not on this desktop."""
+    x, y, width, height = area
+    return hidden(wid) or any(ox < x + width and x < ox + ow and oy < y + height and y < oy + oh
+                              for ox, oy, ow, oh in windows_above(wid))
 
 
 def grab_window(wid):
     """The window's picture: its own, or for a game that gives none, its place on the screen - only while nothing is in
-    front of it, and with lenslate's own windows left out. None when there is no picture."""
-    if not needs_screen(wid):
+    front of it (else plat.Covered), and with lenslate's own windows left out. None when there is no picture."""
+    known, got = _FROM_SCREEN.get((wid, pid_of(wid))), None
+    if not known:
+        ctypes.set_last_error(0)
         got = print_window(wid)
-        if got is None and _guarded(wid):
-            pass                             # its place on the screen can be read all the same
-        elif got is None or not blank(got):
-            if got is not None:
-                _FROM_SCREEN[wid] = False
-                if _EXCLUDED[0]:             # the game before this one needed it
-                    exclude(False)
+        if got is None:
+            # "access denied": its program runs as administrator and lenslate does not. (A message sent to it is no test:
+            # Windows lets WM_NULL through, 2026-12-22)
+            if ctypes.get_last_error() != 5:
+                return None
+            _remember(wid, True)
+            known = True
+        elif not blank(got):
+            _remember(wid, False)
+            if _EXCLUDED[0]:                 # the game before this one needed it
+                exclude(False)
+            return got
+        elif known is False:
             return got
         # empty: a loading screen that really is black, or a game that never answers? The screen knows.
-        elif wid in _FROM_SCREEN:
-            return got
     g = geometry(wid)
     if g is None:
         return None
+    if _in_front(wid, g):
+        if known:
+            raise plat.Covered()             # it would be read as part of the game
+        return got
     if _OWN and not _EXCLUDED[0]:
         exclude(True)
         time.sleep(0.05)               # the next picture of the desktop has to be composed without the cards
-    x, y, width, height = g
-    for ox, oy, ow, oh in windows_above(wid):
-        if ox < x + width and x < ox + ow and oy < y + height and y < oy + oh:
-            if not needs_screen(wid):
-                exclude(False)
-            return None                 # it would be read as part of the game
-    got = grab_screen(x, y, width, height)
-    if got is not None and not blank(got) and wid not in _FROM_SCREEN:
-        if len(_FROM_SCREEN) > 200:
-            _FROM_SCREEN.clear()
-        _FROM_SCREEN[wid] = True
+    seen = grab_screen(*g)
+    if not known and seen is not None and not blank(seen):
+        _remember(wid, True)
     if not needs_screen(wid):
         exclude(False)
-    return got
+    return seen
 
 
 _OWN = []                  # lenslate's windows over the game (own_window)
