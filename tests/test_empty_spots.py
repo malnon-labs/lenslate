@@ -21,6 +21,18 @@ class EmptySpots(unittest.TestCase):
         self.assertEqual(len(spots), 3)
         self.assertTrue(tf.is_empty_spot([497, 575, 783, 616], spots))      # (the finder's boxes move a little)
 
+    def test_a_box_beside_the_area_was_not_read(self):
+        """The reader takes the lines whose middle is in the area; a sign that only touches it was never looked at."""
+        self.assertEqual(tf.empty_spots([[100, 100, 200, 160]], [[190, 110, 400, 140]], [], []), [])
+
+    def test_a_line_that_went_away_before_the_read_is_not_an_empty_spot(self):
+        import numpy as np
+        moved = np.zeros(tf.grid_shape(816, 624), bool)
+        moved[int(580) // tf.CELL, 200 // tf.CELL] = True
+        lines = self.LINES + [[30, 565, 130, 598]]
+        self.assertEqual(tf.unmoved(lines, moved, 816, 624), [lines[0], lines[2]])
+        self.assertEqual(tf.unmoved(lines, None, 816, 624), lines)
+
     def test_an_area_with_text_or_a_card_has_no_empty_spots(self):
         text, card = [[180, 530, 540, 560]], [[500, 580, 700, 610]]
         self.assertEqual(tf.empty_spots(self.AREAS, self.FOUND, text, card), [self.FOUND[2]])

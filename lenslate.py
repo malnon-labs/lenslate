@@ -1298,14 +1298,15 @@ class OcrPipeline(QThread):
 
         # Typewriter / word-by-word text: wait until the text being drawn stops growing, so a half-shown line is
         # never read, translated or cached. Only with direct window capture (a Spectacle capture flashes the cards).
-        settle_s = 0.0
+        settle_s, moved = 0.0, None
         if base_i is not None and self.win_rect is not None and settle_step() > 0 and rects \
                 and sum((r[2] - r[0]) * (r[3] - r[1]) for r in rects) <= FAST_FULL_READ_PX:
             t_set = time.time()
             got = self.settle(crop, g, rects, lh)
             if got is None:
                 return
-            crop, g, rects = got
+            g0, (crop, g, rects) = g, got
+            moved = tf.changed_cells(g, g0)     # what was found there may be gone in the picture that is read
             settle_s = time.time() - t_set
 
         # OCR the areas. Small text (lines under SMALL_TEXT px) is read at 2x: at 1x the detector skips whole
@@ -1522,7 +1523,7 @@ class OcrPipeline(QThread):
             # for a while (an animated sprite next to pixel-art signs cost a ~1.5 s read every second)
             card_boxes = [[c["rect"].x(), c["rect"].y(), c["rect"].right(), c["rect"].bottom()] for c in base_cards]
             self.junk += [(s, time.time() + JUNK_SECONDS)
-                          for s in tf.empty_spots(rects, known or [], [b["box"] for b in blocks], card_boxes)]
+                          for s in tf.empty_spots(rects, tf.unmoved(known or [], moved, W, H), [b["box"] for b in blocks], card_boxes)]
         t_first = first[0] if first else None
         dbg("ocr %.2fs blocks=%d new=%d first cards after %s s: %s" % (
             secs, len(blocks), len(misses), None if t_first is None else round(t_first, 2),

@@ -1529,7 +1529,13 @@ def _hit(a, b):
 def empty_spots(areas, found, texts, card_boxes):
     """What the finder took for text (found) in the areas that were read without any text or card in them."""
     empty = [a for a in areas if not any(_hit(b, a) for b in texts) and not any(_hit(c, a) for c in card_boxes)]
-    return [list(f) for f in found if any(_hit(f, a) for a in empty)]
+    return [list(f) for f in found      # (its middle in the area: only those lines were read, see read_rects)
+            if any(a[0] <= (f[0] + f[2]) / 2 <= a[2] and a[1] <= (f[1] + f[3]) / 2 <= a[3] for a in empty)]
+
+
+def unmoved(boxes, changed, width, height):
+    """The boxes without a changed cell in them (changed: changed_cells between two pictures, or None)."""
+    return [b for b in boxes if changed is None or not cells_hit(changed, b, width, height)]
 
 
 def is_empty_spot(box, spots):
