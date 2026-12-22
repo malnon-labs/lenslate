@@ -1540,7 +1540,14 @@ def unmoved(boxes, changed, width, height):
 
 def is_empty_spot(box, spots):
     """The box is one of the spots again: the same place and size (at least half of both together is shared). Not just
-    any box in that place: the next dialogue may appear there."""
+    any box in that place: the next dialogue may appear there. Or it is a sprite that walks: as big as spots at two
+    other places close by, and not wide like a line of text."""
+    bw, bh = box[2] - box[0], box[3] - box[1]
+    if bw <= 2 * bh:
+        near = [s for s in spots if abs(s[2] - s[0] - bw) <= bw / 4 and abs(s[3] - s[1] - bh) <= bh / 4
+                and abs(s[0] - box[0]) <= 2 * bw and abs(s[1] - box[1]) <= 2 * bh]
+        if any(abs(a[0] - b[0]) > bw / 3 or abs(a[1] - b[1]) > bh / 3 for a in near for b in near):
+            return True
     for s in spots:
         w, h = min(box[2], s[2]) - max(box[0], s[0]), min(box[3], s[3]) - max(box[1], s[1])
         if w > 0 and h > 0 and 2 * w * h >= (box[2] - box[0]) * (box[3] - box[1]) + (s[2] - s[0]) * (s[3] - s[1]) - w * h:

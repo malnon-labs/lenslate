@@ -33,6 +33,23 @@ class EmptySpots(unittest.TestCase):
         self.assertEqual(tf.unmoved(lines, moved, 816, 624), [lines[0], lines[2]])
         self.assertEqual(tf.unmoved(lines, None, 816, 624), lines)
 
+    def test_a_sprite_that_walks_is_left_alone_after_two_places(self):
+        """Taken for text at two places already: the same size a step further is the same sprite."""
+        walk = [[100 + 30 * i, 300, 140 + 30 * i, 350] for i in range(4)]
+        self.assertFalse(tf.is_empty_spot(walk[1], walk[:1]))
+        self.assertTrue(tf.is_empty_spot(walk[2], walk[:2]))
+        self.assertTrue(tf.is_empty_spot([161, 303, 199, 351], walk[:2]))        # (the finder's boxes vary a little)
+        self.assertFalse(tf.is_empty_spot([600, 300, 640, 350], walk[:2]))       # far away: something else
+        self.assertFalse(tf.is_empty_spot(walk[2], [walk[0], walk[0]]))          # one place seen twice is one place
+
+    def test_new_dialogue_where_a_sprite_walked_is_read(self):
+        walk = [[180 + 30 * i, 520, 220 + 30 * i, 570] for i in range(4)]
+        self.assertEqual([t for t in self.LINES + [[180, 530, 300, 562]] if tf.is_empty_spot(t, walk)], [])
+
+    def test_lines_of_text_are_never_taken_for_a_sprite(self):
+        """Lines of about one length, one under the other: wide boxes do not walk."""
+        self.assertFalse(tf.is_empty_spot([180, 565, 400, 598], [[180, 493, 400, 526], [180, 529, 400, 562]]))
+
     def test_an_area_with_text_or_a_card_has_no_empty_spots(self):
         text, card = [[180, 530, 540, 560]], [[500, 580, 700, 610]]
         self.assertEqual(tf.empty_spots(self.AREAS, self.FOUND, text, card), [self.FOUND[2]])
