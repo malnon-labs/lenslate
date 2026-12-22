@@ -61,9 +61,9 @@ Name: "atlogin"; Description: "{cm:AtLogin}"; Flags: unchecked
 [InstallDelete]
 ; (only in a folder that already holds lenslate: PrepareToInstall refuses others with folders of these names)
 ; an update leaves no file of the old version behind
-Type: filesandordirs; Name: "{app}\app"; Check: Ours
-Type: filesandordirs; Name: "{app}\python"; Check: Ours
-Type: filesandordirs; Name: "{app}\hf"; Check: Ours
+Type: filesandordirs; Name: "{app}\app"; Check: WasOurs
+Type: filesandordirs; Name: "{app}\python"; Check: WasOurs
+Type: filesandordirs; Name: "{app}\hf"; Check: WasOurs
 Type: files; Name: "{userstartup}\lenslate.lnk"; Tasks: not atlogin
 
 [Files]
@@ -83,16 +83,23 @@ Type: filesandordirs; Name: "{app}\app"
 Type: filesandordirs; Name: "{app}\python"
 
 [Code]
-function Ours: Boolean;
+var OursBefore: Boolean;      { asked once, before anything is deleted: the first deleted folder holds the proof }
+
+function Ours: Boolean;       { lenslate.cmd: also an update that was broken off halfway }
 begin
-  Result := FileExists(ExpandConstant('{app}\app\packaging\windows\close.py'));
+  Result := FileExists(ExpandConstant('{app}\app\packaging\windows\close.py')) or FileExists(ExpandConstant('{app}\lenslate.cmd'));
+end;
+
+function WasOurs: Boolean;
+begin
+  Result := OursBefore;
 end;
 
 function Close(More: String): Boolean;
 var Code: Integer;
 begin
   Result := True;
-  if Ours then
+  if FileExists(ExpandConstant('{app}\python\python.exe')) and FileExists(ExpandConstant('{app}\app\packaging\windows\close.py')) then
     Result := Exec(ExpandConstant('{app}\python\python.exe'),
       '-X utf8 "' + ExpandConstant('{app}\app\packaging\windows\close.py') + '"' + More, '', SW_HIDE, ewWaitUntilTerminated, Code)
       and (Code = 0);
@@ -101,7 +108,8 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
-  if not Ours and (DirExists(ExpandConstant('{app}\app')) or DirExists(ExpandConstant('{app}\python'))
+  OursBefore := Ours;
+  if not OursBefore and (DirExists(ExpandConstant('{app}\app')) or DirExists(ExpandConstant('{app}\python'))
                    or DirExists(ExpandConstant('{app}\hf'))) then
     Result := CustomMessage('NotEmpty')
   else if not Close('') then
