@@ -8,6 +8,7 @@ the screen"). The texts there and here come from `captureinfo.py`.
 | --- | --- | --- | --- | --- |
 | KDE Plasma 6, Wayland | KDE window capture | any | yes, also when the game is not focused | stay up |
 | Any X11 session (Cinnamon, Xfce, MATE, KDE on X11 ...) | X11 window capture | any | yes | stay up |
+| Windows 10 (2004) / 11 | Windows window capture | any | yes | stay up |
 | Hyprland, Sway, niri, other Wayland with layer-shell | Screen sharing (portal), shared **window** | must fill the screen | yes | stay up |
 | same | Screen sharing (portal), shared **screen** | any | no (press Translate now) | blink off for a moment |
 | GNOME (Wayland) | not usable yet | - | - | no layer-shell: the cards cannot be shown |
@@ -31,6 +32,16 @@ it, and other windows on top do not matter).
 - A minimised game cannot be read.
 - Hotkeys: the installer only sets them up on KDE. Elsewhere `lenslate hotkeys` prints what to put where for
   your desktop (and `lenslate hotkeys install` writes the shortcuts on Cinnamon and GNOME).
+
+## Windows
+Nothing to choose. lenslate asks Windows for the game window's own picture (PrintWindow): the cards are never in it,
+and other windows on top do not matter.
+- Play windowed or borderless. Windows shows no other window over a game in *exclusive* fullscreen.
+- After dragging a box, click the game once (not needed when you clicked the game in the picker).
+- A game that gives no picture of its own (it comes out black) is read from the screen instead, only while nothing
+  covers it. The cards are then kept out of every screen capture, so screenshots and recordings miss them too.
+- A game that runs as administrator can only be read when lenslate runs as administrator too.
+- A minimised game cannot be read.
 
 ## Screen sharing (desktop portal): Hyprland, Sway, niri, or `[capture] backend = "portal"`
 The first time, your desktop shows its own "share a window or a screen" dialog. lenslate remembers the answer, so

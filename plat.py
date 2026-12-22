@@ -34,6 +34,14 @@ if WIN:
     # Python programs started from here write and read UTF-8 too, whatever the console's code page is
     os.environ.setdefault("PYTHONUTF8", "1")
 
+    # the installed copy (packaging/windows): its text-reading models are inside, and the C++ runtime beside its Python
+    # is for the downloaded programs too (llama.cpp, Piper): a fresh Windows has none
+    _home = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if os.path.isdir(os.path.join(_home, "hf")):
+        os.environ["HF_HUB_CACHE"] = os.path.join(_home, "hf")
+        os.environ["HF_HUB_OFFLINE"] = "1"
+        os.environ["PATH"] = os.environ.get("PATH", "") + os.pathsep + os.path.join(_home, "python")
+
 _SYNCHRONIZE, _QUERY, _TERMINATE = 0x100000, 0x1000, 0x1
 
 
@@ -246,6 +254,14 @@ def mine(pid):
         return sid is not None and sid == _token_sid(_k32.GetCurrentProcess())
     finally:
         _k32.CloseHandle(h)
+
+
+def pids():
+    """Windows: every process id."""
+    psapi = ctypes.WinDLL("psapi")
+    buf, n = (w.DWORD * 8192)(), w.DWORD()
+    psapi.EnumProcesses(buf, ctypes.sizeof(buf), ctypes.byref(n))
+    return [p for p in buf[:n.value // 4] if p]
 
 
 def port_pid(port):

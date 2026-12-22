@@ -26,7 +26,7 @@ and screenshots too.
 Click the game once (or draw a box around just the text) and lenslate keeps it translated as you play: menus, dialogue and item
 descriptions show up in your language in the same place, a bit like Google Lens but live.
 
-**Made for Linux first.** Windows already has several tools like this. lenslate is built for Linux desktops
+**Made for Linux first**, now also for Windows. Windows already has several tools like this. lenslate is built for Linux desktops
 (KDE Plasma on Wayland and X11 desktops so far) and draws its cards above fullscreen games, also on Wayland.
 
 - **The translation sits on the text.** No second window and no subtitle bar. Each piece of text gets a card
@@ -53,6 +53,7 @@ descriptions show up in your language in the same place, a bit like Google Lens 
 | | Where |
 | --- | --- |
 | **Tested** with real games | KDE Plasma 6 (Wayland) · X11 (Linux Mint 22 Cinnamon) · two monitors and 125% display scale |
+| **New: Windows 10 / 11** | tried on one PC (Windows 11, Radeon RX 580) with a test game, windowed; a real game's picture was read, but not yet played with lenslate |
 | **Partly tested** | niri (nested in KDE, with a test picture) · screen sharing on other Wayland desktops (tried on KDE only) · game hooks (test game folders, not real games) · the browser add-on (Firefox on Fedora only) · the installer (clean Fedora, Debian, Ubuntu, Arch and openSUSE containers) |
 | **Not tried yet** | Hyprland · Sway · games in exclusive fullscreen |
 | **Does not work yet** | GNOME on Wayland (it can't show the cards) |
@@ -107,7 +108,11 @@ their cards too.
 
 ## Download and install
 
-Get `lenslate-<version>.tar.gz` from the [Releases page](https://github.com/malnon-labs/lenslate/releases/latest)
+**Windows 10 / 11:** run `lenslate-<version>-setup.exe` (about 200 MB, from the first release after 0.5.0) from the
+[Releases page](https://github.com/malnon-labs/lenslate/releases/latest). It installs for you only and needs no
+administrator. The file is not code-signed, so Windows may ask once: *More info* > *Run anyway*.
+
+**Linux:** get `lenslate-<version>.tar.gz` from the [Releases page](https://github.com/malnon-labs/lenslate/releases/latest)
 (about 6 MB), then:
 
 ```sh

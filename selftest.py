@@ -11,6 +11,7 @@ worth pasting into a bug report from a new distribution.
 Nothing is shown on screen and no setting changes.
 """
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -247,7 +248,7 @@ def cli(args):
     import version
     from PySide6.QtGui import QGuiApplication
     app = QGuiApplication.instance() or QGuiApplication(["lenslate-selftest"])  # noqa: F841 - must stay alive
-    print("lenslate %s, %s, %s" % (version.describe(), ls.CAPTURE, " ".join(os_names()[:1]) or "unknown system"))
+    print("lenslate %s, %s, %s" % (version.describe(), ls.CAPTURE, " ".join(os_names()[:1]) or platform.platform()))
     return run()
 
 

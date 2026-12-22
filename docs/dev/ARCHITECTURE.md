@@ -22,7 +22,7 @@ while the OCR and translation libraries need pinned versions from PyPI.
 
 `textflow.py` has the whole text path and no Qt widgets, so it is tested offline (its docstring lists the steps):
 
-1. capture (`lenslate.py`: KWin / `spectacle` on KDE Wayland, `x11.py` on X11, `portalcap.py` for the portal),
+1. capture (`lenslate.py`: KWin / `spectacle` on KDE Wayland, `x11.py` on X11, `winapi.py` on Windows, `portalcap.py` for the portal),
 2. compare a small grayscale grid with earlier frames; unchanged areas keep their cards,
 3. read only the changed areas (`ocr_server.py`), join fragments into lines and text blocks (`gapsplit.py`,
    `kanaspace.py`, `textflow.py`),

@@ -5,6 +5,9 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 ## Unreleased
 
+- **Windows 10 / 11** (docs/SPEC-windows.md, docs/adr/0003): the same lenslate, with a per-user installer
+  (`lenslate-<version>-setup.exe`). Reads the game window's own picture, holds its hotkeys itself, runs language models
+  through Vulkan, speaks with Windows' voices or Piper, and follows Windows' language and light/dark setting.
 - The bar that appeared when the mouse pointer rested on a card is off by default: it got in the way of the game's own
   buttons. It can be turned on under Settings > Boxes, *Bar on the cards*.
 - One window (design B, docs/SPEC.md and docs/adr/0002, being built step by step):

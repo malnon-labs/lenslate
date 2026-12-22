@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from unittest import mock
 
+from tests import ROOT  # sets up the scratch folders first
 import hotkeys as hk
 import plat
 
@@ -90,6 +91,27 @@ class BrowserHost(unittest.TestCase):
                 self.assertIn(path, got)
             nh.uninstall_windows(folder=d, drop=lambda k: reg.pop(k, None) is not None)
             self.assertEqual((reg, os.listdir(d)), ({}, []))
+
+
+class Installer(unittest.TestCase):
+    def test_only_programs_of_the_installed_copy_are_closed(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("close", os.path.join(ROOT, "packaging", "windows", "close.py"))
+        close = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(close)
+        root = os.path.join("X:" + os.sep, "Programs", "lenslate")
+        inside = os.path.join(root, "python", "pythonw.exe")
+        programs = {1: inside, 2: root + "-other" + os.sep + "python.exe", 3: os.path.join("X:" + os.sep, "python.exe"),
+                    4: None, 5: inside}
+        with mock.patch.object(close.os.path, "abspath", side_effect=lambda p: p):
+            self.assertEqual(close.ours(root, programs, me=5), [1])
+
+    def test_the_setup_names_every_file_the_app_needs(self):
+        """A new top-level folder the app reads must be added to build.ps1's list too."""
+        with open(os.path.join(ROOT, "packaging", "windows", "build.ps1"), encoding="utf-8") as f:
+            built = f.read()
+        for name in ("seeds", "i18n", "samples", "hooks", "packaging", "requirements-engine.txt", "LICENSE", "NOTICE.md"):
+            self.assertIn('"%s"' % name, built)
 
 
 class FirstLook(unittest.TestCase):
