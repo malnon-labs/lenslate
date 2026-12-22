@@ -40,7 +40,8 @@ and other windows on top do not matter.
 - After dragging a box, click the game once (not needed when you clicked the game in the picker).
 - A game that gives no picture of its own (it comes out black) is read from the screen instead, only while nothing
   covers it. The cards are then kept out of every screen capture, so screenshots and recordings miss them too.
-- A game that runs as administrator can only be read when lenslate runs as administrator too.
+- A game that runs as administrator is read from the screen in the same way. (Windows gives other programs no
+  picture of it.)
 - A minimised game cannot be read.
 
 ## Screen sharing (desktop portal): Hyprland, Sway, niri, or `[capture] backend = "portal"`

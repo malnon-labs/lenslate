@@ -3677,7 +3677,7 @@ msgid "Some games give no picture of their own: lenslate then reads the screen w
 msgstr ""
 
 #: captureinfo.py:windows
-msgid "A game that runs as administrator can only be read when lenslate runs as administrator too."
+msgid "A game that runs as administrator is read from the screen in the same way."
 msgstr ""
 
 #: captureinfo.py:windows captureinfo.py:x11

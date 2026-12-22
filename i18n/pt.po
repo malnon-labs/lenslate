@@ -3703,8 +3703,8 @@ msgid "Some games give no picture of their own: lenslate then reads the screen w
 msgstr "Alguns jogos não fornecem uma imagem própria: o lenslate então lê a tela no lugar do jogo, só enquanto nada o cobre. Enquanto isso, os cartões não aparecem em capturas de tela e gravações."
 
 #: captureinfo.py:windows
-msgid "A game that runs as administrator can only be read when lenslate runs as administrator too."
-msgstr "Um jogo que roda como administrador só pode ser lido se o lenslate também rodar como administrador."
+msgid "A game that runs as administrator is read from the screen in the same way."
+msgstr "Um jogo que roda como administrador é lido da tela da mesma forma."
 
 #: captureinfo.py:windows captureinfo.py:x11
 msgid "A minimised game cannot be read."

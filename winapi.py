@@ -397,19 +397,27 @@ def needs_screen(wid):
     return _FROM_SCREEN.get(wid, False)
 
 
+def _guarded(wid):
+    """The window's program runs as administrator and lenslate does not: Windows lets no message through to it."""
+    ctypes.set_last_error(0)
+    return not u32.PostMessageW(wid, 0, 0, 0) and ctypes.get_last_error() == 5      # (WM_NULL; "access denied")
+
+
 def grab_window(wid):
     """The window's picture: its own, or for a game that gives none, its place on the screen - only while nothing is in
     front of it, and with lenslate's own windows left out. None when there is no picture."""
     if not needs_screen(wid):
         got = print_window(wid)
-        if got is None or not blank(got):
+        if got is None and _guarded(wid):
+            pass                             # its place on the screen can be read all the same
+        elif got is None or not blank(got):
             if got is not None:
                 _FROM_SCREEN[wid] = False
                 if _EXCLUDED[0]:             # the game before this one needed it
                     exclude(False)
             return got
         # empty: a loading screen that really is black, or a game that never answers? The screen knows.
-        if wid in _FROM_SCREEN:
+        elif wid in _FROM_SCREEN:
             return got
     g = geometry(wid)
     if g is None:

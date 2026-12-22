@@ -244,6 +244,18 @@ class Review(unittest.TestCase):
         self.assertEqual((data[:3], data[-4:-1]), (b"\x01\x02\x03", b"\x09\x08\x07"))
 
     @unittest.skipUnless(plat.WIN, "asks Windows")
+    def test_a_game_run_as_administrator_is_read_from_the_screen(self):
+        """Windows gives an ordinary program no picture of it (2026-12-22); any other missing picture is just missing."""
+        import winapi as x
+        full, asked = (b"\1\2\3\4" * 50 + b"\9" * 40000, 100, 100, 400), []
+        for guarded, want in ((True, full), (False, None)):
+            with mock.patch.multiple(x, exclude=lambda on: asked.append(on), _OWN=[1], _EXCLUDED=[False], _FROM_SCREEN={},
+                                     geometry=lambda _w: (0, 0, 100, 100), windows_above=lambda _w: [], print_window=lambda _w: None,
+                                     grab_screen=lambda *_a: full, _guarded=lambda _w, g=guarded: g):
+                self.assertEqual(x.grab_window(5), want)
+        self.assertEqual(asked, [True])
+
+    @unittest.skipUnless(plat.WIN, "asks Windows")
     def test_only_lenslates_own_runner_is_a_runner(self):
         import llm
         self.assertFalse(llm._is_runner(os.getpid()))

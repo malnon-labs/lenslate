@@ -39,7 +39,7 @@ GUIDES = {
             "Clicking the game in the picker needs nothing more.",
             "Some games give no picture of their own: lenslate then reads the screen where the game is, only while "
             "nothing covers it. The cards are missing from screenshots and recordings meanwhile.",
-            "A game that runs as administrator can only be read when lenslate runs as administrator too.",
+            "A game that runs as administrator is read from the screen in the same way.",
             "A minimised game cannot be read.",
         ],
     },
