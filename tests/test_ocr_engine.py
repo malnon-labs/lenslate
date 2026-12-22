@@ -47,6 +47,12 @@ class OcrEngine(unittest.TestCase):
         """一緒に came back as 緒に: the finder leaves the flat stroke out (2026-12-22)."""
         self.assertEqual(self.res["ichi"], ["一緒に", "一緒に", "緒に学", "緒に学"])
 
+    def test_a_dash_before_a_list_item_is_no_ichi(self):
+        self.assertEqual(self.res["bullets"], ["装備", "設定", "魔法", "私は行く", "日記"])
+
+    def test_the_careful_finder_never_reads_on_the_processor_either(self):
+        self.assertEqual(self.res["no_room"], [3, True, True])
+
     def test_the_careful_finder_leaves_the_reader_as_it_was(self):
         self.assertEqual(self.res["careful"], [3, 3, 3])
 

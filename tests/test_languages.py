@@ -121,7 +121,8 @@ class KatakanaLookalikes(unittest.TestCase):
         self.assertEqual(f("セ-ブ"), "セーブ")
         self.assertEqual(f("ロ－ド中"), "ロード中")
         self.assertEqual(f("オ-トセ-ブ"), "オートセーブ")
-        for same in ("A-B", "レベル-3", "セーブ - ロード", "第1章-ハジマリ", "ヒーロー-ソード", "エリア-A"):
+        for same in ("A-B", "レベル-3", "セーブ - ロード", "第1章-ハジマリ", "ヒーロー-ソード", "エリア-A",
+                     "オン-オフ", "ドラゴン-スレイヤ", "セッ-ト"):
             self.assertEqual(f(same), same)
         self.assertEqual(langs.fix_lookalikes("攻撃力を上げる"), "攻撃力を上げる")
         self.assertEqual(langs.fix_lookalikes("入口はこちら"), "入口はこちら")

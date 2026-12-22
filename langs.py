@@ -179,9 +179,9 @@ _WORD = re.compile(r"[^\W\d_]+")
 _KATA_LIKE = {"力": "カ", "口": "ロ", "工": "エ", "二": "ニ", "夕": "タ", "卜": "ト", "八": "ハ", "一": "ー"}
 _KATA = re.compile(r"[\u30A1-\u30FA\u30FC]")
 _KATA_MID = re.compile(r"(?<=[\u30A1-\u30FA\u30FC])[力口工二夕卜八一](?=[\u30A1-\u30FA\u30FC])")
-# ... and the long-vowel mark ー read as a hyphen (セ-ブ -> セーブ, "Seb" instead of "Save"). Not after another ー: there it
-# separates two words
-_KATA_HYPHEN = re.compile(r"(?<=[\u30A1-\u30FA])[-－](?=[\u30A1-\u30FA])")
+# ... and the long-vowel mark ー read as a hyphen (セ-ブ -> セーブ, "Seb" instead of "Save"). Not after another ー, a
+# ン or a ッ: no ー follows those, there it separates two words (オン-オフ)
+_KATA_HYPHEN = re.compile(r"(?<=[\u30A1-\u30C2\u30C4-\u30F2\u30F4-\u30FA])[-－](?=[\u30A1-\u30FA])")
 _KATA_PAIR = re.compile(r"^(?:[\u30A1-\u30FA][力口工二夕卜八]|[力口工二夕卜八][\u30A1-\u30FA])$")
 
 

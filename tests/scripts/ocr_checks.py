@@ -66,6 +66,31 @@ d.line((0, 200, 98, 200), fill=(240, 240, 240), width=2)
 img.save(ip)
 cut = [{"box": [93.0, 18.0, 490.0, 60.0], "text": "-緒に学校へ行きましょう。", "score": 0.97}] + [{"box": [100.0, y, 490.0, y + 42.0], "text": "緒に学校へ行きましょう。", "score": 0.99} for y in (18.0, 98.0, 178.0)]
 res["ichi"] = [ln["text"][:3] for ln in o.add_lost_ichi(ip, cut)]
+# list items and a dialogue dash: no 一
+lp = os.path.join(out, "list.png")
+im2 = Image.new("RGB", (500, 330), (16, 20, 24))
+d = ImageDraw.Draw(im2)
+bullets = []
+for i, (t, wide, gap) in enumerate((("装備", 20, 12), ("設定", 26, 12), ("魔法", 26, 6), ("私は行く", 30, 3), ("日記", 26, 14))):
+    d.text((110, 10 + 60 * i), t, font=f, fill=(240, 240, 240))
+    d.line((110 - gap - wide, 30 + 60 * i, 110 - gap, 30 + 60 * i), fill=(240, 240, 240), width=2)
+    bullets.append({"box": [108.0, 8.0 + 60 * i, 112.0 + 32 * len(t), 50.0 + 60 * i], "text": t, "score": 0.99})
+im2.save(lp)
+res["bullets"] = [ln["text"] for ln in o.add_lost_ichi(lp, bullets)]
+
+
+class NoRoom:       # a graphics card that cannot take the picture: the processor looks, and does not read either
+    use_rec = True
+
+    def __call__(self, _img):
+        raise RuntimeError("out of memory")
+
+
+card = o.Engine(o.engine.params, False)
+card.gpu, card.e = True, NoRoom()
+real, o.engine = o.engine, card
+res["no_room"] = len(o.detect_careful(ip, 1280)), card.cpu_e.use_rec, card.e.use_rec
+o.engine = real
 # the careful finder on its own, then a full read: the reader still reads
 res["careful"] = len(o.detect_careful(ip, 1280)), len(o.detect_careful(ip, 350)), len(o.read(ip))
 print(json.dumps(res, ensure_ascii=False))

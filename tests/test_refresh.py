@@ -144,6 +144,94 @@ class SecondLook(unittest.TestCase):
         _w, (cards, _state) = self.look(lit, [(state["grid"], cards)], shade=90)
         self.assertEqual(sorted(c["orig"] for c in cards), sorted([t for _b, t in self.MENU] + ["戻る"]))
 
+    TALK = [([70, 700, 900, 740], "昨日の夜は雨が降りました。")]
+
+    def after(self, before, lines, shade=90, **attrs):
+        """What a read gives once the picture changed from `before` to `lines`."""
+        _w, (cards, state) = self.look(before, missed=())
+        return self.look(lines, [(state["grid"], cards)], shade=shade, **attrs)
+
+    def test_a_menu_that_opens_during_automatic_translation(self):
+        w, (cards, _state) = self.after(self.TALK, self.MENU)
+        self.assertEqual(sorted(c["orig"] for c in cards), sorted(t for _b, t in self.MENU))
+        self.assertEqual(w.careful, 1)
+
+    def test_a_word_alone_on_the_screen(self):
+        _w, (cards, _state) = self.after(self.TALK, self.MENU[1:2])
+        self.assertEqual([c["orig"] for c in cards], ["セーブ"])
+
+    def test_a_second_look_that_fails_leaves_the_first_read(self):
+        class Broken(self.Missing):
+            def detect_rect(self, crop, rect, side=1280, careful=False):
+                if careful:
+                    raise RuntimeError("out of memory")
+                return super().detect_rect(crop, rect, side)
+        w = Broken(self.MENU, [])
+        w.shade = 20
+        w._run()
+        self.assertEqual(sorted(c["orig"] for c in w.result[0]), sorted(["設定", "今日はいい天気ですね。"]))
+
+    def test_what_was_read_is_not_read_again(self):
+        """An old card where the quick finder found no line: its area is read the full way, and that is enough."""
+        page = [([170, 200 + 50 * i, 1500, 235 + 50 * i], "一覧の行その%dです。" % i) for i in range(12)]
+        reads = []
+
+        class Counting(self.Missing):
+            def read_rect(self, crop, rect, scale):
+                reads.append(list(rect))
+                return super().read_rect(crop, rect, scale)
+        _w, (cards, state) = self.look([([160, 190, 175, 196], "古い札")], missed=())
+        w = Counting(page, [(state["grid"], cards)])
+        w.shade, w.missed = 90, ()
+        w._run()
+        self.assertEqual((len(w.result[0]), w.careful), (12, 1))
+        self.assertEqual(len(reads), len({tuple(r) for r in reads}), reads)
+
+    def test_translated_cards_stay_until_the_joined_paragraph_is_translated(self):
+        import threading
+        go = threading.Event()
+
+        class Slow(Cache):
+            def __init__(self):
+                self.done = {}
+
+            def get(self, text):
+                return self.done.get(text)
+
+            def translate_batch(self, texts, on_item, *_a):
+                for i, t in enumerate(texts):
+                    if "もう" in t:
+                        go.wait(5)
+                    self.done[t] = "EN " + t
+                    on_item(i, "EN " + t)
+                asked.extend(texts)
+        asked, shown = [], []
+        para = [([70, 390 + 40 * i, 600, 424 + 40 * i], t)
+                for i, t in enumerate(["明日の試験の準備は", "もう全部終わった", "のでしょうか。"])]
+        w = self.Missing(para + self.MENU[:1], [])
+        w.shade, w.missed, w.cache = 20, ("もう全部終わった",), Slow()
+        first = w.detect_rect
+
+        def detect(crop, rect, side=1280, careful=False):
+            for _i in range(200):          # the first cards are up before the second look
+                if not careful or len(w.cache.done) >= 3:
+                    break
+                time.sleep(0.01)
+            return first(crop, rect, side, careful)
+        import time
+        w.detect_rect = detect
+        w.partial.connect(lambda cards: shown.append([c["orig"] for c in cards]))
+        threading.Timer(0.6, go.set).start()
+        w._run()
+        whole = "明日の試験の準備はもう全部終わったのでしょうか。"
+        self.assertEqual(sorted(c["orig"] for c in w.result[0]), sorted([whole, "設定"]))
+        up = [s for s in shown if "明日の試験の準備は" in s]
+        self.assertTrue(up)
+        after = shown[shown.index(up[0]):]
+        self.assertFalse([s for s in after if whole not in s and "明日の試験の準備は" not in s], after)
+        self.assertFalse([s for s in after if whole in s and "明日の試験の準備は" in s], after)
+        self.assertEqual(asked.count("設定"), 1)
+
     def test_a_small_change_gets_no_second_look(self):
         _w, (cards, state) = self.look(self.MENU, missed=())
         new = self.MENU[:2] + [([70, 390, 640, 430], "明日の準備はできましたか？")]

@@ -1534,11 +1534,11 @@ def empty_spots(areas, found, texts, card_boxes):
             if any(a[0] <= (f[0] + f[2]) / 2 <= a[2] and a[1] <= (f[1] + f[3]) / 2 <= a[3] for a in empty)]
 
 
-def missed_boxes(careful, quick):
-    """The careful finder's boxes that the quick finder's cover less than half of."""
+def missed_boxes(careful, quick, share=0.5):
+    """The careful finder's boxes that the quick finder's cover less than half (share) of."""
     def covered(b):
         return sum(max(0, min(b[2], q[2]) - max(b[0], q[0])) * max(0, min(b[3], q[3]) - max(b[1], q[1])) for q in quick)
-    return [b for b in careful if 2 * covered(b) < (b[2] - b[0]) * (b[3] - b[1])]
+    return [b for b in careful if covered(b) < share * (b[2] - b[0]) * (b[3] - b[1])]
 
 
 def unmoved(boxes, changed, width, height):

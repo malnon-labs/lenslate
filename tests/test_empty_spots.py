@@ -33,6 +33,12 @@ class EmptySpots(unittest.TestCase):
         self.assertEqual(tf.unmoved(lines, moved, 816, 624), [lines[0], lines[2]])
         self.assertEqual(tf.unmoved(lines, None, 816, 624), lines)
 
+    def test_what_the_careful_finder_adds(self):
+        quick = [[100, 100, 500, 140], [100, 200, 160, 230]]
+        half = [[100, 100, 320, 140], [100, 200, 160, 230], [100, 300, 160, 330]]
+        self.assertEqual(tf.missed_boxes(half, quick), [half[2]])
+        self.assertEqual(tf.missed_boxes(quick, half, 0.9), [quick[0]])       # it goes on where the careful one ends
+
     @staticmethod
     def seen(*boxes, same_read=False):
         return [(b, 100 if same_read else 100 + i) for i, b in enumerate(boxes)]

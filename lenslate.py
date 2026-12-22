@@ -1259,6 +1259,8 @@ class OcrPipeline(QThread):
             bands = [[0, 0, W, H]] if mask.mean() > 0.3 else tf.to_bands(tf.mask_rects(mask, W, H), W, H, lh)
             text_boxes, gate_s = [], 0.0
             known = text_boxes
+            if mask.mean() > 0.3:
+                look = [[0, 0, W, H]]
             for band in bands:
                 got, s = self.detect_rect(crop, band)
                 if got is None:
@@ -1299,15 +1301,17 @@ class OcrPipeline(QThread):
                 found += [tf.pad_box(t, W, H, (t[3] - t[1]) * 1.0, (t[3] - t[1]) * 0.5) for t in got]
                 known = list(known) + got
             rects = tf.merge_boxes(found + small)
-            look = big
+            look = look or big
             # old cards inside the big area are read again (or dropped if their text is gone) - and so are the ones
             # in the small areas, as before this step (they used to be put back among the kept cards here: read
             # again, nothing found, and the card stayed for good; a button got one more card on every refresh)
             kept = [dict(c) for c, b in zip(base_cards, boxes) if not any(tf._hit(b, r) for r in big + small)]
             dropped = len(base_cards) - len(kept)
+        if churn or cfgmod.get("ocr.reading") == "ultrafast":
+            look = []
         dbg("base=%s changed=%s gate=%.2fs rects=%s kept=%d dropped=%d" % (
             base_i, None if mask is None else int(mask.sum()), gate_s, rects, len(kept), dropped))
-        if not rects:
+        if not rects and not look:
             # nothing worth reading: keep the cards (minus text that disappeared)
             if LOG is not None:
                 LOG.record({"kind": "gated", "base": base_i, "changed_cells": None if mask is None else int(mask.sum()),
@@ -1359,6 +1363,7 @@ class OcrPipeline(QThread):
         work = queue.Queue()
         replaced = {}    # id -> card of this read that the second look read again
         again = []       # the areas of the second look
+        under = {}       # id of a card of the second look -> the translated cards that stay up until it is translated
         stream = cfgmod.get("translator.stream")
         placeholder = cfgmod.get("overlay.placeholder")
         # until its own area has been read, an old card stays up (areas are read one by one, smallest first: the
@@ -1367,6 +1372,11 @@ class OcrPipeline(QThread):
             pending[("old", id(o))] = o
 
         first = []
+
+        def there(c):
+            """(lock held) A translation has come: the cards that stood in for it go."""
+            for o in under.pop(id(c), ()):
+                pending.pop(("under", id(o)), None)
 
         def show():
             with lock:
@@ -1394,6 +1404,7 @@ class OcrPipeline(QThread):
                         if id(c) not in replaced:
                             cards.append(c)
                         pending.pop(id(c), None)
+                        there(c)
                     self.cache.put(c["orig"], tr)
                     show()
 
@@ -1405,6 +1416,7 @@ class OcrPipeline(QThread):
                     with lock:
                         if id(batch[i]) in replaced:
                             return
+                        there(batch[i])
                         pending[id(batch[i])] = dict(batch[i], tr=so_far.strip() + " …")
                     show()
                 try:
@@ -1428,23 +1440,29 @@ class OcrPipeline(QThread):
             spot is never looked at again, so セーブ on a full-screen menu stayed untranslated for good, 2026-12-22.)"""
             nonlocal known, secs
             yield from list(rects)
-            if not look or churn or self.cancelled or cfgmod.get("ocr.reading") == "ultrafast":
+            if not look or self.cancelled:
                 return
             found = []
             for r in look:
-                got, s = self.detect_rect(crop, r, side=min(1920, max(r[2] - r[0], r[3] - r[1])), careful=True)
+                try:
+                    got, s = self.detect_rect(crop, r, side=min(1920, max(r[2] - r[0], r[3] - r[1])), careful=True)
+                except Exception as e:  # noqa: BLE001 - what was read stands without it
+                    dbg("second look failed: %s" % e)
+                    return
                 if got is None:
                     return
                 secs += s
                 found += got
-            missed = tf.missed_boxes(found, known)
+            seen = list(known) + [ln["box"] for ln in lines] + [rect_box(c["rect"]) for c in kept]
+            junk = [j[0] for j in self.junk]
+            missed = [t for t in tf.missed_boxes(found, seen) if not tf.is_empty_spot(t, junk)]
             dbg("second look: %d box(es) the quick finder missed" % len(missed))
             if missed:
                 # with the cards they touch: a line missed inside a paragraph belongs to its card
                 again.extend(tf.merge_boxes(tf.grow_rects(
                     [tf.pad_box(t, W, H, (t[3] - t[1]) * 1.0, (t[3] - t[1]) * 0.5) for t in missed],
                     [b["box"] for b in blocks], W, H)))
-                known = found + tf.missed_boxes(known, found)
+                known = found + tf.missed_boxes(known, found, 0.9)
                 rects.extend(again)
                 yield from list(again)
         gray = None    # the picture in grey levels, for the text boxes the cards stay in (tf.find_panel)
@@ -1499,12 +1517,9 @@ class OcrPipeline(QThread):
                         dbg("notification text left out: %s" % " | ".join(ln["text"] for ln in drop)[:200])
                         self.notif_boxes += [ln["box"] for ln in drop]
                         got = [ln for ln in got if not any(ln is d for d in drop)]
-                if rect in again:     # what was read there first makes way
-                    with lock:
-                        for c in [c for c in made if tf._hit(rect_box(c["rect"]), rect)]:
-                            replaced[id(c)] = c
-                            pending.pop(id(c), None)
-                        cards[:] = [c for c in cards if id(c) not in replaced]
+                before = []           # the cards of the first look here
+                if rect in again:
+                    before = [c for c in made if tf._hit(rect_box(c["rect"]), rect)]
                     lines[:] = [ln for ln in lines if not tf._hit(ln["box"], rect)]
                     blocks[:] = [b for b in blocks if not tf._hit(b["box"], rect)]
                 lines += got
@@ -1518,6 +1533,10 @@ class OcrPipeline(QThread):
                     x1, y1, x2, y2 = [int(round(v)) for v in b["box"]]
                     rect_q = QRect(x1, y1, max(1, x2 - x1), max(1, y2 - y1)).intersected(crop.rect())
                     here.append(rect_q)
+                    same = next((c for c in before if c["orig"] == b["text"] and c["rect"].intersects(rect_q)), None)
+                    if same is not None:      # read the same again: its card (or the wait for its translation) stays
+                        before = [c for c in before if c is not same]
+                        continue
                     if b["score"] < WEAK_SCORE:
                         # A doubtful reading where a confident card stood: the text did not change, its look did
                         # (a button under the mouse lights up and glows - "Back" came back as "Lu San"). The card
@@ -1556,6 +1575,13 @@ class OcrPipeline(QThread):
                             cards.append(made[-1])
                 misses += new
                 with lock:
+                    for o in before:         # what was read there first makes way
+                        replaced[id(o)] = o
+                        pending.pop(id(o), None)
+                        for c in [c for c in new if o.get("tr") and not placeholder and c["rect"].intersects(o["rect"])]:
+                            under.setdefault(id(c), []).append(o)
+                            pending["under", id(o)] = o
+                    cards[:] = [c for c in cards if id(c) not in replaced]
                     for c in new:
                         if c.get("grew_from"):   # typed out further: the old translation stays up until the new one
                             pending[id(c)] = dict(c, tr=c["grew_from"].rstrip(" …") + " …")
@@ -1574,6 +1600,8 @@ class OcrPipeline(QThread):
             with lock:
                 for o in gone:
                     pending.pop(("old", id(o)), None)
+                for k in [k for k in pending if isinstance(k, tuple) and k[0] == "under"]:
+                    del pending[k]
         if self.scale is None:   # the region's scale from now on: 2x if most of its text is small
             hs = sorted(r["box"][3] - r["box"][1] for r in tf.merge_rows(lines) if tf.LETTER.search(r["text"]))
             self.scale = 2.0 if hs and hs[len(hs) // 2] < tf.SMALL_TEXT else 1.0
