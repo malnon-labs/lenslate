@@ -12,7 +12,7 @@ import unittest
 from unittest import mock
 from http.server import ThreadingHTTPServer
 
-from tests import ROOT  # noqa: F401 - sets up the scratch folders first
+from tests import ROOT, WIN  # noqa: F401 - sets up the scratch folders first
 import config as cfgmod
 import hookserve
 
@@ -171,7 +171,8 @@ class ServerTests(unittest.TestCase):
             made = cfgmod.hook_token()
         self.assertRegex(made, r"\A[A-Za-z0-9_-]{24}\Z")
         self.assertEqual(cfgmod.hook_token(), made)
-        self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
+        if not WIN:
+            self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
         self.assertEqual([n for n in os.listdir(cfgmod.CONFIG_DIR) if n.startswith("hook-token.")], [])
 
     def test_processes_starting_together_get_the_same_password(self):
@@ -203,7 +204,8 @@ class ServerTests(unittest.TestCase):
         t = cfgmod.hook_token()
         self.assertGreaterEqual(len(t), 16)
         self.assertEqual(cfgmod.hook_token(), t)
-        self.assertEqual(os.stat(os.path.join(cfgmod.CONFIG_DIR, "hook-token")).st_mode & 0o777, 0o600)
+        if not WIN:
+            self.assertEqual(os.stat(os.path.join(cfgmod.CONFIG_DIR, "hook-token")).st_mode & 0o777, 0o600)
 
     def test_preflight_from_a_game_page_is_allowed(self):
         st, _b, r = self.req("OPTIONS", "/k/%s/g/x/batch" % cfgmod.hook_token(), None, {"Origin": "file://"})

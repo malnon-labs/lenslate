@@ -24,7 +24,7 @@ import i18n
 NAMES = {
     "lenslate", "Gemma", "PLaMo", "Translate", "quickmt", "OPUS", "Sugoi", "Qwen", "LFM", "Hunyuan", "MT",
     "Hy", "VL", "EN", "JP", "uncensored", "Google", "DeepL", "Bing", "Yandex", "Ollama", "NVIDIA", "AMD", "Intel",
-    "Ryzen", "GeForce", "RTX", "Radeon", "Arc", "Vulkan", "CUDA", "llama", "cpp", "server", "Hugging", "Face", "GPU",
+    "Ryzen", "Core", "Series", "Processor", "GeForce", "RTX", "Radeon", "Arc", "Vulkan", "CUDA", "llama", "cpp", "server", "Hugging", "Face", "GPU",
     "CPU", "OCR", "RAM", "VRAM", "GB", "MB", "ms", "KDE", "Plasma", "X11", "Wayland", "GNOME", "Cinnamon", "Xfce",
     "MATE", "Hyprland", "Sway", "niri", "i3", "KWin", "Ctrl", "Alt", "Shift", "Super", "Meta", "Esc", "Unity",
     "Left", "Right", "Up", "Down", "Menu",     # key names as the desktop writes them; "Menu" is Portuguese too

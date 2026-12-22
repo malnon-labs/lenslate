@@ -221,8 +221,8 @@ class Erase(unittest.TestCase):
                 return patch
         path = os.path.join(SCRATCH, "erase-stage.qml")
         with open(path, "w") as f:
-            f.write('import QtQuick\nimport "file://%s"\nRectangle { width: 1400; height: 900; color: "red"\n'
-                    '  Cards { objectName: "cards" } }\n' % ROOT)
+            f.write('import QtQuick\nimport "%s"\nRectangle { width: 1400; height: 900; color: "red"\n'
+                    '  Cards { objectName: "cards" } }\n' % QUrl.fromLocalFile(ROOT).toString())
         view = QQuickView()
         view.engine().addImageProvider("lenslate", P())
         view.setSource(QUrl.fromLocalFile(path))

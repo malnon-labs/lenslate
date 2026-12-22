@@ -10,7 +10,7 @@ from unittest import mock
 
 import numpy as np
 
-from tests import ROOT
+from tests import linux_only, ROOT
 import batch
 import gapsplit
 import hooks
@@ -91,6 +91,7 @@ class SmallFixes(unittest.TestCase):
         self.assertLessEqual(len(n.lang_of), nm.MAX_COUNTED)
         self.assertIn(many[-1], n.counts)
 
+    @linux_only("install.sh")
     def test_uninstall_leaves_nothing_that_points_at_the_removed_app(self):
         home = temp_dir(self)
         data = os.path.join(home, ".local", "share")

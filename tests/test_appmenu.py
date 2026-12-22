@@ -2,11 +2,12 @@
 import os
 import unittest
 
-from tests import SCRATCH
+from tests import linux_only, SCRATCH
 
 import appmenu
 
 
+@linux_only("the AppImage's app menu entry")
 class AppMenu(unittest.TestCase):
     def setUp(self):
         self.img = os.path.join(SCRATCH, "my apps", "lenslate-0.2.0-x86_64.AppImage")   # a folder with a space

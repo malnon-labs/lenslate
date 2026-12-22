@@ -8,7 +8,7 @@ import time
 import tomllib
 import unittest
 
-from tests import ROOT
+from tests import as_linux, linux_only, ROOT, SCRATCH, WIN
 import config as cfgmod
 
 
@@ -25,6 +25,9 @@ def fresh_config(test, text=None):
         with open(cfgmod.CONFIG_PATH, "w") as f:
             f.write(text)
         cfgmod._cache["mtime"] = object()
+
+
+ODD = "a#b%c" if WIN else "a#b?c"      # (Windows has no ? in names)
 
 
 class Config(unittest.TestCase):
@@ -56,11 +59,13 @@ class Config(unittest.TestCase):
         self.assertEqual((cfgmod.get("overlay.opacity"), cfgmod.get("translator.language")), (0.5, "Spanish"))
 
     def test_50_an_empty_xdg_variable_is_like_an_unset_one(self):
-        env = dict(os.environ, XDG_CONFIG_HOME="", XDG_DATA_HOME="", XDG_CACHE_HOME="", HOME="/home/nobody-here")
+        home = os.path.join(SCRATCH, "nobody-here") if WIN else "/home/nobody-here"
+        env = dict(os.environ, XDG_CONFIG_HOME="", XDG_DATA_HOME="", XDG_CACHE_HOME="", HOME=home, APPDATA=home,
+                   LOCALAPPDATA=home)
         code = "import config, names; print(config.CONFIG_DIR, config.DATA_DIR, config.CACHE_DIR, names.NAMES_DIR)"
         out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, check=True)
         for path in out.stdout.split():
-            self.assertTrue(path.startswith("/home/nobody-here/"), path)
+            self.assertTrue(path.startswith(home + os.sep), path)
 
 
 if __name__ == "__main__":
@@ -78,7 +83,7 @@ class Daemon(unittest.TestCase):
                     "print(d, oct(os.stat(d).st_mode & 0o777), lenslate.SOCK == gui.SOCK, "
                     "os.path.dirname(lenslate.SOCK) == d, lenslate.RUNTIME == d)")
             out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True)
-            self.assertEqual(out.stdout.split()[1:], ["0o700", "True", "True", "True"], out.stdout + out.stderr)
+            self.assertEqual(out.stdout.split()[1:], ["0o777", "True", "False", "True"] if WIN else ["0o700", "True", "True", "True"], out.stdout + out.stderr)
             self.assertTrue(out.stdout.startswith(cfgmod.CACHE_DIR), out.stdout)
 
     def test_5_only_the_current_areas_picture_is_kept(self):
@@ -936,6 +941,7 @@ class Desktop(unittest.TestCase):
     def test_53_one_unreadable_nvidia_figure_keeps_the_card(self):
         import types
         import hwcheck
+        as_linux(self)
         real = hwcheck.shutil.which, hwcheck.subprocess.run, hwcheck.glob.glob
         self.addCleanup(lambda: (setattr(hwcheck.shutil, "which", real[0]), setattr(hwcheck.subprocess, "run", real[1]),
                                  setattr(hwcheck.glob, "glob", real[2])))
@@ -1057,7 +1063,7 @@ class Files(unittest.TestCase):
     def test_46_a_dictionary_in_a_folder_with_a_hash_or_question_mark(self):
         import sqlite3
         import dictionary
-        folder = os.path.join(self.dir, "a#b?c")
+        folder = os.path.join(self.dir, ODD)
         os.makedirs(folder)
         path = os.path.join(folder, "d.db")
         db = sqlite3.connect(path)
@@ -1066,9 +1072,10 @@ class Files(unittest.TestCase):
         db.close()
         got = dictionary.SqlDict(path, "ja")
         self.assertEqual(got.db.execute("select name from sqlite_master").fetchall(), [("t",)])
-        self.assertEqual(os.listdir(self.dir), ["a#b?c"])
+        self.assertEqual(os.listdir(self.dir), [ODD])
 
 
+@linux_only("AppImage")
 class Packaging(unittest.TestCase):
     def setUp(self):
         import tempfile
@@ -1199,6 +1206,7 @@ class Security(unittest.TestCase):
         self.assertEqual(llm.port_owner(8080, (path,)), 4242)
         self.assertIsNone(llm.port_owner(8081, (path,)))
 
+    @linux_only("reads /proc")
     def test_S12_only_lenslates_own_runner_is_ever_stopped(self):
         import llm
         own = subprocess.Popen(["sh", "-c", "sleep 5; true", "lenslate-runner"])

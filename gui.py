@@ -337,6 +337,7 @@ def language_picker(combo):
         note.setText("<span style='color:%s'>%s</span>" % (theme.color("danger_text"), "<br>".join(lines)))
         note.setVisible(True)
     combo.currentIndexChanged.connect(update)
+    combo.setAccessibleName(_("Window language"))      # (the form names the box around it)
     update()
     box.combo, box.note = combo, note
     return box

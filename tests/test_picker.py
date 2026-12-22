@@ -17,8 +17,8 @@ class Picker(unittest.TestCase):
         from PySide6.QtQuick import QQuickItem, QQuickView
         path = os.path.join(SCRATCH, "picker-stage.qml")
         with open(path, "w") as f:
-            f.write('import QtQuick\nimport "file://%s"\nItem { width: 800; height: 600\n'
-                    '  Picker { objectName: "p" } }\n' % ROOT)
+            f.write('import QtQuick\nimport "%s"\nItem { width: 800; height: 600\n'
+                    '  Picker { objectName: "p" } }\n' % QUrl.fromLocalFile(ROOT).toString())
         cls.view = QQuickView()
         cls.view.setSource(QUrl.fromLocalFile(path))
         assert not cls.view.errors(), cls.view.errors()

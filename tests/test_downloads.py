@@ -7,6 +7,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from tests import ROOT  # noqa: F401 - sets up the scratch folders first
+import plat
 import models
 
 DATA = bytes(range(256)) * 4096          # 1 MiB of known bytes
@@ -147,10 +148,9 @@ class DownloadTests(unittest.TestCase):
         self.assertEqual(self.content(), DATA)
 
     def test_two_downloads_of_one_file_cannot_run_at_once(self):
-        import fcntl
         os.makedirs(os.path.dirname(self.dest))
         with open(self.dest + ".lock", "w") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
+            plat.lock(lock)
             with self.assertRaises(RuntimeError) as cm:
                 self.get()
         self.assertIn("already being downloaded", str(cm.exception))

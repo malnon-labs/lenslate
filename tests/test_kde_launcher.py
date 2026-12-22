@@ -8,12 +8,13 @@ import sys
 import tempfile
 import unittest
 
-from tests import ROOT
+from tests import linux_only, ROOT
 
 BUILD = os.path.join(ROOT, "packaging", "build-launcher.sh")
 
 
 @unittest.skipUnless(shutil.which("gcc") or shutil.which("cc"), "no C compiler")
+@linux_only("KDE's capture permission")
 class Launcher(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -54,6 +55,7 @@ class Launcher(unittest.TestCase):
         self.assertEqual((no_user_site, own), (0, "own module"))    # pip --user packages are seen
 
 
+@linux_only("KDE's capture permission")
 class Wrapper(unittest.TestCase):
     """The `lenslate` command install.sh writes, when the system's Python changed since the launcher was made."""
 
