@@ -36,6 +36,7 @@ def _sig(fn, res, *args):
 _sig(u32.GetForegroundWindow, w.HWND)
 _sig(u32.GetAncestor, w.HWND, w.HWND, w.UINT)
 _sig(u32.EnumWindows, w.BOOL, WNDENUMPROC, w.LPARAM)
+_sig(u32.FindWindowExW, w.HWND, w.HWND, w.HWND, w.LPCWSTR, w.LPCWSTR)
 _sig(u32.IsWindow, w.BOOL, w.HWND)
 _sig(u32.IsWindowVisible, w.BOOL, w.HWND)
 _sig(u32.IsIconic, w.BOOL, w.HWND)
@@ -213,9 +214,12 @@ def windows_above(wid):
 
 def notification_rects():
     """Windows' own notifications (toasts) on screen now."""
-    out = []
-    for wid in _windows():
-        if _class(wid) == "Windows.UI.Core.CoreWindow" and _seen(wid) and _program(wid).lower() == TOAST_PROGRAM:
+    out, wid = [], None
+    while True:        # (EnumWindows leaves these windows out; asking for their class finds them)
+        wid = u32.FindWindowExW(None, wid, "Windows.UI.Core.CoreWindow", None)
+        if not wid:
+            break
+        if _seen(wid) and _program(wid).lower() == TOAST_PROGRAM:
             g = frame(wid)
             if g is not None and g[2] > 1 and g[3] > 1:
                 out.append(g)
@@ -546,7 +550,7 @@ def notify(text, heading="lenslate", icon=None, seconds=6):
         d.icon = d.icon or u32.LoadIconW(None, 32512)
         d.balloon = d.icon
         d.tip, d.title, d.info = "lenslate", heading[:63], text[:255]
-        d.info_flags = 0x4 | 0x10            # our own icon, no sound
+        d.info_flags = 0x4 | 0x20 | 0x10     # our own icon, in the large size (refused without saying so), no sound
         return bool(sh32.Shell_NotifyIconW(1 if _NOTE[0] else 0, byref(d)) or sh32.Shell_NotifyIconW(0, byref(d)))
 
     def hide(mine):
