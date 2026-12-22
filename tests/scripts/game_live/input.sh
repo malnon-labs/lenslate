@@ -9,6 +9,8 @@
 #   input.sh hold CODE SECONDS   hold a key
 # Pointer facts measured 2026-11-12 (ydotool 1.0.4, Plasma 6 Wayland): `mousemove -a` only reaches 0,0 reliably,
 # and a relative move travels TWICE the number given. So: go to the corner, then move by half the target.
+# 2026-12-22: 0,0 can be the second monitor's corner, and KWin keeps the pointer on its monitor when a move points
+# outside: so go left first, then to the corner.
 # `kdotool getmouselocation` does not follow these moves while a game has the pointer: check with a screenshot.
 set -e
 case "$1" in
@@ -17,7 +19,7 @@ case "$1" in
     [ -n "$w" ] || { echo "no window matches $2"; exit 1; }
     kdotool windowactivate "$w"; echo "$w" ;;
   move|click)
-    ydotool mousemove -a -x 0 -y 0 >/dev/null; sleep 0.15
+    ydotool mousemove -x -4000 -y 0 >/dev/null; sleep 0.1; ydotool mousemove -x -4000 -y -4000 >/dev/null; sleep 0.15
     ydotool mousemove -x $(( $2 / 2 )) -y $(( $3 / 2 )) >/dev/null; sleep 0.25
     if [ "$1" = click ]; then ydotool click 0xC0 >/dev/null; fi ;;
   key)
