@@ -48,7 +48,7 @@ class OcrEngine(unittest.TestCase):
         self.assertEqual(self.res["ichi"], ["一緒に", "一緒に", "緒に学", "緒に学"])
 
     def test_a_dash_before_a_list_item_is_no_ichi(self):
-        self.assertEqual(self.res["bullets"], ["装備", "設定", "魔法", "私は行く", "日記"])
+        self.assertEqual(self.res["bullets"], ["装備", "設定", "魔法", "私は行く", "日記", "行くぞ", "言っておくが", "部屋へ"])
 
     def test_the_careful_finder_never_reads_on_the_processor_either(self):
         self.assertEqual(self.res["no_room"], [3, True, True])

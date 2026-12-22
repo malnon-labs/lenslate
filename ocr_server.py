@@ -340,10 +340,10 @@ def _stroke_before(gray, box):
     return a + int(run[0]) if flat and near and 0.5 * h <= len(run) <= 1.1 * h else None
 
 
-# what follows a 一 that opens a line. Not any kanji: "- 装備" and "―私は" look the same to the reader
-_AFTER_ICHI = "[緒人度番回日月年部体般生瞬歩方匹枚本個杯冊台軒階段層撃行件息口致定覧切種群発目点帯族式刻晩夜夏冬週時分秒言例因旦応流品等級対面見読]"
-
-
+# what follows a 一 that opens a line. Only what hardly ever opens a line without it: "- 日記" and "―行くぞ" look the same
+_AFTER_ICHI = ("(?:[緒般瞬匹枚個杯冊致覧旦応]|度(?!胸)|人(?![間々類形])|番(?![号組犬])|階(?![段層級])|歩(?![くいきけ道])|日[中目]|回目"
+               "|年[前間後中]|週間|晩中|秒[で間後]|刻[もをの]|部(?![屋下長活隊門])|体(?:何|どう|誰|化|感)|方的|段と|時[的間期]"
+               "|切[のれ合]|生懸命|言で|目惚)")
 _ICHI_LOST = re.compile("-?" + _AFTER_ICHI)
 
 

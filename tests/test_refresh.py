@@ -187,6 +187,40 @@ class SecondLook(unittest.TestCase):
         self.assertEqual((len(w.result[0]), w.careful), (12, 1))
         self.assertEqual(len(reads), len({tuple(r) for r in reads}), reads)
 
+    def test_an_unchanged_card_beside_the_missed_word_keeps_all_its_lines(self):
+        """The second look's area reached over the first line of a dialogue that had not changed (review 2026-12-22)."""
+        talk = [([70, 700 + 40 * i, 900, 734 + 40 * i], t)
+                for i, t in enumerate(["昨日の夜は雨が", "ずっと降っていて", "とても寒かったです。"])]
+        whole = "昨日の夜は雨がずっと降っていてとても寒かったです。"
+        _w, (cards, state) = self.look(talk, missed=())
+        self.assertEqual([c["orig"] for c in cards], [whole])
+        w = self.Missing(talk + [([70, 588, 400, 683], "セーブ")], [(state["grid"], cards)])
+        w.shade = 20
+        plain = w.grab
+
+        def grab():            # another picture above the dialogue
+            img = plain()
+            p = QPainter(img)
+            p.fillRect(QRect(0, 0, W, 560), QColor(120, 90, 60))
+            p.end()
+            return img
+        w.grab = grab
+        w._run()
+        self.assertEqual(w.careful, 1)
+        self.assertEqual(sorted(c["orig"] for c in w.result[0]), sorted([whole, "セーブ"]))
+
+    def test_the_first_cards_come_back_when_the_joined_text_gets_no_translation(self):
+        class Refuses(Cache):
+            def get(self, text):
+                return None if "もう" in text else "EN " + text
+        para = [([70, 390 + 40 * i, 600, 424 + 40 * i], t)
+                for i, t in enumerate(["明日の試験の準備は", "もう全部終わった", "のでしょうか。"])]
+        w = self.Missing(para, [])
+        w.shade, w.missed, w.cache = 20, ("もう全部終わった",), Refuses()
+        w._run()
+        self.assertEqual("".join(c["orig"] for c in sorted(w.result[0], key=lambda c: c["rect"].y())),
+                         "明日の試験の準備はのでしょうか。")
+
     def test_translated_cards_stay_until_the_joined_paragraph_is_translated(self):
         import threading
         go = threading.Event()

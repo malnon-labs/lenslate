@@ -1433,7 +1433,7 @@ class OcrPipeline(QThread):
         worker = threading.Thread(target=translator, daemon=True)
         worker.start()
         lines, blocks, secs = [], [], 0.0
-        made = []      # the cards of this read, translated or not
+        made = list(kept)      # the cards of this picture, translated or not
 
         def areas():
             """The areas to read; then, their cards being up, those with text the quick finder missed. (An unchanged
@@ -1461,7 +1461,7 @@ class OcrPipeline(QThread):
                 # with the cards they touch: a line missed inside a paragraph belongs to its card
                 again.extend(tf.merge_boxes(tf.grow_rects(
                     [tf.pad_box(t, W, H, (t[3] - t[1]) * 1.0, (t[3] - t[1]) * 0.5) for t in missed],
-                    [b["box"] for b in blocks], W, H)))
+                    [b["box"] for b in blocks] + [rect_box(c["rect"]) for c in kept], W, H)))
                 known = found + tf.missed_boxes(known, found, 0.9)
                 rects.extend(again)
                 yield from list(again)
@@ -1601,7 +1601,7 @@ class OcrPipeline(QThread):
                 for o in gone:
                     pending.pop(("old", id(o)), None)
                 for k in [k for k in pending if isinstance(k, tuple) and k[0] == "under"]:
-                    del pending[k]
+                    cards.append(pending.pop(k))       # no translation came for what was to replace it
         if self.scale is None:   # the region's scale from now on: 2x if most of its text is small
             hs = sorted(r["box"][3] - r["box"][1] for r in tf.merge_rows(lines) if tf.LETTER.search(r["text"]))
             self.scale = 2.0 if hs and hs[len(hs) // 2] < tf.SMALL_TEXT else 1.0

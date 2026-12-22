@@ -68,10 +68,11 @@ cut = [{"box": [93.0, 18.0, 490.0, 60.0], "text": "-緒に学校へ行きまし�
 res["ichi"] = [ln["text"][:3] for ln in o.add_lost_ichi(ip, cut)]
 # list items and a dialogue dash: no 一
 lp = os.path.join(out, "list.png")
-im2 = Image.new("RGB", (500, 330), (16, 20, 24))
+im2 = Image.new("RGB", (500, 510), (16, 20, 24))
 d = ImageDraw.Draw(im2)
 bullets = []
-for i, (t, wide, gap) in enumerate((("装備", 20, 12), ("設定", 26, 12), ("魔法", 26, 6), ("私は行く", 30, 3), ("日記", 26, 14))):
+for i, (t, wide, gap) in enumerate((("装備", 20, 12), ("設定", 26, 12), ("魔法", 26, 6), ("私は行く", 30, 3), ("日記", 26, 4), ("行くぞ", 26, 4),
+                                     ("言っておくが", 28, 4), ("部屋へ", 26, 4))):
     d.text((110, 10 + 60 * i), t, font=f, fill=(240, 240, 240))
     d.line((110 - gap - wide, 30 + 60 * i, 110 - gap, 30 + 60 * i), fill=(240, 240, 240), width=2)
     bullets.append({"box": [108.0, 8.0 + 60 * i, 112.0 + 32 * len(t), 50.0 + 60 * i], "text": t, "score": 0.99})
