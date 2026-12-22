@@ -64,8 +64,7 @@ def runtime_dir():
     if d:
         return d
     d = os.path.join(CACHE_DIR, "run")
-    os.makedirs(d, mode=0o700, exist_ok=True)
-    os.chmod(d, 0o700)
+    plat.private_dir(d)
     return d
 
 
@@ -656,8 +655,7 @@ def migrate():
 def make_private(path):
     """A folder only the user may open (0700), made if needed: what lenslate keeps of the screen's text goes there."""
     try:
-        os.makedirs(path, mode=0o700, exist_ok=True)
-        os.chmod(path, 0o700)       # also one an older version left open to others
+        plat.private_dir(path)
     except OSError as e:
         print("lenslate: could not make %s private: %s" % (path, e), flush=True)
 
@@ -780,6 +778,22 @@ def current_level():
             return n
     return "custom"
 PRESET_ORDER = ("nogpu", "balanced", "fastest")
+# what is said differently on Windows (its desktop is known, so no list of desktops)
+HELP_WINDOWS = {
+    "overlay.show": ("all: every translation in the area. pointer: only the translation under the mouse pointer, the "
+                     "rest of the screen stays as the game drew it."),
+    "overlay.card_bar": ("Rest the mouse pointer on a card for half a second and a small bar shows above it: Again, "
+                           "Auto, Original (the text it was translated from), Copy, Read aloud, Fix (correct it right "
+                           "there) and Hide. Only the bar takes clicks; it goes when the pointer leaves."),
+    "capture.ignore_notifications": ("A notification that pops up inside the area (a chat message, a download "
+                                       "finished) is not read or translated: that spot is covered before reading. Only "
+                                       "matters when the area is read from the screen; a game window's own picture "
+                                       "never has them."),
+}
+HELP_ELSEWHERE = {_key: BY_KEY[_key].help for _key in HELP_WINDOWS}      # (the catalogs hold both)
+if plat.WIN:
+    for _key, _help in HELP_WINDOWS.items():
+        BY_KEY[_key].help = _help
 BY_KEY["general.preset"].choices = tuple(PRESET_ORDER) + ("custom",)   # one list: a new preset is always valid
 import i18n as _i18n  # noqa: E402 - no import cycle: i18n reads config only inside functions
 # one list of window languages (i18n.LANGS): a language added there was shown in the picker but refused here

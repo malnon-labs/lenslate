@@ -130,8 +130,10 @@ def background(wid):
 
 
 def _overlay(wid):
-    """Something drawn over everything that clicks go through (lenslate's cards, a graphics driver's overlay)."""
-    return bool(u32.GetWindowLongPtrW(wid, GWL_EXSTYLE) & WS_EX_TRANSPARENT)
+    """Something drawn over the game that is not a window to the player: lenslate's own (the bar on the cards covered the
+    game for lenslate, so the cards went away, then the bar, then all came back, twice a second), and whatever clicks
+    go through (a graphics driver's overlay)."""
+    return wid in _OWN or bool(u32.GetWindowLongPtrW(wid, GWL_EXSTYLE) & WS_EX_TRANSPARENT)
 
 
 def _windows():
@@ -232,6 +234,11 @@ def compositing():
 def raise_window(wid):
     """On top of the others again, without taking the focus."""
     u32.SetWindowPos(wid, w.HWND(-1), 0, 0, 0, 0, 0x1 | 0x2 | 0x10 | 0x200)   # NOSIZE NOMOVE NOACTIVATE NOOWNERZORDER
+
+
+def allow_focus():
+    """Let another of lenslate's processes take the focus for the window it opens now."""
+    u32.AllowSetForegroundWindow(w.DWORD(0xFFFFFFFF))
 
 
 def focus_window(wid):

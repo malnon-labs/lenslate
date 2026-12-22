@@ -71,8 +71,8 @@ def check_capture():
     if ls.X11:
         img = ls.x_image(ls.xb.grab_root())
         if img.isNull():
-            return FAIL, "X11: the screen could not be read"
-        return OK, "X11, %d x %d" % (img.width(), img.height())
+            return FAIL, "the screen could not be read"
+        return OK, "%s, %d x %d" % ("Windows" if ls.WIN else "X11", img.width(), img.height())
     if not shutil.which("kdotool"):
         return FAIL, "KDE: kdotool is not installed (lenslate cannot find the game window)"
     win = ls.active_window()
@@ -90,7 +90,7 @@ def check_capture():
 def check_layershell():
     import lenslate as ls
     if ls.X11:
-        return SKIP, "not needed on X11"
+        return SKIP, "not needed on %s" % ("Windows" if ls.WIN else "X11")
     why = layershell_missing()
     if not why:
         return OK, "installed"

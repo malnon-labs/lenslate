@@ -26,7 +26,8 @@ import config as cfgmod
 import plat
 
 DIR = os.path.join(cfgmod.DATA_DIR, "voices")
-PIPER_URL = "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_x86_64.tar.gz"
+PIPER_URL = ("https://github.com/rhasspy/piper/releases/download/2023.11.14-2/"
+             + ("piper_windows_amd64.zip" if plat.WIN else "piper_linux_x86_64.tar.gz"))
 HF = "https://huggingface.co/rhasspy/piper-voices/resolve/main/"
 VOICES = {   # target language code -> (voice name, path on the hub)
     "en": ("en_US-lessac-low", "en/en_US/lessac/low/"),
@@ -40,7 +41,8 @@ VOICES = {   # target language code -> (voice name, path on the hub)
 # from the files as downloaded on 2026-11-29 (Piper's release, the small .json files). A file that does not match is
 # refused and deleted. The hub's listing of the .onnx files agrees with what was downloaded.
 PINS = {
-    PIPER_URL: "a50cb45f355b7af1f6d758c1b360717877ba0a398cc8cbe6d2a7a3a26e225992",
+    PIPER_URL: ("f3c58906402b24f3a96d92145f58acba6d86c9b5db896d207f78dc80811efcea" if plat.WIN else   # (2026-12-22)
+                "a50cb45f355b7af1f6d758c1b360717877ba0a398cc8cbe6d2a7a3a26e225992"),
     HF + "en/en_US/lessac/low/en_US-lessac-low.onnx": "f7d01dde371555732c4c314111ac79672b1a5ce2fc19266ab42178fd8df7f375",
     HF + "en/en_US/lessac/low/en_US-lessac-low.onnx.json": "45754dfdebb3b8661c3fc564713772deec6e064feeb5b4e9594857dc7305193a",
     HF + "es/es_ES/davefx/medium/es_ES-davefx-medium.onnx": "d2c9224e122321aac3c33343957fff4d0f465226cb74c66b0f520ca3f8c0dd07",
@@ -57,7 +59,7 @@ def model_card(code):
 
 
 def piper_path(base=None):
-    p = os.path.join(base or DIR, "piper", "piper")
+    p = os.path.join(base or DIR, "piper", "piper.exe" if plat.WIN else "piper")
     return p if os.access(p, os.X_OK) else None
 
 
@@ -152,9 +154,14 @@ def install(code, base=None, opener=urllib.request.urlopen, say=print, pins=None
         with tempfile.TemporaryDirectory() as tmp:
             tgz = os.path.join(tmp, "piper.tar.gz")
             say("  sha256 %s" % _get(PIPER_URL, tgz, opener, 80 << 20, pins.get(PIPER_URL)))
-            with tarfile.open(tgz) as t:
-                check_members(t)
-                t.extractall(base, filter="data")   # no absolute paths, no links out of the folder
+            if plat.WIN:
+                import zipfile
+                with zipfile.ZipFile(tgz) as z:      # (extractall drops drive letters and ..)
+                    z.extractall(base)
+            else:
+                with tarfile.open(tgz) as t:
+                    check_members(t)
+                    t.extractall(base, filter="data")   # no absolute paths, no links out of the folder
         if not piper_path(base):
             raise ValueError("the Piper download has no 'piper' program")
     name, path = VOICES[code]
@@ -170,6 +177,8 @@ def synth_command(code, wav, base=None):
 
 
 def player(which=shutil.which):
+    if plat.WIN:
+        return [plat.python(), "-I", "-c", "import sys, winsound; winsound.PlaySound(sys.argv[1], winsound.SND_FILENAME)"]
     for tool, args in (("paplay", []), ("pw-play", []), ("aplay", ["-q"])):
         if which(tool):
             return [tool] + args
@@ -210,7 +219,8 @@ def say(text, code, base=None, which=shutil.which, run=subprocess.run, popen=sub
     folder = tempfile.mkdtemp(prefix="lenslate-voice-")   # this sentence's own until it plays
     wav = os.path.join(folder, "say.wav")
     try:
-        r = run(synth_command(code, wav, base), input=text.encode("utf-8"), capture_output=True, timeout=120)
+        r = run(synth_command(code, wav, base), input=text.encode("utf-8"), capture_output=True, timeout=120,
+                **plat.hidden())
         ok = r.returncode == 0 and os.path.exists(wav)
     except BaseException:
         shutil.rmtree(folder, ignore_errors=True)
@@ -221,7 +231,7 @@ def say(text, code, base=None, which=shutil.which, run=subprocess.run, popen=sub
             # stop() (or a newer sentence) came while the sound was being made: not a failure to speak
             return mine != _generation
         _last_dir = folder
-        _playing = popen(play + [wav], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        _playing = popen(play + [wav], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **plat.hidden())
     return True
 
 

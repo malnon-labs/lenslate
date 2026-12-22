@@ -31,6 +31,9 @@ if WIN:
     _adv.GetTokenInformation.argtypes = [w.HANDLE, ctypes.c_int, ctypes.c_void_p, w.DWORD, ctypes.POINTER(w.DWORD)]
     _adv.GetLengthSid.argtypes = [ctypes.c_void_p]
 
+    # Python programs started from here write and read UTF-8 too, whatever the console's code page is
+    os.environ.setdefault("PYTHONUTF8", "1")
+
 _SYNCHRONIZE, _QUERY, _TERMINATE = 0x100000, 0x1000, 0x1
 
 
@@ -107,6 +110,17 @@ def replace(src, dst, _os=os.replace, _sleep=time.sleep):
             if not left:
                 raise
             _sleep(0.025)
+
+
+def private_dir(path):
+    """Make a folder only this user can read. The user's profile on Windows already is that, and a mode would do harm
+    there: Python 3.13 turns 0o700 into "only the owner", so a folder made by a lenslate that ran as administrator
+    was closed to the normal one."""
+    if WIN:
+        os.makedirs(path, exist_ok=True)
+    else:
+        os.makedirs(path, mode=0o700, exist_ok=True)
+        os.chmod(path, 0o700)       # also one an older version left open to others
 
 
 def open_path(path):

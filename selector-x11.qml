@@ -6,7 +6,7 @@ Window {
     id: win
     visible: false
     color: "black"   // shown until the frozen frame loads
-    flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.X11BypassWindowManagerHint
+    flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | (Qt.platform.os === "windows" ? Qt.Tool : Qt.X11BypassWindowManagerHint)   // (Tool: no taskbar button)
 
     property url frame: ""
     property string family: "sans-serif"

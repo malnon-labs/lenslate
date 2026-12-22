@@ -62,7 +62,7 @@ def keep_pictures(before, after, mime):
     ext = ("jpg" if head.startswith(b"\xff\xd8") else "webp" if head[8:] == b"WEBP" else "png")
     d = os.path.join(plat.folder("cache"), "browser-debug")
     try:
-        os.makedirs(d, mode=0o700, exist_ok=True)
+        plat.private_dir(d)
         stem = os.path.join(d, "%s-%d" % (time.strftime("%Y%m%d-%H%M%S"), time.time_ns()))
         for name, data in (("before." + ext, before), ("after." + ("jpg" if mime == "image/jpeg" else "png"), after)):
             with open("%s-%s" % (stem, name), "wb") as f:
@@ -239,6 +239,8 @@ def launcher_path():
 
 def install(chrome_id=None, dirs=None, launcher=None):
     """Write the launcher and one manifest per browser whose config folder exists. Returns the files written."""
+    if plat.WIN and dirs is None:
+        return install_windows(chrome_id)
     launcher = launcher or launcher_path()
     os.makedirs(os.path.dirname(launcher), exist_ok=True)
     import appmenu
@@ -260,7 +262,69 @@ def install(chrome_id=None, dirs=None, launcher=None):
     return written
 
 
+# Windows: browsers find the manifest through the registry (current user), not through a folder
+WIN_KEYS = {"chrome": r"Software\Google\Chrome\NativeMessagingHosts", "chromium": r"Software\Chromium\NativeMessagingHosts",
+            "edge": r"Software\Microsoft\Edge\NativeMessagingHosts",
+            "brave": r"Software\BraveSoftware\Brave-Browser\NativeMessagingHosts",
+            "firefox": r"Software\Mozilla\NativeMessagingHosts"}
+WIN_KEYS = {b: k + "\\" + HOST_NAME for b, k in WIN_KEYS.items()}
+
+
+def _win_folder():
+    return os.path.join(plat.folder("data"), "browser")
+
+
+def _put(key, path):
+    import winreg
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key) as k:
+        winreg.SetValueEx(k, "", 0, winreg.REG_SZ, path)
+
+
+def _drop(key):
+    import winreg
+    try:
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, key)
+        return True
+    except OSError:
+        return False
+
+
+def install_windows(chrome_id=None, folder=None, put=_put):
+    import subprocess
+
+    import appmenu
+    folder = folder or _win_folder()
+    os.makedirs(folder, exist_ok=True)
+    launcher = os.path.join(folder, "native-host.bat")
+    with open(launcher, "w", encoding="utf-8", newline="\r\n") as f:     # (chcp: a user folder with letters like ж or あ)
+        f.write("@echo off\nchcp 65001 >nul\n%s\n"
+                % subprocess.list2cmdline(appmenu.lenslate_cmd("native-host")).replace("%", "%%"))
+    written = [launcher]
+    for browser, key in WIN_KEYS.items():
+        if browser != "firefox" and not chrome_id:
+            continue
+        p = os.path.join(folder, browser + ".json")
+        with open(p, "w", encoding="utf-8") as f:
+            json.dump(manifest(browser, launcher, chrome_id), f, indent=1)
+        put(key, p)
+        written.append(p)
+    return written
+
+
+def uninstall_windows(folder=None, drop=_drop):
+    folder = folder or _win_folder()
+    gone = ["HKCU\\" + k for k in WIN_KEYS.values() if drop(k)]
+    for name in [b + ".json" for b in WIN_KEYS] + ["native-host.bat"]:
+        p = os.path.join(folder, name)
+        if os.path.exists(p):
+            os.remove(p)
+            gone.append(p)
+    return gone
+
+
 def uninstall(dirs=None, launcher=None):
+    if plat.WIN and dirs is None:
+        return uninstall_windows()
     gone = []
     for p in [os.path.join(d, HOST_NAME + ".json") for d in (dirs or manifest_dirs()).values()] + [launcher or launcher_path()]:
         if os.path.exists(p):

@@ -6,11 +6,14 @@ page), `lenslate capture`, the notification before the desktop's share dialog, a
 import os
 
 import config as cfgmod
+import plat
 
 
 def platform():
-    """"x11", "portal" or "kwin". LENSLATE_PLATFORM=x11|wayland forces the session type for a test;
+    """"windows", "x11", "portal" or "kwin". LENSLATE_PLATFORM=x11|wayland forces the session type for a test;
     [capture] backend = "portal" forces the portal on KDE."""
+    if plat.WIN:
+        return "windows"
     forced = os.environ.get("LENSLATE_PLATFORM")
     if forced == "x11" or (forced != "wayland" and not os.environ.get("WAYLAND_DISPLAY")
                            and bool(os.environ.get("DISPLAY"))):
@@ -25,6 +28,21 @@ PORTAL_CHOICE = ("Game fills the screen (fullscreen or borderless)? Share the ga
                  "that is smaller than the screen puts the cards in the wrong place.")
 
 GUIDES = {
+    "windows": {
+        "title": "Windows window capture",
+        "summary": "lenslate reads the game window directly (its own picture: the cards are never in it, and other "
+                   "windows on top do not matter).",
+        "tips": [
+            "Play windowed or borderless. Over a game in exclusive fullscreen Windows shows no other window, so the "
+            "cards would stay out of sight.",
+            "After dragging a box, click the game once, so lenslate knows which window the box belongs to. "
+            "Clicking the game in the picker needs nothing more.",
+            "Some games give no picture of their own: lenslate then reads the screen where the game is, only while "
+            "nothing covers it. The cards are missing from screenshots and recordings meanwhile.",
+            "A game that runs as administrator can only be read when lenslate runs as administrator too.",
+            "A minimised game cannot be read.",
+        ],
+    },
     "kwin": {
         "title": "KDE window capture",
         "summary": "lenslate reads the game window directly through KDE (about 20 ms, also when the window is "

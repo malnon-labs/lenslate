@@ -18,10 +18,15 @@ install, install again, remove; taken keys detected) - not yet with the desktop 
 The paste-ready lines for the other desktops follow their documented formats and have not been run there.
 """
 import ast
+import json
 import os
 import shlex
 import shutil
 import subprocess
+import threading
+import time
+
+import plat
 
 ACTIONS = [("select", "pick the area to translate"),
            ("now", "translate the area again"),
@@ -60,11 +65,13 @@ GS = {  # desktops whose custom shortcuts are a gsettings list
                        "org.gnome.mutter.wayland.keybindings", "org.gnome.settings-daemon.plugins.media-keys"],
               "where": "Settings > Keyboard > View and Customise Shortcuts > Custom Shortcuts"},
 }
-NAMES = {"kde": "KDE Plasma", "gnome": "GNOME", "cinnamon": "Cinnamon", "xfce": "Xfce", "mate": "MATE",
+NAMES = {"windows": "Windows", "kde": "KDE Plasma", "gnome": "GNOME", "cinnamon": "Cinnamon", "xfce": "Xfce", "mate": "MATE",
          "hyprland": "Hyprland", "sway": "Sway", "i3": "i3", "niri": "niri", "other": "this desktop"}
 
 
 def desktop(env=None):
+    if plat.WIN and env is None:
+        return "windows"
     env = os.environ if env is None else env
     cur = env.get("XDG_CURRENT_DESKTOP", "").lower()
     for key, name in (("kde", "kde"), ("cinnamon", "cinnamon"), ("gnome", "gnome"), ("xfce", "xfce"), ("mate", "mate"),
@@ -134,6 +141,9 @@ def lines(desk, cmd=None, keys=None, actions=None, by_hand=False):
     by_hand: lenslate never adds these keys itself (the optional extras), so the headings do not offer it."""
     cmd = cmd or command()
     pairs = _pairs(keys or KEY_SETS[0], actions)
+    if desk == "windows":
+        return [("lenslate holds these keys while it runs (its icon by the clock counts):",
+                 ["%-22s %s" % (combo(mods, k), what) for _a, what, mods, k in pairs])]
     if desk == "hyprland":
         return [("Add to ~/.config/hypr/hyprland.conf (applies when saved):",
                  ["bind = %s, %s, exec, %s %s    # %s" % (" ".join(x.upper() for x in mods), k, cmd, a, what)
@@ -428,6 +438,8 @@ def is_reason(why):
 
 def writable(desk):
     """Can lenslate change the keys on this desktop itself? (Otherwise it shows lines to paste.)"""
+    if desk == "windows":
+        return True
     if desk == "kde":
         return bool(shutil.which("busctl")) and _kde_up()
     return desk in GS and bool(shutil.which("gsettings"))
@@ -467,6 +479,8 @@ def _kde_get(f, bus=_bus):
 
 def current(desk, gs=_gs, bus=_bus):
     """{action: "Ctrl+Alt+Z" or None} as the desktop has them now, or None when lenslate cannot read them here."""
+    if desk == "windows":
+        return _win_keys()
     if desk == "kde":
         try:
             return {a: _kde_get(_kde_file(a), bus) for a, _w in ACTIONS}
@@ -509,6 +523,11 @@ def conflicts(desk, keys, gs=_gs, bus=_bus):
         if n in seen:
             out[a] = "also given to \"%s\"" % dict(ACTIONS)[seen[n]]
         seen.setdefault(n, a)
+    if desk == "windows":
+        have = set(_win_keys().values())        # (held by lenslate itself: Windows calls those taken too)
+        for a, k in keys.items():
+            if k and a not in out and normal(k) not in have and not _win_free(normal(k)):
+                out[a] = "another program"
     if desk == "kde":
         ours = {f for fs in KDE_FILES.values() for f in fs}
         for a, k in keys.items():
@@ -581,6 +600,13 @@ def apply(desk, keys, gs=_gs, bus=_bus, cmd=None):
     bad = conflicts(desk, keys, gs, bus)
     if bad:
         raise RuntimeError("; ".join("%s: %s is %s" % (dict(ACTIONS)[a], keys[a], w if is_reason(w) else "already used by " + w) for a, w in bad.items()))
+    if desk == "windows":
+        want = dict(_win_keys(), **{a: normal(k) if k else None for a, k in keys.items()})
+        os.makedirs(os.path.dirname(WIN_FILE), exist_ok=True)
+        with open(WIN_FILE + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(want, f, indent=1)
+        plat.replace(WIN_FILE + ".tmp", WIN_FILE)
+        return "lenslate uses the new keys at once"
     cmd = cmd or command()
     if desk == "kde":
         for a, _w in ACTIONS:
@@ -613,6 +639,52 @@ def apply(desk, keys, gs=_gs, bus=_bus, cmd=None):
         _write_entry(spec, ids, a, what, cmd, gtk_key(*parse(want[a])), gs)
     gs("set", spec["schema"], spec["list"], str(ids))
     return "saved in %s" % spec["where"]
+
+
+# ------------------------------------------------------------------------------------------------ Windows
+# Windows has no list of the user's own shortcuts: a running program holds its keys. lenslate's window (its icon by
+# the clock) and the overlay both offer to; whoever is first has them, the other one keeps asking.
+WIN_FILE = os.path.join(plat.folder("config"), "hotkeys.json")
+
+
+def _win_keys():
+    try:
+        with open(WIN_FILE, encoding="utf-8") as f:
+            got = json.load(f)
+        return {a: (normal(got[a]) if got[a] else None) if a in got else DEFAULTS[a] for a, _w in ACTIONS}
+    except (OSError, ValueError, TypeError, AttributeError):
+        return dict(DEFAULTS)
+
+
+def _win_free(key):
+    import winapi
+    return winapi.key_free(*parse(key))
+
+
+class Holder:
+    """Keeps lenslate's keys held as the file says. pressed(action) comes on a thread of its own."""
+
+    def __init__(self, pressed, make=None):
+        if make is None:
+            import winapi
+            make = winapi.Hotkeys
+        self.keys = make(pressed)
+        self.last, self.failed = None, []
+
+    def look(self):
+        """Take the keys again when the file changed or one was held by another program."""
+        want = {a: parse(k) for a, k in _win_keys().items() if k}
+        if want != self.last or self.failed:
+            self.failed = self.keys.want(want)
+            self.last = want
+
+    def start(self, every=2.0):
+        def run():
+            while True:
+                self.look()
+                time.sleep(every)
+        threading.Thread(target=run, daemon=True, name="lenslate-hotkeys").start()
+        return self
 
 
 def extra_lines(desk, cmd=None):
@@ -662,6 +734,9 @@ def cli(args):
             return 1
         return 0
     if args and args[0] in ("install", "remove"):
+        if desk == "windows":
+            print("nothing to %s: lenslate holds its keys itself while it runs\n" % args[0])
+            return cli([])
         if desk not in GS:
             print("lenslate writes shortcuts itself only on Cinnamon and GNOME%s. Here:\n"
                   % (" (on KDE the installer does it)" if desk == "kde" else ""))
@@ -689,6 +764,9 @@ def cli(args):
         print("\n" + head)
         for ln in body:
             print("  " + ln)
+    if desk == "windows":
+        for a, k in _win_keys().items():
+            print("  now set: %-8s %s" % (a, k or "no key"))
     if desk in ("cinnamon", "gnome") and not args:
         print("\n`lenslate hotkeys install` checks that these keys are free here and picks others if not.")
     return 0

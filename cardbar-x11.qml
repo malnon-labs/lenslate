@@ -7,7 +7,7 @@ Window {
     id: win
     visible: false
     color: "transparent"
-    flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.X11BypassWindowManagerHint
+    flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | (Qt.platform.os === "windows" ? Qt.Tool : Qt.X11BypassWindowManagerHint)
            | (bar.editing ? 0 : Qt.WindowDoesNotAcceptFocus)
 
     property alias shown: bar.shown

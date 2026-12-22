@@ -5,10 +5,12 @@ PC. With a Piper voice installed (`lenslate voice install en|es|pt|zh`, optional
 `lenslate speak` reads the translations, `lenslate speak original` the original lines (for learners), `lenslate speak
 stop` silences it. Off the keyboard until a hotkey exists: it is a command and a tray menu entry.
 """
+import os
 import shutil
 import subprocess
 
 import cardtext
+import plat
 
 # a language code per script/target for the voice: spd-say and espeak-ng both take "-l / -v <code>"
 TARGET_VOICE = {"English": "en", "Spanish": "es", "Portuguese (Brazil)": "pt-br", "Chinese (Simplified)": "zh"}
@@ -44,8 +46,23 @@ def source_voice(text):
     return "en"
 
 
+# Windows' own voices, through .NET. The text comes in the environment, so nothing read off the screen is ever part of
+# a command. Without a voice for the language, Windows' default one reads.
+_SAPI = ("Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+         "$v = $s.GetInstalledVoices() | Where-Object { $_.Enabled -and $_.VoiceInfo.Culture.Name -like "
+         "($env:LENSLATE_VOICE + '*') } | Select-Object -First 1; "
+         "if ($v) { $s.SelectVoice($v.VoiceInfo.Name) }; $s.Speak($env:LENSLATE_SAY)")
+
+
+def voice_env(text, voice):
+    """The environment for command() on Windows; None elsewhere (this process's own)."""
+    return dict(os.environ, LENSLATE_SAY=text[:30000], LENSLATE_VOICE=voice) if plat.WIN else None
+
+
 def command(text, voice, which=shutil.which):
     """The command line that speaks `text`, or None when no speech tool is installed."""
+    if plat.WIN:
+        return ["powershell", "-NoProfile", "-NonInteractive", "-Command", _SAPI]
     if which("spd-say"):
         return ["spd-say", "--wait", "-l", voice.split("-")[0], "--", text]
     if which("espeak-ng"):
@@ -73,7 +90,11 @@ def speak(cards, original=False, language="English", which=shutil.which, popen=s
               text=text)
         if cmd is not None:
             stop(which)
-            _keep(popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+            extra = {"env": voice_env(text, voice), **plat.hidden()} if plat.WIN else {}
+            proc = popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **extra)
+            if plat.WIN:
+                plat.tie(proc)
+            _keep(proc)
         return cmd
 
     if not original:

@@ -9,7 +9,7 @@ Window {
     visible: false
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowTransparentForInput
-           | Qt.WindowDoesNotAcceptFocus | Qt.X11BypassWindowManagerHint
+           | Qt.WindowDoesNotAcceptFocus | (Qt.platform.os === "windows" ? Qt.Tool : Qt.X11BypassWindowManagerHint)   // (Tool: no taskbar button)
 
     property var cards: []          // [{x,y,w,h,text,bg,fg,px}] in screen-local px
     property bool showCards: true

@@ -106,9 +106,12 @@ if (__name__ == "__main__"
 # overlay go through X (x11.py, overlay-x11.qml). Otherwise Wayland with KWin + layer-shell.
 import captureinfo  # noqa: E402 - the one place that decides the capture method (and explains it)
 
-CAPTURE = captureinfo.platform()        # "kwin", "x11" or "portal"
-X11 = CAPTURE == "x11"
-if X11:
+CAPTURE = captureinfo.platform()        # "kwin", "x11", "portal" or "windows"
+WIN = CAPTURE == "windows"
+X11 = CAPTURE == "x11" or WIN           # lenslate asks for windows, pictures and the pointer itself, through xb
+if WIN:
+    import winapi as xb
+elif X11:
     os.environ["QT_QPA_PLATFORM"] = "xcb"
     import x11 as xb
 else:
@@ -866,7 +869,7 @@ def notification_rects():
         return [QRect(*r) for r in notif.kde_rects()]
     if X11:
         out = []
-        for x, y, w, h in notif.x11_rects():
+        for x, y, w, h in (xb.notification_rects() if WIN else notif.x11_rects()):
             tl, k = x_to_logical(x, y), x_scale_at(x, y)
             out.append(QRect(tl.x(), tl.y(), round(w / k), round(h / k)))
         return out
@@ -2014,8 +2017,8 @@ class SessionLog:
     def _ready(self):
         if not os.path.isdir(self.dir):
             # the recordings hold screen text and screenshots: readable by this user only
-            os.makedirs(os.path.dirname(self.dir), mode=0o700, exist_ok=True)
-            os.makedirs(self.dir, mode=0o700, exist_ok=True)
+            plat.private_dir(os.path.dirname(self.dir))
+            plat.private_dir(self.dir)
             self._prune()
 
     def _prune(self):
@@ -2269,7 +2272,8 @@ def card_family(language=None):
     if tf.langs.target_code(language or cfgmod.get("translator.language")) == "zh":
         from PySide6.QtGui import QFontDatabase
         fams = set(QFontDatabase.families())
-        for f in ("Noto Sans CJK SC", "Source Han Sans SC", "Noto Sans SC", "WenQuanYi Micro Hei"):
+        for f in ("Noto Sans CJK SC", "Source Han Sans SC", "Noto Sans SC", "WenQuanYi Micro Hei",
+                  "Microsoft YaHei UI", "Microsoft YaHei"):
             if f in fams:
                 return f
     return QGuiApplication.font().family()
@@ -2314,6 +2318,9 @@ def see_through():
 
 def notify(msg):
     trace("notice", text=msg)
+    if WIN:
+        xb.notify(msg)
+        return
     subprocess.Popen(["notify-send", "-a", "lenslate", "-t", "4000", "lenslate", msg],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -2429,10 +2436,13 @@ class QmlWindow:
         self.root = engine.rootObjects()[before]
         self.root.setProperty("family", card_family())
         self.want = None
-        self.cut, self.keys = cut and X11, keys and X11
+        self.cut, self.keys = cut and X11 and not WIN, keys and X11
+        if WIN:       # never taken for a window over the game, nor in lenslate's own pictures of the screen
+            xb.own_window(int(self.root.winId()))
         self.vals = {}        # what was last set (a QML list comes back from property() as a script value)
         if self.cut:
             self.remask()
+        if self.cut or (WIN and cut):
             self.raiser = QTimer()          # a raised game window covers an unmanaged overlay: put it back on top
             self.raiser.setInterval(1000)
             self.raiser.timeout.connect(self.raise_)
@@ -2477,6 +2487,8 @@ class QmlWindow:
                 self.root.setGeometry(screen.geometry())
             self.root.setProperty("visible", True)
             self.root.raise_()
+            if WIN:
+                xb.own_window(int(self.root.winId()))
             if self.cut:
                 self.remask()
             if self.keys:
@@ -2512,6 +2524,7 @@ class QmlWindow:
 
 class Daemon(QObject):
     whole = False          # the area is a whole window, picked with a click
+    hotkey = Signal(str)                # Windows: a global key was pressed (arrives from another thread)
     bar_pointer_got = Signal(object)    # the pointer, asked off the GUI thread for the bar on the cards
 
     _parked = False         # the cards are put away while another window covers the area
@@ -2631,6 +2644,10 @@ class Daemon(QObject):
         if not self.server.listen(SOCK):
             print("lenslate: cannot take commands (%s): %s" % (SOCK, self.server.errorString()), file=sys.stderr, flush=True)
         self.server.newConnection.connect(self.on_conn)
+        if WIN:              # nobody else starts `lenslate select` there: the keys are held here (or by the window)
+            import hotkeys
+            self.hotkey.connect(self.handle)
+            self.holder = hotkeys.Holder(self.hotkey.emit).start()
 
     def _warm_ocr(self):
         try:
@@ -3765,6 +3782,8 @@ def send(cmd):
     s.connectToServer(SOCK)
     if not s.waitForConnected(300):
         return None
+    if WIN:
+        xb.allow_focus()     # the picker opens in the other process and needs the keyboard (Esc)
     s.write(cmd.encode()); s.flush(); s.waitForReadyRead(3000)
     reply = bytes(s.readAll()).decode()
     s.disconnectFromServer()
@@ -3940,6 +3959,8 @@ def main():
         return hookserve.serve(HERE, CACHE_PATH, LANG, OLLAMA)
     app = QGuiApplication(sys.argv[:1])
     QGuiApplication.setDesktopFileName(APP_ID)
+    if WIN:
+        xb.app_id()
     reply = send(cmd)
     if reply is not None:
         print(reply); return 0

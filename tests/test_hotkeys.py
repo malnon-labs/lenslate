@@ -45,8 +45,9 @@ class Desktops(unittest.TestCase):
     def test_lines_for_every_desktop_name_all_four_commands(self):
         for desk in hk.NAMES:
             text = "\n".join(ln for _h, body in hk.lines(desk, cmd="/x/lenslate") for ln in body)
-            for action, _what in hk.ACTIONS:
-                self.assertIn("lenslate %s" % action if desk != "niri" else '"%s"' % action, text, desk)
+            for action, what in hk.ACTIONS:      # (Windows: lenslate holds the keys itself, no command is run)
+                want = {"niri": '"%s"' % action, "windows": what}.get(desk, "lenslate %s" % action)
+                self.assertIn(want, text, desk)
         self.assertIn("bind = CTRL ALT, Z, exec, /x/lenslate select", hk.lines("hyprland", cmd="/x/lenslate")[0][1][0])
         self.assertIn("bindsym Ctrl+Mod1+z exec /x/lenslate select", hk.lines("sway", cmd="/x/lenslate")[0][1][0])
 

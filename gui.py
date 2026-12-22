@@ -74,6 +74,9 @@ def send(cmd, timeout=1500):
     s.connectToServer(SOCK)
     if not s.waitForConnected(200):
         return None
+    if plat.WIN:
+        import winapi
+        winapi.allow_focus()     # (the area picker opens in the other process and needs the keyboard)
     s.write(cmd.encode())
     s.flush()
     data = b""
@@ -1756,9 +1759,12 @@ class Window(QWidget):
         for action, label in shortcutsdialog.LABELS.items():
             k = keys.get(action)
             grid.addRow(QLabel(_(label)), set_role(QLabel(k), "kbd") if k else hint(_("not set")))
-        b_change = explain(set_role(QPushButton(_("Change keys…")), "secondary"), "See and change the hotkeys. "
-                           "lenslate checks that a key is free before it uses it, and writes it to KDE, GNOME or "
-                           "Cinnamon.", f)
+        b_change = set_role(QPushButton(_("Change keys…")), "secondary")
+        if plat.WIN:
+            explain(b_change, "See and change the four hotkeys. lenslate checks that a key is free before it uses it.", f)
+        else:
+            explain(b_change, "See and change the hotkeys. lenslate checks that a key is free before it uses it, and "
+                    "writes it to KDE, GNOME or Cinnamon.", f)
         b_change.clicked.connect(self.edit_shortcuts)
         b_change.setMaximumWidth(max(200, b_change.sizeHint().width()))
         return page(self._wrap(grid), b_change)
@@ -1769,8 +1775,9 @@ class Window(QWidget):
         method = captureinfo.platform()
         g = captureinfo.guide(method)
         sec = section_label("How lenslate sees the screen")
-        explain(sec, "The capture method depends on your desktop (Use screen sharing, below, switches to the "
-                "screen-sharing portal). Full guide: docs/CAPTURE.md.", self.flt)
+        if method != "windows":
+            explain(sec, "The capture method depends on your desktop (Use screen sharing, below, switches to the "
+                    "screen-sharing portal). Full guide: docs/CAPTURE.md.", self.flt)
         body = note(_("<b>%s.</b> %s<ul style='margin-left:-18px'>%s</ul>") % (
             _(g["title"]), _(g["summary"]), "".join("<li>%s</li>" % _(t) for t in g["tips"])), CONTENT_W)
         out = [sec, body]
@@ -3353,7 +3360,8 @@ class Window(QWidget):
                       "setting is explained in it; changes apply while lenslate runs.", f)
         cfg.clicked.connect(lambda: plat.open_path(cfgmod.CONFIG_PATH))
         files.addWidget(set_role(cfg, "secondary"))
-        return page(*self._capture_section(), notif, self._sharing_box(),
+        sharing = [] if plat.WIN else [self._sharing_box()]      # (Windows has no such thing)
+        return page(*self._capture_section(), notif, *sharing,
                     section_label("In your browser"), self._browser_box(),
                     section_label("Updates"), self._wrap(urow),
                     section_label("Troubleshooting"), self._wrap(files),
@@ -3502,7 +3510,9 @@ class Window(QWidget):
         import dictionary
         import voices
         rows = [section_label("Read aloud"),
-                note(_("Without a voice from here, Read aloud uses your system's speech (speech-dispatcher or "
+                note(_("Without a voice from here, Read aloud uses Windows' own voice. A voice is used for translations "
+                       "into its language.") if plat.WIN else
+                     _("Without a voice from here, Read aloud uses your system's speech (speech-dispatcher or "
                        "espeak-ng), if it is installed. A voice is used for translations into its language."))]
         for code, (name, _hub) in voices.VOICES.items():
             rows.append(self._extra_row(
@@ -3740,6 +3750,20 @@ class MainWindow(Window):
             super().closeEvent(ev)
 
 
+class Pressed(QObject):
+    key = Signal(str)
+
+
+def hold_hotkeys(app):
+    """Windows: lenslate's keys work while its icon sits by the clock, also before the overlay runs."""
+    import hotkeys
+    import winapi
+    winapi.app_id()
+    app._pressed = Pressed(app)
+    app._pressed.key.connect(lambda action: send(action) is not None or run_lenslate(action))
+    app._holder = hotkeys.Holder(app._pressed.key.emit).start()
+
+
 def main(args=()):
     os.environ.pop("QT_WAYLAND_SHELL_INTEGRATION", None)   # normal windows, not overlay-layer surfaces
     app = QApplication.instance() or QApplication(sys.argv[:1])
@@ -3750,6 +3774,8 @@ def main(args=()):
     app.setWindowIcon(app_icon())
     theme.install(app)        # colours and button roles (docs/dev/UX-GUIDE.md), light and dark
     app.setQuitOnLastWindowClosed(False)
+    if plat.WIN:
+        hold_hotkeys(app)
     import companion
     panel = companion.Panel()      # the main window since 0.6; the settings window opens from its gear
     follow_ollama(app, lambda: panel._settings)

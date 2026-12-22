@@ -186,7 +186,19 @@ def _(text):
     if not isinstance(text, str) or not text:
         return text
     v = catalog().get(text, text)
-    return v if isinstance(v, str) else text
+    return _paths(v if isinstance(v, str) else text)
+
+
+# lenslate's folders as the texts name them (Linux) and as they are called on Windows
+_WINDOWS_PATHS = (("~/.config/lenslate/", "%APPDATA%\\lenslate\\"), ("~/.cache/lenslate/", "%LOCALAPPDATA%\\lenslate\\cache\\"),
+                  ("~/.local/share/lenslate/", "%LOCALAPPDATA%\\lenslate\\"))
+
+
+def _paths(text, win=sys.platform == "win32"):
+    if win and "~/." in text:
+        for a, b in _WINDOWS_PATHS:
+            text = text.replace(a, b)
+    return text
 
 
 def pgettext(context, text):
@@ -330,7 +342,8 @@ def data_texts(with_refs=False):
     for name, p in cfgmod.LEVELS.items():
         out += [(p.get(k), "config.py:LEVELS[%s]" % name) for k in ("label", "summary", "tradeoff")]
     for s in cfgmod.SCHEMA:
-        out += [(s.label, "config.py:%s" % s.key), (s.help, "config.py:%s" % s.key)]
+        out += [(s.label, "config.py:%s" % s.key), (cfgmod.HELP_ELSEWHERE.get(s.key, s.help), "config.py:%s" % s.key),
+                (cfgmod.HELP_WINDOWS.get(s.key), "config.py:%s" % s.key)]
     for m in models.CATALOG:
         ref = "models.py:%s" % m.name
         out += [(t, ref) for t in (m.title, re.sub(r" \(language model\)$", "", m.title),
