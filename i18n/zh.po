@@ -98,11 +98,11 @@ msgstr "文字识别（OCR）"
 msgid "Picture model (vlm)"
 msgstr "图像模型（vlm）"
 
-#: gui.py:259 gui.py:623
+#: gui.py:259 gui.py:623 bench.py:300
 msgid "Extra careful"
 msgstr "超精确"
 
-#: gui.py:259 gui.py:619
+#: gui.py:259 gui.py:619 bench.py:300
 msgid "Standard"
 msgstr "标准"
 
@@ -945,6 +945,10 @@ msgstr "<span style='color:%s'><b>✓ 完成</b></span>于 %s。下面是新的�
 #, python-format
 msgid "<b>Measuring %d%%</b><br>%s"
 msgstr "<b>正在测量 %d%%</b><br>%s"
+
+#: gui.py:2463
+msgid "Starting…"
+msgstr "正在启动…"
 
 #: gui.py:2469
 #, python-format
@@ -2369,7 +2373,7 @@ msgstr "屏幕上的文字"
 msgid "No lines yet. Press Translate now (%s)."
 msgstr "还没有台词。请按“立即翻译”（%s）。"
 
-#: companion.py:574 companion.py:575
+#: companion.py:574 companion.py:575 bench.py:22
 msgid "Menu"
 msgstr "菜单"
 
@@ -3269,6 +3273,105 @@ msgstr "lenslate 设置。以 # 开头的行是说明或未改动的默认值：
 #, python-format
 msgid "one of: %s"
 msgstr "可选值：%s"
+
+#: bench.py:22
+msgid "Settings screen"
+msgstr "设置界面"
+
+#: bench.py:23
+msgid "Wall of text"
+msgstr "满屏文字"
+
+#: bench.py:158
+msgid "Starting the text reader (processor)"
+msgstr "正在启动文字识别（处理器）"
+
+#: bench.py:164
+msgid "Dialogue box: Extra careful reading, processor"
+msgstr "对话框：“超精确”识别，处理器"
+
+#: bench.py:174
+msgid "Dialogue box: Standard reading, processor"
+msgstr "对话框：“标准”识别，处理器"
+
+#: bench.py:182
+msgid "Dialogue box: Ultrafast reading, processor"
+msgstr "对话框：Ultrafast 识别，处理器"
+
+#: bench.py:198
+msgid "Dialogue box: Extra careful and Standard, graphics card"
+msgstr "对话框：“超精确”和“标准”，显卡"
+
+#: bench.py:229
+msgid "Whole screens"
+msgstr "整个屏幕"
+
+#: bench.py:254
+msgid "Translating 4 lines: quickmt (processor)"
+msgstr "正在翻译 4 行：quickmt（处理器）"
+
+#: bench.py:256
+msgid "Translating 4 lines: Sugoi (processor)"
+msgstr "正在翻译 4 行：Sugoi（处理器）"
+
+#: bench.py:258
+msgid "Translating 4 lines: language model (graphics card; loading it can take a while)"
+msgstr "正在翻译 4 行：语言模型（显卡；加载可能需要一些时间）"
+
+#: bench.py:272
+msgid "done"
+msgstr "完成"
+
+#: bench.py:304
+#, python-format
+msgid "Whole screens (reading: %s, %s)"
+msgstr "整个屏幕（识别：%s，%s）"
+
+#: bench.py:304
+msgid "graphics card"
+msgstr "显卡"
+
+#: bench.py:304
+msgid "processor"
+msgstr "处理器"
+
+#: bench.py:305
+#, python-format
+msgid "%s: starting, one untimed warm-up read of each screen"
+msgstr "%s：正在准备，每个屏幕先试读一次，不计时"
+
+#: bench.py:322
+#, python-format
+msgid "%s: %s (%d of %d)"
+msgstr "%s：%s（%d/%d）"
+
+#: textflow.py:1810
+#, python-format
+msgid "%s: not downloaded: %s (Downloads page, or: lenslate models get %s)"
+msgstr "%s：尚未下载 %s（“下载”页面，或运行 lenslate models get %s）"
+
+#: textflow.py:1813
+#, python-format
+msgid "%s has no model for %s (%s)"
+msgstr "%s 没有适用于 %s 的模型（%s）"
+
+#: textflow.py:1814
+msgid "the online fallback translates those lines"
+msgstr "这些行由备用在线翻译处理"
+
+#: textflow.py:1816
+msgid "those lines stay untranslated; the online fallback could take them"
+msgstr "这些行不会被翻译；可以启用备用在线翻译来处理"
+
+#: textflow.py:1847
+#, python-format
+msgid "%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now (Downloads page, or: lenslate models get %s)"
+msgstr "%s 尚未下载，lenslate 暂时使用处理器上的快速翻译（quickmt）（“下载”页面，或运行 lenslate models get %s）"
+
+#: textflow.py:1855
+#, python-format
+msgid "%s; staying on %s"
+msgstr "%s；继续使用 %s"
 
 #: i18n.py:EXTRA
 msgid "Spanish"

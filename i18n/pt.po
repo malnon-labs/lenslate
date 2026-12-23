@@ -98,11 +98,11 @@ msgstr "Leitor de texto (OCR)"
 msgid "Picture model (vlm)"
 msgstr "Modelo de imagem (vlm)"
 
-#: gui.py:259 gui.py:623
+#: gui.py:259 gui.py:623 bench.py:300
 msgid "Extra careful"
 msgstr "Extra cuidadoso"
 
-#: gui.py:259 gui.py:619
+#: gui.py:259 gui.py:619 bench.py:300
 msgid "Standard"
 msgstr "Padrão"
 
@@ -945,6 +945,10 @@ msgstr "<span style='color:%s'><b>✓ Pronto</b></span> às %s. Os números abai
 #, python-format
 msgid "<b>Measuring %d%%</b><br>%s"
 msgstr "<b>Medindo %d%%</b><br>%s"
+
+#: gui.py:2463
+msgid "Starting…"
+msgstr "Iniciando…"
 
 #: gui.py:2469
 #, python-format
@@ -2372,7 +2376,7 @@ msgstr "Linhas na tela"
 msgid "No lines yet. Press Translate now (%s)."
 msgstr "Nenhuma fala ainda. Aperte Traduzir agora (%s)."
 
-#: companion.py:574 companion.py:575
+#: companion.py:574 companion.py:575 bench.py:22
 msgid "Menu"
 msgstr "Menu"
 
@@ -3273,6 +3277,105 @@ msgstr "Configurações do lenslate. Linhas que começam com # são explicaçõe
 #, python-format
 msgid "one of: %s"
 msgstr "um de: %s"
+
+#: bench.py:22
+msgid "Settings screen"
+msgstr "Tela de configurações"
+
+#: bench.py:23
+msgid "Wall of text"
+msgstr "Tela cheia de texto"
+
+#: bench.py:158
+msgid "Starting the text reader (processor)"
+msgstr "Iniciando o leitor de texto (processador)"
+
+#: bench.py:164
+msgid "Dialogue box: Extra careful reading, processor"
+msgstr "Caixa de diálogo do jogo: leitura Extra cuidadoso, processador"
+
+#: bench.py:174
+msgid "Dialogue box: Standard reading, processor"
+msgstr "Caixa de diálogo do jogo: leitura Padrão, processador"
+
+#: bench.py:182
+msgid "Dialogue box: Ultrafast reading, processor"
+msgstr "Caixa de diálogo do jogo: leitura Ultrafast, processador"
+
+#: bench.py:198
+msgid "Dialogue box: Extra careful and Standard, graphics card"
+msgstr "Caixa de diálogo do jogo: Extra cuidadoso e Padrão, placa de vídeo"
+
+#: bench.py:229
+msgid "Whole screens"
+msgstr "Telas inteiras"
+
+#: bench.py:254
+msgid "Translating 4 lines: quickmt (processor)"
+msgstr "Traduzindo 4 linhas: quickmt (processador)"
+
+#: bench.py:256
+msgid "Translating 4 lines: Sugoi (processor)"
+msgstr "Traduzindo 4 linhas: Sugoi (processador)"
+
+#: bench.py:258
+msgid "Translating 4 lines: language model (graphics card; loading it can take a while)"
+msgstr "Traduzindo 4 linhas: modelo de linguagem (placa de vídeo; carregá-lo pode demorar um pouco)"
+
+#: bench.py:272
+msgid "done"
+msgstr "concluído"
+
+#: bench.py:304
+#, python-format
+msgid "Whole screens (reading: %s, %s)"
+msgstr "Telas inteiras (leitura: %s, %s)"
+
+#: bench.py:304
+msgid "graphics card"
+msgstr "placa de vídeo"
+
+#: bench.py:304
+msgid "processor"
+msgstr "processador"
+
+#: bench.py:305
+#, python-format
+msgid "%s: starting, one untimed warm-up read of each screen"
+msgstr "%s: preparando, uma leitura de cada tela sem medir o tempo"
+
+#: bench.py:322
+#, python-format
+msgid "%s: %s (%d of %d)"
+msgstr "%s: %s (%d de %d)"
+
+#: textflow.py:1810
+#, python-format
+msgid "%s: not downloaded: %s (Downloads page, or: lenslate models get %s)"
+msgstr "%s: não baixado: %s (página Downloads, ou: lenslate models get %s)"
+
+#: textflow.py:1813
+#, python-format
+msgid "%s has no model for %s (%s)"
+msgstr "%s não tem modelo para %s (%s)"
+
+#: textflow.py:1814
+msgid "the online fallback translates those lines"
+msgstr "o tradutor online de reserva traduz essas linhas"
+
+#: textflow.py:1816
+msgid "those lines stay untranslated; the online fallback could take them"
+msgstr "essas linhas ficam sem tradução; o tradutor online de reserva poderia cuidar delas"
+
+#: textflow.py:1847
+#, python-format
+msgid "%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now (Downloads page, or: lenslate models get %s)"
+msgstr "%s não foi baixado, então por enquanto o lenslate usa o tradutor rápido no processador (quickmt) (página Downloads, ou: lenslate models get %s)"
+
+#: textflow.py:1855
+#, python-format
+msgid "%s; staying on %s"
+msgstr "%s; continua com %s"
 
 #: i18n.py:EXTRA
 msgid "Spanish"

@@ -30,6 +30,29 @@ class Catalogs(unittest.TestCase):
             self.assertEqual(popo.problems(i18n.po_path(code)), [], code)
             self.assertGreater(len(i18n.catalog(code)), 150, code)
 
+    def test_the_speed_measurement_and_the_translator_notes_go_through_the_catalog(self):
+        """bench.py and textflow.py were not looked at: "Whole screens, Extra careful reading" stayed English in a
+        Russian window (2026-12-23)."""
+        import ast
+        import bench
+
+        def bare(node):          # words outside _( )
+            if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "_":
+                return []
+            if isinstance(node, ast.Constant):
+                return [node.value] if isinstance(node.value, str) and re.search("[A-Za-z]{2}", node.value) else []
+            return [t for c in ast.iter_child_nodes(node) for t in bare(c)]
+        found = []
+        for node in ast.walk(ast.parse(open(os.path.join(ROOT, "bench.py"), encoding="utf-8").read())):
+            if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "progress":
+                found += [t for a in node.args for t in bare(a)]
+        self.assertEqual(found, [])
+        known = set(i18n.extract())
+        for _key, title, _file in bench.SCENES:
+            self.assertIn(title, known)
+        for text in ("%s has no model for %s (%s)", "Starting the text reader (processor)", "Starting…"):
+            self.assertIn(text, known)
+
     def test_dialog_and_status_texts_go_through_the_catalog(self):
         # the confirmation dialogs in gui.py were plain strings: English in every other window language
         import ast

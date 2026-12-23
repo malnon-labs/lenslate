@@ -2350,7 +2350,7 @@ class Window(QWidget):
             def cell(x):
                 return "–" if x is None else ("%.1f" % x)
             rows = "".join("<tr><td>%s</td><td align='right'>%s</td><td align='right'>%s</td>"
-                           "<td align='right'>%s</td></tr>" % (t, cell(b), cell(m), cell(w)) for t, _n, b, m, w in sc)
+                           "<td align='right'>%s</td></tr>" % (_(t), cell(b), cell(m), cell(w)) for t, _n, b, m, w in sc)
             lines.append(_("<br><b>Whole screen, seconds</b><table cellspacing='0' cellpadding='2'>"
                          "<tr><td></td><td><i>best</i></td><td><i>typical</i></td><td><i>worst</i></td></tr>%s</table>")
                          % rows)
@@ -2460,13 +2460,13 @@ class Window(QWidget):
         if self.measuring():
             return
         self._click_log("measure start")
-        self.bench_state = {"phase": "running", "value": 0, "text": "Starting…"}
+        self.bench_state = {"phase": "running", "value": 0, "text": _("Starting…")}
         self.rebuild_pages()      # locks the steps and the Measure button
 
         def progress(d, t, s):
             self.bench_state.update(value=100.0 * d / max(1.0, t), text=s)
             self._show_bench_state()
-            self.say(_("Measuring this PC: %s") % _(s))
+            self.say(_("Measuring this PC: %s") % s)
         job = self.start_job(Job(lambda p: bench.run(HERE, p)))
         job.progress.connect(progress)
 

@@ -22,6 +22,7 @@ import time
 import numpy as np
 
 import config as cfgmod
+from i18n import _
 import ocrgpu
 import plat
 import seeds
@@ -1806,13 +1807,13 @@ class Translator:
         missing, no_model = self.missing_models(kind)
         parts = []
         if missing:
-            parts.append("%s needs %s, which %s not downloaded (Downloads page, or: lenslate models get %s)"
-                         % (kind, ", ".join(missing), "is" if len(missing) == 1 else "are", missing[0]))
+            parts.append(_("%s: not downloaded: %s (Downloads page, or: lenslate models get %s)")
+                         % (kind, ", ".join(missing), missing[0]))
         if no_model:
-            parts.append("%s has no model for %s (%s)" % (
-                kind, ", ".join(no_model), "the online fallback translates those lines"
+            parts.append(_("%s has no model for %s (%s)") % (
+                kind, ", ".join(no_model), _("the online fallback translates those lines")
                 if cfgmod.get("translator.online_fallback") else
-                "those lines stay untranslated; the online fallback could take them"))
+                _("those lines stay untranslated; the online fallback could take them")))
         return "; ".join(parts)
 
     def _cache_for(self, kind):
@@ -1843,14 +1844,15 @@ class Translator:
             if m is not None and not m.installed():
                 fallback = self.set_kind("mt") if self.kind != "mt" else ""
                 self.waits_for = m                   # (the overlay looks whether its download has ended)
-                return ("%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now "
-                        "(Downloads page, or: lenslate models get %s)%s" % (m.title, m.name, "; " + fallback if fallback else ""))
+                note = _("%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now "
+                         "(Downloads page, or: lenslate models get %s)") % (_(m.title), m.name)
+                return note + ("; " + fallback if fallback else "")
         note = ""
         if kind in ("mt", "sugoi"):
-            missing, _ = self.missing_models(kind)
+            missing = self.missing_models(kind)[0]
             note = self.missing_note(kind)
             if missing and not force:
-                return note + "; staying on " + self.label()
+                return _("%s; staying on %s") % (note, self.label())
         old_kind, old_model = self.kind, self.model
         self.kind, self.waits_for = kind, None
         self.failed.clear()   # lines another translator could not do are tried at once with this one

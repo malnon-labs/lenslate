@@ -11,6 +11,7 @@ import subprocess
 import time
 
 import config as cfgmod
+from i18n import N_, _
 import plat
 
 PATH = os.path.join(cfgmod.CACHE_DIR, "benchmark.json")
@@ -18,8 +19,8 @@ LINES = ["とにかく進んでみましょう。ここに見取り図があり�
          "アビリティ変更", "あっ！敵が来てますよ！安全じゃなかったんですね！"]
 # Whole screens for the per-screen estimate (best / typical / worst): read with every reading mode on the processor
 # and on the graphics card. The tiny dialogue sample above reads the same in every mode; these do not.
-SCENES = (("menu", "Menu", "1-title-menu.png"), ("settings", "Settings screen", "10-en-settings.png"),
-          ("wall", "Wall of text", "4-wall-of-text.png"))
+SCENES = (("menu", N_("Menu"), "1-title-menu.png"), ("settings", N_("Settings screen"), "10-en-settings.png"),
+          ("wall", N_("Wall of text"), "4-wall-of-text.png"))
 OVERHEAD = 0.12   # capture + change check + card drawing per refresh (measured in debug runs: ~0.1-0.15 s)
 
 
@@ -154,13 +155,13 @@ def run(here, progress=lambda done, total, text="": None):
     _sample_image(img)
     import ocrgpu
     steps = 100  # percent; whole screens take most of the time (18-78)
-    progress(0, steps, "Starting the text reader (processor)")
+    progress(0, steps, _("Starting the text reader (processor)"))
     # the processor numbers, whatever is set; each reading mode in its own helper with its own models
     cpu = {"LENSLATE_OCR_GPU": "off", "LENSLATE_OCR_READER": "paddle"}
     ocr = tf.OcrClient(here, env=dict(cpu, **tf.ocr_models("accurate")))
     try:   # (every helper is stopped even when a measurement fails: a GPU one holds ~1.6 GB of graphics memory)
         ocr.read(img)                                  # warm up (model load)
-        progress(4, steps, "Dialogue box: Extra careful reading, processor")
+        progress(4, steps, _("Dialogue box: Extra careful reading, processor"))
         c, t = _cpu_s(ocr.proc.pid), time.time()
         ocr.read(img); ocr.read(img)
         res["ocr_accurate"], res["cpu_accurate"] = (time.time() - t) / 2, (_cpu_s(ocr.proc.pid) - c) / 2
@@ -170,21 +171,21 @@ def run(here, progress=lambda done, total, text="": None):
     try:
         boxes, _s = ocr.detect(img, _finder_side(img))
         ocr.read_lines(img, boxes)                     # warm up (model load)
-        progress(7, steps, "Dialogue box: Standard reading, processor")
+        progress(7, steps, _("Dialogue box: Standard reading, processor"))
         c, t = _cpu_s(ocr.proc.pid), time.time()
-        for _ in range(2):
+        for _i in range(2):
             boxes, _s = ocr.detect(img, _finder_side(img))
             ocr.read_lines(img, boxes)
         res["ocr_fast"], res["cpu_fast"] = (time.time() - t) / 2, (_cpu_s(ocr.proc.pid) - c) / 2
     finally:
         ocr.stop()
-    progress(10, steps, "Dialogue box: Ultrafast reading, processor")
+    progress(10, steps, _("Dialogue box: Ultrafast reading, processor"))
     try:     # meikiocr finds and reads (Ultrafast preset)
         ocr = tf.OcrClient(here, env=dict(cpu, LENSLATE_OCR_READER="meiki", **tf.ocr_models("ultrafast")))
         boxes, _s = ocr.detect(img, _finder_side(img))
         ocr.read_lines(img, boxes)                     # load
         c, t = _cpu_s(ocr.proc.pid), time.time()
-        for _ in range(2):
+        for _i in range(2):
             boxes, _s = ocr.detect(img, _finder_side(img))
             ocr.read_lines(img, boxes)
         res["ocr_ultrafast"], res["cpu_ultrafast"] = (time.time() - t) / 2, (_cpu_s(ocr.proc.pid) - c) / 2
@@ -194,7 +195,7 @@ def run(here, progress=lambda done, total, text="": None):
         ocr.stop()
     res["ocr_gpu_all"] = res["cpu_gpu_all"] = res["ocr_gpu_fast"] = res["cpu_gpu_fast"] = None
     if ocrgpu.installed() and ocrgpu.allowed():
-        progress(13, steps, "Dialogue box: Extra careful and Standard, graphics card")
+        progress(13, steps, _("Dialogue box: Extra careful and Standard, graphics card"))
         gpu = dict(cpu, LENSLATE_OCR_GPU="all")
         ocr = None
         try:   # Extra careful and Quick apart: one failing (e.g. out of graphics memory) keeps the other's numbers
@@ -211,11 +212,11 @@ def run(here, progress=lambda done, total, text="": None):
         ocr = None
         try:
             ocr = tf.OcrClient(here, env=dict(gpu, **tf.ocr_models("fast")))
-            for _ in range(2):                         # load + first GPU run
+            for _i in range(2):                         # load + first GPU run
                 boxes, _s = ocr.detect(img, _finder_side(img))
                 ocr.read_lines(img, boxes)
             c, t = _cpu_s(ocr.proc.pid), time.time()
-            for _ in range(2):                         # quick reading on the graphics card (Fastest)
+            for _i in range(2):                         # quick reading on the graphics card (Fastest)
                 boxes, _s = ocr.detect(img, _finder_side(img))
                 ocr.read_lines(img, boxes)
             res["ocr_gpu_fast"], res["cpu_gpu_fast"] = (time.time() - t) / 2, (_cpu_s(ocr.proc.pid) - c) / 2
@@ -225,7 +226,7 @@ def run(here, progress=lambda done, total, text="": None):
             if ocr is not None:
                 ocr.stop()
 
-    progress(18, steps, "Whole screens")
+    progress(18, steps, _("Whole screens"))
     res["scenes"] = measure_scenes(here, res.get("ocr_gpu_all") is not None or res.get("ocr_gpu_fast") is not None,
                                    lambda text, frac=0.0: progress(18 + 60 * frac, steps, text))
 
@@ -250,11 +251,11 @@ def run(here, progress=lambda done, total, text="": None):
         res["cpu_" + kind] = (helper_cpu() - c) / len(LINES)
         tr.stop()
         return dt
-    progress(80, steps, "Translating 4 lines: quickmt (processor)")
+    progress(80, steps, _("Translating 4 lines: quickmt (processor)"))
     res["mt"] = per_line("mt")
-    progress(84, steps, "Translating 4 lines: Sugoi (processor)")
+    progress(84, steps, _("Translating 4 lines: Sugoi (processor)"))
     res["sugoi"] = per_line("sugoi") if models.BY_NAME["sugoi-v4-ja-en"].installed() else None
-    progress(88, steps, "Translating 4 lines: language model (graphics card; loading it can take a while)")
+    progress(88, steps, _("Translating 4 lines: language model (graphics card; loading it can take a while)"))
     llm_model = models.find(cfgmod.get("translator.llm_model")) or models.BY_NAME["gemma-4-e2b"]
     res["llm"] = per_line("llm", llm_model.name) if llm_model.installed() else None
     import llm
@@ -268,7 +269,7 @@ def run(here, progress=lambda done, total, text="": None):
         del res["ocr_models"]                         # load(): Extra careful "not measured"
     with open(PATH, "w") as f:
         json.dump(res, f, indent=1)
-    progress(steps, steps, "done")
+    progress(steps, steps, _("done"))
     return res
 
 
@@ -296,12 +297,12 @@ def measure_scenes(here, gpu, progress=lambda text, frac=0.0: None, repeats=3):
     # each helper gets its settings as env= (never os.environ: the GUI reads settings in this process)
     # one helper per reading mode, with that mode's models (Extra careful: the medium ones)
     runs_plan = [(d, m) for d in ["cpu"] + (["gpu"] if gpu else []) for m in ("accurate", "fast", "ultrafast")]
-    names = {"accurate": "Extra careful", "fast": "Standard", "ultrafast": "Ultrafast"}
+    names = {"accurate": _("Extra careful"), "fast": _("Standard"), "ultrafast": "Ultrafast"}
     for n, (dev, mode) in enumerate(runs_plan):
         env = {"LENSLATE_OCR_GPU": "all" if dev == "gpu" else "off",
                "LENSLATE_OCR_READER": "meiki" if mode == "ultrafast" else "paddle", **tf.ocr_models(mode)}
-        label = "Whole screens, %s reading, %s" % (names[mode], "graphics card" if dev == "gpu" else "processor")
-        progress(label + ": starting, one untimed warm-up read of each screen", n / len(runs_plan))
+        label = _("Whole screens (reading: %s, %s)") % (names[mode], _("graphics card") if dev == "gpu" else _("processor"))
+        progress(_("%s: starting, one untimed warm-up read of each screen") % label, n / len(runs_plan))
         ocr = tf.OcrClient(here, env=env)
         try:
             modes = (mode,)
@@ -318,10 +319,10 @@ def measure_scenes(here, gpu, progress=lambda text, frac=0.0: None, repeats=3):
                 for mode in modes:               # (the first timed screen was ~25% slow without it)
                     read(path, mode)
             for i, (key, path) in enumerate(shots.items()):
-                progress("%s: %s (%d of %d)" % (label, scenes[key]["title"].lower(), i + 1, len(shots)),
+                progress(_("%s: %s (%d of %d)") % (label, _(scenes[key]["title"]), i + 1, len(shots)),
                          (n + (i + 1) / (len(shots) + 1)) / len(runs_plan))
                 for mode in modes:
-                    runs = [read(path, mode) for _ in range(repeats)]
+                    runs = [read(path, mode) for _i in range(repeats)]
                     scenes[key]["%s_%s" % (mode, dev)] = statistics.median(r[0] for r in runs)
                     if dev == "cpu" and (mode == "accurate" or "lines" not in scenes[key]):   # (Extra careful
                         scenes[key]["lines"] = len(runs[0][1])        # finds the most; Quick if it could not run)

@@ -12,6 +12,8 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   buttons. It can be turned on under Settings > Boxes, *Box buttons*, and holds only that line's actions now: Original,
   Read aloud, Correct, Copy, and ⋯ with Hide this box and Report this line.
 - Line actions, an optional hotkey: numbers show on the boxes; press one, then O, R, C or E for that line.
+- The steps of the speed measurement and the translator's notes (a model that is not downloaded) are translated: they
+  were English in every window language.
 - Setup: "Download and continue" goes on at once and downloads in the background (it waited on the page until everything
   was downloaded, and a second button did the same). The last step says how the downloads are going.
 - Setup: Japanese / Chinese / English, Korean, or Russian is one choice now, instead of ticks that undid each other.

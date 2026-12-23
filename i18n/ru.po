@@ -98,11 +98,11 @@ msgstr "Распознавание текста (OCR)"
 msgid "Picture model (vlm)"
 msgstr "Модель изображений (vlm)"
 
-#: gui.py:259 gui.py:623
+#: gui.py:259 gui.py:623 bench.py:300
 msgid "Extra careful"
 msgstr "Очень тщательно"
 
-#: gui.py:259 gui.py:619
+#: gui.py:259 gui.py:619 bench.py:300
 msgid "Standard"
 msgstr "Стандарт"
 
@@ -945,6 +945,10 @@ msgstr "<span style='color:%s'><b>✓ Готово</b></span> в %s. Цифры 
 #, python-format
 msgid "<b>Measuring %d%%</b><br>%s"
 msgstr "<b>Замер %d%%</b><br>%s"
+
+#: gui.py:2463
+msgid "Starting…"
+msgstr "Запуск…"
 
 #: gui.py:2469
 #, python-format
@@ -2375,7 +2379,7 @@ msgstr "Строки на экране"
 msgid "No lines yet. Press Translate now (%s)."
 msgstr "Строк пока нет. Нажмите «Перевести сейчас» (%s)."
 
-#: companion.py:574 companion.py:575
+#: companion.py:574 companion.py:575 bench.py:22
 msgid "Menu"
 msgstr "Меню"
 
@@ -3277,6 +3281,105 @@ msgstr "Настройки lenslate. Строки, начинающиеся с #
 #, python-format
 msgid "one of: %s"
 msgstr "одно из: %s"
+
+#: bench.py:22
+msgid "Settings screen"
+msgstr "Экран настроек"
+
+#: bench.py:23
+msgid "Wall of text"
+msgstr "Много текста"
+
+#: bench.py:158
+msgid "Starting the text reader (processor)"
+msgstr "Запуск распознавания текста (процессор)"
+
+#: bench.py:164
+msgid "Dialogue box: Extra careful reading, processor"
+msgstr "Окно диалога: чтение «Очень тщательно», процессор"
+
+#: bench.py:174
+msgid "Dialogue box: Standard reading, processor"
+msgstr "Окно диалога: чтение «Стандарт», процессор"
+
+#: bench.py:182
+msgid "Dialogue box: Ultrafast reading, processor"
+msgstr "Окно диалога: чтение Ultrafast, процессор"
+
+#: bench.py:198
+msgid "Dialogue box: Extra careful and Standard, graphics card"
+msgstr "Окно диалога: «Очень тщательно» и «Стандарт», видеокарта"
+
+#: bench.py:229
+msgid "Whole screens"
+msgstr "Экран целиком"
+
+#: bench.py:254
+msgid "Translating 4 lines: quickmt (processor)"
+msgstr "Перевод 4 строк: quickmt (процессор)"
+
+#: bench.py:256
+msgid "Translating 4 lines: Sugoi (processor)"
+msgstr "Перевод 4 строк: Sugoi (процессор)"
+
+#: bench.py:258
+msgid "Translating 4 lines: language model (graphics card; loading it can take a while)"
+msgstr "Перевод 4 строк: языковая модель (видеокарта; загрузка модели может занять время)"
+
+#: bench.py:272
+msgid "done"
+msgstr "готово"
+
+#: bench.py:304
+#, python-format
+msgid "Whole screens (reading: %s, %s)"
+msgstr "Экран целиком (чтение: %s, %s)"
+
+#: bench.py:304
+msgid "graphics card"
+msgstr "видеокарта"
+
+#: bench.py:304
+msgid "processor"
+msgstr "процессор"
+
+#: bench.py:305
+#, python-format
+msgid "%s: starting, one untimed warm-up read of each screen"
+msgstr "%s: подготовка, каждый экран один раз читается без замера"
+
+#: bench.py:322
+#, python-format
+msgid "%s: %s (%d of %d)"
+msgstr "%s: %s (%d из %d)"
+
+#: textflow.py:1810
+#, python-format
+msgid "%s: not downloaded: %s (Downloads page, or: lenslate models get %s)"
+msgstr "%s: не загружено: %s (страница «Загрузки» или команда lenslate models get %s)"
+
+#: textflow.py:1813
+#, python-format
+msgid "%s has no model for %s (%s)"
+msgstr "%s: нет модели для %s (%s)"
+
+#: textflow.py:1814
+msgid "the online fallback translates those lines"
+msgstr "эти строки переведёт запасной онлайн-переводчик"
+
+#: textflow.py:1816
+msgid "those lines stay untranslated; the online fallback could take them"
+msgstr "эти строки останутся без перевода; их может переводить запасной онлайн-переводчик"
+
+#: textflow.py:1847
+#, python-format
+msgid "%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now (Downloads page, or: lenslate models get %s)"
+msgstr "Модель %s не загружена, поэтому lenslate пока использует быстрый переводчик на процессоре (quickmt). Загрузить её: страница «Загрузки» или команда lenslate models get %s"
+
+#: textflow.py:1855
+#, python-format
+msgid "%s; staying on %s"
+msgstr "%s; пока остаётся %s"
 
 #: i18n.py:EXTRA
 msgid "Spanish"

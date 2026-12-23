@@ -98,11 +98,11 @@ msgstr "文字認識（OCR）"
 msgid "Picture model (vlm)"
 msgstr "画像モデル（vlm）"
 
-#: gui.py:259 gui.py:623
+#: gui.py:259 gui.py:623 bench.py:300
 msgid "Extra careful"
 msgstr "超丁寧"
 
-#: gui.py:259 gui.py:619
+#: gui.py:259 gui.py:619 bench.py:300
 msgid "Standard"
 msgstr "標準"
 
@@ -945,6 +945,10 @@ msgstr "<span style='color:%s'><b>✓ 完了</b></span>（%s）。下の数値�
 #, python-format
 msgid "<b>Measuring %d%%</b><br>%s"
 msgstr "<b>測定中 %d%%</b><br>%s"
+
+#: gui.py:2463
+msgid "Starting…"
+msgstr "開始しています…"
 
 #: gui.py:2469
 #, python-format
@@ -2369,7 +2373,7 @@ msgstr "画面上の行"
 msgid "No lines yet. Press Translate now (%s)."
 msgstr "まだ行がありません。「今すぐ翻訳」（%s）を押してください。"
 
-#: companion.py:574 companion.py:575
+#: companion.py:574 companion.py:575 bench.py:22
 msgid "Menu"
 msgstr "メニュー"
 
@@ -3269,6 +3273,105 @@ msgstr "lenslate の設定。# で始まる行は説明か、変更していな�
 #, python-format
 msgid "one of: %s"
 msgstr "次のいずれか：%s"
+
+#: bench.py:22
+msgid "Settings screen"
+msgstr "設定画面"
+
+#: bench.py:23
+msgid "Wall of text"
+msgstr "文字の多い画面"
+
+#: bench.py:158
+msgid "Starting the text reader (processor)"
+msgstr "文字認識を起動しています（プロセッサ）"
+
+#: bench.py:164
+msgid "Dialogue box: Extra careful reading, processor"
+msgstr "会話ウィンドウ：読み取り「超丁寧」、プロセッサ"
+
+#: bench.py:174
+msgid "Dialogue box: Standard reading, processor"
+msgstr "会話ウィンドウ：読み取り「標準」、プロセッサ"
+
+#: bench.py:182
+msgid "Dialogue box: Ultrafast reading, processor"
+msgstr "会話ウィンドウ：読み取り Ultrafast、プロセッサ"
+
+#: bench.py:198
+msgid "Dialogue box: Extra careful and Standard, graphics card"
+msgstr "会話ウィンドウ：「超丁寧」と「標準」、グラフィックカード"
+
+#: bench.py:229
+msgid "Whole screens"
+msgstr "画面全体"
+
+#: bench.py:254
+msgid "Translating 4 lines: quickmt (processor)"
+msgstr "4 行を翻訳中：quickmt（プロセッサ）"
+
+#: bench.py:256
+msgid "Translating 4 lines: Sugoi (processor)"
+msgstr "4 行を翻訳中：Sugoi（プロセッサ）"
+
+#: bench.py:258
+msgid "Translating 4 lines: language model (graphics card; loading it can take a while)"
+msgstr "4 行を翻訳中：言語モデル（グラフィックカード。読み込みに時間がかかることがあります）"
+
+#: bench.py:272
+msgid "done"
+msgstr "完了"
+
+#: bench.py:304
+#, python-format
+msgid "Whole screens (reading: %s, %s)"
+msgstr "画面全体（読み取り：%s、%s）"
+
+#: bench.py:304
+msgid "graphics card"
+msgstr "グラフィックカード"
+
+#: bench.py:304
+msgid "processor"
+msgstr "プロセッサ"
+
+#: bench.py:305
+#, python-format
+msgid "%s: starting, one untimed warm-up read of each screen"
+msgstr "%s：準備中。各画面を 1 回ずつ、計測せずに読み取ります"
+
+#: bench.py:322
+#, python-format
+msgid "%s: %s (%d of %d)"
+msgstr "%s：%s（%d/%d）"
+
+#: textflow.py:1810
+#, python-format
+msgid "%s: not downloaded: %s (Downloads page, or: lenslate models get %s)"
+msgstr "%s：未ダウンロード：%s（「ダウンロード」ページ、または lenslate models get %s）"
+
+#: textflow.py:1813
+#, python-format
+msgid "%s has no model for %s (%s)"
+msgstr "%s には %s 用のモデルがありません（%s）"
+
+#: textflow.py:1814
+msgid "the online fallback translates those lines"
+msgstr "これらの行は予備のオンライン翻訳で翻訳します"
+
+#: textflow.py:1816
+msgid "those lines stay untranslated; the online fallback could take them"
+msgstr "これらの行は翻訳されません。予備のオンライン翻訳を使えば翻訳できます"
+
+#: textflow.py:1847
+#, python-format
+msgid "%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now (Downloads page, or: lenslate models get %s)"
+msgstr "%s がダウンロードされていないため、今はプロセッサで動く高速な翻訳（quickmt）を使います（「ダウンロード」ページ、または lenslate models get %s）"
+
+#: textflow.py:1855
+#, python-format
+msgid "%s; staying on %s"
+msgstr "%s。引き続き %s を使います"
 
 #: i18n.py:EXTRA
 msgid "Spanish"

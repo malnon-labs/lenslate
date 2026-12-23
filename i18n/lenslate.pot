@@ -97,11 +97,11 @@ msgstr ""
 msgid "Picture model (vlm)"
 msgstr ""
 
-#: gui.py:259 gui.py:623
+#: gui.py:259 gui.py:623 bench.py:300
 msgid "Extra careful"
 msgstr ""
 
-#: gui.py:259 gui.py:619
+#: gui.py:259 gui.py:619 bench.py:300
 msgid "Standard"
 msgstr ""
 
@@ -920,6 +920,10 @@ msgstr ""
 #: gui.py:2454
 #, python-format
 msgid "<b>Measuring %d%%</b><br>%s"
+msgstr ""
+
+#: gui.py:2463
+msgid "Starting…"
 msgstr ""
 
 #: gui.py:2469
@@ -2348,7 +2352,7 @@ msgstr ""
 msgid "No lines yet. Press Translate now (%s)."
 msgstr ""
 
-#: companion.py:574 companion.py:575
+#: companion.py:574 companion.py:575 bench.py:22
 msgid "Menu"
 msgstr ""
 
@@ -3246,6 +3250,105 @@ msgstr ""
 #: config.py:602
 #, python-format
 msgid "one of: %s"
+msgstr ""
+
+#: bench.py:22
+msgid "Settings screen"
+msgstr ""
+
+#: bench.py:23
+msgid "Wall of text"
+msgstr ""
+
+#: bench.py:158
+msgid "Starting the text reader (processor)"
+msgstr ""
+
+#: bench.py:164
+msgid "Dialogue box: Extra careful reading, processor"
+msgstr ""
+
+#: bench.py:174
+msgid "Dialogue box: Standard reading, processor"
+msgstr ""
+
+#: bench.py:182
+msgid "Dialogue box: Ultrafast reading, processor"
+msgstr ""
+
+#: bench.py:198
+msgid "Dialogue box: Extra careful and Standard, graphics card"
+msgstr ""
+
+#: bench.py:229
+msgid "Whole screens"
+msgstr ""
+
+#: bench.py:254
+msgid "Translating 4 lines: quickmt (processor)"
+msgstr ""
+
+#: bench.py:256
+msgid "Translating 4 lines: Sugoi (processor)"
+msgstr ""
+
+#: bench.py:258
+msgid "Translating 4 lines: language model (graphics card; loading it can take a while)"
+msgstr ""
+
+#: bench.py:272
+msgid "done"
+msgstr ""
+
+#: bench.py:304
+#, python-format
+msgid "Whole screens (reading: %s, %s)"
+msgstr ""
+
+#: bench.py:304
+msgid "graphics card"
+msgstr ""
+
+#: bench.py:304
+msgid "processor"
+msgstr ""
+
+#: bench.py:305
+#, python-format
+msgid "%s: starting, one untimed warm-up read of each screen"
+msgstr ""
+
+#: bench.py:322
+#, python-format
+msgid "%s: %s (%d of %d)"
+msgstr ""
+
+#: textflow.py:1810
+#, python-format
+msgid "%s: not downloaded: %s (Downloads page, or: lenslate models get %s)"
+msgstr ""
+
+#: textflow.py:1813
+#, python-format
+msgid "%s has no model for %s (%s)"
+msgstr ""
+
+#: textflow.py:1814
+msgid "the online fallback translates those lines"
+msgstr ""
+
+#: textflow.py:1816
+msgid "those lines stay untranslated; the online fallback could take them"
+msgstr ""
+
+#: textflow.py:1847
+#, python-format
+msgid "%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now (Downloads page, or: lenslate models get %s)"
+msgstr ""
+
+#: textflow.py:1855
+#, python-format
+msgid "%s; staying on %s"
 msgstr ""
 
 #: i18n.py:EXTRA
