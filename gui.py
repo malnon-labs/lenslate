@@ -1500,9 +1500,12 @@ class Window(QWidget):
         old.deleteLater()
 
         def restore():
-            b = new.findChild(QScrollArea)
-            if b is not None:
-                b.verticalScrollBar().setValue(pos)
+            try:
+                b = new.findChild(QScrollArea)
+                if b is not None:
+                    b.verticalScrollBar().setValue(pos)
+            except RuntimeError:          # (built again, or the window closed meanwhile)
+                pass
         QTimer.singleShot(0, restore)
         QTimer.singleShot(60, restore)     # again once the page has its final height
 

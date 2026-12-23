@@ -37,7 +37,7 @@ lenslate's own windows are in English, Portuguese (Brazil), Chinese, Japanese, K
 - A map of the modules is in [docs/dev/ARCHITECTURE.md](docs/dev/ARCHITECTURE.md), the look of the windows in
   [docs/dev/UX-GUIDE.md](docs/dev/UX-GUIDE.md).
 - Run the offline tests before a pull request. They need no models, GPU or network:
-  `python3 -m unittest discover -s tests -t .`
+  `tests/run.sh`
 - Keep changes small and say what you tested on (desktop, game).
 - Big changes: open an issue first so we can agree on the approach.
 - lenslate is GPL-3.0-or-later. By sending a pull request you agree your change is shared under the same licence.

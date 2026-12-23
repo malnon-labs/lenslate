@@ -55,5 +55,5 @@ own text arrives at `hookserve.py`, which translates it with the same translator
 
 ## Tests
 
-`python3 -m unittest discover -s tests -t .` (offline, no GPU, no models). `tests/scripts/` holds the live checks
+`tests/run.sh` (offline, no GPU, no models). `tests/scripts/` holds the live checks
 that need a real desktop or game (containers, nested niri, X11, Risk of Rain 2); they are run by hand.

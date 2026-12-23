@@ -326,8 +326,7 @@ drop PNG/JPG files into `~/Pictures/lenslate-tests/` (they are included automati
 `lenslate testbench --presets light,fast shot1.png`. `--4k` adds 4K versions (built-in screens drawn at 4K, your
 screenshots enlarged), `--half` reads big text at half size (`[ocr] big_text = half`). Uses empty caches; your settings and caches are not touched.
 
-Offline tests (no models, network or GPU; own empty config and cache folders): `python3 -m unittest discover -s
-tests -t .` from the project folder.
+Offline tests (no models, network or GPU; own empty config and cache folders): `tests/run.sh` from the project folder.
 
 ## Speed
 - A few hot functions have a Rust version (`native/`): built into the AppImage, and built by `./install.sh` when Rust

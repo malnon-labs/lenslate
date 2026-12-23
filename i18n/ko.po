@@ -12,7 +12,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: gui.py:192 gui.py:4240 shortcutsdialog.py:103
+#: gui.py:192 gui.py:4243 shortcutsdialog.py:103
 msgid "Close"
 msgstr "닫기"
 
@@ -44,7 +44,7 @@ msgstr "장식체, 손글씨체, 픽셀 글꼴보다 게임의 기본 글꼴을 
 msgid "No GPU"
 msgstr "GPU 없음"
 
-#: gui.py:299 gui.py:4314 config.py:LEVELS[balanced]
+#: gui.py:299 gui.py:4317 config.py:LEVELS[balanced]
 msgid "Balanced"
 msgstr "균형"
 
@@ -52,7 +52,7 @@ msgstr "균형"
 msgid "Fastest"
 msgstr "가장 빠름"
 
-#: gui.py:300 gui.py:1569 gui.py:1956
+#: gui.py:300 gui.py:1572 gui.py:1959
 msgid "Custom"
 msgstr "사용자 지정"
 
@@ -65,7 +65,7 @@ msgid "Language model"
 msgstr "언어 모델"
 
 #: gui.py:302 gui.py:305 gui.py:309 gui.py:680
-#: gui.py:912 gui.py:2292 firstrun.py:487
+#: gui.py:912 gui.py:2295 firstrun.py:487
 msgid "Processor"
 msgstr "프로세서"
 
@@ -73,7 +73,7 @@ msgstr "프로세서"
 msgid "Visual novel (processor)"
 msgstr "비주얼 노벨(프로세서)"
 
-#: gui.py:303 gui.py:2636
+#: gui.py:303 gui.py:2639
 msgid "Online service"
 msgstr "온라인 서비스"
 
@@ -86,7 +86,7 @@ msgid "Built-in (llama.cpp)"
 msgstr "내장(llama.cpp)"
 
 #: gui.py:305 gui.py:309 gui.py:682 gui.py:912
-#: gui.py:2292 firstrun.py:487
+#: gui.py:2295 firstrun.py:487
 msgid "Graphics card"
 msgstr "그래픽 카드"
 
@@ -114,7 +114,7 @@ msgstr "초고속"
 msgid "Reader on the graphics card"
 msgstr "그래픽 카드에서 읽기"
 
-#: gui.py:310 gui.py:4327 gui.py:4330
+#: gui.py:310 gui.py:4330 gui.py:4333
 msgid "Normal"
 msgstr "보통"
 
@@ -142,11 +142,11 @@ msgstr "원문 위쪽에 작게(학습용)"
 msgid "Game colours"
 msgstr "게임 색상"
 
-#: gui.py:314 gui.py:4321 companion.py:228
+#: gui.py:314 gui.py:4324 companion.py:228
 msgid "Dark"
 msgstr "어둡게"
 
-#: gui.py:314 gui.py:4321 companion.py:228
+#: gui.py:314 gui.py:4324 companion.py:228
 msgid "Light"
 msgstr "밝게"
 
@@ -175,7 +175,7 @@ msgstr " (잠김: 환경 변수 %s로 설정되어 있습니다.)"
 msgid "Restart lenslate to use the new language: choose Quit in its tray menu, then start it again."
 msgstr "새 언어를 사용하려면 lenslate를 다시 시작하세요. 트레이 메뉴에서 '끝내기'를 선택한 뒤 다시 실행하세요."
 
-#: gui.py:405 gui.py:4332 config.py:general.ui_language
+#: gui.py:405 gui.py:4335 config.py:general.ui_language
 msgid "Window language"
 msgstr "표시 언어"
 
@@ -212,11 +212,11 @@ msgstr "글자 찾기와 읽기를 모두 프로세서에서 실행합니다(스
 msgid "The finder and the reader run on the NVIDIA card (CUDA): whole screens 2-3x faster with Standard and Ultrafast reading, and the processor stays almost idle. Extra careful reading gains less: 0.2-7 s a 1080p screen (on busy screens its big finder falls back to the processor). Needs ~0.7-1.2 GB of free graphics memory (checked when lenslate starts reading; if it is not free the processor reads and you get a notice) and a one-time 3.4 GB download."
 msgstr "글자 찾기와 읽기를 모두 NVIDIA 카드(CUDA)에서 실행합니다. 표준과 초고속 읽기에서는 전체 화면이 2~3배 빨라지고 프로세서는 거의 쓰지 않습니다. 아주 꼼꼼히 읽기는 효과가 적어 1080p 화면 하나에 0.2~7초 걸립니다(복잡한 화면에서는 큰 감지 모델이 프로세서로 넘어감). 여유 GPU 메모리 약 0.7~1.2 GB(lenslate가 읽기를 시작할 때 확인하며, 부족하면 프로세서로 읽고 알림을 표시함)와 처음 한 번 3.4 GB 다운로드가 필요합니다."
 
-#: gui.py:687 gui.py:3831 config.py:translator.kind
+#: gui.py:687 gui.py:3834 config.py:translator.kind
 msgid "Translator"
 msgstr "번역기"
 
-#: gui.py:688 gui.py:3869
+#: gui.py:688 gui.py:3872
 msgid "Lightest (quickmt)"
 msgstr "가장 가벼움(quickmt)"
 
@@ -224,7 +224,7 @@ msgstr "가장 가벼움(quickmt)"
 msgid "A small translation model per language pair, on the processor: ~0.03 s a line, 0.5 GB of memory. Word-for-word style: fine for menus, stiff on dialogue, no names or context."
 msgstr "언어 쌍마다 하나씩 있는 작은 번역 모델을 프로세서에서 실행합니다. 줄당 약 0.03초, 메모리 0.5 GB. 단어 단위로 직역하므로 메뉴에는 괜찮지만 대사는 딱딱하고, 이름과 문맥은 반영하지 못합니다."
 
-#: gui.py:690 gui.py:3869
+#: gui.py:690 gui.py:3872
 msgid "Visual novel (quickmt + Sugoi)"
 msgstr "비주얼 노벨(quickmt + Sugoi)"
 
@@ -359,7 +359,7 @@ msgstr "한 줄에 약 0.15초."
 msgid "%s on the graphics card"
 msgstr "그래픽 카드에서 실행하는 %s"
 
-#: gui.py:912 gui.py:2123 config.py:translator.device
+#: gui.py:912 gui.py:2126 config.py:translator.device
 msgid "Runs on"
 msgstr "실행 위치"
 
@@ -383,7 +383,7 @@ msgstr "RAM 1.1GB"
 msgid "1.7 GB GPU"
 msgstr "GPU 1.7GB"
 
-#: gui.py:913 gui.py:914 gui.py:3412 companion.py:110
+#: gui.py:913 gui.py:914 gui.py:3415 companion.py:110
 msgid "none"
 msgstr "없음"
 
@@ -423,7 +423,7 @@ msgstr "나쁨(lenslate가 메뉴는 quickmt로 보냄)"
 msgid "good"
 msgstr "좋음"
 
-#: gui.py:917 gui.py:3154
+#: gui.py:917 gui.py:3157
 msgid "Dialogue"
 msgstr "대사"
 
@@ -524,7 +524,7 @@ msgstr "lenslate 설정"
 msgid "Which languages your games are in, and the language to translate into."
 msgstr "게임의 언어와 번역문의 언어를 정합니다."
 
-#: gui.py:1075 gui.py:1559 companion.py:160 companion.py:447
+#: gui.py:1075 gui.py:1562 companion.py:160 companion.py:447
 #: firstrun.py:441
 msgid "Quality"
 msgstr "품질"
@@ -541,7 +541,7 @@ msgstr "상자"
 msgid "How the translation boxes on the screen look."
 msgstr "화면에 나오는 번역 상자의 모양."
 
-#: gui.py:1079 gui.py:3042
+#: gui.py:1079 gui.py:3045
 msgid "Timing"
 msgstr "타이밍"
 
@@ -581,7 +581,7 @@ msgstr "분류"
 msgid "Every settings category. Make the window wider to see them as a list."
 msgstr "모든 설정 분류. 창을 넓히면 목록으로 보입니다."
 
-#: gui.py:1154 gui.py:1631
+#: gui.py:1154 gui.py:1634
 #, python-format
 msgid "lenslate changed a setting that no longer fits: %s."
 msgstr "lenslate가 더 이상 맞지 않는 설정을 바꿨습니다: %s."
@@ -644,7 +644,7 @@ msgstr "이미지 번역"
 msgid "Translate a folder of pictures (screenshots, comics, UI art) instead of the screen. The originals are never changed: translated copies go to a new folder next to them."
 msgstr "화면 대신 이미지 폴더(스크린샷, 만화, UI 이미지)를 번역합니다. 원본은 절대 바뀌지 않습니다. 번역된 사본은 원본 옆의 새 폴더에 저장됩니다."
 
-#: gui.py:1312 gui.py:3795 companion.py:38
+#: gui.py:1312 gui.py:3798 companion.py:38
 msgid "Saved"
 msgstr "저장됨"
 
@@ -660,34 +660,34 @@ msgstr "게임 도구"
 msgid "Everything of one game: translate inside it, keep its names right, set its timing, or translate all its text ahead."
 msgstr "게임 하나에 필요한 작업을 모두 할 수 있습니다. 게임 안에서 바로 번역하고, 이름 표기를 바르게 유지하고, 타이밍을 정하고, 모든 텍스트를 미리 번역합니다."
 
-#: gui.py:1527
+#: gui.py:1530
 #, python-format
 msgid "%s preset. %s Trade-off: %s"
 msgstr "%s 프리셋. %s 단점: %s"
 
-#: gui.py:1547
+#: gui.py:1550
 #, python-format
 msgid "%s quality. %s Trade-off: %s"
 msgstr "%s 품질. %s 단점: %s"
 
-#: gui.py:1560
+#: gui.py:1563
 msgid "<b>How good the translations are, against how fast and how much memory.</b><br><i>Each level sets the translator and the reading below; where they run is the Graphics card use choice.</i>"
 msgstr "<b>번역 품질과 속도·메모리 사이의 균형.</b><br><i>각 수준은 아래의 번역기와 읽기를 정합니다. 어디서 실행할지는 '그래픽 카드 사용'에서 고릅니다.</i>"
 
-#: gui.py:1573
+#: gui.py:1576
 #, python-format
 msgid "<b>%s</b><br><i>Trade-off: %s</i>"
 msgstr "<b>%s</b><br><i>단점: %s</i>"
 
-#: gui.py:1578
+#: gui.py:1581
 msgid "<b>Your own combination of the steps below.</b><br><i>Ticked by itself whenever the translator or the reading match no level.</i>"
 msgstr "<b>아래 단계를 직접 조합한 설정입니다.</b><br><i>번역기나 읽기가 어느 수준과도 맞지 않으면 자동으로 선택됩니다.</i>"
 
-#: gui.py:1596
+#: gui.py:1599
 msgid "Check this quality"
 msgstr "이 품질 확인"
 
-#: gui.py:1596 gui.py:1612
+#: gui.py:1599 gui.py:1615
 #, python-format
 msgid ""
 "%s may not suit this PC:\n"
@@ -698,38 +698,38 @@ msgstr ""
 "\n"
 "%s"
 
-#: gui.py:1598 gui.py:1614
+#: gui.py:1601 gui.py:1617
 #, python-format
 msgid "Use %s anyway"
 msgstr "그래도 '%s' 사용"
 
-#: gui.py:1612
+#: gui.py:1615
 msgid "Check this preset"
 msgstr "이 프리셋 확인"
 
-#: gui.py:1615 firstrun.py:550
+#: gui.py:1618 firstrun.py:550
 #, python-format
 msgid "Use %s instead"
 msgstr "대신 '%s' 사용"
 
-#: gui.py:1634
+#: gui.py:1637
 #, python-format
 msgid "Setup done: %s."
 msgstr "초기 설정 완료: %s."
 
-#: gui.py:1634
+#: gui.py:1637
 msgid "Setup done."
 msgstr "초기 설정을 마쳤습니다."
 
-#: gui.py:1639
+#: gui.py:1642
 msgid "Setup closed; nothing changed. Help > Run setup again brings it back."
 msgstr "초기 설정을 닫았습니다. 바뀐 것은 없습니다. 도움말 > 초기 설정 다시 실행에서 다시 열 수 있습니다."
 
-#: gui.py:1657
+#: gui.py:1660
 msgid "Download the language model?"
 msgstr "언어 모델을 다운로드할까요?"
 
-#: gui.py:1658
+#: gui.py:1661
 #, python-format
 msgid ""
 "This quality translates with %s (%.1f GB download, about %.1f GB of GPU memory).\n"
@@ -740,170 +740,170 @@ msgstr ""
 "\n"
 "지금 다운로드할까요? 다운로드하지 않으면 '빠름'(프로세서에서 실행되는 작은 번역기)을 사용합니다."
 
-#: gui.py:1725 gui.py:4003
+#: gui.py:1728 gui.py:4006
 msgid "Undo"
 msgstr "되돌리기"
 
-#: gui.py:1727
+#: gui.py:1730
 msgid "OK"
 msgstr "확인"
 
-#: gui.py:1768
+#: gui.py:1771
 msgid "Screen sharing"
 msgstr "화면 공유"
 
-#: gui.py:1771
+#: gui.py:1774
 msgid "Use screen sharing"
 msgstr "화면 공유 사용"
 
-#: gui.py:1776 gui.py:1894 companion.py:213
+#: gui.py:1779 gui.py:1897 companion.py:213
 msgid "Choose what to share…"
 msgstr "공유할 대상 고르기…"
 
-#: gui.py:1777 gui.py:1895
+#: gui.py:1780 gui.py:1898
 msgid "Ask your desktop again which window or screen lenslate may see (same as `lenslate share`). lenslate must be running."
 msgstr "lenslate가 볼 수 있는 창이나 화면을 데스크톱에 다시 묻습니다(`lenslate share`와 같음). lenslate가 실행 중이어야 합니다."
 
-#: gui.py:1779 gui.py:1810 gui.py:1897 gui.py:4171
+#: gui.py:1782 gui.py:1813 gui.py:1900 gui.py:4174
 msgid "The overlay is not running: start it first."
 msgstr "오버레이가 실행 중이 아닙니다. 먼저 시작하세요."
 
-#: gui.py:1789
+#: gui.py:1792
 msgid "Restarting lenslate to apply this."
 msgstr "적용하기 위해 lenslate를 다시 시작합니다."
 
-#: gui.py:1792
+#: gui.py:1795
 msgid "Your desktop asks which window or screen lenslate may see."
 msgstr "lenslate가 볼 수 있는 창이나 화면을 데스크톱이 물어봅니다."
 
-#: gui.py:1812 gui.py:4173
+#: gui.py:1815 gui.py:4176
 msgid "Nothing is translated on screen yet: translate something first."
 msgstr "화면에 아직 번역된 내용이 없습니다. 먼저 무언가를 번역하세요."
 
-#: gui.py:1814 companion.py:950
+#: gui.py:1817 companion.py:950
 msgid "No voice found: download one on the Downloads page, or install speech-dispatcher or espeak-ng."
 msgstr "음성이 없습니다. 다운로드 페이지에서 다운로드하거나 speech-dispatcher 또는 espeak-ng를 설치하세요."
 
-#: gui.py:1819 companion.py:955
+#: gui.py:1822 companion.py:955
 msgid "Copied to the clipboard."
 msgstr "클립보드에 복사했습니다."
 
-#: gui.py:1849 gui.py:3139 gui.py:3170
+#: gui.py:1852 gui.py:3142 gui.py:3173
 msgid "Advanced"
 msgstr "고급"
 
-#: gui.py:1870
+#: gui.py:1873
 msgid "not set"
 msgstr "설정 안 됨"
 
-#: gui.py:1871 firstrun.py:887
+#: gui.py:1874 firstrun.py:887
 msgid "Change keys…"
 msgstr "키 바꾸기…"
 
-#: gui.py:1873
+#: gui.py:1876
 msgid "See and change the four hotkeys. lenslate checks that a key is free before it uses it."
 msgstr "네 가지 단축키를 확인하고 바꿉니다. 다른 곳에서 이미 쓰는 키인지 lenslate가 먼저 확인합니다."
 
-#: gui.py:1875
+#: gui.py:1878
 msgid "See and change the hotkeys. lenslate checks that a key is free before it uses it, and writes it to KDE, GNOME or Cinnamon."
 msgstr "단축키를 확인하고 바꿉니다. 다른 곳에서 이미 쓰는 키인지 lenslate가 먼저 확인한 뒤 KDE, GNOME 또는 Cinnamon에 등록합니다."
 
-#: gui.py:1886
+#: gui.py:1889
 msgid "How lenslate sees the screen"
 msgstr "lenslate가 화면을 보는 방법"
 
-#: gui.py:1888
+#: gui.py:1891
 msgid "The capture method depends on your desktop (Use screen sharing, below, switches to the screen-sharing portal). Full guide: docs/CAPTURE.md."
 msgstr "캡처 방법은 데스크톱에 따라 다릅니다(아래의 화면 공유 사용을 켜면 화면 공유 포털로 바뀝니다). 전체 안내: docs/CAPTURE.md."
 
-#: gui.py:1910
+#: gui.py:1913
 #, python-format
 msgid "Hotkeys saved: %s"
 msgstr "단축키 저장됨: %s"
 
-#: gui.py:1922 firstrun.py:445 config.py:general.preset
+#: gui.py:1925 firstrun.py:445 config.py:general.preset
 msgid "Graphics card use"
 msgstr "그래픽 카드 사용"
 
-#: gui.py:1923
+#: gui.py:1926
 msgid "<b>How much of your PC lenslate may use: the processor only, or the graphics card too.</b><br><i>The quality above stays as it is.</i>"
 msgstr "<b>lenslate가 PC를 얼마나 쓸지: 프로세서만, 또는 그래픽 카드까지.</b><br><i>위의 품질은 그대로입니다.</i>"
 
-#: gui.py:1942
+#: gui.py:1945
 #, python-format
 msgid "%s<b>%s</b><br><i>Trade-off: %s</i>"
 msgstr "%s<b>%s</b><br><i>단점: %s</i>"
 
-#: gui.py:1960
+#: gui.py:1963
 #, python-format
 msgid "<b>Your own combination of the steps below.</b><br><i>Ticked by itself whenever the steps match no preset. Click it to go back to the combination you made last (%s).</i>"
 msgstr "<b>아래 단계를 직접 조합한 설정입니다.</b><br><i>단계가 어느 프리셋과도 맞지 않으면 자동으로 선택됩니다. 누르면 마지막으로 만든 조합(%s)으로 돌아갑니다.</i>"
 
-#: gui.py:1963
+#: gui.py:1966
 msgid "<b>Your own combination of the steps below.</b><br><i>Ticked by itself whenever the steps match no preset. Click it to go back to the combination you made last: none yet.</i>"
 msgstr "<b>아래 단계를 직접 조합한 설정입니다.</b><br><i>단계가 어느 프리셋과도 맞지 않으면 자동으로 선택됩니다. 누르면 마지막으로 만든 조합으로 돌아갑니다(아직 없음).</i>"
 
-#: gui.py:1974
+#: gui.py:1977
 #, python-format
 msgid "Recommended for most PCs: <b>%s</b>."
 msgstr "대부분의 PC에 권장: <b>%s</b>."
 
-#: gui.py:1990
+#: gui.py:1993
 msgid "translator on the graphics card"
 msgstr "그래픽 카드에서 번역"
 
-#: gui.py:1990
+#: gui.py:1993
 msgid "translator on the processor"
 msgstr "프로세서에서 번역"
 
-#: gui.py:1991
+#: gui.py:1994
 msgid "translator where it is fastest"
 msgstr "가장 빠른 곳에서 번역"
 
-#: gui.py:2006
+#: gui.py:2009
 #, python-format
 msgid "Custom: %s."
 msgstr "사용자 지정: %s."
 
-#: gui.py:2008
+#: gui.py:2011
 #, python-format
 msgid "Some of your combination no longer fits, so lenslate switched it: %s."
 msgstr "조합의 일부가 더 이상 맞지 않아 lenslate가 바꿨습니다: %s."
 
-#: gui.py:2022
+#: gui.py:2025
 msgid "Undone: the languages and steps are as they were."
 msgstr "되돌렸습니다. 언어와 단계가 이전 상태로 돌아왔습니다."
 
-#: gui.py:2023
+#: gui.py:2026
 #, python-format
 msgid "Switched because of the languages: %s."
 msgstr "언어 때문에 바꿨습니다: %s."
 
-#: gui.py:2037
+#: gui.py:2040
 msgid "Only use on pixelated fonts."
 msgstr "픽셀 글꼴에만 사용하세요."
 
-#: gui.py:2055
+#: gui.py:2058
 msgid "How it reads and translates"
 msgstr "읽기와 번역 방식"
 
-#: gui.py:2056
+#: gui.py:2059
 msgid "Two choices: how text is read (and on which chip: CPU or GPU), and who translates. Hover an option, or press ?, to see how it works and what it costs; the panel estimates the speed of the whole combination on this PC."
 msgstr "두 가지를 고릅니다. 글자를 읽는 방식(CPU와 GPU 중 어디서 읽을지 포함)과 번역기입니다. 옵션에 마우스를 올리거나 ?를 누르면 작동 방식과 필요한 자원을 볼 수 있고, 패널에는 이 PC에서 전체 조합의 예상 속도가 표시됩니다."
 
-#: gui.py:2110
+#: gui.py:2113
 msgid "Show or hide how the chosen option works."
 msgstr "선택한 옵션의 작동 방식을 보이거나 숨깁니다."
 
-#: gui.py:2118
+#: gui.py:2121
 msgid "Reading mode"
 msgstr "읽기 모드"
 
-#: gui.py:2174
+#: gui.py:2177
 msgid "Older graphics card"
 msgstr "구형 그래픽 카드"
 
-#: gui.py:2174
+#: gui.py:2177
 msgid ""
 "Reading on the processor is the better choice for this graphics card.\n"
 "\n"
@@ -913,16 +913,16 @@ msgstr ""
 "\n"
 "그래도 시도하려면 설정 > 품질의 '고급: 읽기'에서 '구형 그래픽 카드에서 GPU로 읽기(실험적)' 옵션을 켜세요."
 
-#: gui.py:2187 gui.py:2207
+#: gui.py:2190 gui.py:2210
 #, python-format
 msgid "Graphics-card reader: %s"
 msgstr "그래픽 카드용 읽기 엔진: %s"
 
-#: gui.py:2193
+#: gui.py:2196
 msgid "Download the graphics-card reader?"
 msgstr "그래픽 카드용 읽기 엔진을 다운로드할까요?"
 
-#: gui.py:2193
+#: gui.py:2196
 msgid ""
 "Reading on the graphics card needs the CUDA build of the text reader: a one-time 3.4 GB download.\n"
 "\n"
@@ -932,23 +932,23 @@ msgstr ""
 "\n"
 "지금 다운로드할까요?"
 
-#: gui.py:2200
+#: gui.py:2203
 msgid "The graphics-card reader is still downloading…"
 msgstr "그래픽 카드용 읽기 엔진을 아직 다운로드하는 중…"
 
-#: gui.py:2202
+#: gui.py:2205
 msgid "Downloading the graphics-card reader (3.4 GB; no progress is shown, it can take a few minutes)…"
 msgstr "그래픽 카드용 읽기 엔진을 다운로드하는 중(3.4 GB, 진행률은 표시되지 않으며 몇 분 걸릴 수 있음)…"
 
-#: gui.py:2206
+#: gui.py:2209
 msgid "The graphics-card reader is installed."
 msgstr "그래픽 카드용 읽기 엔진이 설치되었습니다."
 
-#: gui.py:2213
+#: gui.py:2216
 msgid "Download Sugoi?"
 msgstr "Sugoi를 다운로드할까요?"
 
-#: gui.py:2213
+#: gui.py:2216
 msgid ""
 "Visual novel (quickmt + Sugoi) needs Sugoi (1.1 GB, NTT non-commercial licence).\n"
 "\n"
@@ -958,20 +958,20 @@ msgstr ""
 "\n"
 "지금 다운로드할까요?"
 
-#: gui.py:2225
+#: gui.py:2228
 #, python-format
 msgid "Now: %s preset."
 msgstr "현재: %s 프리셋."
 
-#: gui.py:2225
+#: gui.py:2228
 msgid "Now: Custom (your own combination)."
 msgstr "현재: 사용자 지정(직접 만든 조합)."
 
-#: gui.py:2228
+#: gui.py:2231
 msgid "Send text to an online service?"
 msgstr "텍스트를 온라인 서비스로 보낼까요?"
 
-#: gui.py:2228
+#: gui.py:2231
 msgid ""
 "With the online service, the text on your screen is sent to that company to be translated.\n"
 "\n"
@@ -981,178 +981,178 @@ msgstr ""
 "\n"
 "전환할까요?"
 
-#: gui.py:2257
+#: gui.py:2260
 msgid "Every translation method side by side: where it runs, memory, download, speed, menus, dialogue, names, languages, privacy and licence."
 msgstr "모든 번역 방식을 나란히 비교: 실행 위치, 메모리, 다운로드, 속도, 메뉴, 대사, 이름, 언어, 개인정보, 라이선스."
 
-#: gui.py:2257
+#: gui.py:2260
 msgid "Compare all…"
 msgstr "모두 비교…"
 
-#: gui.py:2260
+#: gui.py:2263
 msgid "Every translation model, voice and dictionary: download, remove, licences and disk space (also on the Downloads page)."
 msgstr "모든 번역 모델, 음성, 사전: 다운로드, 제거, 라이선스, 디스크 공간(다운로드 페이지에도 있음)."
 
-#: gui.py:2260
+#: gui.py:2263
 msgid "Downloads…"
 msgstr "다운로드…"
 
-#: gui.py:2276
+#: gui.py:2279
 msgid "Your PC"
 msgstr "내 PC"
 
-#: gui.py:2277
+#: gui.py:2280
 msgid "The processor and graphics card lenslate found. Live graphics-card usage below needs an NVIDIA card (nvidia-smi)."
 msgstr "lenslate가 찾은 프로세서와 그래픽 카드. 아래의 그래픽 카드 실시간 사용량은 NVIDIA 카드(nvidia-smi)가 있어야 보입니다."
 
-#: gui.py:2277
+#: gui.py:2280
 #, python-format
 msgid "%s, %.0f GB"
 msgstr "%s, %.0f GB"
 
-#: gui.py:2278
+#: gui.py:2281
 #, python-format
 msgid "integrated %s graphics"
 msgstr "내장 %s 그래픽"
 
-#: gui.py:2279 firstrun.py:484
+#: gui.py:2282 firstrun.py:484
 msgid "no graphics card found"
 msgstr "그래픽 카드를 찾지 못함"
 
-#: gui.py:2292
+#: gui.py:2295
 msgid "GPU memory"
 msgstr "GPU 메모리"
 
-#: gui.py:2296
+#: gui.py:2299
 msgid "How busy the processor is right now (all programs)."
 msgstr "현재 프로세서 사용률(모든 프로그램)."
 
-#: gui.py:2297
+#: gui.py:2300
 msgid "How busy the graphics card is right now (all programs)."
 msgstr "현재 그래픽 카드 사용률(모든 프로그램)."
 
-#: gui.py:2298
+#: gui.py:2301
 msgid "Graphics-card memory in use right now (all programs)."
 msgstr "현재 GPU 메모리 사용량(모든 프로그램)."
 
-#: gui.py:2303
+#: gui.py:2306
 msgid "<b>How long until the translation shows, with the choices on the left, measured on this PC.</b><br><i>Per new dialogue line: a small text box, where the reading mode hardly matters; the translator does. Whole screen: a menu (8 lines), a settings screen (28) and a wall of text (40), read whole. Best = every line was translated before (only reading); typical = half the lines are new; worst = every line is new. A busy game or other programs make it slower.</i>"
 msgstr "<b>왼쪽 설정으로 번역이 표시될 때까지 걸리는 시간(이 PC에서 측정).</b><br><i>새 대사 한 줄: 작은 텍스트 상자라서 읽기 방식은 거의 영향이 없고 번역기에 따라 달라집니다. 화면 전체: 메뉴(8줄), 설정 화면(28줄), 글자로 가득한 화면(40줄)을 통째로 읽습니다. 최선 = 모든 줄이 이미 번역되어 있음(읽기만 함), 보통 = 절반이 새 줄, 최악 = 모든 줄이 새 줄. 무거운 게임이나 다른 프로그램을 실행 중이면 더 느려집니다.</i>"
 
-#: gui.py:2310
+#: gui.py:2313
 msgid "Measure again how fast this PC reads and translates (about 1-2 minutes): a dialogue box and three whole screens, read in every reading mode on the processor and the graphics card, then four lines with every installed translator. The steps on the left are locked until it is done."
 msgstr "이 PC가 읽고 번역하는 속도를 다시 측정합니다(약 1~2분). 대사 창 하나와 전체 화면 세 개를 프로세서와 그래픽 카드에서 모든 읽기 방식으로 읽고, 설치된 모든 번역기로 네 줄을 번역합니다. 끝날 때까지 왼쪽 단계는 잠깁니다."
 
-#: gui.py:2310
+#: gui.py:2313
 msgid "Measuring…"
 msgstr "측정 중…"
 
-#: gui.py:2310
+#: gui.py:2313
 msgid "Measure again"
 msgstr "다시 측정"
 
-#: gui.py:2334
+#: gui.py:2337
 msgid "Advanced: language model and translator"
 msgstr "고급: 언어 모델과 번역기"
 
-#: gui.py:2337
+#: gui.py:2340
 msgid "Advanced: reading"
 msgstr "고급: 읽기"
 
-#: gui.py:2362
+#: gui.py:2365
 #, python-format
 msgid "%s quality, %s"
 msgstr "%s 품질, %s"
 
-#: gui.py:2363
+#: gui.py:2366
 msgid "These settings"
 msgstr "이 설정"
 
-#: gui.py:2368
+#: gui.py:2371
 msgid "speed: depends on the online service and your connection"
 msgstr "속도: 온라인 서비스와 연결 상태에 따라 다름"
 
-#: gui.py:2370
+#: gui.py:2373
 #, python-format
 msgid "<span style='font-size:%spt'><b>≈ %.2f s</b></span> per new dialogue line"
 msgstr "새 대사 한 줄당 <span style='font-size:%spt'><b>≈ %.2f초</b></span>"
 
-#: gui.py:2373
+#: gui.py:2376
 #, python-format
 msgid "processor work per read: %.2f s"
 msgstr "읽기 한 번에 드는 프로세서 시간: %.2f초"
 
-#: gui.py:2375
+#: gui.py:2378
 msgid "speed: not measured yet (Measure again)"
 msgstr "속도: 아직 측정 안 함('다시 측정'을 누르세요)"
 
-#: gui.py:2377
+#: gui.py:2380
 msgid "speed: not measured yet for this reading (Measure again)"
 msgstr "속도: 이 읽기 방식은 아직 측정 안 함('다시 측정'을 누르세요)"
 
-#: gui.py:2382
+#: gui.py:2385
 #, python-format
 msgid "GPU memory: depends on %s%s"
 msgstr "GPU 메모리: %s에 따라 다름%s"
 
-#: gui.py:2383
+#: gui.py:2386
 #, python-format
 msgid " (+ ~%.1f GB for reading)"
 msgstr " (+ 읽기용 약 %.1f GB)"
 
-#: gui.py:2389
+#: gui.py:2392
 #, python-format
 msgid "✓ GPU memory: needs ~%.1f GB, %.1f GB free now"
 msgstr "✓ GPU 메모리: 약 %.1f GB 필요, 현재 %.1f GB 여유"
 
-#: gui.py:2390
+#: gui.py:2393
 #, python-format
 msgid "⚠ GPU memory: needs ~%.1f GB, only %.1f GB free now"
 msgstr "⚠ GPU 메모리: 약 %.1f GB 필요, 현재 %.1f GB만 여유"
 
-#: gui.py:2395
+#: gui.py:2398
 msgid "no graphics-card memory used"
 msgstr "GPU 메모리를 쓰지 않음"
 
-#: gui.py:2402
+#: gui.py:2405
 #, python-format
 msgid "<br><b>Whole screen, seconds</b><table cellspacing='0' cellpadding='2'><tr><td></td><td><i>best</i></td><td><i>typical</i></td><td><i>worst</i></td></tr>%s</table>"
 msgstr "<br><b>화면 전체(초)</b><table cellspacing='0' cellpadding='2'><tr><td></td><td><i>최선</i></td><td><i>보통</i></td><td><i>최악</i></td></tr>%s</table>"
 
-#: gui.py:2406
+#: gui.py:2409
 msgid "<br>whole screens: not measured yet (Measure again)"
 msgstr "<br>화면 전체: 아직 측정 안 함('다시 측정'을 누르세요)"
 
-#: gui.py:2409
+#: gui.py:2412
 #, python-format
 msgid "<span style='color:%s'>needs a download: %s</span>"
 msgstr "<span style='color:%s'>다운로드 필요: %s</span>"
 
-#: gui.py:2410 companion.py:833
+#: gui.py:2413 companion.py:833
 #, python-format
 msgid "%s (%.1f GB)"
 msgstr "%s(%.1f GB)"
 
-#: gui.py:2424
+#: gui.py:2427
 #, python-format
 msgid "Processor %d%%"
 msgstr "프로세서 %d%%"
 
-#: gui.py:2427
+#: gui.py:2430
 #, python-format
 msgid "Graphics card %d%%"
 msgstr "그래픽 카드 %d%%"
 
-#: gui.py:2428
+#: gui.py:2431
 #, python-format
 msgid "GPU memory %.1f / %.1f GB"
 msgstr "GPU 메모리 %.1f / %.1f GB"
 
-#: gui.py:2437
+#: gui.py:2440
 msgid "Measure this PC?"
 msgstr "이 PC를 측정할까요?"
 
-#: gui.py:2438
+#: gui.py:2441
 msgid ""
 "lenslate will now measure how fast this PC reads and translates text, so the Quality settings can show real numbers for your processor and graphics card.\n"
 "\n"
@@ -1166,1238 +1166,1238 @@ msgstr ""
 "\n"
 "지금 측정할까요? (나중에 설정 > 품질에서 해도 됩니다.)"
 
-#: gui.py:2499
+#: gui.py:2502
 #, python-format
 msgid "<span style='color:%s'><b>✓ Done</b></span> at %s. The numbers below are new."
 msgstr "<span style='color:%s'><b>✓ 완료</b></span> (%s). 아래는 새로 측정한 수치입니다."
 
-#: gui.py:2502
+#: gui.py:2505
 #, python-format
 msgid "<b>Measuring %d%%</b><br>%s"
 msgstr "<b>측정 중 %d%%</b><br>%s"
 
-#: gui.py:2511
+#: gui.py:2514
 msgid "Starting…"
 msgstr "시작하는 중…"
 
-#: gui.py:2517
+#: gui.py:2520
 #, python-format
 msgid "Measuring this PC: %s"
 msgstr "이 PC 측정 중: %s"
 
-#: gui.py:2526
+#: gui.py:2529
 #, python-format
 msgid "Measured: reading %.2f s (fast %.2f s), translating per line: quickmt %.2f s%s%s."
 msgstr "측정: 읽기 %.2f초(표준 %.2f초), 줄당 번역: quickmt %.2f초%s%s."
 
-#: gui.py:2528
+#: gui.py:2531
 #, python-format
 msgid ", Sugoi %.2f s"
 msgstr ", Sugoi %.2f초"
 
-#: gui.py:2529
+#: gui.py:2532
 #, python-format
 msgid ", language model %.2f s"
 msgstr ", 언어 모델 %.2f초"
 
-#: gui.py:2535
+#: gui.py:2538
 #, python-format
 msgid "Measuring failed: %s"
 msgstr "측정 실패: %s"
 
-#: gui.py:2546
+#: gui.py:2549
 msgid "Auto (Japanese, Chinese, English)"
 msgstr "자동(일본어, 중국어, 영어)"
 
-#: gui.py:2548 gui.py:2552 i18n.py:EXTRA
+#: gui.py:2551 gui.py:2555 i18n.py:EXTRA
 #, python-format
 msgid "%s only"
 msgstr "%s만"
 
-#: gui.py:2550 i18n.py:EXTRA
+#: gui.py:2553 i18n.py:EXTRA
 #, python-format
 msgid "%s (and English)"
 msgstr "%s(및 영어)"
 
-#: gui.py:2560
+#: gui.py:2563
 msgid "Which languages lenslate translates. Auto: Japanese, Chinese (Simplified and Traditional) and English, each line's language recognised automatically; text already in the 'Translate into' language is left alone. Pick one language to translate only that one (for example English only, to leave Japanese signs in an English game alone)."
 msgstr "lenslate가 번역할 원문의 언어입니다. 자동: 일본어, 중국어(간체·번체), 영어를 번역하며 줄마다 언어를 자동으로 인식합니다. 이미 번역문 언어로 된 텍스트는 그대로 둡니다. 한 언어만 고르면 그 언어만 번역합니다(예: 영어만 고르면 영어 게임 속 일본어 간판은 번역하지 않음)."
 
-#: gui.py:2569
+#: gui.py:2572
 msgid "The language the translations are written in. Portuguese (Brazil) on the processor uses the OPUS model (Brazilian Portuguese); the language model and online services write it too."
 msgstr "번역문의 언어. 프로세서에서 포르투갈어(브라질)로 번역할 때는 OPUS 모델(브라질 포르투갈어)을 씁니다. 언어 모델과 온라인 서비스도 지원합니다."
 
-#: gui.py:2573
+#: gui.py:2576
 msgid "You translate from and into the same language, so nothing is translated."
 msgstr "원문과 번역문의 언어가 같아서 아무것도 번역되지 않습니다."
 
-#: gui.py:2585
+#: gui.py:2588
 msgid "⚠ Online: the text on screen is sent to the online service."
 msgstr "⚠ 온라인: 화면의 텍스트가 온라인 서비스로 전송됩니다."
 
-#: gui.py:2592
+#: gui.py:2595
 msgid "  (not downloaded)"
 msgstr "  (다운로드하지 않음)"
 
-#: gui.py:2597
+#: gui.py:2600
 #, python-format
 msgid "%s (your model file)"
 msgstr "%s(내 모델 파일)"
 
-#: gui.py:2599
+#: gui.py:2602
 #, python-format
 msgid "%s (your Ollama model)"
 msgstr "%s(내 Ollama 모델)"
 
-#: gui.py:2600
+#: gui.py:2603
 msgid "Model file (GGUF)…"
 msgstr "모델 파일(GGUF)…"
 
-#: gui.py:2601
+#: gui.py:2604
 msgid "Other Ollama model…"
 msgstr "다른 Ollama 모델…"
 
-#: gui.py:2608
+#: gui.py:2611
 msgid "Model file"
 msgstr "모델 파일"
 
-#: gui.py:2609
+#: gui.py:2612
 msgid "Language model files (*.gguf)"
 msgstr "언어 모델 파일(*.gguf)"
 
-#: gui.py:2614
+#: gui.py:2617
 msgid "The built-in runner that loads model files is not installed yet: download any language model on the Downloads page, or run: lenslate models runtime"
 msgstr "모델 파일을 불러오는 내장 실행기가 아직 설치되지 않았습니다. 다운로드 페이지에서 아무 언어 모델이나 하나 다운로드하거나 다음 명령을 실행하세요: lenslate models runtime"
 
-#: gui.py:2620
+#: gui.py:2623
 msgid "Ollama model"
 msgstr "Ollama 모델"
 
-#: gui.py:2620
+#: gui.py:2623
 msgid "Name of a model in your Ollama (as `ollama list` shows it), for example qwen3:8b:"
 msgstr "Ollama에 있는 모델의 이름(`ollama list`에 나오는 그대로), 예: qwen3:8b:"
 
-#: gui.py:2633 config.py:translator.deepl_key
+#: gui.py:2636 config.py:translator.deepl_key
 msgid "DeepL API key"
 msgstr "DeepL API 키"
 
-#: gui.py:2637
+#: gui.py:2640
 msgid "Google, Bing and Yandex need no account but can stop working or limit you at any time; DeepL needs a free API key. The text on screen is SENT TO THAT COMPANY."
 msgstr "Google, Bing, Yandex는 계정이 필요 없지만 언제든 서비스가 중단되거나 사용이 제한될 수 있습니다. DeepL은 무료 API 키가 필요합니다. 화면의 텍스트가 해당 회사로 전송됩니다."
 
-#: gui.py:2648 gui.py:2649
+#: gui.py:2651 gui.py:2652
 msgid "If the local translator fails on a line, send that line to an online service"
 msgstr "로컬 번역이 실패한 줄을 온라인 서비스로 보내기"
 
-#: gui.py:2653
+#: gui.py:2656
 msgid "Online already translates every line."
 msgstr "온라인 서비스가 이미 모든 줄을 번역합니다."
 
-#: gui.py:2660
+#: gui.py:2663
 msgid "⚠ With this on, lines the local translator cannot do leave this computer."
 msgstr "⚠ 이 옵션을 켜면 로컬 번역기가 번역하지 못한 줄이 이 컴퓨터 밖으로 전송됩니다."
 
-#: gui.py:2684
+#: gui.py:2687
 msgid "Model"
 msgstr "모델"
 
-#: gui.py:2686
+#: gui.py:2689
 msgid "Runner"
 msgstr "실행기"
 
-#: gui.py:2710
+#: gui.py:2713
 #, python-format
 msgid "Built-in model runner: %s"
 msgstr "내장 모델 실행기: %s"
 
-#: gui.py:2711
+#: gui.py:2714
 msgid "not installed yet (it comes with the first language model you download)"
 msgstr "아직 설치되지 않음(처음 다운로드하는 언어 모델과 함께 설치됩니다)"
 
-#: gui.py:2713
+#: gui.py:2716
 msgid "lenslate runs language models itself with llama.cpp (Vulkan: NVIDIA, AMD and Intel graphics). Nothing else needs to be installed. Ollama is used only if you choose it."
 msgstr "lenslate는 llama.cpp로 언어 모델을 직접 실행합니다(Vulkan: NVIDIA, AMD, Intel 그래픽). 따로 설치할 것은 없습니다. Ollama는 직접 고른 경우에만 씁니다."
 
-#: gui.py:2716
+#: gui.py:2719
 msgid "Install processor translators from an offline pack file (lenslate-pack-*.tar from the release page, or one made with `lenslate models pack`) - for a PC without internet. Every file is checked before it is used."
 msgstr "오프라인 팩 파일(릴리스 페이지의 lenslate-pack-*.tar 또는 `lenslate models pack`으로 만든 것)에서 프로세서 번역기를 설치합니다. 인터넷에 연결되지 않은 PC를 위한 기능입니다. 모든 파일은 사용하기 전에 검사합니다."
 
-#: gui.py:2716
+#: gui.py:2719
 msgid "Load offline pack…"
 msgstr "오프라인 팩 불러오기…"
 
-#: gui.py:2727
+#: gui.py:2730
 msgid "Processor translators (quickmt)"
 msgstr "프로세서 번역기(quickmt)"
 
-#: gui.py:2727
+#: gui.py:2730
 msgid "Language models (graphics card)"
 msgstr "언어 모델(그래픽 카드)"
 
-#: gui.py:2728
+#: gui.py:2731
 msgid "Visual novel translator (Sugoi, processor)"
 msgstr "비주얼 노벨 번역기(Sugoi, 프로세서)"
 
-#: gui.py:2751
+#: gui.py:2754
 msgid "Open the folder with the translation models. Voices and dictionaries are kept in lenslate's data folder."
 msgstr "번역 모델 폴더를 엽니다. 음성과 사전은 lenslate의 데이터 폴더에 있습니다."
 
-#: gui.py:2751 companion.py:1117
+#: gui.py:2754 companion.py:1117
 msgid "Open folder"
 msgstr "폴더 열기"
 
-#: gui.py:2757
+#: gui.py:2760
 msgctxt "downloads"
 msgid "All"
 msgstr "모두"
 
-#: gui.py:2757 gui.py:3336
+#: gui.py:2760 gui.py:3339
 msgid "Installed"
 msgstr "설치됨"
 
-#: gui.py:2757
+#: gui.py:2760
 msgid "Needed by your settings"
 msgstr "지금 설정에 필요한 것"
 
-#: gui.py:2759
+#: gui.py:2762
 msgid "Download everything your settings need and this PC does not have yet."
 msgstr "지금 설정에 필요하지만 이 PC에 아직 없는 것을 모두 다운로드합니다."
 
-#: gui.py:2795 gui.py:3831
+#: gui.py:2798 gui.py:3834
 msgid "Show"
 msgstr "표시"
 
-#: gui.py:2819
+#: gui.py:2822
 #, python-format
 msgid "Free disk space: %s · models are stored in %s"
 msgstr "디스크 여유 공간: %s · 모델 저장 위치: %s"
 
-#: gui.py:2820 firstrun.py:488 firstrun.py:489 firstrun.py:700
+#: gui.py:2823 firstrun.py:488 firstrun.py:489 firstrun.py:700
 #, python-format
 msgid "%.0f GB"
 msgstr "%.0f GB"
 
-#: gui.py:2823
+#: gui.py:2826
 #, python-format
 msgid "↓ Download all needed (%.1f GB)"
 msgstr "↓ 필요한 것 모두 다운로드(%.1f GB)"
 
-#: gui.py:2847
+#: gui.py:2850
 msgid "Your settings need nothing more."
 msgstr "지금 설정에는 더 필요한 것이 없습니다."
 
-#: gui.py:2848
+#: gui.py:2851
 msgid "Nothing is downloaded yet."
 msgstr "아직 다운로드한 것이 없습니다."
 
-#: gui.py:2857 hwcheck.py:334
+#: gui.py:2860 hwcheck.py:334
 #, python-format
 msgid "It needs %.1f GB of downloads, but only %.1f GB of disk space is free."
 msgstr "%.1f GB를 다운로드해야 하는데 디스크 여유 공간이 %.1f GB뿐입니다."
 
-#: gui.py:2885 gui.py:4435
+#: gui.py:2888 gui.py:4438
 msgid "✓ Installed"
 msgstr "✓ 설치됨"
 
-#: gui.py:2888
+#: gui.py:2891
 msgid "Experimental"
 msgstr "실험적"
 
-#: gui.py:2890
+#: gui.py:2893
 msgid "Non-commercial"
 msgstr "비상업용"
 
-#: gui.py:2891
+#: gui.py:2894
 #, python-format
 msgid "Licence: %s. Fine for playing games; not for paid or business use."
 msgstr "라이선스: %s. 게임을 즐기는 데는 괜찮지만 유료나 업무 용도로는 안 됩니다."
 
-#: gui.py:2895
+#: gui.py:2898
 #, python-format
 msgid "%.1f GB GPU memory"
 msgstr "GPU 메모리 %.1f GB"
 
-#: gui.py:2895
+#: gui.py:2898
 #, python-format
 msgid "%.1f GB memory"
 msgstr "메모리 %.1f GB"
 
-#: gui.py:2896
+#: gui.py:2899
 #, python-format
 msgid "%.1f GB download · %s · licence: %s"
 msgstr "다운로드 %.1f GB · %s · 라이선스: %s"
 
-#: gui.py:2899
+#: gui.py:2902
 #, python-format
 msgid "<b>Translates:</b> %s"
 msgstr "<b>번역:</b> %s"
 
-#: gui.py:2923 gui.py:2939 gui.py:3710 gui.py:4436
+#: gui.py:2926 gui.py:2942 gui.py:3713 gui.py:4439
 msgid "Remove"
 msgstr "제거"
 
-#: gui.py:2923
+#: gui.py:2926
 #, python-format
 msgid "↓ Download %.1f GB"
 msgstr "↓ 다운로드 %.1f GB"
 
-#: gui.py:2927
+#: gui.py:2930
 #, python-format
 msgid "Delete this model from lenslate's folder (%s)."
 msgstr "이 모델을 lenslate 폴더에서 삭제합니다(%s)."
 
-#: gui.py:2928
+#: gui.py:2931
 #, python-format
 msgid "Download this model (%.1f GB) from Hugging Face, plus lenslate's model runner the first time."
 msgstr "이 모델(%.1f GB)을 Hugging Face에서 다운로드합니다. 처음에는 lenslate의 모델 실행기도 함께 받습니다."
 
-#: gui.py:2929
+#: gui.py:2932
 #, python-format
 msgid "Download this model (%.1f GB) from Hugging Face."
 msgstr "이 모델(%.1f GB)을 Hugging Face에서 다운로드합니다."
 
-#: gui.py:2937
+#: gui.py:2940
 msgid "Remove model"
 msgstr "모델 제거"
 
-#: gui.py:2937
+#: gui.py:2940
 #, python-format
 msgid "Delete %s from this computer?"
 msgstr "이 컴퓨터에서 %s을(를) 삭제할까요?"
 
-#: gui.py:2979 gui.py:4465
+#: gui.py:2982 gui.py:4468
 #, python-format
 msgid "%s is installed."
 msgstr "%s 설치됨."
 
-#: gui.py:2996
+#: gui.py:2999
 msgid "Load offline pack"
 msgstr "오프라인 팩 불러오기"
 
-#: gui.py:2997
+#: gui.py:3000
 msgid "lenslate offline pack (*.tar);;All files (*)"
 msgstr "lenslate 오프라인 팩 (*.tar);;모든 파일 (*)"
 
-#: gui.py:3023
+#: gui.py:3026
 #, python-format
 msgid "Offline pack: %s"
 msgstr "오프라인 팩: %s"
 
-#: gui.py:3033
+#: gui.py:3036
 #, python-format
 msgid "Offline pack: installed %s%s."
 msgstr "오프라인 팩: %s 설치함%s."
 
-#: gui.py:3033
+#: gui.py:3036
 msgid "nothing new"
 msgstr "새로 설치한 것 없음"
 
-#: gui.py:3034
+#: gui.py:3037
 #, python-format
 msgid "; already installed: %s"
 msgstr "; 이미 설치됨: %s"
 
-#: gui.py:3038
+#: gui.py:3041
 #, python-format
 msgid "Loading %s (%s)…"
 msgstr "%s 불러오는 중(%s)…"
 
-#: gui.py:3042
+#: gui.py:3045
 msgid "In-game"
 msgstr "게임 안"
 
-#: gui.py:3042
+#: gui.py:3045
 msgid "Names"
 msgstr "이름"
 
-#: gui.py:3042
+#: gui.py:3045
 msgid "Whole game"
 msgstr "게임 전체"
 
-#: gui.py:3053
+#: gui.py:3056
 msgid "The game this page is about. It lists the folders you added and the games that have a names list or a timing of their own."
 msgstr "이 페이지에서 다루는 게임입니다. 추가한 폴더와, 이름 목록이나 타이밍을 따로 정한 게임이 나옵니다."
 
-#: gui.py:3055
+#: gui.py:3058
 msgid "Game"
 msgstr "게임"
 
-#: gui.py:3060
+#: gui.py:3063
 msgid "Pick the game's folder (the one with its .exe, or with game/ for Ren'Py games)."
 msgstr "게임 폴더(.exe가 있는 폴더, Ren'Py 게임은 game/이 있는 폴더)를 고르세요."
 
-#: gui.py:3060
+#: gui.py:3063
 msgid "Add game folder…"
 msgstr "게임 폴더 추가…"
 
-#: gui.py:3086 gui.py:3540
+#: gui.py:3089 gui.py:3543
 msgid "Progress"
 msgstr "진행 상황"
 
-#: gui.py:3092
+#: gui.py:3095
 msgid "What the last game action did."
 msgstr "마지막 게임 작업의 결과."
 
-#: gui.py:3120
+#: gui.py:3123
 msgid "Put lenslate inside the game, so it translates the game's own text: no screen reading, no misread characters. Every file it changes is backed up. Works for RPG Maker MV/MZ, Ren'Py and Unity (with XUnity)."
 msgstr "lenslate를 게임 안에 넣어 게임 자체의 텍스트를 번역합니다. 화면을 읽지 않으므로 글자를 잘못 읽는 일이 없습니다. 바꾸는 파일은 모두 백업합니다. RPG Maker MV/MZ, Ren'Py, Unity(XUnity 사용)에서 작동합니다."
 
-#: gui.py:3120
+#: gui.py:3123
 msgid "Install game plugin"
 msgstr "게임 플러그인 설치"
 
-#: gui.py:3124
+#: gui.py:3127
 msgid "Take lenslate out of the game and restore the backed-up files."
 msgstr "게임에서 lenslate를 빼고 백업한 파일을 복원합니다."
 
-#: gui.py:3124
+#: gui.py:3127
 msgid "Remove game plugin"
 msgstr "게임 플러그인 제거"
 
-#: gui.py:3133
+#: gui.py:3136
 msgid "Puts a small plugin into the game's folder, so its text is translated inside the game instead of read from the screen. For RPG Maker MV/MZ, Ren'Py and Unity games."
 msgstr "게임 폴더에 작은 플러그인을 넣어, 화면에서 읽는 대신 게임 안에서 텍스트를 번역합니다. RPG Maker MV/MZ, Ren'Py, Unity 게임용입니다."
 
-#: gui.py:3136
+#: gui.py:3139
 msgid "Remove restores the game's original files."
 msgstr "제거하면 게임의 원래 파일이 복원됩니다."
 
-#: gui.py:3137
+#: gui.py:3140
 msgid "While you play with the plugin, lenslate's translation server must run: start it with lenslate serve (some game launchers do it for you)."
 msgstr "플러그인으로 플레이하는 동안 lenslate의 번역 서버가 실행 중이어야 합니다. 'lenslate serve' 명령으로 시작하세요(일부 게임 런처는 알아서 시작합니다)."
 
-#: gui.py:3142
+#: gui.py:3145
 msgid "Look for character names in the game's files and suggest their spelling. You confirm them in the list below."
 msgstr "게임 파일에서 캐릭터 이름을 찾아 표기를 제안합니다. 아래 목록에서 확정하세요."
 
-#: gui.py:3142
+#: gui.py:3145
 msgid "Find character names"
 msgstr "캐릭터 이름 찾기"
 
-#: gui.py:3146
+#: gui.py:3149
 msgid "Character names and game terms, so they are translated the same way every time."
 msgstr "캐릭터 이름과 게임 용어. 매번 같은 방식으로 번역되게 합니다."
 
-#: gui.py:3154
+#: gui.py:3157
 msgid "Not set"
 msgstr "설정 안 함"
 
-#: gui.py:3154
+#: gui.py:3157
 msgid "Menus"
 msgstr "메뉴"
 
-#: gui.py:3155
+#: gui.py:3158
 msgid "Subtitles"
 msgstr "자막"
 
-#: gui.py:3162 gui.py:3270
+#: gui.py:3165 gui.py:3273
 msgid "No timing of its own: what is set under Settings > Timing applies."
 msgstr "이 게임에는 따로 정한 타이밍이 없습니다. 설정 > 타이밍의 값을 그대로 씁니다."
 
-#: gui.py:3173
+#: gui.py:3176
 msgid "How often lenslate looks at this game, and whether it waits for text that is still being typed out."
 msgstr "lenslate가 이 게임을 얼마나 자주 확인할지, 글자가 다 나올 때까지 기다릴지 정합니다."
 
-#: gui.py:3176
+#: gui.py:3179
 msgid "Used when lenslate sees the game's window. Your own numbers are under Settings > Timing."
 msgstr "lenslate가 이 게임의 창을 인식하면 적용됩니다. 직접 정한 값은 설정 > 타이밍에 있습니다."
 
-#: gui.py:3180
+#: gui.py:3183
 msgid "Read every line of the game from its files and translate it ahead of time, so everything appears instantly while you play (RPG Maker MV/MZ; Ren'Py games do this by themselves when they start)."
 msgstr "게임 파일에서 모든 줄을 읽어 미리 번역해 두므로 플레이 중에 번역이 바로 나타납니다(RPG Maker MV/MZ. Ren'Py 게임은 시작할 때 자동으로 미리 번역합니다)."
 
-#: gui.py:3180
+#: gui.py:3183
 msgid "Translate all text now"
 msgstr "모든 텍스트 지금 번역"
 
-#: gui.py:3184
+#: gui.py:3187
 msgid "Stops after the line being translated. What is done is kept, and the next run goes on from there."
 msgstr "번역 중인 줄까지 마치고 멈춥니다. 번역한 내용은 그대로 남고, 다음에 실행하면 이어서 진행합니다."
 
-#: gui.py:3184 gui.py:3522 companion.py:146 companion.py:414
+#: gui.py:3187 gui.py:3525 companion.py:146 companion.py:414
 msgid "Stop"
 msgstr "중지"
 
-#: gui.py:3194
+#: gui.py:3197
 msgid "Translates all of the game's text ahead of time, so it appears at once while you play with the game plugin."
 msgstr "게임의 모든 텍스트를 미리 번역해, 게임 플러그인으로 플레이할 때 바로 나타나게 합니다."
 
-#: gui.py:3212
+#: gui.py:3215
 msgid "Choose a game…"
 msgstr "게임 고르기…"
 
-#: gui.py:3269
+#: gui.py:3272
 msgid "Choose a game first."
 msgstr "먼저 게임을 고르세요."
 
-#: gui.py:3272
+#: gui.py:3275
 #, python-format
 msgid "This game's program has a common name (%s): every game whose program is called that gets the same timing."
 msgstr "이 게임의 프로그램 이름은 흔합니다(%s). 프로그램 이름이 같은 게임은 모두 같은 타이밍을 씁니다."
 
-#: gui.py:3281
+#: gui.py:3284
 #, python-format
 msgid "Working on %s…"
 msgstr "%s 작업 중…"
 
-#: gui.py:3306
+#: gui.py:3309
 msgid "Game folder"
 msgstr "게임 폴더"
 
-#: gui.py:3324
+#: gui.py:3327
 msgid "The game's folder is gone: add it again."
 msgstr "게임 폴더가 없어졌습니다. 다시 추가하세요."
 
-#: gui.py:3325
+#: gui.py:3328
 msgid "lenslate knows this game by its name only. Add its folder to use this."
 msgstr "lenslate가 이 게임의 이름만 알고 있습니다. 이 기능을 사용하려면 게임 폴더를 추가하세요."
 
-#: gui.py:3326
+#: gui.py:3329
 msgid "Choose a game first, or add its folder."
 msgstr "먼저 게임을 고르거나 폴더를 추가하세요."
 
-#: gui.py:3329
+#: gui.py:3332
 msgid "Finding names needs the game's folder: add it above."
 msgstr "이름을 찾으려면 게임 폴더가 필요합니다. 위에서 추가하세요."
 
-#: gui.py:3333
+#: gui.py:3336
 msgid "unknown engine"
 msgstr "알 수 없는 엔진"
 
-#: gui.py:3334 gui.py:3357
+#: gui.py:3337 gui.py:3360
 #, python-format
 msgid "Detected: %s"
 msgstr "감지됨: %s"
 
-#: gui.py:3336
+#: gui.py:3339
 #, python-format
 msgid "Status: %s"
 msgstr "상태: %s"
 
-#: gui.py:3337
+#: gui.py:3340
 msgid "Not installed"
 msgstr "설치 안 됨"
 
-#: gui.py:3339
+#: gui.py:3342
 msgid "There is no game plugin for this engine: use the boxes on the screen instead."
 msgstr "이 엔진용 게임 플러그인은 없습니다. 화면의 상자를 사용하세요."
 
-#: gui.py:3345
+#: gui.py:3348
 #, python-format
 msgid "Install also downloads %s (about %.0f MB)."
 msgstr "설치할 때 %s도 다운로드합니다(약 %.0f MB)."
 
-#: gui.py:3349
+#: gui.py:3352
 msgid "BepInEx is switched off: Install switches it back on."
 msgstr "BepInEx가 꺼져 있습니다. 설치하면 다시 켜집니다."
 
-#: gui.py:3358
+#: gui.py:3361
 msgid "Ren'Py games do this by themselves: with the plugin installed, they translate ahead when they start."
 msgstr "Ren'Py 게임은 플러그인을 설치해 두면 게임을 시작할 때 자동으로 미리 번역합니다."
 
-#: gui.py:3360
+#: gui.py:3363
 #, python-format
 msgid "This works for RPG Maker MV and MZ games only. This one: %s."
 msgstr "RPG Maker MV와 MZ 게임에서만 됩니다. 이 게임: %s."
 
-#: gui.py:3374
+#: gui.py:3377
 #, python-format
 msgid "about %s left"
 msgstr "약 %s 남음"
 
-#: gui.py:3374
+#: gui.py:3377
 #, python-format
 msgid "%d min"
 msgstr "%d분"
 
-#: gui.py:3389
+#: gui.py:3392
 msgid "The game plugin is installed."
 msgstr "게임 플러그인을 설치했습니다."
 
-#: gui.py:3391
+#: gui.py:3394
 #, python-format
 msgid "Wine/Proton must load BepInEx's winhttp.dll. In Steam's launch options: %s"
 msgstr "Wine/Proton이 BepInEx의 winhttp.dll을 불러와야 합니다. Steam 실행 옵션: %s"
 
-#: gui.py:3396
+#: gui.py:3399
 msgid "The game plugin is removed and the original files are back."
 msgstr "게임 플러그인을 제거하고 원래 파일을 복원했습니다."
 
-#: gui.py:3406
+#: gui.py:3409
 #, python-format
 msgid "Stopped: %d translated, %d failed. The next run goes on from there."
 msgstr "중지됨: %d개 번역, %d개 실패. 다음에 실행하면 이어서 진행합니다."
 
-#: gui.py:3407
+#: gui.py:3410
 #, python-format
 msgid "Done: %d translated, %d failed."
 msgstr "완료: %d개 번역, %d개 실패."
 
-#: gui.py:3412
+#: gui.py:3415
 #, python-format
 msgid "Names suggested: %s"
 msgstr "제안된 이름: %s"
 
-#: gui.py:3413
+#: gui.py:3416
 msgid "Check them in the list: lenslate uses a name once its state is used."
 msgstr "목록에서 확인하세요. 상태가 '사용'인 이름만 쓰입니다."
 
-#: gui.py:3416
+#: gui.py:3419
 msgid "Working…"
 msgstr "작업 중…"
 
-#: gui.py:3447
+#: gui.py:3450
 msgid "The folder with the pictures (PNG, JPEG, WebP, BMP; subfolders too). The originals are never changed: every picture comes back as a copy with the translation drawn on it, next to a text list you can proofread."
 msgstr "이미지가 들어 있는 폴더(PNG, JPEG, WebP, BMP, 하위 폴더 포함). 원본은 절대 바뀌지 않습니다. 이미지마다 번역을 그려 넣은 사본과, 직접 검토할 수 있는 텍스트 목록이 만들어집니다."
 
-#: gui.py:3450
+#: gui.py:3453
 msgid "Where the translated copies go. Empty: a new folder inside the folder of pictures."
 msgstr "번역된 사본을 저장할 곳입니다. 비워 두면 이미지 폴더 안의 새 폴더에 저장합니다."
 
-#: gui.py:3455
+#: gui.py:3458
 msgid "Choose…"
 msgstr "고르기…"
 
-#: gui.py:3469 gui.py:3472
+#: gui.py:3472 gui.py:3475
 msgid "Folder of pictures"
 msgstr "이미지 폴더"
 
-#: gui.py:3470 gui.py:3473
+#: gui.py:3473 gui.py:3476
 msgid "Save to"
 msgstr "저장 위치"
 
-#: gui.py:3471
+#: gui.py:3474
 msgid "Choose a folder"
 msgstr "폴더를 고르세요"
 
-#: gui.py:3500 gui.py:3514
+#: gui.py:3503 gui.py:3517
 msgid "Text only"
 msgstr "텍스트만"
 
-#: gui.py:3500
+#: gui.py:3503
 msgid "Saves the translations as text lists and draws nothing."
 msgstr "번역을 텍스트 목록으로 저장하고 이미지에는 그리지 않습니다."
 
-#: gui.py:3501
+#: gui.py:3504
 msgid "Fill in the old text from its surroundings"
 msgstr "원래 글자 자리를 주변 배경으로 채우기"
 
-#: gui.py:3501
+#: gui.py:3504
 msgid "Instead of a solid box. For soft or gradient backgrounds, such as buttons and banners."
 msgstr "단색 상자를 씌우는 대신 사용합니다. 버튼이나 배너처럼 부드러운 배경이나 그러데이션에 알맞습니다."
 
-#: gui.py:3503 gui.py:3514
+#: gui.py:3506 gui.py:3517
 msgid "Use my corrected lists"
 msgstr "내가 고친 목록 사용"
 
-#: gui.py:3503
+#: gui.py:3506
 msgid "Draws the pictures again from the text lists you corrected (the .json files), without reading them again."
 msgstr "고친 텍스트 목록(.json 파일)으로 이미지를 다시 그립니다. 다시 읽지는 않습니다."
 
-#: gui.py:3505
+#: gui.py:3508
 msgid "Translate finished pictures again"
 msgstr "끝난 이미지도 다시 번역"
 
-#: gui.py:3505
+#: gui.py:3508
 msgid "Without this, pictures that are already done are skipped."
 msgstr "끄면 이미 끝난 이미지는 건너뜁니다."
 
-#: gui.py:3507
+#: gui.py:3510
 msgid "Uses the names list of that game, so its names are the same on every picture."
 msgstr "그 게임의 이름 목록을 사용해 모든 이미지에서 이름을 같게 합니다."
 
-#: gui.py:3511 gui.py:3514
+#: gui.py:3514 gui.py:3517
 msgid "Names from"
 msgstr "이름 목록"
 
-#: gui.py:3513
+#: gui.py:3516
 msgid "Options"
 msgstr "옵션"
 
-#: gui.py:3516
+#: gui.py:3519
 msgid "Translates three pictures from the folder first, into a 'preview' folder, to see whether the result is good before the whole folder runs."
 msgstr "폴더 전체를 처리하기 전에 먼저 이미지 세 장을 'preview' 폴더에 번역해 결과가 괜찮은지 확인합니다."
 
-#: gui.py:3516
+#: gui.py:3519
 msgid "Preview 3 pictures"
 msgstr "이미지 3장 미리 보기"
 
-#: gui.py:3519
+#: gui.py:3522
 msgid "Translates every picture in the folder with your current reader and translator. Pictures that are already done are skipped, so a stopped run goes on where it ended."
 msgstr "현재의 읽기와 번역 설정으로 폴더의 모든 이미지를 번역합니다. 이미 끝난 이미지는 건너뛰므로 중단된 실행은 멈춘 곳부터 이어집니다."
 
-#: gui.py:3519
+#: gui.py:3522
 msgid "Translate folder"
 msgstr "폴더 번역"
 
-#: gui.py:3522
+#: gui.py:3525
 msgid "Stops the run now. Pictures already finished are kept, and the next run goes on from there."
 msgstr "실행을 바로 멈춥니다. 이미 끝난 이미지는 그대로 남고 다음 실행은 거기서부터 이어집니다."
 
-#: gui.py:3524
+#: gui.py:3527
 msgid "Opens the folder with the translated copies and the text lists."
 msgstr "번역된 사본과 텍스트 목록이 있는 폴더를 엽니다."
 
-#: gui.py:3524
+#: gui.py:3527
 msgid "Open result folder"
 msgstr "결과 폴더 열기"
 
-#: gui.py:3546 gui.py:4306
+#: gui.py:3549 gui.py:4309
 msgid "Preview"
 msgstr "미리 보기"
 
-#: gui.py:3560
+#: gui.py:3563
 msgid "No game"
 msgstr "게임 없음"
 
-#: gui.py:3607
+#: gui.py:3610
 msgid "Choose a folder first."
 msgstr "먼저 폴더를 고르세요."
 
-#: gui.py:3630 firstrun.py:814
+#: gui.py:3633 firstrun.py:814
 msgid "Stopped."
 msgstr "중지됨."
 
-#: gui.py:3630
+#: gui.py:3633
 msgid "Finished."
 msgstr "완료되었습니다."
 
-#: gui.py:3639
+#: gui.py:3642
 #, python-format
 msgid "Could not start: %s"
 msgstr "시작하지 못했습니다: %s"
 
-#: gui.py:3683
+#: gui.py:3686
 msgctxt "picture"
 msgid "Original"
 msgstr "원본"
 
-#: gui.py:3683
+#: gui.py:3686
 msgid "Translated"
 msgstr "번역본"
 
-#: gui.py:3708
+#: gui.py:3711
 msgid "<b>Firefox</b>"
 msgstr "<b>Firefox</b>"
 
-#: gui.py:3709
+#: gui.py:3712
 msgid "✓ Set up"
 msgstr "✓ 설정됨"
 
-#: gui.py:3709
+#: gui.py:3712
 msgid "Not set up"
 msgstr "설정 안 됨"
 
-#: gui.py:3710
+#: gui.py:3713
 msgid "Set up"
 msgstr "설정하기"
 
-#: gui.py:3711
+#: gui.py:3714
 msgid "Remove the link between Firefox and lenslate."
 msgstr "Firefox와 lenslate의 연결을 제거합니다."
 
-#: gui.py:3711
+#: gui.py:3714
 msgid "Let lenslate's Firefox add-on talk to lenslate: writes a small file into Firefox's settings folder (the same as `lenslate native-host install`)."
 msgstr "lenslate의 Firefox 부가 기능이 lenslate와 통신할 수 있게 합니다. Firefox 설정 폴더에 작은 파일을 하나 만듭니다(`lenslate native-host install`과 같음)."
 
-#: gui.py:3720
+#: gui.py:3723
 msgid "Firefox: removed."
 msgstr "Firefox: 제거했습니다."
 
-#: gui.py:3720
+#: gui.py:3723
 msgid "Firefox: set up. Install lenslate's add-on in Firefox to use it."
 msgstr "Firefox: 설정했습니다. 사용하려면 Firefox에 lenslate 부가 기능을 설치하세요."
 
-#: gui.py:3726
+#: gui.py:3729
 msgid "Adds <i>Translate this picture with lenslate</i> to the right-click menu of pictures on web pages. Firefox from Flatpak or Snap cannot use it. Chrome and other Chromium browsers need the add-on's id: <code>lenslate native-host install --chrome-id ID</code>."
 msgstr "웹 페이지 이미지의 오른쪽 클릭 메뉴에 <i>Translate this picture with lenslate</i>를 추가합니다. Flatpak이나 Snap의 Firefox에서는 쓸 수 없습니다. Chrome 등 Chromium 브라우저는 부가 기능 id가 필요합니다: <code>lenslate native-host install --chrome-id ID</code>."
 
-#: gui.py:3734
+#: gui.py:3737
 msgid "Which game's list to show. 'All games' applies to every game. Names are found automatically in Japanese and Chinese text while you play, or with 'Find character names'."
 msgstr "어느 게임의 목록을 볼지 정합니다. '모든 게임'은 모든 게임에 적용됩니다. 이름은 플레이 중에 일본어와 중국어 텍스트에서 자동으로 찾거나 '캐릭터 이름 찾기'로 찾습니다."
 
-#: gui.py:3739
+#: gui.py:3742
 msgid "Names && terms"
 msgstr "이름과 용어"
 
-#: gui.py:3740 gui.py:3796 companion.py:1302 companion.py:1329
+#: gui.py:3743 gui.py:3799 companion.py:1302 companion.py:1329
 #: lenslate.py:3613
 msgid "Original"
 msgstr "원문"
 
-#: gui.py:3740 gui.py:3796
+#: gui.py:3743 gui.py:3799
 msgctxt "table column"
 msgid "Translation"
 msgstr "번역문"
 
-#: gui.py:3740
+#: gui.py:3743
 msgid "State"
 msgstr "상태"
 
-#: gui.py:3743
+#: gui.py:3746
 msgid "Original = the name or term as the game writes it; Translation = how it must always be translated. State: used = applied to every translation; suggestion = found by lenslate, not used until you set it to used; rejected = not a name, never suggested again."
 msgstr "원문 = 게임에 쓰인 이름이나 용어, 번역문 = 항상 이렇게 번역할 말. 상태: 사용 = 모든 번역에 적용, 제안 = lenslate가 찾은 것으로 '사용'으로 바꾸기 전에는 쓰지 않음, 거부 = 이름이 아니므로 다시 제안하지 않음."
 
-#: gui.py:3746
+#: gui.py:3749
 msgid "Add a name or term by hand (for example 淫紋 → lewd crest)."
 msgstr "이름이나 용어를 직접 추가합니다(예: 淫紋 → lewd crest)."
 
-#: gui.py:3746
+#: gui.py:3749
 msgid "Add row"
 msgstr "행 추가"
 
-#: gui.py:3748
+#: gui.py:3751
 msgid "Mark every suggestion as used."
 msgstr "모든 제안을 '사용'으로 표시합니다."
 
-#: gui.py:3748
+#: gui.py:3751
 msgid "Use all suggestions"
 msgstr "모든 제안 사용"
 
-#: gui.py:3750
+#: gui.py:3753
 msgid "Write the list. The overlay and the plugin server pick it up within a few seconds."
 msgstr "목록을 저장합니다. 오버레이와 플러그인 서버가 몇 초 안에 반영합니다."
 
-#: gui.py:3750 gui.py:3815 shortcutsdialog.py:106
+#: gui.py:3753 gui.py:3818 shortcutsdialog.py:106
 msgid "Save"
 msgstr "저장"
 
-#: gui.py:3755
+#: gui.py:3758
 msgid "Search…"
 msgstr "검색…"
 
-#: gui.py:3764
+#: gui.py:3767
 msgid "No names for this game yet. Add one, or use Find character names."
 msgstr "이 게임의 이름이 아직 없습니다. 추가하거나 캐릭터 이름 찾기를 사용하세요."
 
-#: gui.py:3770
+#: gui.py:3773
 msgid "Names for"
 msgstr "대상 게임"
 
-#: gui.py:3770 gui.py:3831
+#: gui.py:3773 gui.py:3834
 msgid "Find"
 msgstr "찾기"
 
-#: gui.py:3780
+#: gui.py:3783
 msgid "Which translator's saved translations to search. Every translator keeps its own, so you always see that model's wording."
 msgstr "어느 번역기가 저장한 번역을 검색할지 정합니다. 번역기마다 번역을 따로 저장하므로 항상 그 모델이 쓴 표현이 보입니다."
 
-#: gui.py:3782
+#: gui.py:3785
 msgid "Type part of the original or of the translation (for example a word that was translated wrong)."
 msgstr "원문이나 번역문의 일부를 입력하세요(예: 잘못 번역된 단어)."
 
-#: gui.py:3784
+#: gui.py:3787
 msgid "Search originals and translations…"
 msgstr "원문과 번역 검색…"
 
-#: gui.py:3792
+#: gui.py:3795
 msgctxt "saved translations"
 msgid "All"
 msgstr "모두"
 
-#: gui.py:3792
+#: gui.py:3795
 msgid "My corrections"
 msgstr "내가 고친 것"
 
-#: gui.py:3792
+#: gui.py:3795
 msgid "Machine"
 msgstr "기계 번역"
 
-#: gui.py:3807
+#: gui.py:3810
 msgid "Double-click a translation to correct it, then Save. Only the translation can be edited: the original is what the game showed."
 msgstr "번역문을 두 번 눌러 고친 뒤 '저장'을 누르세요. 번역문만 고칠 수 있습니다. 원문은 게임에 나온 그대로입니다."
 
-#: gui.py:3809
+#: gui.py:3812
 msgid "Correct the selected translation in a small window. It is saved at once."
 msgstr "선택한 번역을 작은 창에서 고칩니다. 바로 저장됩니다."
 
-#: gui.py:3809 companion.py:1270
+#: gui.py:3812 companion.py:1270
 msgid "Correct…"
 msgstr "고치기…"
 
-#: gui.py:3812
+#: gui.py:3815
 msgid "Forget the selected translations: they are translated again the next time they appear (useful after changing a name or the model)."
 msgstr "선택한 번역을 삭제합니다. 다음에 나타나면 다시 번역합니다(이름이나 모델을 바꾼 뒤에 유용)."
 
-#: gui.py:3812
+#: gui.py:3815
 msgid "Delete selected"
 msgstr "선택 삭제"
 
-#: gui.py:3815
+#: gui.py:3818
 msgid "Keep your corrections. A running overlay or plugin server uses them within a few seconds."
 msgstr "수정 내용을 저장합니다. 실행 중인 오버레이나 플러그인 서버가 몇 초 안에 반영합니다."
 
-#: gui.py:3827 gui.py:3979 gui.py:4043
+#: gui.py:3830 gui.py:3982 gui.py:4046
 msgid "No saved translations yet: they appear here after lenslate has translated something."
 msgstr "아직 저장된 번역이 없습니다. lenslate가 무언가를 번역하면 여기에 나타납니다."
 
-#: gui.py:3868
+#: gui.py:3871
 #, python-format
 msgid "%s (first default)"
 msgstr "%s(처음의 기본 모델)"
 
-#: gui.py:3910
+#: gui.py:3913
 #, python-format
 msgid "Lines: %d"
 msgstr "줄 수: %d"
 
-#: gui.py:3911
+#: gui.py:3914
 #, python-format
 msgid "The newest %d of %d lines. Search to find the others."
 msgstr "최신 %d줄(전체 %d줄). 나머지는 검색해서 찾으세요."
 
-#: gui.py:3921
+#: gui.py:3924
 msgid "not saved"
 msgstr "저장 안 됨"
 
-#: gui.py:3921
+#: gui.py:3924
 msgid "✎ yours"
 msgstr "✎ 내 번역"
 
-#: gui.py:3922
+#: gui.py:3925
 msgid "You corrected this line."
 msgstr "이 줄은 직접 고쳤습니다."
 
-#: gui.py:3955
+#: gui.py:3958
 msgid "Select a translation first."
 msgstr "먼저 번역을 선택하세요."
 
-#: gui.py:3983
+#: gui.py:3986
 msgid "Select the translations to delete first."
 msgstr "먼저 삭제할 번역을 선택하세요."
 
-#: gui.py:4001
+#: gui.py:4004
 #, python-format
 msgid "Deleted %d translation; it is translated again when it next appears."
 msgid_plural "Deleted %d translations; they are translated again when they next appear."
 msgstr[0] "번역 %d개를 삭제했습니다. 다음에 나타나면 다시 번역합니다."
 
-#: gui.py:4023
+#: gui.py:4026
 msgid "The deleted translations are back."
 msgstr "삭제한 번역을 되돌렸습니다."
 
-#: gui.py:4034
+#: gui.py:4037
 #, python-format
 msgid "Your corrections could not be saved: %s"
 msgstr "고친 내용을 저장하지 못했습니다: %s"
 
-#: gui.py:4051
+#: gui.py:4054
 #, python-format
 msgid "Saved %d correction."
 msgid_plural "Saved %d corrections."
 msgstr[0] "수정 %d개를 저장했습니다."
 
-#: gui.py:4070 gui.py:4159
+#: gui.py:4073 gui.py:4162
 msgid "All games"
 msgstr "모든 게임"
 
-#: gui.py:4095
+#: gui.py:4098
 msgid "used = applied to every translation of this game; suggestion = found by lenslate, waiting for you (not used yet); rejected = not a name, never suggested again."
 msgstr "사용 = 이 게임의 모든 번역에 적용, 제안 = lenslate가 찾아 확인을 기다리는 것(아직 쓰지 않음), 거부 = 이름이 아니므로 다시 제안하지 않음."
 
-#: gui.py:4131
+#: gui.py:4134
 msgid "Your changes to this list are not saved yet."
 msgstr "이 목록의 변경 내용이 아직 저장되지 않았습니다."
 
-#: gui.py:4158
+#: gui.py:4161
 #, python-format
 msgid "Saved %s (%d entry)."
 msgid_plural "Saved %s (%d entries)."
 msgstr[0] "%s 저장함(%d개 항목)."
 
-#: gui.py:4165
+#: gui.py:4168
 msgid "Debug info copied. Paste it into your bug report."
 msgstr "디버그 정보를 복사했습니다. 버그를 신고할 때 붙여 넣으세요."
 
-#: gui.py:4176
+#: gui.py:4179
 msgid "Report saved. The folder is open: attach its files to an issue if you want."
 msgstr "보고서를 저장했습니다. 폴더가 열렸으니 원하면 파일을 이슈에 첨부하세요."
 
-#: gui.py:4188
+#: gui.py:4191
 msgid "Check for updates once a day"
 msgstr "하루에 한 번 업데이트 확인"
 
-#: gui.py:4189
+#: gui.py:4192
 msgid "Ask GitHub once whether a newer lenslate is out. Nothing about you is sent."
 msgstr "새 lenslate가 나왔는지 GitHub에 한 번 물어봅니다. 사용자에 관한 정보는 보내지 않습니다."
 
-#: gui.py:4189 gui.py:4238 companion.py:240 config.py:general.check_updates
+#: gui.py:4192 gui.py:4241 companion.py:240 config.py:general.check_updates
 msgid "Check for updates"
 msgstr "업데이트 확인"
 
-#: gui.py:4191 gui.py:4239
+#: gui.py:4194 gui.py:4242
 msgid "Checking for updates…"
 msgstr "업데이트 확인 중…"
 
-#: gui.py:4199
+#: gui.py:4202
 msgid "lenslate's entry in your desktop's app menu, for this AppImage. The entry starts the AppImage file where it is now: after moving the file, add it again."
 msgstr "데스크톱 앱 메뉴에 있는 이 AppImage의 lenslate 항목입니다. 항목은 AppImage 파일을 지금 위치에서 실행하므로, 파일을 옮기면 다시 추가하세요."
 
-#: gui.py:4199
+#: gui.py:4202
 msgid "Remove from app menu"
 msgstr "앱 메뉴에서 제거"
 
-#: gui.py:4199
+#: gui.py:4202
 msgid "Add to app menu"
 msgstr "앱 메뉴에 추가"
 
-#: gui.py:4204
+#: gui.py:4207
 msgid "Open the settings file in your text editor. Every setting is explained in it; changes apply while lenslate runs."
 msgstr "설정 파일을 텍스트 편집기에서 엽니다. 모든 설정의 설명이 들어 있고, 바꾼 내용은 lenslate 실행 중에 적용됩니다."
 
-#: gui.py:4204
+#: gui.py:4207
 msgid "Open config.toml"
 msgstr "config.toml 열기"
 
-#: gui.py:4210
+#: gui.py:4213
 msgid "In your browser"
 msgstr "브라우저에서"
 
-#: gui.py:4211
+#: gui.py:4214
 msgid "Updates"
 msgstr "업데이트"
 
-#: gui.py:4212
+#: gui.py:4215
 msgid "Troubleshooting"
 msgstr "문제 해결"
 
-#: gui.py:4213
+#: gui.py:4216
 msgid "Advanced: debug log"
 msgstr "고급: 디버그 로그"
 
-#: gui.py:4214
+#: gui.py:4217
 msgid "A detailed log of what lenslate does, for a bug report. Off normally."
 msgstr "lenslate의 작업을 자세히 기록하는 로그입니다. 버그를 신고할 때 쓰며, 평소에는 꺼 둡니다."
 
-#: gui.py:4215
+#: gui.py:4218
 msgid "Advanced: files and folders"
 msgstr "고급: 파일과 폴더"
 
-#: gui.py:4221 companion.py:243
+#: gui.py:4224 companion.py:243
 msgid "About lenslate"
 msgstr "lenslate 정보"
 
-#: gui.py:4228
+#: gui.py:4231
 #, python-format
 msgid "Version %s"
 msgstr "버전 %s"
 
-#: gui.py:4231
+#: gui.py:4234
 msgid "Translates the text of games and other windows on your screen, on your own PC."
 msgstr "게임을 비롯해 화면에 있는 창의 텍스트를 내 PC에서 번역합니다."
 
-#: gui.py:4233
+#: gui.py:4236
 msgid "lenslate: GPL-3.0. Each model's, voice's and dictionary's licence is on the Downloads page."
 msgstr "lenslate: GPL-3.0. 각 모델, 음성, 사전의 라이선스는 다운로드 페이지에 있습니다."
 
-#: gui.py:4257
+#: gui.py:4260
 msgid "Blue (default)"
 msgstr "파랑(기본)"
 
-#: gui.py:4257
+#: gui.py:4260
 msgid "Sky"
 msgstr "하늘색"
 
-#: gui.py:4257
+#: gui.py:4260
 msgid "Green"
 msgstr "초록"
 
-#: gui.py:4258
+#: gui.py:4261
 msgid "Purple"
 msgstr "보라"
 
-#: gui.py:4258
+#: gui.py:4261
 msgid "Pink"
 msgstr "분홍"
 
-#: gui.py:4258
+#: gui.py:4261
 msgid "Red"
 msgstr "빨강"
 
-#: gui.py:4259
+#: gui.py:4262
 msgid "Orange"
 msgstr "주황"
 
-#: gui.py:4259
+#: gui.py:4262
 msgid "Grey"
 msgstr "회색"
 
-#: gui.py:4298
+#: gui.py:4301
 msgid "Other colour…"
 msgstr "다른 색…"
 
-#: gui.py:4309
+#: gui.py:4312
 msgid "Main button"
 msgstr "주 버튼"
 
-#: gui.py:4309
+#: gui.py:4312
 msgid "Other button"
 msgstr "다른 버튼"
 
-#: gui.py:4309
+#: gui.py:4312
 msgid "Quiet"
 msgstr "은은한 버튼"
 
-#: gui.py:4313
+#: gui.py:4316
 msgid "Running"
 msgstr "실행 중"
 
-#: gui.py:4317
+#: gui.py:4320
 msgid "Messages look like this."
 msgstr "메시지는 이렇게 보입니다."
 
-#: gui.py:4318
+#: gui.py:4321
 msgid "Back to the default look"
 msgstr "기본 모양으로 되돌리기"
 
-#: gui.py:4320 companion.py:226 config.py:appearance.theme
+#: gui.py:4323 companion.py:226 config.py:appearance.theme
 msgid "Theme"
 msgstr "테마"
 
-#: gui.py:4320 companion.py:228
+#: gui.py:4323 companion.py:228
 msgid "Follow the system"
 msgstr "시스템 따르기"
 
-#: gui.py:4322 gui.py:4342 config.py:appearance.accent
+#: gui.py:4325 gui.py:4345 config.py:appearance.accent
 msgid "Accent colour"
 msgstr "강조 색"
 
-#: gui.py:4323 config.py:appearance.corners
+#: gui.py:4326 config.py:appearance.corners
 msgid "Corners"
 msgstr "모서리"
 
-#: gui.py:4323
+#: gui.py:4326
 msgid "Square"
 msgstr "각지게"
 
-#: gui.py:4324
+#: gui.py:4327
 msgid "Slightly round"
 msgstr "약간 둥글게"
 
-#: gui.py:4325
+#: gui.py:4328
 msgid "Round"
 msgstr "둥글게"
 
-#: gui.py:4326 config.py:appearance.density
+#: gui.py:4329 config.py:appearance.density
 msgid "Spacing"
 msgstr "간격"
 
-#: gui.py:4326 companion.py:222
+#: gui.py:4329 companion.py:222
 msgid "Compact"
 msgstr "좁게"
 
-#: gui.py:4328
+#: gui.py:4331
 msgid "Roomy"
 msgstr "넓게"
 
-#: gui.py:4329 config.py:appearance.text
+#: gui.py:4332 config.py:appearance.text
 msgid "Text size"
 msgstr "글자 크기"
 
-#: gui.py:4329
+#: gui.py:4332
 msgid "Smaller"
 msgstr "작게"
 
-#: gui.py:4331
+#: gui.py:4334
 msgid "Bigger"
 msgstr "크게"
 
-#: gui.py:4352
+#: gui.py:4355
 msgid "The default look is back."
 msgstr "기본 모양으로 돌아왔습니다."
 
-#: gui.py:4362
+#: gui.py:4365
 msgid "Without a voice from here, Read aloud uses Windows' own voice. A voice is used for translations into its language."
 msgstr "여기서 다운로드한 음성이 없으면 '소리 내어 읽기'는 Windows 기본 음성을 씁니다. 음성은 해당 언어로 된 번역을 읽을 때 쓰입니다."
 
-#: gui.py:4364
+#: gui.py:4367
 msgid "Without a voice from here, Read aloud uses your system's speech (speech-dispatcher or espeak-ng), if it is installed. A voice is used for translations into its language."
 msgstr "여기서 다운로드한 음성이 없으면 '소리 내어 읽기'는 시스템 음성(speech-dispatcher 또는 espeak-ng, 설치된 경우)을 씁니다. 음성은 해당 언어로 된 번역을 읽을 때 쓰입니다."
 
-#: gui.py:4366
+#: gui.py:4369
 msgid "Readings and meanings for 'Copy > For study' and the study cards: pinyin for Chinese, kana for Japanese."
 msgstr "'복사 > 학습용'과 학습 카드를 위한 읽기와 뜻: 중국어는 병음, 일본어는 가나."
 
-#: gui.py:4382
+#: gui.py:4385
 msgid "Text reader"
 msgstr "읽기 모델"
 
-#: gui.py:4383 firstrun.py:619
+#: gui.py:4386 firstrun.py:619
 msgid "Reading on the graphics card (CUDA runtime)"
 msgstr "그래픽 카드에서 읽기(CUDA 런타임)"
 
-#: gui.py:4384
+#: gui.py:4387
 #, python-format
 msgid "%.1f GB download · no progress is shown, it can take a few minutes"
 msgstr "다운로드 %.1f GB · 진행률은 표시되지 않으며 몇 분 걸릴 수 있습니다"
 
-#: gui.py:4386
+#: gui.py:4389
 msgid "Voices"
 msgstr "음성"
 
-#: gui.py:4387
+#: gui.py:4390
 #, python-format
 msgid "%s voice"
 msgstr "%s 음성"
 
-#: gui.py:4388
+#: gui.py:4391
 #, python-format
 msgid "Piper voice %s · licence: <a href='%s'>model card</a>"
 msgstr "Piper 음성 %s · 라이선스: <a href='%s'>모델 카드</a>"
 
-#: gui.py:4393
+#: gui.py:4396
 msgid "Dictionaries"
 msgstr "사전"
 
-#: gui.py:4394
+#: gui.py:4397
 msgid "Chinese dictionary (CC-CEDICT)"
 msgstr "중국어 사전(CC-CEDICT)"
 
-#: gui.py:4397
+#: gui.py:4400
 msgid "Japanese dictionary (JMdict)"
 msgstr "일본어 사전(JMdict)"
 
-#: gui.py:4413
+#: gui.py:4416
 msgid "licence"
 msgstr "라이선스"
 
-#: gui.py:4436
+#: gui.py:4439
 msgid "↓ Download"
 msgstr "↓ 다운로드"
 
-#: gui.py:4438
+#: gui.py:4441
 msgid "Delete it from this computer."
 msgstr "이 컴퓨터에서 삭제합니다."
 
-#: gui.py:4438
+#: gui.py:4441
 msgid "Download it (from the address in its licence line)."
 msgstr "다운로드합니다(라이선스 줄에 있는 주소에서)."
 
-#: gui.py:4457
+#: gui.py:4460
 #, python-format
 msgid "%s: removed."
 msgstr "%s: 제거했습니다."
 
-#: gui.py:4464
+#: gui.py:4467
 #, python-format
 msgid "Downloading %s…"
 msgstr "%s 다운로드하는 중…"
 
-#: gui.py:4503 companion.py:211 companion.py:465 firstrun.py:899
+#: gui.py:4506 companion.py:211 companion.py:465 firstrun.py:899
 #: lenslate.py:3613
 msgid "Copy"
 msgstr "복사"
 
-#: gui.py:4504 companion.py:212 companion.py:469 companion.py:1267
+#: gui.py:4507 companion.py:212 companion.py:469 companion.py:1267
 #: lenslate.py:3613
 msgid "Read aloud"
 msgstr "소리 내어 읽기"
 
-#: gui.py:4507
+#: gui.py:4510
 msgid "Show window"
 msgstr "창 표시"
 
-#: gui.py:4508 companion.py:200
+#: gui.py:4511 companion.py:200
 msgid "Quit"
 msgstr "끝내기"
 
