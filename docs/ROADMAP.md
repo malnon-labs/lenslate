@@ -28,6 +28,8 @@ release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.m
   areas, which can be days old ("Brave browser · 600×400 on DP-2"). Show the windows that are open right now instead: one
   click on the game's name starts translating that window. KDE, X11, Hyprland and Windows can list their windows (to be
   checked one by one); where the desktop does not allow it, keep the recent areas.
+- **Icons on more buttons** (owner's request, 2026-12-23): Translate now, Auto, Show boxes, Stop, Copy, Read aloud, Correct and
+  the like get a small icon beside their word (the word stays), one set of icons that follows light and dark.
 - **More languages** (owner, 2026-12-23).
   - *Built already, on the branch `any-language`:* seven languages into each other (new targets Japanese, Korean, Russian;
     new sources Spanish and Portuguese, chosen alone because their letters are English ones). Gemma is the automatic choice
