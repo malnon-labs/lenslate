@@ -986,6 +986,24 @@ class TextCache:
             lk.close()
         self.fixed.add(k)
 
+    def unmark_fixed(self, texts):
+        """These lines are no longer the user's own (their correction was deleted)."""
+        gone = {self.key(t) for t in texts}
+        if not gone:
+            return
+        lk = self._locked()
+        try:
+            self.fixed_mtime = None              # (another process may have marked more)
+            self._load_fixed()
+            left = self.fixed - gone
+            tmp = self.fixed_path + ".tmp.%d" % os.getpid()
+            with open(tmp, "w", encoding="utf-8") as f:
+                f.writelines(json.dumps(k, ensure_ascii=False) + "\n" for k in sorted(left))
+            plat.replace(tmp, self.fixed_path)
+        finally:
+            lk.close()
+        self.fixed = left
+
     def _locked(self):
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
         f = open(self.lock_path, "a")

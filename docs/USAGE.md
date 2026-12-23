@@ -211,10 +211,10 @@ The other pages (and their `--page=` names):
 
 | Page | Menu | What it does |
 | --- | --- | --- |
-| Downloads (`downloads`, `models`, `extras`) | View > Downloads | translation models (and offline packs), Piper voices for Read aloud, the Chinese and Japanese dictionaries |
+| Downloads (`downloads`, `models`, `extras`) | View > Downloads | translation models (and offline packs), Piper voices for Read aloud, the Chinese and Japanese dictionaries, in groups on one page; Show *All*, *Installed* or *Needed by your settings*, and one button downloads all that is needed |
 | Games (`games`, `names`, `hooks`) | View > Games | game plugins (hooks), translate a game's text in advance, find character names, the Names & terms list, the plugin port and the profile per game |
 | Pictures (`pictures`, `files`) | File > Translate pictures… | translate a folder of pictures |
-| Saved (`saved`, `fixes`) | View > Saved | every remembered translation: correct or delete |
+| Saved (`saved`, `fixes`) | View > Saved | every remembered translation: search, Show *All*, *My corrections* or *Machine* (your own lines are marked ✎ yours), correct or delete; a deletion can be undone for a few seconds |
 
 Help > About lenslate shows the version, a check for updates and the licences.
 

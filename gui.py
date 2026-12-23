@@ -142,7 +142,12 @@ class MessageStrip(QFrame):
         self.label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.close_btn = set_role(QPushButton(_("Close")), "quiet")
         self.close_btn.clicked.connect(self.hide)
+        self.button = set_role(QPushButton(), "secondary")        # what a message offers to do (Undo)
+        self.button.clicked.connect(self._act)
+        self.button.hide()
+        self.act = None
         lay.addWidget(self.label, 1)
+        lay.addWidget(self.button, 0, Qt.AlignTop)
         lay.addWidget(self.close_btn, 0, Qt.AlignTop)
         self.timer = QTimer(self, singleShot=True, interval=self.INFO_MS, timeout=self.hide)
         self.kind = None
@@ -168,8 +173,19 @@ class MessageStrip(QFrame):
             self.place()
         return False
 
-    def show_message(self, text, kind="info"):
+    def _act(self):
+        act, self.act = self.act, None
+        self.hide()
+        if act:
+            act()
+
+    def show_message(self, text, kind="info", button=None):
+        """button: (its text, what it does); such a message stays twice as long."""
         self.kind = kind
+        self.button.setVisible(button is not None)
+        self.act = button[1] if button is not None else None
+        if button is not None:
+            self.button.setText(button[0])
         self.label.setText(("⚠ " if kind == "error" else "") + _(text))
         set_role(self, "error" if kind == "error" else "tip")
         self.label.setAccessibleName(self.label.text())
@@ -178,7 +194,7 @@ class MessageStrip(QFrame):
         if kind == "error":
             self.timer.stop()
         else:
-            self.timer.start()
+            self.timer.start(self.INFO_MS * (1 if button is None else 2))
 
 
 class HelpFilter(QObject):
@@ -1249,6 +1265,8 @@ class Window(QWidget):
         if t is None:
             d = next(d for d in self.TOOL_DEFS if d[0] == key)
             t = self.tools[key] = ToolWindow(key, d[1], d[2], getattr(self, d[3]), embedded=self.host is not None)
+        elif key == "saved":
+            self.reload_fix_files()           # (lines were translated and corrected meanwhile)
         if self.host is not None:            # a page of the main window
             self.host.show_tool(key, t)
             self._last_window = t
@@ -1664,12 +1682,12 @@ class Window(QWidget):
         if undo:
             undo()
 
-    def say(self, text):
-        """A status message (hides itself after a few seconds)."""
+    def say(self, text, button=None):
+        """A status message (hides itself after a few seconds). button: (its text, what it does)."""
         strip = self._speaker()
         if strip is self.messages and self._hidden_panel():
-            self.panel.say(text)
-        strip.show_message(text, "info")
+            self.panel.say(text, **({} if button is None else {"button": button}))
+        strip.show_message(text, "info", button)
 
     # ---------------------------------------------------------------------------------------------- home page
     def _sharing_box(self):
@@ -2622,41 +2640,151 @@ class Window(QWidget):
                        "Install processor translators from an offline pack file (lenslate-pack-*.tar from the "
                        "release page, or one made with `lenslate models pack`) - for a PC without internet. Every "
                        "file is checked before it is used.", f)
-        pack.setMaximumWidth(max(220, pack.sizeHint().width()))
+        self.pack_btn = pack
         pack.clicked.connect(self._load_pack)
         self.pack_bar = QProgressBar()
         self.pack_bar.setVisible(False)
         self.model_rows = {}
+        self.download_rows = {}          # task key ("model:NAME", "voice:pt", "dict:ja", "ocrgpu") -> its card
+        self.download_groups = []        # (the group's title, the keys under it): a filter hides empty groups
         groups = (("mt", N_("Processor translators (quickmt)")), ("llm", N_("Language models (graphics card)")),
                   ("sugoi", N_("Visual novel translator (Sugoi, processor)")))
         for kind, title in groups:
-            if kind == "mt":        # the offline pack holds processor translators: its button sits with them
-                hl = FlowLayout(hspacing=12, vspacing=4)
-                hl.addWidget(section_label(title))
-                hl.addWidget(pack)
-                rows += [self._wrap(hl), self.pack_bar]
-            else:
-                rows.append(section_label(title))
-            for m in models.CATALOG:
-                if m.kind != kind:
-                    continue
-                rows.append(self._model_row(m))
+            head = section_label(title)
+            rows.append(head)
+            found = [m for m in models.CATALOG if m.kind == kind]
+            self.download_groups.append((head, ["model:" + m.name for m in found]))
+            for m in found:
+                w = self.download_rows["model:" + m.name] = self._model_row(m)
+                rows.append(w)
         return rows
 
     def page_downloads(self):
-        """Everything lenslate can download, in one place, one tab a kind: translators, voices, dictionaries."""
-        from PySide6.QtWidgets import QTabWidget
-        tabs = QTabWidget()
-        tabs.setDocumentMode(True)
-        extras = self.page_extras()
-        cut = next(i for i, w in enumerate(extras) if i and isinstance(w, Section))   # the Dictionaries title
-        tabs.addTab(page(*self.page_models()), _("Translators"))
-        tabs.addTab(page(*extras[1:cut]), _("Voices"))
-        tabs.addTab(page(*extras[cut + 1:]), _("Dictionaries"))
-        cur = getattr(self, "downloads_tab", 0)       # built again (a download ended): the same tab stays open
-        tabs.setCurrentIndex(cur)
-        tabs.currentChanged.connect(lambda i: setattr(self, "downloads_tab", i))
-        return tabs
+        """Everything lenslate can download, in one place, in groups: translators, voices, dictionaries. On top: the free
+        disk space, a filter, and one button for what the settings still need (docs/SPEC.md chunk 7)."""
+        old = getattr(self, "downloads_area", None)       # built again (a download ended): the same place stays in view
+        try:
+            pos = old.verticalScrollBar().value() if old is not None else 0
+        except RuntimeError:
+            pos = 0
+        place = QHBoxLayout()
+        self.download_place = hint("")
+        self.download_place.setMaximumWidth(CONTENT_W)
+        self.download_place.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        folder = explain(set_role(QPushButton(_("Open folder")), "quiet"), "Open the folder with the translation models. "
+                         "Voices and dictionaries are kept in lenslate's data folder.", self.flt)
+        folder.clicked.connect(self._open_models_folder)
+        place.addWidget(self.download_place, 1)
+        place.addWidget(folder, 0, Qt.AlignTop)
+        filters, self.download_show = self._show_row(
+            (("all", N_("All")), ("installed", N_("Installed")), ("needed", N_("Needed by your settings"))),
+            getattr(self, "download_filter", "all"), self._filter_downloads)
+        self.download_all = explain(set_role(QPushButton(), "download"), "Download everything your settings need and this PC "
+                                    "does not have yet.", self.flt)
+        self.download_all.clicked.connect(self.download_needed)
+        self.download_none = set_role(QLabel(), "muted")
+        self.download_none.setWordWrap(True)
+        rows = self.page_models() + self.page_extras()
+        self._downloads_state()
+        acts = FlowLayout(hspacing=8, vspacing=8)
+        acts.addWidget(self.download_all)
+        acts.addWidget(self.pack_btn)
+        area = self.downloads_area = page(place, filters, self._wrap(acts), self.pack_bar, self.download_none, *rows)
+
+        def restore():
+            try:
+                area.verticalScrollBar().setValue(pos)
+            except RuntimeError:          # (built again meanwhile)
+                pass
+        if pos:
+            QTimer.singleShot(0, restore)
+            QTimer.singleShot(60, restore)     # again once the page has its final height
+        return area
+
+    def _show_row(self, options, cur, changed):
+        """A row of switch-style buttons that says what a list shows: (widget, {value: button}). changed(value). In a
+        window too thin for them they wrap."""
+        box, group, buttons = QWidget(), None, {}
+        lay = FlowLayout(box, hspacing=0, vspacing=4)
+        group = QButtonGroup(box)
+        for val, label in options:
+            b = buttons[val] = QPushButton(_(label))
+            b.setCheckable(True)
+            b.setChecked(val == cur)
+            b.clicked.connect(lambda _c=False, v=val: changed(v))
+            group.addButton(b)
+            lay.addWidget(b)
+        theme.segment_row(list(buttons.values()))
+        box.setAccessibleName(_("Show"))
+        return box, buttons
+
+    def _open_models_folder(self):
+        folder = cfgmod.models_dir()
+        try:
+            os.makedirs(folder, exist_ok=True)
+        except OSError as e:
+            self.error(str(e))
+            return
+        plat.open_path(folder)
+
+    def _needed_downloads(self):
+        """{task key: GB} the settings need and this PC does not have."""
+        import hwcheck
+        import models
+        keys = {m.title: "model:" + m.name for m in models.CATALOG}
+        return {keys.get(title, "ocrgpu"): gb for title, gb in hwcheck.missing_downloads("current", by_hand=True)}
+
+    def _downloads_state(self):
+        """What the Downloads page says besides its cards: disk space, what is needed, and which cards the filter shows
+        (when it is built, and when a download ends)."""
+        import hwcheck
+        free = hwcheck.disk_free_gb()
+        self.download_place.setText(_("Free disk space: %s · models are stored in %s") % (
+            _("%.0f GB") % free if free is not None else "?", cfgmod.models_dir()))
+        self.needed = self._needed_or_none()
+        self.download_all.setVisible(bool(self.needed))
+        self.download_all.setText(_("↓ Download all needed (%.1f GB)") % sum(self.needed.values()))
+        self.download_all.setEnabled(any(k not in self.tasks for k in self.needed))
+        self._filter_downloads(getattr(self, "download_filter", "all"))
+
+    def _is_downloaded(self, key):
+        import models
+        kind, _sep, name = key.partition(":")
+        if kind == "model":
+            return os.path.exists(os.path.join(models.BY_NAME[name].path, ".complete"))
+        return key in self.extra_installed
+
+    def _filter_downloads(self, what):
+        self.download_filter = what
+        shown = set()
+        for key, row in self.download_rows.items():
+            on = what == "all" or (key in self.needed if what == "needed" else self._is_downloaded(key))
+            row.setVisible(on)
+            if on:
+                shown.add(key)
+        for title, keys in self.download_groups:
+            title.setVisible(bool(shown & set(keys)))
+        for w in self.download_notes:         # explanations and other help lines: with the whole list
+            w.setVisible(what == "all")
+        self.download_none.setVisible(not shown)
+        self.download_none.setText(_("Your settings need nothing more.") if what == "needed" else
+                                   _("Nothing is downloaded yet."))
+
+    def download_needed(self):
+        """Everything the settings still need, after the click on its button."""
+        import hwcheck
+        import models
+        want = {k: gb for k, gb in self._needed_downloads().items() if k not in self.tasks}
+        free, total = hwcheck.disk_free_gb(), sum(want.values())
+        if free is not None and total > free:
+            self.error(_("It needs %.1f GB of downloads, but only %.1f GB of disk space is free.") % (total, free))
+            return
+        for key in want:
+            if key == "ocrgpu":
+                self.download_acts[key]()
+            else:
+                self._download_model(models.BY_NAME[key.partition(":")[2]])
+        self.download_all.setEnabled(False)
 
     def _model_row(self, m):
         f = self.flt
@@ -2737,6 +2865,14 @@ class Window(QWidget):
                 except Exception as e:  # noqa: BLE001
                     self.error(str(e))
                 self._update_model_row(m)
+                self._downloads_changed()
+            return
+        self._download_model(m)
+
+    def _download_model(self, m):
+        import models
+        key = "model:" + m.name
+        if key in self.tasks:
             return
         job = self.start_job(Job(lambda progress: models.download(m.name, progress)), key)
 
@@ -2756,6 +2892,7 @@ class Window(QWidget):
 
         def end(ok_or_err, failed=False):
             row()
+            self._downloads_changed()
             if failed:
                 self.error(_("%s: %s") % (m.title, ok_or_err))
             else:
@@ -2765,6 +2902,14 @@ class Window(QWidget):
         job.failed.connect(lambda e: end(e, True))
         row()
         job.start()
+
+    def _downloads_changed(self):
+        """A model came or went: the Downloads page's other lines follow, if the page was opened."""
+        if "downloads" in self.tools and not self.tools["downloads"].stale:
+            try:
+                self._downloads_state()
+            except RuntimeError:           # that page is waiting to be built again
+                pass
 
     def _load_pack(self):
         import models
@@ -2804,6 +2949,7 @@ class Window(QWidget):
                         self._update_model_row(m)
                     except RuntimeError:
                         pass
+            self._downloads_changed()
             self.say(_("Offline pack: installed %s%s.") % (", ".join(done) or "nothing new",
                                                       ("; already installed: " + ", ".join(skipped)) if skipped else ""))
         job.progress.connect(prog)
@@ -3163,39 +3309,63 @@ class Window(QWidget):
                                 "its own, so you always see that model's wording.", f)
         self.fix_search = explain(QLineEdit(), "Type part of the original or of the translation (for example a word "
                                   "that was translated wrong).", f)
-        self.fix_search.setPlaceholderText(_("Search…"))
+        self.fix_search.setPlaceholderText(_("Search originals and translations…"))
         self.fix_search.textChanged.connect(lambda _t: self.fix_timer.start(250))
         self.fix_timer = QTimer(self)
         self.fix_timer.setSingleShot(True)
         self.fix_timer.timeout.connect(self.load_fixes)
         self.fix_file.currentIndexChanged.connect(lambda _i: self.load_fixes())
-        self.fix_table = QTableWidget(0, 2)
+        self.fix_filter = getattr(self, "fix_filter", "all")
+        show, self.fix_show = self._show_row(
+            (("all", N_("All")), ("mine", N_("My corrections")), ("machine", N_("Machine"))), self.fix_filter,
+            self._filter_fixes)
+        self.fix_table = QTableWidget(0, 3)
         self.fix_table.setAccessibleName(_("Saved"))
-        self.fix_table.setHorizontalHeaderLabels([_("Original"), pgettext("table column", "Translation")])
-        self.fix_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
-        self.fix_table.setMinimumHeight(330)
+        self.fix_table.setHorizontalHeaderLabels([_("Original"), pgettext("table column", "Translation"), ""])
+        head = self.fix_table.horizontalHeader()
+        head.setSectionResizeMode(QHeaderView.Stretch)
+        head.setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        head.setMinimumSectionSize(20)
+        fit = QTimer(self.fix_table, singleShot=True, interval=0, timeout=self.fix_table.resizeRowsToContents)
+        head.sectionResized.connect(lambda *_a: fit.start())       # (the text wraps at another width: other heights)
+        self.fix_table.verticalHeader().hide()
+        self.fix_table.setSelectionBehavior(QTableWidget.SelectRows)
+        self.fix_table.setMinimumHeight(280)
         self.fix_table.setWordWrap(True)
         explain(self.fix_table, "Double-click a translation to correct it, then Save. Only the translation can be "
                 "edited: the original is what the game showed.", f)
+        b_one = explain(QPushButton(_("Correct…")), "Correct the selected translation in a small window. It is saved at "
+                        "once.", f)
+        b_one.clicked.connect(self.correct_fix)
         b_del = explain(QPushButton(_("Delete selected")), "Forget the selected translations: they are translated "
                         "again the next time they appear (useful after changing a name or the model).", f)
         b_del.clicked.connect(self.delete_fixes)
-        b_save = explain(QPushButton(_("Save")), "Keep your corrections. A running overlay or plugin server uses "
-                                                 "them within a few seconds.", f)
-        b_save.clicked.connect(self.save_fixes)
+        self.fix_save = explain(QPushButton(_("Save")), "Keep your corrections. A running overlay or plugin server uses "
+                                                        "them within a few seconds.", f)
+        self.fix_save.clicked.connect(self.save_fixes)
         self.fix_table.setAlternatingRowColors(True)
-        self.fix_pending = {}      # cache path -> {key: corrected text} not saved yet; survives a search or reload
+        if not hasattr(self, "fix_pending"):
+            self.fix_pending = {}      # cache path -> {key: corrected text} not saved yet; survives a search or reload
         self.fix_table.itemChanged.connect(self._fix_edited)
-        row = QHBoxLayout()
+        self.fix_count = hint("")
+        row = FlowLayout(hspacing=8, vspacing=8)
+        row.addWidget(set_role(self.fix_save, "primary"))
+        row.addWidget(set_role(b_one, "secondary"))
         row.addWidget(set_role(b_del, "danger"))
-        row.addStretch(1)
-        row.addWidget(set_role(b_save, "primary"))
         self.fix_empty = set_role(QLabel(_("No saved translations yet: they appear here after lenslate has "
                                            "translated something.")), "muted")
         self.fix_empty.setWordWrap(True)
         self.reload_fix_files()
-        return page(form([(N_("Translator"), self.fix_file), (N_("Find"), self.fix_search)]), self.fix_empty,
-                    self.fix_table, row, wide=True)
+        area = page(form([(N_("Translator"), self.fix_file), (N_("Find"), self.fix_search), (N_("Show"), show)]),
+                    self.fix_empty, self.fix_count, self.fix_table, self._wrap(row), wide=True)
+        lay = area.widget().layout()          # the list takes the height there is, not the empty space under it
+        lay.takeAt(lay.count() - 1)
+        lay.setStretchFactor(self.fix_table, 1)
+        return area
+
+    def _filter_fixes(self, what):
+        self.fix_filter = what
+        self.load_fixes()
 
     def reload_fix_files(self):
         import re
@@ -3203,6 +3373,10 @@ class Window(QWidget):
         base = cfgmod.cache_path()
         folder, stem = os.path.dirname(base), os.path.splitext(os.path.basename(base))[0]
         current = tf.cache_file(base, cfgmod.get("translator.kind"), cfgmod.get("translator.llm_model"))
+        picked, before = self.fix_file.currentData(), getattr(self, "fix_current", None)
+        self.fix_current = current
+        if picked and picked != before and before == current:     # another translator the user chose to look at: it stays
+            current = picked
         self.fix_file.blockSignals(True)
         self.fix_file.clear()
         files = [os.path.basename(f) for f in tf.cache_files(folder, stem)]   # young caches have only a journal
@@ -3225,12 +3399,17 @@ class Window(QWidget):
         self.fix_cache = tf.TextCache(path) if path else None
         if not self.fix_cache:
             self.fix_table.blockSignals(False)
+            self.fix_count.setText("")
+            self.fix_save.setEnabled(False)
             return
-        pending = self.fix_pending.get(path, {})
+        pending = self.fix_pending.get(self.fix_cache.path, {})
+        fixed = self.fix_cache.fixed
         q = self.fix_search.text().strip().lower()
+        what = self.fix_filter
         rows = [(k, pending.get(k, v)) for k, v in self.fix_cache.data.items()
-                if not q or q in k.lower() or q in v.lower() or q in pending.get(k, "").lower()]
-        for k, v in rows[-500:][::-1]:   # newest first
+                if (not q or q in k.lower() or q in v.lower() or q in pending.get(k, "").lower())
+                and (what == "all" or (k in fixed) == (what == "mine") or (what == "mine" and k in pending))]
+        for k, v in rows[-self.FIX_ROWS:][::-1]:   # newest first
             r = self.fix_table.rowCount()
             self.fix_table.insertRow(r)
             orig = QTableWidgetItem(k.split("\x1f")[0])
@@ -3238,48 +3417,149 @@ class Window(QWidget):
             orig.setData(Qt.UserRole, k)
             self.fix_table.setItem(r, 0, orig)
             self.fix_table.setItem(r, 1, QTableWidgetItem(v))
+            mark = QTableWidgetItem()
+            mark.setFlags(mark.flags() & ~Qt.ItemIsEditable)
+            self.fix_table.setItem(r, 2, mark)
+            self._mark_fix(r)
         self.fix_table.resizeRowsToContents()
         self.fix_table.blockSignals(False)
+        self.fix_count.setText(_("Lines: %d") % len(rows) if len(rows) <= self.FIX_ROWS else
+                               _("The newest %d of %d lines. Search to find the others.") % (self.FIX_ROWS, len(rows)))
+        self.fix_save.setEnabled(bool(pending))
+
+    FIX_ROWS = 500       # (a table of 50,000 rows takes seconds to fill)
+
+    def _mark_fix(self, r):
+        """The last column: a line the user corrected, or one with an edit that is not saved yet."""
+        key = self.fix_table.item(r, 0).data(Qt.UserRole)
+        new = key in self.fix_pending.get(self.fix_cache.path, {})
+        mark = self.fix_table.item(r, 2)
+        mark.setText(_("not saved") if new else _("✎ yours") if key in self.fix_cache.fixed else "")
+        mark.setToolTip(_("You corrected this line.") if mark.text() and not new else "")
+        f = self.fix_table.item(r, 1).font()
+        f.setBold(new)
+        self.fix_table.item(r, 1).setFont(f)
 
     def _fix_edited(self, item):
         """Remember a correction until Save: a search or another translator used to rebuild the table and drop it."""
         if item.column() != 1 or self.fix_cache is None:
             return
         key = self.fix_table.item(item.row(), 0).data(Qt.UserRole)
-        self.fix_pending.setdefault(self.fix_cache.path, {})[key] = item.text()
+        pending = self.fix_pending.setdefault(self.fix_cache.path, {})
+        if item.text().strip() in ("", self.fix_cache.data.get(key)):       # as it was (an empty one is no translation)
+            pending.pop(key, None)
+        else:
+            pending[key] = item.text()
+        self.fix_table.blockSignals(True)
+        if not item.text().strip():
+            item.setText(self.fix_cache.data.get(key, ""))
+        self._mark_fix(item.row())
+        self.fix_table.blockSignals(False)
+        self.fix_save.setEnabled(bool(pending))
+
+    def _fix_keys(self):
+        """The keys of the selected rows."""
+        rows = sorted({i.row() for i in self.fix_table.selectedIndexes()})
+        return [self.fix_table.item(r, 0).data(Qt.UserRole) for r in rows]
+
+    def correct_fix(self):
+        """Correct…: the Play page's small dialog, for the selected line; saved at once."""
+        import companion
+        keys = self._fix_keys()
+        if not keys:
+            self.say(_("Select a translation first."))
+            return None
+        cache, key = self.fix_cache, keys[0]
+        pending = self.fix_pending.get(cache.path, {})
+
+        def save(_orig, text):
+            if not self._keep_fixes(cache, {key: text}):
+                return False
+            self.load_fixes()
+            return True
+        d = companion.CorrectDialog(self._host(), {"orig": key.split("\x1f")[0], "tr": cache.data.get(key, ""),
+                                                   "mine": key in cache.fixed}, save)
+        d.yours.setText(pending.get(key, cache.data.get(key, "")))
+        d.yours.selectAll()
+        d.setAttribute(Qt.WA_DeleteOnClose)
+        d.open()
+        return d
 
     def delete_fixes(self):
         if self.fix_cache is None:
             self.say(_("No saved translations yet: they appear here after lenslate has translated something."))
             return
-        rows = sorted({i.row() for i in self.fix_table.selectedIndexes()}, reverse=True)
-        if not rows:
+        keys = self._fix_keys()
+        if not keys:
             self.say(_("Select the translations to delete first."))
             return
-        pending = self.fix_pending.get(self.fix_cache.path, {})
-        for r in rows:
-            key = self.fix_table.item(r, 0).data(Qt.UserRole)
-            self.fix_cache.delete(key)
-            pending.pop(key, None)
-            self.fix_table.removeRow(r)
-        self.fix_cache.save()
+        cache = self.fix_cache
+        pending = self.fix_pending.get(cache.path, {})
+        cache._refresh(True)                 # (a line corrected in the game a moment ago)
+        gone = [(k, cache.data[k], k in cache.fixed, pending.get(k)) for k in keys if k in cache.data]
+        try:
+            for k in keys:
+                cache.delete(k)
+            cache.save()
+            cache.unmark_fixed(k for k, _v, mine, _p in gone if mine)    # (else its next translation would count as yours)
+        except OSError as e:
+            self.error(str(e))
+            self.load_fixes()
+            return
+        for k in keys:
+            pending.pop(k, None)
+        self.load_fixes()
         self.say(ngettext("Deleted %d translation; it is translated again when it next appears.",
-                          "Deleted %d translations; they are translated again when they next appear.", len(rows))
-                 % len(rows))
+                          "Deleted %d translations; they are translated again when they next appear.", len(keys))
+                 % len(keys), button=(_("Undo"), lambda: self._restore_fixes(cache.path, gone)))
+
+    def _restore_fixes(self, path, gone):
+        """Undo of a deletion: the texts, which of them were the user's own, and edits not saved yet. A line the user
+        corrected again meanwhile keeps the newer wording."""
+        import textflow as tf
+        cache = tf.TextCache(path)
+        back = [g for g in gone if g[0] not in cache.fixed]
+        try:
+            for k, v, _mine, _p in back:
+                cache.put(k, v)
+            cache.save()
+            for k, _v, mine, _p in back:
+                if mine:
+                    cache.mark_fixed(k)
+        except OSError as e:
+            self.error(str(e))
+            return
+        self.fix_pending.setdefault(path, {}).update({k: p for k, _v, _m, p in back if p is not None})
+        self.load_fixes()
+        self.say(_("The deleted translations are back."))
+
+    def _keep_fixes(self, cache, new):
+        """Save corrections ({key: text}) in a cache, marked as the user's own; False (and a message) when that failed."""
+        try:
+            for key, text in new.items():
+                cache.put(key, text)
+            cache.save()
+            for key in new:
+                cache.mark_fixed(key)   # a hand correction: kept over ready-made menu translations
+        except OSError as e:
+            self.error(_("Your corrections could not be saved: %s") % e)
+            return False
+        pending = self.fix_pending.get(cache.path, {})
+        for key in new:
+            pending.pop(key, None)
+        return True
 
     def save_fixes(self):
         if self.fix_cache is None:
             self.say(_("No saved translations yet: they appear here after lenslate has translated something."))
             return
-        n = 0
-        for key, new in self.fix_pending.pop(self.fix_cache.path, {}).items():
-            new = new.strip()
-            if new and key in self.fix_cache.data and self.fix_cache.data.get(key) != new:
-                self.fix_cache.put(key, new)
-                self.fix_cache.mark_fixed(key)   # a hand correction: kept over ready-made menu translations
-                n += 1
-        self.fix_cache.save()
-        self.say(ngettext("Saved %d correction.", "Saved %d corrections.", n) % n)
+        new = {k: v.strip() for k, v in self.fix_pending.get(self.fix_cache.path, {}).items() if v.strip()}
+        if not self._keep_fixes(self.fix_cache, new):
+            return
+        at = self.fix_table.verticalScrollBar().value()
+        self.load_fixes()
+        self.fix_table.verticalScrollBar().setValue(at)
+        self.say(ngettext("Saved %d correction.", "Saved %d corrections.", len(new)) % len(new))
 
     def reload_name_games(self):
         import names as nm
@@ -3538,30 +3818,55 @@ class Window(QWidget):
         """Optional downloads: Piper voices for Read aloud, and the dictionaries behind readings and meanings."""
         import dictionary
         import voices
-        rows = [section_label("Read aloud"),
-                note(_("Without a voice from here, Read aloud uses Windows' own voice. A voice is used for translations "
-                       "into its language.") if plat.WIN else
-                     _("Without a voice from here, Read aloud uses your system's speech (speech-dispatcher or "
-                       "espeak-ng), if it is installed. A voice is used for translations into its language."))]
-        for code, (name, _hub) in voices.VOICES.items():
-            rows.append(self._extra_row(
-                "voice:" + code, _("%s voice") % _(langs.TARGETS.get(code, code)),
-                _("Piper voice %s · licence: <a href='%s'>model card</a>") % (name, voices.model_card(code)),
-                lambda c=code: voices.available(c),
-                lambda progress, c=code: voices.install(c, say=lambda _t: None),
-                lambda c=code: self._remove_files(voices.DIR, voices.VOICES[c][0] + ".onnx")))
-        rows += [section_label("Dictionaries"),
-                 note(_("Readings and meanings for 'Copy > For study' and the study cards: pinyin for Chinese, kana "
-                        "for Japanese."))]
-        rows.append(self._extra_row(
-            "dict:zh", _("Chinese dictionary (CC-CEDICT)"), self._licence_link(dictionary.LICENCE),
-            lambda: os.path.exists(dictionary.PATH), lambda progress: dictionary.install(),
-            lambda: self._remove_files(os.path.dirname(dictionary.PATH), os.path.basename(dictionary.PATH))))
-        rows.append(self._extra_row(
-            "dict:ja", _("Japanese dictionary (JMdict)"), self._licence_link(dictionary.JA_LICENCE),
-            lambda: os.path.exists(dictionary.JA_PATH), lambda progress: dictionary.install_ja(),
-            lambda: self._remove_files(os.path.dirname(dictionary.JA_PATH), os.path.basename(dictionary.JA_PATH))))
+        self.extra_installed, self.download_acts = set(), {}
+        self.download_notes = [
+            self.runtime_label,
+            note(_("Without a voice from here, Read aloud uses Windows' own voice. A voice is used for translations "
+                   "into its language.") if plat.WIN else
+                 _("Without a voice from here, Read aloud uses your system's speech (speech-dispatcher or "
+                   "espeak-ng), if it is installed. A voice is used for translations into its language.")),
+            note(_("Readings and meanings for 'Copy > For study' and the study cards: pinyin for Chinese, kana "
+                   "for Japanese."))]
+        rows = []
+
+        def group(title, cards, about=None):
+            head = section_label(title)
+            rows.append(head)
+            if about is not None:
+                rows.append(about)
+            for key, *what in cards:
+                w = self.download_rows[key] = self._extra_row(key, *what)
+                rows.append(w)
+            self.download_groups.append((head, [c[0] for c in cards]))
+        import hwcheck
+        import ocrgpu
+        if "ocrgpu" in self.tasks or "ocrgpu" in self._needed_or_none():
+            group(N_("Text reader"), [(
+                "ocrgpu", _("Reading on the graphics card (CUDA runtime)"),
+                _("%.1f GB download · no progress is shown, it can take a few minutes") % hwcheck.OCR_GPU_DL_GB,
+                lambda: False, lambda progress: ocrgpu.install(), lambda: None)])
+        group(N_("Voices"), [
+            ("voice:" + code, _("%s voice") % _(langs.TARGETS.get(code, code)),
+             _("Piper voice %s · licence: <a href='%s'>model card</a>") % (name, voices.model_card(code)),
+             lambda c=code: voices.available(c),
+             lambda progress, c=code: voices.install(c, say=lambda _t: None),
+             lambda c=code: self._remove_files(voices.DIR, voices.VOICES[c][0] + ".onnx"))
+            for code, (name, _hub) in voices.VOICES.items()], self.download_notes[1])
+        group(N_("Dictionaries"), [
+            ("dict:zh", _("Chinese dictionary (CC-CEDICT)"), self._licence_link(dictionary.LICENCE),
+             lambda: os.path.exists(dictionary.PATH), lambda progress: dictionary.install(),
+             lambda: self._remove_files(os.path.dirname(dictionary.PATH), os.path.basename(dictionary.PATH))),
+            ("dict:ja", _("Japanese dictionary (JMdict)"), self._licence_link(dictionary.JA_LICENCE),
+             lambda: os.path.exists(dictionary.JA_PATH), lambda progress: dictionary.install_ja(),
+             lambda: self._remove_files(os.path.dirname(dictionary.JA_PATH), os.path.basename(dictionary.JA_PATH)))],
+              self.download_notes[2])
         return rows
+
+    def _needed_or_none(self):
+        try:
+            return self._needed_downloads()
+        except Exception:  # noqa: BLE001 - a check that fails must not take the page down
+            return {}
 
     @staticmethod
     def _licence_link(text):
@@ -3588,6 +3893,7 @@ class Window(QWidget):
         head.addWidget(QLabel("<b>%s</b>" % title))
         on = installed()
         if on:
+            self.extra_installed.add(key)
             head.addWidget(chip("✓ Installed", "success"))
         btn = QPushButton(_("Remove") if on else _("↓ Download"))
         set_role(btn, "danger" if on else "download")
@@ -3622,6 +3928,7 @@ class Window(QWidget):
             job.failed.connect(lambda e: (self.error(_("%s: %s") % (title, e)), self.rebuild_pages()))
             job.start()
         btn.clicked.connect(act)
+        self.download_acts[key] = act
         return box
 
 
