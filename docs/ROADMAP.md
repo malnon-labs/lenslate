@@ -296,6 +296,17 @@ Later:
   aloud" button using a local text-to-speech voice (speech-dispatcher or Piper; `lenslate speak` with spd-say / espeak-ng done
   2026-11-29; Piper voices (`lenslate voice install`) done the same day and run for real in en / es / pt / zh), in the target language or, for
   learners, the original. Off by default; the voice is an optional download with its size and licence shown.
+- **lenslate as a server, used from another PC** (owner's request, 2026-12-23; to look into). One PC does the heavy
+  work, and a weaker laptop or a handheld on the same network sends its work there by address (or `localhost` for
+  programs on the same PC).
+  - *Today:* the hook server, the language model runner and the readers answer only on this PC (127.0.0.1). The Ollama
+    address is a setting, so a translator on another PC may already work that way; not tested.
+  - *To decide:* send only the text (small, reading stays local) or the pictures too (helps the weakest PCs most, but
+    needs more network and is more private); how the PCs find each other (a typed address first).
+  - *Safety:* off by default, home network only, a password or pairing code, an encrypted connection if possible, and
+    never open to the internet by accident. The privacy notice and docs/PRIVACY.md must then say that the text or
+    pictures go to the PC you chose.
+  - *First step:* measure the delay over Wi-Fi with only the translator on the other PC.
 - **Speech to text** (owner's request, 2026-12-10): translate what a game *says*, not only what it shows. Listen to
   the game's own sound (only that window's audio stream through PipeWire, never the microphone unless asked), turn
   the speech into text with a local model (Whisper-style, on the graphics card or the processor), and show the line
