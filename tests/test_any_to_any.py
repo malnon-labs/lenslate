@@ -99,5 +99,92 @@ class AnyToAny(unittest.TestCase):
                 self.assertEqual(w.src_combo.currentData(), "es")
 
 
+class ReviewFindings(unittest.TestCase):
+    """Found by the review of 2026-12-23, most of them with the real models."""
+
+    def with_sources(self, src, tgt="English"):
+        old = {k: cfgmod.get(k) for k in ("translator.sources", "translator.language", "translator.kind")}
+        self.addCleanup(cfgmod.set_many, old)
+        cfgmod.set_many({"translator.sources": src, "translator.language": tgt, "translator.kind": "mt"})
+
+    def test_saved_translations_are_kept_apart_by_source(self):
+        import os
+        keys = {}
+        for src in ("en", "es", "pt"):
+            self.with_sources(src, "Japanese")
+            t = tf.Translator(".", os.path.join(SCRATCH, "any.json"), "Japanese", "", "", kind="mt")
+            keys[src] = t._key("Red")
+            self.assertEqual(tf.line_of(keys[src].replace("\x1f", " ")), "Red")
+        self.assertEqual(keys["en"], "Red")            # (what is saved already stays valid)
+        self.assertEqual(len(set(keys.values())), 3)
+
+    def test_a_new_spanish_model_renews_the_spanish_lines(self):
+        old = "mt " + " ".join("%s@1" % n for n in sorted(set(tf.MT_PAIRS.values()))) + " v1"
+        stale = tf.stale_entries("mt", "en")(old, old.replace("quickmt-es-en@1", "quickmt-es-en@2"))
+        self.assertTrue(stale("Guardar la partida\x1ffrom=es"))
+        self.assertFalse(stale("Salvar o jogo\x1ffrom=pt"))
+
+    def test_words_spanish_and_portuguese_share(self):
+        self.assertEqual(langs.source_left("Modo normal", "Modo normal", "es", "pt"), 0.0)
+        self.assertEqual(langs.source_left("Load Game", "Load Game", "en", "pt"), 1.0)
+
+    def test_short_answers_and_numbers_are_translations(self):
+        for text, tr, src, tgt in (("확인", "OK", "ko", "ja"), ("体力", "HP", "zh", "ko"), ("Vale", "OK", "es", "ja"),
+                                   ("三", "3", "zh", "ko")):
+            self.assertEqual(langs.source_left(text, tr, src, tgt), 0.0, (text, tr))
+        for text, tr, src, tgt in (("설정", "Settings", "ko", "ja"), ("Settings", "设置", "en", "ja"),
+                                   ("설정", "设置", "ko", "ja"), ("设置", "设置", "zh", "ja")):
+            self.assertEqual(langs.source_left(text, tr, src, tgt), 1.0, (text, tr))
+
+    def test_right_japanese_is_not_taken_for_chinese(self):
+        for tr in ("彼は頰を赤らめた。", "敵艦沈没確認", "全員生還達成", "雯は笑った。"):
+            self.assertEqual(langs.source_left("他的脸红了。", tr, "zh", "ja"), 0.0, tr)
+        langs.note("これは")
+        both = {"ja", "zh", "en"}
+        for row in ("帰還", "沈没船", "全員生還"):
+            self.assertEqual(langs.source_of(row, both), "ja", row)
+        self.assertEqual(langs.source_of("没有", both), "zh")
+
+    def test_repeats_and_page_labels_of_the_small_models(self):
+        self.with_sources("es")
+        for src, tr, want in (("Equipo", "Equipment and equipment", "Equipment"), ("Sí", "Yes Yes Yes", "Yes"),
+                              ("Volver", "Back to Back", "Back"), ("Ajustes", "Contact us", ""), ("Pan", "パンパンパンパンパン", "パン"),
+                              ("Rojo", "赤 赤", "赤"), ("Conceptos", "분류: 개념", "개념"), ("Botas", "Ботинки ботинки", "Ботинки"),
+                              ("Latidos", "ドキドキ", "ドキドキ"), ("no, no", "no, no", "no, no")):
+            self.assertEqual(tf.tidy(src, tr), want, (src, tr))
+        self.with_sources("en")
+        self.assertEqual(tf.tidy("Cancel", "Cancel cancel"), "Cancel cancel")
+
+    def test_spanish_questions_find_the_ready_made_words(self):
+        import seeds
+        self.assertEqual(seeds.lookup("Salir", "es", "en") + "?", seeds.lookup("¿Salir?", "es", "en"))
+
+    def test_checking_saved_english_lines_is_not_spanish(self):
+        import cachereview
+        self.assertEqual(cachereview.line_language("Load the game"), "en")
+
+    def test_the_second_reader_is_not_asked_for_the_target_language(self):
+        lines = [{"text": "New Game", "box": [0, 0, 90, 20], "score": 1.0}]
+        self.assertTrue(tf.ultrafast_wanted(lines, {"ja", "en"}, "fast", "cjk", {}, 240))
+        import inspect
+        import lenslate
+        self.assertRegex(inspect.getsource(lenslate), r"ultrafast_wanted\(\s*got, tf\.langs\.sources\([^\n]*\) - \{")
+
+    def test_setup_gives_the_choice_back(self):
+        from PySide6.QtWidgets import QApplication
+        QApplication.instance() or QApplication([])
+        import firstrun
+        self.with_sources("ja", "English")
+        w = firstrun.Setup()
+        self.addCleanup(w.deleteLater)
+        p = w.languages
+        p.groups["es"].click()
+        p.tgt.setCurrentIndex(p.tgt.findData("Spanish"))
+        self.assertTrue(p.codes())                       # something is chosen, so the step can go on
+        self.assertNotIn("es", p.codes())
+        p.tgt.setCurrentIndex(p.tgt.findData("English"))
+        self.assertEqual(p.codes(), ["es"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -37,6 +37,7 @@ if sys.platform == "win32":      # offscreen has no fonts there unless told wher
     os.environ.setdefault("QT_QPA_FONTDIR", os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "Fonts"))
 for var in [v for v in os.environ if v.startswith("LENSLATE_") and v != "LENSLATE_MODELS"]:
     os.environ.pop(var, None)   # the user's own overrides must not change what the tests see
+os.environ["LENSLATE_PIPE_MARK"] = "-tests-%d" % os.getpid()   # Windows: never the pipe of a running lenslate
 
 # One Qt application for the whole run, made first: the window tests need a QApplication, and whichever test asks
 # first would otherwise make a plain QGuiApplication that cannot be replaced.

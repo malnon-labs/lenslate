@@ -77,7 +77,9 @@ def user_id():
 
 def socket_name(runtime):
     """The command socket: a path in the user's own runtime folder; on Windows a pipe name (pipes have no folder)."""
-    return "lenslate-%s" % user_id() if WIN else os.path.join(runtime, "lenslate-%s" % user_id())
+    if WIN:     # (the tests add a mark of their own: one name for every process would be the running lenslate's)
+        return "lenslate-%s%s" % (user_id(), os.environ.get("LENSLATE_PIPE_MARK", ""))
+    return os.path.join(runtime, "lenslate-%s" % user_id())
 
 
 def answers(sock):

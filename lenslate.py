@@ -1502,7 +1502,8 @@ class OcrPipeline(QThread):
                             return
                 # sparse Japanese (small pixel fonts): a second reading with Ultrafast, the fuller one is kept
                 if self.ocr_ultra is not None and cfgmod.get("ocr.ultrafast_fallback") and tf.ultrafast_wanted(
-                        got, tf.langs.sources(cfgmod.get("translator.sources")), cfgmod.get("ocr.reading"),
+                        got, tf.langs.sources(cfgmod.get("translator.sources")) - {tf.langs.target_code(LANG)},
+                        cfgmod.get("ocr.reading"),
                         tf.langs.reader_script(cfgmod.get("translator.sources")), self.mem, rect[3] - rect[1]):
                     try:
                         alt, s3 = self.read_rect(crop, rect, 1.0, self.ocr_ultra)

@@ -301,6 +301,7 @@ class LanguagesPage(Step):
             group.addButton(b)
             row.addWidget(b)
             self.groups[code] = b
+        self.dropped = ""         # a choice taken away because it became the target
         theme.segment_row(list(self.groups.values()))
         col.addWidget(holder)
         names = dict(langs.SOURCES, zh="Chinese (Simplified and Traditional)")
@@ -344,7 +345,7 @@ class LanguagesPage(Step):
         self.refresh()
 
     def pick_group(self, code):
-        self.group = code
+        self.group, self.dropped = code, ""
         self.refresh()
 
     def codes(self):
@@ -360,9 +361,17 @@ class LanguagesPage(Step):
         import models
         tgt = self.tgt.currentData()
         into = langs.target_code(tgt)
-        if self.group == into:             # the language chosen is now the one translated into
-            self.group = ""
+        if self.group == into:             # the language chosen is now the one translated into: kept for a change back
+            self.group, self.dropped = "", into
             self.groups[""].setChecked(True)
+            if not self.codes():
+                for box in self.boxes.values():
+                    box.blockSignals(True)
+                    box.setChecked(True)
+                    box.blockSignals(False)
+        elif self.dropped and self.dropped != into:
+            self.group, self.dropped = self.dropped, ""
+            self.groups[self.group].setChecked(True)
         for c, b in self.groups.items():
             b.setHidden(c == into)
         theme.segment_row([b for c, b in self.groups.items() if c != into])

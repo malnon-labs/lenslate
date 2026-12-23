@@ -774,7 +774,11 @@ _WEB_EN = re.compile(r"^(?:get in touch|skip to (?:main )?content|scroll to (?:t
                      r"click here|learn more|contact us|all rights reserved|home page|add to cart|go to top|"
                      r"top of (?:the )?page|see also)(?:\W*$|\s*[:：])", re.I)   # (+ "See also: 1536", "Top of Page: x566")
 _REPEATS = re.compile(r"\b(\w+)(?:[\s,]+\1\b)+", re.I)
-_X_AND_X = re.compile(r"^(.+?) (?:and|of) \1$", re.I)
+_X_AND_X = re.compile(r"^(.+?) (?:and|of|to) \1$", re.I)
+# the same into Japanese, Korean and Russian (2026-12-23): "Pan" -> パンパンパンパンパン, "Red" -> 赤 赤, and a wiki's
+# "Category:" in front ("Concepts" -> "분류: 개념"). Twice without a space is left alone: ドキドキ is a word
+_AGAIN = re.compile(r"^(.+?)(?:(?:[\s·・、,]+\1)+|\1{2,})$", re.I)
+_CATEGORY = re.compile(r"^\s*(?:분류|カテゴリー?|Категория)\s*[:：]\s*(?=\S)")
 
 
 _SRC_AGAIN = re.compile(r"(.{1,6}?)[\s、,・…]*\1", re.I)   # the original says something twice (ほらほら, Да, да)
@@ -793,12 +797,17 @@ def tidy(src, tr):
             return ""
         t = _ZH_CRUMB.sub("", t)
         t = _ZH_LABEL.sub("", t)
-        m = _TWICE.match(t)
+        m = _TWICE.match(t) or (len(s) <= 12 and _AGAIN.match(t))
         if m and not re.match(_TWICE.pattern, s, re.I):
             t = m.group(1)
         if not t.strip():
             return t
-    elif not re.search(r"[A-Za-z]{2}", s) and langs.LATIN.search(t):   # into a Latin-script language from another
+    elif any(sc.search(t) and not sc.search(s) for sc in (langs.KANA, langs.HANGUL, langs.CYRILLIC)):
+        t = _CATEGORY.sub("", t)
+        if len(s) <= 12 and not _SRC_AGAIN.search(s):
+            t = _AGAIN.sub(lambda m: m.group(1), t)
+    elif langs.LATIN.search(t) and (not re.search(r"[A-Za-z]{2}", s) or
+                                    s.lower() != t.lower() and langs.sources(cfgmod.get("translator.sources")) & set(langs.LATIN_ALONE)):   # into a Latin-script language from another
         # script (a lone Latin letter in the original, "x566", does not count)
         if _WEB_EN.match(t):
             return ""            # not a translation at all: the line stays untranslated (or a seed pack has it)
@@ -1747,7 +1756,11 @@ class Translator:
     def _key(self, text):
         """Cache key: the text plus the confirmed names used for it, so a changed name re-translates its lines."""
         m = self.names.matches(text)
-        return (text + "\x1f" + nm.NameBook.key_suffix(m)) if m else text
+        parts = [nm.NameBook.key_suffix(m)] if m else []
+        src = src_lang(text)
+        if src in langs.LATIN_ALONE:         # the same letters as English ("Red": the colour, or a net): kept apart
+            parts.insert(0, "from=" + src)
+        return text + "\x1f" + ";".join(parts) if parts else text
 
     def _client(self, name):
         if name not in self.mt_clients:
@@ -2156,6 +2169,9 @@ def stale_entries(kind, target):
             src = langs.detect(line)
             if src is None:
                 return bool(moved)
+            alone = re.search(r"[\x1f ]from=(%s)(?:;|$)" % "|".join(langs.LATIN_ALONE), key)
+            if alone:
+                src = alone.group(1)
             sources = {src, "ja"} if src == "zh" else {src}       # kanji alone may be either
             return any(hop in moved for s in sources for hop in mt_route(via, s, target))
         return stale

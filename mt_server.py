@@ -55,8 +55,8 @@ TARGET_TAG = os.environ.get("LENSLATE_MT_TARGET_TAG", "")
 OPEN, CLOSE = "「『（(【", "」』）)】"
 CJK_END = "。！？!?…"
 QUOTE_PARTICLES = "とっはをもの"   # 「...」と彼は言った: the quote belongs to the sentence that follows
-LATIN_BREAK = re.compile(r"[.!?]\s+(?=[A-Z0-9\"'(¿¡])")
-ABBREV = re.compile(r"(\b(Mr|Mrs|Ms|Dr|St|Sr|Jr|Prof|vs|etc|No|Vol|e\.g|i\.e)|\b[A-Z])\.$")
+LATIN_BREAK = re.compile(r"[.!?]\s+(?=[A-ZÀ-ÞА-ЯЁ0-9\"'(¿¡])")
+ABBREV = re.compile(r"(\b(Mr|Mrs|Ms|Dr|St|Sr|Jr|Prof|vs|etc|Vol|e\.g|i\.e)|\b[A-Z])\.$")
 
 
 def split(text):
@@ -85,7 +85,8 @@ def split(text):
             cur = ""
         elif depth == 0 and ch in ".!?":
             m = LATIN_BREAK.match(text, i)
-            if m and not (ch == "." and ABBREV.search(cur)):
+            number = cur.endswith("No.") and m and text[m.end():m.end() + 1].isdigit()      # "No. 7", but "No. Quiero irme."
+            if m and not number and not (ch == "." and ABBREV.search(cur)):
                 parts.append(cur)
                 cur = ""
         i += 1

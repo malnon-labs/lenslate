@@ -61,7 +61,7 @@ def note(text):
 
 
 # Clear signs of Chinese in kanji-only text: Chinese grammar words and pronouns Japanese does not use
-ZH_MARKERS = re.compile("[吗呢们這这您吧么麼嗎們说說没沒还還让讓给給啊呀哪]")
+ZH_MARKERS = re.compile("[吗呢们這这您吧么麼嗎們说說沒还让讓给給啊呀哪]|没[有人什事关能想]|還[有是沒没能在]")   # (沈没 and 帰還 are Japanese)
 
 
 def chinese_only_chars(text):
@@ -142,6 +142,10 @@ def source_left(text, tr, lang, target="en"):
     count = max(1, len(letters))
     same = tr.strip().lower() == text.strip().lower()
     script, latin = OWN_SCRIPT.get(target), lang in ("en", "es", "pt")
+    if script is not None and not same and tr.strip() and re.fullmatch(r"[\W\d_]*(?:[A-Z]{1,4}[\W\d_]*)?", tr):
+        return 0.0       # a number, or a short term every language writes like this (확인 -> OK, 体力 -> HP)
+    if target == "ja" and not KANA.search(tr) and chinese_only_chars(tr):
+        return 1.0       # Chinese instead of Japanese (Settings -> 设置). With kana it is a sentence with a rare 頰 or a name
     if script is not None:
         if not script.search(tr) and (not latin or re.search(r"\b[a-z]{3,}", text)):
             return 1.0   # nothing in the target's script (a model answered in English) - a lone name may stay
@@ -155,14 +159,15 @@ def source_left(text, tr, lang, target="en"):
         if (lang, target) == ("ja", "zh"):       # Chinese characters are both languages': only kana left over counts
             return sum(1 for c in letters if KANA.match(c)) / count
         if (lang, target) == ("zh", "ja"):       # (戦闘 may stay as it is; a sentence, or a character Japanese lacks, not)
-            left = chinese_only_chars(tr) or (len(HAN.findall(tr)) > 4 and not KANA.search(tr) and
-                                              (same or bool(ZH_MARKERS.search(tr))))
+            left = len(HAN.findall(tr)) > 4 and not KANA.search(tr) and (same or bool(ZH_MARKERS.search(tr)))
             return 1.0 if left else 0.0
     if lang in OWN_SCRIPT:
         return sum(1 for c in letters if OWN_SCRIPT[lang].match(c)) / count
     if latin:   # Latin -> Latin: unchanged text means not translated
         # except a single word, which may rightly stay the same in Spanish/Portuguese (Menu, Hotel, Normal, a name):
         # before, these were rejected and asked again on every refresh. Two words ("Load Game") are not let through.
+        if {lang, target} == {"es", "pt"} and len(text.split()) <= 3:
+            return 0.0       # the two write many short lines the same (Modo normal, Barra de vida)
         return 1.0 if same and len(text) > 3 and len(text.split()) > 1 else 0.0
     return 0.0
 

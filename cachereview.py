@@ -50,13 +50,19 @@ def check(src, tr, target="en"):
     if _answer(src, tr):
         reasons.append("an answer instead of a translation")
         suggest = None
-    lang = langs.source_of(src, set(langs.ALL_SOURCES)) or tf.src_lang(src)
+    lang = line_language(src)
     if lang and langs.source_left(src, tr, lang, target) > 0.5 and not reasons:
         reasons.append("not translated (still in the source language)")
     if _repeats(src, tr):
         reasons.append("a word said again and again")
         suggest = suggest if suggest else tf._REPEATS.sub(lambda m: m.group(1), tr)
     return reasons, suggest
+
+
+def line_language(src):
+    """The language of a saved line, whatever is chosen now (Latin letters: English, or what is chosen)."""
+    return langs.source_of(src, set(langs.SOURCES) | set(langs.OWN_READER) |
+                           (langs.sources(cfgmod.get("translator.sources")) & set(langs.LATIN_ALONE))) or tf.src_lang(src)
 
 
 def _letters(text):

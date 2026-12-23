@@ -34,7 +34,7 @@ def norm(text, tail=True):
     t = unicodedata.normalize("NFKC", text)
     t = re.sub(r"\s+", " ", t).strip()
     if tail:
-        t = TAIL.sub("", t)
+        t = TAIL.sub("", t).lstrip("¿¡")
     return t.casefold()
 
 
