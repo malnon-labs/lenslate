@@ -25,6 +25,16 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
   About lenslate); standard menu order; no help bar. Still to do: try it on the real desktop (KDE, the laptop's
   Cinnamon). Owner's review (2026-12-18): good enough for now, but not satisfying; only the main window (menu bar,
   toolbar, quality, list of lines) is good.
+- **Check every translation of the interface and make it sound natural** (owner's request, 2026-12-23, after trying
+  the Windows version by hand). Some texts are translated word for word and read stiffly. All five languages
+  (Portuguese, Chinese, Japanese, Korean, Russian), about 980 texts each, plus the Windows installer's own texts
+  (`packaging/windows/lenslate.iss`, which `popo.py` does not cover).
+  - Read each text where it appears on screen, not as a list, and rewrite it as a native program would say it, instead
+    of following the English sentence.
+  - Same word for the same thing everywhere (box, tray, hotkey, game plugin), and the words Windows itself uses.
+  - First example: the installer's "Start lenslate with Windows (in the tray)" is "Запускать lenslate вместе с Windows
+    (в трее)" in Russian. The same literal "(in the tray)" is in the other languages.
+  - A native speaker's look is still needed after that (see "Still open after 0.2").
 - **The next UI: one window, design B** (chosen 2026-12-18, docs/adr/0002-one-window-design-b.md).
   - **Where it came from:** two independent designs were made and built as prototypes; the owner picked B, the one
     made from scratch from a feature list.
