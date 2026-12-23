@@ -38,6 +38,8 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 - One window (design B, docs/SPEC.md and docs/adr/0002, being built step by step):
   - Four menus instead of seven (File, Translate, View, Help), each entry in one place, with the in-game hotkey beside
     it. The tray menu starts with what lenslate is doing, shows what is on, and has Quality, Translate into and Copy.
+  - Report a problem asks what went wrong and whether to include the screenshot, and saves the screen as it was when you
+    asked. Correct this line says when the wording shown is already your own.
   - One name for each thing, in all six window languages: cards are *boxes*, Pick is *Choose area*, Again is *Translate
     now*, Fix is *Correct*, Saved translations is *Saved*, hooks are *game plugins*, Configure is *Settings*. Commands and
     config keys keep their names, and the settings search still understands the old words.

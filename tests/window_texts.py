@@ -114,6 +114,9 @@ def collect(lang):
     d = panel.correct(panel.lines[0])
     walk(d, "panel")
     d.close()
+    d = companion.ReportDialog(panel)
+    walk(d, "panel")
+    d.close()
     for a in panel.running_acts:
         add(a.text(), "panel")
         add(a.toolTip(), "panel")

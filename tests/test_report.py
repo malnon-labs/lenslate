@@ -82,6 +82,7 @@ class DaemonCommandTests(unittest.TestCase):
         import lenslate as ls
         d = types.SimpleNamespace(raw_cards=[{"orig": o, "tr": t, "rect": QRect(1, 2, 3, 4)} for o, t in cards],
                                   last_shot=shot_img, cache=types.SimpleNamespace(label=lambda: "mt"))
+        d.report_cmd = lambda arg, cards=None: ls.Daemon.report_cmd(d, arg, cards)
         root = tempfile.mkdtemp()
         saved, report.REPORTS = report.REPORTS, root
         old_save = report.save

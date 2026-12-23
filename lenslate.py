@@ -2686,6 +2686,7 @@ class Daemon(QObject):
         self.cards = []
         self.raw_cards = []
         self.line_flags = {}      # original line -> {"hidden", "original"}: one box changed from the Play page
+        self.held_report = None   # the lines, picture and translator a report is being written about (report_cmd)
         # card background opacity: config.toml [overlay] opacity, or `lenslate opacity X`
         self.opacity = cfgmod.get("overlay.opacity")
         # pick up manual edits of the config file while running (checked every 2 s; a stat() call, no cost)
@@ -2901,7 +2902,11 @@ class Daemon(QObject):
             return "copied %d lines (%s)" % (text.count("\n") + 1, how or "no clipboard tool")
         if cmd == "lines":   # for the main window's Play page: the lines on screen, in reading order (JSON)
             import cardtext
-            return json.dumps(cardtext.lines_of(self.raw_cards, getattr(self, "line_flags", {})), ensure_ascii=False)
+            lines = cardtext.lines_of(self.raw_cards, getattr(self, "line_flags", {}))
+            for ln in lines:
+                if self.cache.corrected(ln["orig"]):
+                    ln["mine"] = True
+            return json.dumps(lines, ensure_ascii=False)
         if cmd.startswith("line "):   # the Play page's buttons for one line: line ACTION {"orig": the line}
             return self.line_action(cmd[5:])
         if cmd.startswith("fix "):   # the panel's Fix: {"orig": line, "tr": corrected translation} (JSON)
@@ -2931,17 +2936,42 @@ class Daemon(QObject):
             return "reading %d lines (%s)" % (n, tool) if tool else \
                 "error: no voice found: install speech-dispatcher (spd-say) or espeak-ng"
         if cmd == "report" or cmd.startswith("report "):   # save the screen + lines of a bad translation, locally
-            import report
-            lines = [{"orig": c["orig"], "tr": c["tr"], "rect": [c["rect"].x(), c["rect"].y(), c["rect"].width(),
-                                                                  c["rect"].height()]} for c in self.raw_cards]
-            if not lines:
-                return "error: nothing is translated on screen yet"
-            return "saved: " + report.save(lines, getattr(self, "last_shot", None), self.cache.label(),
-                                           cmd[len("report"):].strip())
+            return self.report_cmd(cmd[len("report"):].strip())
         if cmd == "quit":
             self.close_picker()
             QTimer.singleShot(50, QGuiApplication.quit); return "bye"
         return "unknown command"
+
+    def report_cmd(self, arg, cards=None):
+        """`report [TEXT]` saves a report now, TEXT marks the wrong line. The window's dialog takes a while to fill in:
+        `report {"hold": true}` keeps the screen as it is, then {"held": true, "note", "screenshot"} saves that one
+        or {"drop": true} forgets it. `cards`: only these lines (line report)."""
+        import report
+        opts = {}
+        if arg.startswith("{"):
+            try:
+                opts = json.loads(arg)
+            except ValueError as e:
+                return "error: %s" % e
+        if opts.get("drop"):
+            self.held_report = None
+            return "dropped"
+        if opts.get("held"):
+            held, self.held_report = self.held_report, None
+            if held is None:
+                return "error: no report was started"
+            lines, shot, label = held
+            return "saved: " + report.save(lines, shot if opts.get("screenshot", True) else None, label,
+                                           note=str(opts.get("note", "")).strip())
+        lines = [{"orig": c["orig"], "tr": c["tr"], "rect": list(c["rect"].getRect())}
+                 for c in (self.raw_cards if cards is None else cards)]
+        if not lines:
+            return "error: nothing is translated on screen yet"
+        now = (lines, getattr(self, "last_shot", None), self.cache.label())
+        if opts.get("hold"):
+            self.held_report = now
+            return "held"
+        return "saved: " + report.save(*now, "" if opts else arg)
 
     LINE_ACTIONS = ("original", "hide", "speak", "report")
 
@@ -2964,10 +2994,7 @@ class Daemon(QObject):
             return "reading %d lines (%s)" % (n, tool) if tool else \
                 "error: no voice found: install speech-dispatcher (spd-say) or espeak-ng"
         if action == "report":
-            import report
-            lines = [{"orig": c["orig"], "tr": c["tr"], "rect": [c["rect"].x(), c["rect"].y(), c["rect"].width(),
-                                                                  c["rect"].height()]} for c in raw]
-            return "saved: " + report.save(lines, getattr(self, "last_shot", None), self.cache.label(), "")
+            return self.report_cmd(data, raw)
         flags = self.line_flags.setdefault(orig, set())
         if action == "hide":
             flags.add("hidden")

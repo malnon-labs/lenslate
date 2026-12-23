@@ -14,7 +14,7 @@ import json
 
 from PySide6.QtCore import QPoint, QSize, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QGuiApplication, QIcon, QKeySequence
-from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
+from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QComboBox, QDialog, QCheckBox, QDialogButtonBox, QFormLayout,
                                QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow,
                                QMenu, QPushButton, QStackedWidget, QToolButton, QVBoxLayout, QWidget)
 
@@ -82,6 +82,12 @@ class Panel(QMainWindow):
         self.message = QLabel()
         self.message_timer = QTimer(self, singleShot=True, timeout=self._message_done)
         self.statusBar().addWidget(self.message, 1)
+        self.message_btn = set_role(QPushButton(), "quiet")        # what a message offers to do (say)
+        self.message_btn.clicked.connect(lambda: self._message_act())
+        self.message_btn.hide()
+        self.statusBar().addPermanentWidget(self.message_btn)
+        self._message_act = lambda: None
+        self.report_box = None
         self.statusBar().hide()
         self.timer = QTimer(self, timeout=self.refresh)    # started when the window is shown (showEvent)
         self.refresh()
@@ -935,8 +941,13 @@ class Panel(QMainWindow):
         QTimer.singleShot(150, self.refresh)
         return r
 
-    def say(self, text, kind="info"):
-        """A message in the status bar for a few seconds (errors and warnings marked, and shown longer)."""
+    def say(self, text, kind="info", button=None):
+        """A message in the status bar for a few seconds (errors and warnings marked, and shown longer; also one with
+        a `button`: (its text, what it does))."""
+        self.message_btn.setVisible(button is not None)
+        if button is not None:
+            self.message_btn.setText(button[0])
+            self._message_act = button[1]
         self.last_message = (text, kind)
         mark = "⚠ " if kind in ("error", "warning") else ""
         self.message.setText(mark + text)
@@ -946,10 +957,11 @@ class Panel(QMainWindow):
             self.compact_state.setText(mark + text)
         else:
             self.statusBar().show()
-        self.message_timer.start(6000 if kind == "info" else 12000)
+        self.message_timer.start(6000 if kind == "info" and button is None else 12000)
 
     def _message_done(self):
         self.message.clear()
+        self.message_btn.hide()
         self.statusBar().hide()
         self.compact_state.setText(self.state_line.text())
 
@@ -1044,19 +1056,50 @@ class Panel(QMainWindow):
         return False
 
     def report(self, line=None):
-        """Save the screen and its lines (or one line) into a local folder (nothing is sent), then open the folder."""
-        r = self.send("report" if line is None else "line report " + json.dumps({"orig": line.get("orig", "")},
-                                                                                ensure_ascii=False), 8000)
+        """Report a problem: ask what went wrong, then save the screen and its lines (or one line) as they were when
+        this was asked, into a local folder (nothing is sent). Returns the dialog."""
+        if self.report_box is not None:
+            self.report_box.raise_()
+            self.report_box.activateWindow()
+            return self.report_box
+        ask = {"hold": True} if line is None else {"orig": line.get("orig", ""), "hold": True}
+        r = self.send(("report " if line is None else "line report ") + json.dumps(ask, ensure_ascii=False), 8000)
+        if r != "held":
+            self._not_reported(r)
+            return None
+        d = self.report_box = ReportDialog(self, line)
+
+        def done(ok):
+            self.report_box = None
+            d.deleteLater()
+            if not ok:
+                self.send('report {"drop": true}', 3000)
+                return
+            what = {"held": True, "note": d.note.text().strip(), "screenshot": d.shot.isChecked()}
+            self._reported(self.send("report " + json.dumps(what, ensure_ascii=False), 8000))
+        d.finished.connect(done)
+        d.open()
+        return d
+
+    def _not_reported(self, r):
         if r is None:
             self.say(_("lenslate is not running: pick what to translate first."), kind="error")
         elif r.startswith("error: that line is not on screen"):
             self.say(_("That line is not on the screen any more."), kind="error")
-        elif not r.startswith("saved: ") or not self.gui.in_reports(r[len("saved: "):]):
+        elif r.startswith("error: nothing is translated"):
             self.say(_("Nothing is translated on screen yet."), kind="error")
         else:
-            plat.open_path(r[len("saved: "):])
-            self.say(_("Report saved and its folder opened. Look at the files before you share them: they hold the "
-                       "text that was on your screen."))
+            self.say(_("The report could not be saved: %s") % r, kind="error")
+
+    def _reported(self, r):
+        folder = (r or "").removeprefix("saved: ")
+        if not (r or "").startswith("saved: ") or not self.gui.in_reports(folder):
+            self._not_reported(r)
+            return
+        self.say(_("Report saved. Look at the files before you share them: they hold the text that was on your screen."),
+                 button=(_("Open folder"), lambda: plat.open_path(folder)))
+        if not self.isVisible():             # (asked for in the tray menu: nobody sees the message)
+            plat.open_path(folder)
 
     def _tip_done(self):
         try:
@@ -1264,7 +1307,8 @@ class CorrectDialog(QDialog):
         self.yours = QLineEdit(line.get("tr", ""))
         self.yours.selectAll()
         form.addRow(_("Original"), self.original)
-        form.addRow(_("Machine translation"), self.machine)
+        self.tr_name = QLabel(_("Your translation until now") if line.get("mine") else _("Machine translation"))
+        form.addRow(self.tr_name, self.machine)
         form.addRow(_("Your translation"), self.yours)
         v.addLayout(form)
         note = QLabel(_("Used from now on whenever this exact line appears. Edit or remove it on the Saved page."))
@@ -1282,3 +1326,35 @@ class CorrectDialog(QDialog):
             return            # not saved: the dialog stays, the message says why
         super().accept()
 
+
+class ReportDialog(QDialog):
+    """Report a problem (design B 4.5): what went wrong, in the user's words, and whether the screenshot goes with it."""
+
+    def __init__(self, parent, line=None):
+        super().__init__(parent)
+        self.setWindowTitle(_("Report a problem"))
+        self.setMinimumWidth(360)
+        v = QVBoxLayout(self)
+        about = QLabel(_("Saves the lines on screen and your settings into a folder on this PC. Nothing is sent."))
+        about.setWordWrap(True)
+        set_role(about, "hint")
+        v.addWidget(about)
+        self.about = QLabel("%s\n%s" % (line.get("orig", ""), line.get("tr", "")) if line else "")
+        self.about.setTextFormat(Qt.PlainText)
+        self.about.setWordWrap(True)
+        self.about.setVisible(bool(line))
+        v.addWidget(self.about)
+        ask = QLabel(_("What went wrong? (optional)"))
+        self.note = QLineEdit()
+        ask.setBuddy(self.note)
+        v.addWidget(ask)
+        v.addWidget(self.note)
+        self.shot = QCheckBox(_("Include a screenshot"))
+        self.shot.setChecked(True)
+        v.addWidget(self.shot)
+        box = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
+        box.button(QDialogButtonBox.Save).setText(_("Save report"))
+        box.accepted.connect(self.accept)
+        box.rejected.connect(self.reject)
+        v.addWidget(box)
+        self.note.setFocus()

@@ -1,6 +1,6 @@
 """Report a bad translation: save what is needed to understand it into a local folder (nothing is sent anywhere).
 
-`lenslate report [text]` (also a button on the Home page) writes ~/.local/share/lenslate/reports/<time>/ with
+`lenslate report [text]` (also File > Report a problem, which asks first) writes ~/.local/share/lenslate/reports/<time>/ with
   screenshot.png   the picture lenslate was reading (what the user saw underneath the cards)
   report.md        the lines as text, the reader and translator used, the lenslate version: ready to paste into an issue
   report.json      the same as data, to turn into a correction later
@@ -38,9 +38,11 @@ def settings_used():
     return out
 
 
-def markdown(info, lines, flagged, needle=""):
+def markdown(info, lines, flagged, needle="", shot=True):
     md = ["# Bad translation", "", "lenslate %s, translator `%s`, into %s" % (
         info["version"], info["translator"], info["settings"].get("translator.language", "?")), ""]
+    if info.get("note"):
+        md += ["## What went wrong", "", info["note"], ""]
     if flagged:
         md += ["## The line%s" % ("" if len(flagged) == 1 else "s"), ""]
         for x in flagged:
@@ -50,13 +52,13 @@ def markdown(info, lines, flagged, needle=""):
     md += ["## Everything on screen", ""]
     md += ["- `%s` -> `%s`" % (x["orig"], x["tr"] or "") for x in lines]
     md += ["", "## Settings", ""] + ["- %s = %s" % kv for kv in info["settings"].items()]
-    md += ["", "(The screenshot is next to this file.)", ""]
+    md += ["", "(The screenshot is next to this file.)" if shot else "(Saved without a screenshot.)", ""]
     return debuginfo.scrub("\n".join(md))
 
 
-def save(lines, image, translator, needle="", root=None, now=None):
+def save(lines, image, translator, needle="", root=None, now=None, note=""):
     """Write one report folder. `lines` = [{"orig", "tr", "rect": [x, y, w, h]}]; `image` = a QImage or None.
-    Returns the folder."""
+    `note`: what went wrong, in the user's own words. Returns the folder."""
     root = root or REPORTS
     stamp = (now or datetime.datetime.now()).strftime("%Y%m%d-%H%M%S")
     folder = os.path.join(root, stamp)
@@ -68,12 +70,13 @@ def save(lines, image, translator, needle="", root=None, now=None):
     cfgmod.make_private(folder)
     flagged, _matched = pick(lines, needle)
     info = {"version": version.describe(), "translator": translator, "settings": settings_used(),
-            "marked": needle or None}
+            "marked": needle or None, "note": note or None}
+    shot = image is not None and not image.isNull()
     with open(os.path.join(folder, "report.json"), "w", encoding="utf-8") as f:
         json.dump(dict(info, lines=lines, flagged=flagged), f, ensure_ascii=False, indent=1)
     with open(os.path.join(folder, "report.md"), "w", encoding="utf-8") as f:
-        f.write(markdown(info, lines, flagged, needle))
-    if image is not None and not image.isNull():
+        f.write(markdown(info, lines, flagged, needle, shot))
+    if shot:
         image.save(os.path.join(folder, "screenshot.png"))
     _prune(root)
     return folder

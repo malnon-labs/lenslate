@@ -1926,6 +1926,10 @@ class Translator:
         cache.mark_fixed(key)
         cache.save()
 
+    def corrected(self, text):
+        """Is this line's translation the user's own?"""
+        return self._cache().is_fixed(self._key(text))
+
     def save(self):
         for c in list(self.caches.values()):
             c.save()

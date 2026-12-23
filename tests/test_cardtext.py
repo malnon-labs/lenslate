@@ -124,10 +124,12 @@ class OneLine(unittest.TestCase):
         import lenslate as ls
         shown = []
         d = types.SimpleNamespace(raw_cards=cards, line_flags={}, last_shot=None,
-                                  cache=types.SimpleNamespace(label=lambda: "test"))
+                                  held_report=None,
+                                  cache=types.SimpleNamespace(label=lambda: "test", corrected=lambda t: False))
         d.show_cards = lambda c, partial=False: shown.append(c)
         d.handle = lambda cmd: ls.Daemon.handle(d, cmd)
         d.line_action = lambda arg: ls.Daemon.line_action(d, arg)
+        d.report_cmd = lambda arg, cards=None: ls.Daemon.report_cmd(d, arg, cards)
         d.LINE_ACTIONS = ls.Daemon.LINE_ACTIONS
         return d, shown
 
@@ -171,7 +173,7 @@ class OneLine(unittest.TestCase):
         import report
         got = []
         real = report.save
-        report.save = lambda lines, shot, label, note="": got.append(lines) or "/tmp/r"
+        report.save = lambda lines, shot, label, needle="": got.append(lines) or "/tmp/r"
         try:
             d, _shown = self.daemon(list(CARDS))
             self.assertEqual(d.handle("line report " + json.dumps({"orig": "c"})), "saved: /tmp/r")
