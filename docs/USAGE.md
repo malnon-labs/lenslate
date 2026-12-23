@@ -47,7 +47,8 @@ the lists you corrected, without reading again), `--force`, `--preview [N]` (N p
 `<out>/preview`), `--reading accurate|fast|ultrafast` and `--translator mt|sugoi|llm|online` (for this run only),
 `--game NAME` (that game's name list and corrections), `--inpaint` (fill the old text in from its surroundings: for
 gradient and soft textures; patterned or transparent art keeps the solid box). The settings window's **Pictures** page
-runs the same with Preview 3 / Translate folder / Stop. Ctrl+C or the Stop button finishes the picture being read.
+runs the same with Preview 3 / Translate folder / Stop, shows the previewed pictures beside their originals, and has the
+choices `--out` (Save to), `--text-only`, `--inpaint`, `--apply`, `--force` and `--game` under Options. Ctrl+C or the Stop button finishes the picture being read.
 If a picture looks like it is in a language you have not chosen, the run says which.
 
 **For learners:** `lenslate romanize TEXT` writes kana as romaji and Korean as Revised Romanization (written syllables,
@@ -207,8 +208,8 @@ The other pages (and their `--page=` names):
 | Page | Menu | What it does |
 | --- | --- | --- |
 | Downloads (`downloads`, `models`, `extras`) | View > Downloads | translation models (and offline packs), Piper voices for Read aloud, the Chinese and Japanese dictionaries |
-| Games (`games`, `names`, `hooks`) | View > Games | game plugins (hooks), translate a game's text in advance, find character names, the Names & terms list, the plugin port and the profile per game |
-| Pictures (`pictures`, `files`) | File > Translate pictures… | translate a folder of pictures |
+| Games (`games`, `names`, `hooks`) | View > Games | choose a game (or add its folder), then *In-game* (install or remove the game plugin, its port), *Names* (the names and terms list, find character names), *Timing* (dialogue, menus or subtitles for this game) and *Whole game* (translate all its text in advance: RPG Maker MV/MZ). `names` and `hooks` open their tab |
+| Pictures (`pictures`, `files`) | File > Translate pictures… | translate a folder of pictures: where to save, the options, a preview of three |
 | Saved (`saved`, `fixes`) | View > Saved | every remembered translation: correct or delete |
 
 Help > About lenslate shows the version, a check for updates and the licences.
