@@ -352,8 +352,9 @@ def remove(folder):
     return eng
 
 
-def pretranslate(folder, progress=print):
-    """Translate every text of the game into lenslate's cache (same keys the hook will ask for)."""
+def pretranslate(folder, progress=print, stop=lambda: False):
+    """Translate every text of the game into lenslate's cache (same keys the hook will ask for). stop() is asked
+    between texts; what is done by then is kept."""
     import textflow as tf
     folder = os.path.abspath(os.path.expanduser(folder))
     eng, game = detect(folder), game_id(folder)
@@ -380,6 +381,8 @@ def pretranslate(folder, progress=print):
     t0, done, failed, last_save = time.time(), 0, 0, time.time()
     batch = 16 if t.kind in ("mt", "sugoi") else 1
     for i in range(0, len(todo), batch):
+        if stop():
+            break
         part = todo[i:i + batch]
         res = t.translate_batch(part)
         for j, k in enumerate(part):

@@ -596,7 +596,8 @@ def framed(title, about, body):
     head = QVBoxLayout()
     head.setContentsMargins(16, 16, 16, 8)
     head.setSpacing(4)
-    head.addWidget(set_role(QLabel(title), "title"))
+    w.heading = set_role(QLabel(title), "title")
+    head.addWidget(w.heading)
     head.addWidget(note(about, CONTENT_W))
     lay.addLayout(head)
     lay.addWidget(body, 1)
@@ -936,7 +937,9 @@ class ToolWindow(QWidget):
 
     def build(self):
         old = self.body
-        self.body = framed(_(self.title), _(self.about), self.builder())
+        name = self.PAGE_NAMES.get(self.key, self.title) if self.embedded else self.title
+        self.body = framed(_(name), _(self.about), self.builder())
+        self.heading = self.body.heading
         self.holder.addWidget(self.body, 1)
         if old is not None:
             self.holder.removeWidget(old)
@@ -958,6 +961,12 @@ class ToolWindow(QWidget):
         if narrow != self.narrow:
             self.narrow = narrow
             fit_forms(self.body, narrow)
+        if self.embedded:          # (a narrow main window has the page's name under its tabs already)
+            import companion
+            self.heading.setVisible(self.window().width() >= companion.NARROW)
+
+    # as the main window's sidebar calls them
+    PAGE_NAMES = {"gametools": N_("Games"), "pictures": N_("Pictures")}
 
     def resizeEvent(self, ev):
         super().resizeEvent(ev)
@@ -1255,8 +1264,8 @@ class Window(QWidget):
          N_("Every translation lenslate remembers, so a line is never translated twice. Correct one, or delete it "
             "to have it translated again."), "section_fixes"),
         ("gametools", N_("Game tools"),
-         N_("Translate inside a game (game plugins), prepare its text in advance, and keep its character names "
-            "right."),
+         N_("Everything of one game: translate inside it, keep its names right, set its timing, or translate all its text "
+            "ahead."),
          "page_games"))
 
     def open_tool(self, key):
@@ -1310,7 +1319,10 @@ class Window(QWidget):
             want = self.OLD_GAMES
         want = self.PAGE_ALIASES.get(want, want)
         if want.startswith("tool:"):
-            return self.open_tool(want[5:])
+            t = self.open_tool(want[5:])
+            if name.lower() in self.GAME_TAB_OF:
+                self.show_game_tab(self.GAME_TAB_OF[name.lower()])
+            return t
         if want == "about":
             return self.show_about()
         for i, (key, eng, *_r) in enumerate(self.page_defs):
@@ -2959,193 +2971,397 @@ class Window(QWidget):
         job.start()
 
     # --------------------------------------------------------------------------------------------- games page
+    GAME_TABS = (N_("In-game"), N_("Names"), N_("Timing"), N_("Whole game"))
+    GAME_TAB_OF = {"names": 1, "hooks": 0}         # --page= names that are one tab of the Games page
+    ENGINES = {"rpgm-mv": "RPG Maker MV", "rpgm-mz": "RPG Maker MZ", "unity": "Unity", "renpy": "Ren'Py",
+               "wolf": "Wolf RPG", "rpgm-vxace": "RPG Maker VX Ace"}
+
     def page_games(self):
+        """Everything of one game (docs/SPEC.md chunk 7, design B 4.7): a game chooser, then In-game (the plugin) /
+        Names / Timing / Whole game; under them what the last action on the game did."""
         f = self.flt
-        self.game_path = explain(QLineEdit(), "The game's folder (the one with its .exe, or with game/ for Ren'Py "
-                                 "games).", f)
-        browse = set_role(explain(QPushButton(_("Choose folder…")), "Pick the game's folder.", f), "secondary")
-        self.game_path.setPlaceholderText(_("Game folder"))
-        self.game_path.setAccessibleName(_("Game folder"))
-        browse.clicked.connect(self.choose_game)
-        self.game_path.editingFinished.connect(self.game_changed)
-        prow = QHBoxLayout()
-        prow.addWidget(self.game_path, 1)
-        prow.addWidget(browse)
-        self.game_info = note(_("Choose a game folder to enable these actions."), CONTENT_W)
+        # what a page built again needs: the game chosen, its tab, each game's log, whether a run was asked to stop
+        gs = self.__dict__.setdefault("game_state", {"id": "", "path": "", "logs": {}, "tab": 0, "stop": False})
+        self.game_box = explain(QComboBox(), "The game this page is about. It lists the folders you added and the games "
+                                "that have a names list or a timing of their own.", f)
+        self.game_box.setAccessibleName(_("Game"))
+        self.game_box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.game_box.setMinimumContentsLength(12)
+        self.game_box.setMaximumWidth(480)
+        self.game_box.currentIndexChanged.connect(lambda _i: self._game_picked())
+        add = set_role(explain(QPushButton(_("Add game folder…")), "Pick the game's folder (the one with its .exe, or with "
+                               "game/ for Ren'Py games).", f), "secondary")
+        add.clicked.connect(self.choose_game)
+        top = QHBoxLayout()
+        top.addWidget(self.game_box, 1)
+        top.addWidget(add)
+        top.addStretch(0)
+        tabs = FlowLayout(hspacing=0, vspacing=6)
+        group = QButtonGroup(self.game_box)
+        self.game_tabs = []
+        self.game_stack = QStackedWidget()
+        for i, name in enumerate(self.GAME_TABS):
+            b = QPushButton(_(name))
+            b.setCheckable(True)
+            b.setChecked(i == gs["tab"])
+            b.clicked.connect(lambda _c=False, i=i: self.show_game_tab(i))
+            group.addButton(b)
+            tabs.addWidget(b)
+            self.game_tabs.append(b)
+        theme.segment_row(self.game_tabs)
+        for build in (self._game_plugin, self._game_names, self._game_timing, self._game_whole):
+            self.game_stack.addWidget(build())
+        self.game_stack.setCurrentIndex(gs["tab"])
+        self.game_bar = QProgressBar()
+        self.game_bar.setVisible(False)
+        self.game_log = QPlainTextEdit()
+        self.game_log.setAccessibleName(_("Progress"))
+        self.game_log.setReadOnly(True)
+        set_role(self.game_log, "log")
+        from PySide6.QtGui import QFontDatabase
+        self.game_log.setFont(QFontDatabase.systemFont(QFontDatabase.FixedFont))
+        self.game_log.setVisible(False)
+        explain(self.game_log, "What the last game action did.", f)
+        head, foot = QVBoxLayout(), QVBoxLayout()
+        head.setContentsMargins(16, 8, 16, 8)
+        head.setSpacing(12)
+        head.addLayout(top)
+        head.addWidget(self._wrap(tabs))
+        foot.setContentsMargins(16, 0, 16, 8)
+        foot.addWidget(self.game_bar)
+        foot.addWidget(self.game_log)
+        w = QWidget()
+        v = QVBoxLayout(w)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(0)
+        v.addLayout(head)
+        v.addWidget(self.game_stack, 1)
+        v.addLayout(foot)
+        self.fill_games()
+        return w
+
+    def show_game_tab(self, i):
+        self.game_state["tab"] = i
+        self.game_tabs[i].setChecked(True)
+        self.game_stack.setCurrentIndex(i)
+        self._show_game_task()
+
+    def _game_plugin(self):
+        f = self.flt
+        self.game_info = Text("", CONTENT_W)
         self.b_install = explain(QPushButton(_("Install game plugin")), "Put lenslate inside the game, so it translates "
                                  "the game's own text: no screen reading, no misread characters. Every file it "
                                  "changes is backed up. Works for RPG Maker MV/MZ, Ren'Py and Unity (with XUnity).",
                                  f)
         self.b_remove = explain(QPushButton(_("Remove game plugin")), "Take lenslate out of the game and restore the "
                                 "backed-up files.", f)
+        self.b_install.clicked.connect(lambda: self.game_job("install"))
+        self.b_remove.clicked.connect(lambda: self.game_job("remove"))
+        set_role(self.b_install, "primary")
+        set_role(self.b_remove, "danger")
+        row = FlowLayout(hspacing=8, vspacing=8)
+        for b in (self.b_install, self.b_remove):
+            row.addWidget(b)
+        return page(note(_("Puts a small plugin into the game's folder, so its text is translated inside the game instead of "
+                           "read from the screen. For RPG Maker MV/MZ, Ren'Py and Unity games.")),
+                    self.game_info, self._wrap(row),
+                    hint(_("Remove restores the game's original files.")),
+                    hint(_("While you play with the plugin, lenslate's translation server must run: start it with "
+                           "lenslate serve (some game launchers do it for you).")),
+                    self.fold(N_("Advanced"), ("hook.port",)))
+
+    def _game_names(self):
+        self.b_names = explain(QPushButton(_("Find character names")), "Look for character names in the game's "
+                               "files and suggest their spelling. You confirm them in the list below.", self.flt)
+        self.b_names.clicked.connect(lambda: self.game_job("names"))
+        set_role(self.b_names, "secondary")
+        return page(note(_("Character names and game terms, so they are translated the same way every time.")),
+                    self.section_names(), wide=True)
+
+    def _game_timing(self):
+        f = self.flt
+        self.timing_buttons = []
+        row = FlowLayout(hspacing=0, vspacing=6)
+        group = QButtonGroup(self.game_box)
+        for key, label in (("none", N_("Not set")), ("dialogue", N_("Dialogue")), ("menu", N_("Menus")),
+                           ("subtitles", N_("Subtitles"))):
+            b = QPushButton(_(label))
+            b.setCheckable(True)
+            b.setProperty("profile", key)
+            if key in cfgmod.PROFILES:
+                explain(b, cfgmod.PROFILES[key]["summary"], f)
+            else:
+                explain(b, "This game changes nothing: the timing stays as it is under Settings > Timing.", f)
+            b.clicked.connect(lambda _c=False, k=key: self.pick_timing(k))
+            group.addButton(b)
+            row.addWidget(b)
+            self.timing_buttons.append(b)
+        theme.segment_row(self.timing_buttons)
+        self.timing_about = note("", TEXT_W)
+        self.timing_note = hint("")
+        raw = self.fold(N_("Advanced"), ("general.game_profiles",))
+        self.timing_field = next(w for w in raw.findChildren(QLineEdit) if getattr(w, "setting_key", None))
+        self.timing_field.editingFinished.connect(self._mark_timing)      # (after the setting is saved)
+        return page(note(_("How often lenslate looks at this game, and whether it waits for text that is still being "
+                           "typed out.")),
+                    self._wrap(row), self.timing_about, self.timing_note,
+                    hint(_("Used when lenslate sees the game's window. Your own numbers are under Settings > Timing.")), raw)
+
+    def _game_whole(self):
+        f = self.flt
         self.b_pre = explain(QPushButton(_("Translate all text now")), "Read every line of the game from its files "
                              "and translate it ahead of time, so everything appears instantly while you play "
                              "(RPG Maker MV/MZ; Ren'Py games do this by themselves when they start).", f)
-        self.b_names = explain(QPushButton(_("Find character names")), "Look for character names in the game's "
-                               "files and suggest their spelling. You confirm them under Names & terms below.", f)
-        self.b_install.clicked.connect(lambda: self.game_job("install"))
-        self.b_remove.clicked.connect(lambda: self.game_job("remove"))
         self.b_pre.clicked.connect(lambda: self.game_job("pretranslate"))
-        self.b_names.clicked.connect(lambda: self.game_job("names"))
-        set_role(self.b_install, "primary")
-        set_role(self.b_pre, "secondary")
-        set_role(self.b_names, "secondary")
-        set_role(self.b_remove, "danger")
-        brow = FlowLayout(hspacing=8, vspacing=8)
-        for b in (self.b_install, self.b_pre, self.b_names, self.b_remove):   # Remove last, away from Install
-            brow.addWidget(b)
-        for b in (self.b_install, self.b_remove, self.b_pre, self.b_names):
-            b.setEnabled(False)
-        self.game_bar = QProgressBar()
-        self.game_bar.setVisible(False)
-        self.game_log = QPlainTextEdit()
-        self.game_log.setAccessibleName(_("Progress"))
-        self.game_log.setReadOnly(True)
-        self.game_log.setMaximumHeight(160)
-        set_role(self.game_log, "log")
-        from PySide6.QtGui import QFontDatabase
-        self.game_log.setFont(QFontDatabase.systemFont(QFontDatabase.FixedFont))
-        self.game_log.setVisible(False)
-        explain(self.game_log, "What the last game action did.", f)
-        gsec = section_label("Game")
-        explain(gsec, "While you play a game with the plugin (also called a hook), lenslate's translation server "
-                      "must run: start it with `lenslate serve` (some game launchers do it for you). Games "
-                      "without a plugin (Wolf RPG, RPG Maker VX Ace, KiriKiri …) use the screen overlay.", f)
-        gs = getattr(self, "game_state", None)
-        if gs:                              # the page was built again: same folder, log and running job
-            self.game_path.setText(gs["path"])
-            if os.path.isdir(gs["path"]):
-                self.game_changed()
-            if gs["log"]:
-                self.game_log.setVisible(True)
-                self.game_log.setPlainText(gs["log"])
-            self._show_game_task()
-        nsec = section_label("Names & terms")
-        explain(nsec, "Character names and game terms, so they are translated the same way every time.", f)
-        settings = form([(cfgmod.BY_KEY[k].label, setting_widget(k, f, self.error)) for k in self.ON_GAMES_PAGE])
-        return page(gsec, prow, self.game_info, brow, self.game_bar, self.game_log,
-                    nsec, self.section_names(), section_label("Settings for games"), settings)
+        self.b_pre_stop = explain(QPushButton(_("Stop")), "Stops after the line being translated. What is done is kept, and "
+                                  "the next run goes on from there.", f)
+        self.b_pre_stop.clicked.connect(self._stop_game_job)
+        self.b_pre_stop.setVisible(False)
+        set_role(self.b_pre, "primary")
+        set_role(self.b_pre_stop, "secondary")
+        row = FlowLayout(hspacing=8, vspacing=8)
+        for b in (self.b_pre, self.b_pre_stop):
+            row.addWidget(b)
+        self.pre_info = Text("", CONTENT_W)
+        return page(note(_("Translates all of the game's text ahead of time, so it appears at once while you play with the "
+                           "game plugin.")), self.pre_info, self._wrap(row))
+
+    # which game: a folder the user added, or a game known only by its id (it has a names list or a timing)
+    def _game_folders(self):
+        """The game folders added before that are still there, the last one used first."""
+        try:
+            got = json.loads(self.gui_state.value("games") or "[]")
+        except (TypeError, ValueError):
+            got = []
+        return [d for d in got if isinstance(d, str) and os.path.isdir(d)]
+
+    def fill_games(self):
+        import hooks
+        import names as nm
+        gs, box = self.game_state, self.game_box
+        box.blockSignals(True)
+        box.clear()
+        box.addItem(_("Choose a game…"), ("", ""))
+        known = set()
+        for d in self._game_folders():
+            gid = hooks.game_id(d)
+            known.add(gid)
+            box.addItem(os.path.basename(d.rstrip("/\\")) or d, (gid, d))
+            box.setItemData(box.count() - 1, d, Qt.ToolTipRole)
+        lists = [f[:-4] for f in os.listdir(nm.NAMES_DIR) if f.endswith(".tsv")] if os.path.isdir(nm.NAMES_DIR) else []
+        for gid in sorted((set(lists) | set(cfgmod.game_profiles())) - known - {"global"}):
+            box.addItem(gid, (gid, ""))
+        at = next((i for i in range(box.count()) if tuple(box.itemData(i)) == (gs["id"], gs["path"])), 0)
+        box.setCurrentIndex(at)
+        box.blockSignals(False)
+        self._game_picked()
+
+    def _game_picked(self):
+        gid, d = self.game_box.currentData() or ("", "")
+        self.game_state.update(id=gid, path=d)
+        self.game_changed()
+        if gid:
+            self.reload_name_games(gid)
+
+    @staticmethod
+    def _timing_id(folder, gid):
+        """The name the overlay sees a game by: its program's. (The plugin's id is the folder's name when the program
+        is called Game.exe, like many others.)"""
+        import hooks
+        import names as nm
+        try:
+            exes = [f for f in sorted(os.listdir(folder)) if f.lower().endswith(".exe")] if folder else []
+        except OSError:
+            exes = []
+        ids = [nm.game_id(f) for f in exes]
+        if not ids or gid in ids:
+            return gid
+        return next((i for i in ids if i in hooks.GENERIC_EXE), gid)
+
+    def pick_timing(self, name):
+        gs = self.game_state
+        if not gs["id"]:
+            return
+        try:
+            cfgmod.set_game_profile(self._timing_id(gs["path"], gs["id"]), name)
+        except cfgmod.ConfigError as e:
+            self.error(str(e))
+        self.timing_field.setText(cfgmod.get("general.game_profiles"))
+        self._mark_timing()
+
+    def _mark_timing(self):
+        gs = self.game_state
+        tid = self._timing_id(gs["path"], gs["id"]) if gs["id"] else ""
+        now = cfgmod.game_profiles().get(tid, "none")
+        locked = cfgmod.overridden("general.game_profiles")
+        for b in self.timing_buttons:
+            b.setEnabled(bool(gs["id"]) and not locked)
+            b.setChecked(b.property("profile") == now)
+        self.timing_about.setText(
+            _("Choose a game first.") if not gs["id"] else _(cfgmod.PROFILES[now]["summary"]) if now in cfgmod.PROFILES
+            else _("This game changes nothing: the timing stays as it is under Settings > Timing."))
+        self.timing_note.setVisible(bool(tid) and tid != gs["id"])
+        self.timing_note.setText(_("This game's program has a common name (%s): every game whose program is called that gets "
+                                   "the same timing.") % tid)
 
     def _show_game_task(self):
-        st = self.tasks.get("game")
-        if st is None:
-            try:
-                self.game_bar.setVisible(False)
-            except RuntimeError:
-                pass
-            return
-        self.show_task(st if st.get("bar") else None, self.game_bar)
+        """The running job (or what the last one did), and which buttons it locks."""
+        gs, st = self.game_state, self.tasks.get("game")
+        quiet = gs["tab"] == 2               # (nothing on the Timing tab starts a job)
+        log = gs["logs"].get(gs["id"], "")
+        if st is not None and st.get("game") != gs["id"]:
+            log = _("Working on %s…") % st.get("name", "")
         try:
-            for b in (self.b_install, self.b_remove, self.b_pre, self.b_names):
-                b.setEnabled(False)
-        except RuntimeError:
+            self.game_log.setPlainText(log)
+            self.game_log.setVisible(bool(log) and not quiet)
+            # as tall as what it says, up to five lines (then it scrolls)
+            self.game_log.setFixedHeight(min(5, log.count("\n") + 1 + (len(log) > 60)) *
+                                         self.game_log.fontMetrics().lineSpacing() + 18)
+            if st is None:
+                self.game_bar.setVisible(False)
+            else:
+                self.show_task(st if st.get("bar") and not quiet else None, self.game_bar)
+                for b in (self.b_install, self.b_remove, self.b_pre, self.b_names):
+                    b.setEnabled(False)
+            self.b_pre_stop.setVisible(bool(st and st.get("bar")))
+            self.b_pre_stop.setEnabled(not gs["stop"])
+        except RuntimeError:      # the page was just replaced
             pass
 
+    def _stop_game_job(self):
+        self.game_state["stop"] = True
+        self.b_pre_stop.setEnabled(False)
+
     def choose_game(self):
-        d = QFileDialog.getExistingDirectory(self._host(), "Game folder", self.game_path.text() or os.path.expanduser("~/Games"))
-        if d:
-            self.game_path.setText(d)
-            self.game_changed()
+        import hooks
+        start = self.game_state["path"] or os.path.expanduser("~/Games")
+        d = QFileDialog.getExistingDirectory(self._host(), _("Game folder"), start)
+        if not d:
+            return
+        self.gui_state.setValue("games", json.dumps(([d] + [x for x in self._game_folders() if x != d])[:30]))
+        self.gui_state.sync()
+        self.game_state.update(id=hooks.game_id(d), path=d)
+        self.fill_games()
 
     def game_changed(self):
+        """Another game was chosen, or a job changed it: what the tabs say and which buttons work."""
         import hooks
-        d = self.game_path.text().strip()
-        gs = self.__dict__.setdefault("game_state", {"path": "", "log": ""})
-        if d != gs["path"]:
-            gs.update(path=d, log="")
-        if not os.path.isdir(d):
-            self.game_info.setText(_("Not a folder."))
-            return
-        st = hooks.status(d)
-        names = {"rpgm-mv": "RPG Maker MV", "rpgm-mz": "RPG Maker MZ", "unity": "Unity", "renpy": "Ren'Py",
-                 "wolf": "Wolf RPG", "rpgm-vxace": "RPG Maker VX Ace"}
-        eng = names.get(st["engine"], st["engine"] or "unknown engine")
         import unityloader
-        extra = ""
-        u = st.get("unity")
-        if u and u.get("problem"):
-            extra = " · " + u["problem"]
-        elif u and u["missing"] and not st["installed"]:
-            extra = " · Install also downloads %s (%s, about %.0f MB)" % (
-                " and ".join("BepInEx" if m.startswith("bepinex") else "XUnity.AutoTranslator" for m in u["missing"]),
-                "IL2CPP" if u["flavor"] == "il2cpp" else "Mono", max(1, sum(unityloader.SIZES_MB[m] for m in u["missing"])))
-        if st.get("loader_off"):
-            extra += " · BepInEx is switched off: Install switches it back on"
-        ok_c, warn_c = theme.color("success_text"), theme.color("warning_text")
-        self.game_info.setText(_("<b>%s</b> · game id %s · %s%s%s") % (
-            eng, st["game"], "<span style='color:%s'>✓ hook installed</span>" % ok_c if st["installed"] else "no hook",
-            "" if st["supported"] else " · <span style='color:%s'>⚠ no hook for this engine yet: use the screen "
-            "overlay</span>" % warn_c, extra))
-        self.b_install.setEnabled(st["supported"] and (not st["installed"] or st.get("loader_off")
-                                                        or bool(u and u["missing"])))
-        self.b_remove.setEnabled(st["installed"])
-        self.b_pre.setEnabled(st["engine"] in ("rpgm-mv", "rpgm-mz"))
-        self.b_names.setEnabled(True)
-        if "game" in self.tasks:
-            self._show_game_task()
+        gs = self.game_state
+        d = gs["path"]
+        off = (self.b_install, self.b_remove, self.b_pre, self.b_names)
+        if not d or not os.path.isdir(d):
+            for b in off:
+                b.setEnabled(False)
+            text = (_("The game's folder is gone: add it again.") if d else
+                    _("lenslate knows this game by its name only. Add its folder to use this.") if gs["id"] else
+                    _("Choose a game first, or add its folder."))
+            self.game_info.setText(text)
+            self.pre_info.setText(text)
+            self.names_info.setText(_("Finding names needs the game's folder: add it above."))
+        else:
+            st = hooks.status(d)
+            ok_c, warn_c = theme.color("success_text"), theme.color("warning_text")
+            eng = self.ENGINES.get(st["engine"]) or _("unknown engine")
+            lines = [_("Detected: %s") % ("<b>%s</b>" % eng)]
+            if st["supported"]:
+                lines.append(_("Status: %s") % (("<span style='color:%s'>✓ %s</span>" % (ok_c, _("Installed")))
+                                                 if st["installed"] else _("Not installed")))
+            else:
+                lines.append("<span style='color:%s'>⚠ %s</span>" % (warn_c, _(
+                    "There is no game plugin for this engine: use the boxes on the screen instead.")))
+            u = st.get("unity")
+            if u and u.get("problem"):
+                lines.append(u["problem"])
+            elif u and u["missing"] and not st["installed"]:
+                lines.append(_("Install also downloads %s (about %.0f MB).") % (
+                    " + ".join("BepInEx" if m.startswith("bepinex") else "XUnity.AutoTranslator" for m in u["missing"]),
+                    max(1, sum(unityloader.SIZES_MB[m] for m in u["missing"]))))
+            if st.get("loader_off"):
+                lines.append(_("BepInEx is switched off: Install switches it back on."))
+            self.game_info.setText("<br>".join(lines))
+            self.b_install.setEnabled(st["supported"] and bool(not st["installed"] or st.get("loader_off")
+                                                                or (u and u["missing"])))
+            self.b_remove.setEnabled(st["installed"])
+            can = st["engine"] in ("rpgm-mv", "rpgm-mz")
+            self.b_pre.setEnabled(can)
+            self.pre_info.setText(
+                _("Detected: %s") % ("<b>%s</b>" % eng) if can else
+                _("Ren'Py games do this by themselves: with the plugin installed, they translate ahead when they start.")
+                if st["engine"] == "renpy" else
+                _("This works for RPG Maker MV and MZ games only. This one: %s.") % eng)
+            self.b_names.setEnabled(True)
+            self.names_info.setText("")
+        self.names_info.setVisible(bool(self.names_info.text()))
+        self._mark_timing()
+        self._show_game_task()
+
+    @staticmethod
+    def _time_left(text):
+        """'about 40 s left' of a progress line, in the window's language ('' when it says none)."""
+        m = re.search(r"about (\d+) s left", text)
+        if not m:
+            return ""
+        s = int(m.group(1))
+        return " · " + _("about %s left") % (_("%d s") % s if s < 90 else _("%d min") % round(s / 60))
 
     def game_job(self, what):
         import hooks
         import names as nm
-        d = self.game_path.text().strip()
-        if "game" in self.tasks:
+        gs = self.game_state
+        d, gid = gs["path"], gs["id"]
+        if "game" in self.tasks or not d:
             return
-        gs = self.__dict__.setdefault("game_state", {"path": d, "log": ""})
+        gs["stop"] = False
         log = []
 
         def work(progress):
             if what == "install":
-                eng, game = hooks.install(d)
-                msg = "Hook installed (%s, game id %s)." % (eng, game)
-                if eng == "unity":
-                    msg += (" Wine/Proton must load BepInEx's winhttp.dll: set WINEDLLOVERRIDES=\"winhttp=n,b\" "
-                            "(in Steam's launch options: WINEDLLOVERRIDES=\"winhttp=n,b\" %command%).")
+                eng, _game = hooks.install(d)
+                msg = _("The game plugin is installed.")
+                if eng == "unity" and not plat.WIN:
+                    msg += "\n" + _("Wine/Proton must load BepInEx's winhttp.dll. In Steam's launch options: %s") % (
+                        'WINEDLLOVERRIDES="winhttp=n,b" %command%')
                 return msg
             if what == "remove":
-                return "Hook removed (%s); backed-up files restored." % hooks.remove(d)
+                hooks.remove(d)
+                return _("The game plugin is removed and the original files are back.")
             if what == "pretranslate":
-                def p(*a, **k):
+                def p(*a, **_k):
                     text = " ".join(str(x) for x in a).strip()
-                    import re
                     m = re.search(r"(\d+) / (\d+)", text)
                     if m:
                         progress(int(m.group(1)), int(m.group(2)), text)
                     else:
                         log.append(text)
-                done, failed = hooks.pretranslate(d, p)
-                return "\n".join(log + ["Done: %d translated, %d failed." % (done, failed)])
-            if what == "names":
-                game, found, _ids = nm.scan(d, cfgmod.get("translator.llm_model"), cfgmod.get("translator.ollama_url"),
-                                            log=lambda s: log.append(s))
-                added = nm.append_entries(game, found, " from game files")
-                good = ["%s = %s" % (jp, en) for jp, en in added if en != "-"]
-                return "\n".join(log + ["%d names suggested: %s" % (len(good), ", ".join(good) or "none"),
-                                        "Check them under Names & terms below."])
+                done, failed = hooks.pretranslate(d, p, stop=lambda: gs["stop"])
+                return "\n".join(log + [(_("Stopped: %d translated, %d failed. The next run goes on from there.") if gs["stop"]
+                                         else _("Done: %d translated, %d failed.")) % (done, failed)])
+            game, found, _ids = nm.scan(d, cfgmod.get("translator.llm_model"), cfgmod.get("translator.ollama_url"),
+                                        log=lambda s: log.append(s))
+            added = nm.append_entries(game, found, " from game files")
+            good = ["%s = %s" % (jp, en) for jp, en in added if en != "-"]
+            return "\n".join(log + [_("Names suggested: %s") % (", ".join(good) or _("none")),
+                                    _("Check them in the list: lenslate uses a name once its state is used.")])
         job = self.start_job(Job(work), "game")
-        self.tasks["game"]["bar"] = what == "pretranslate"
-        gs["log"] = "Working…"
-        self.game_log.setVisible(True)
-        self.game_log.setPlainText(gs["log"])
+        self.tasks["game"].update(bar=what == "pretranslate", game=gid, name=self.game_box.currentText())
+        gs["logs"][gid] = _("Working…")
         self._show_game_task()
 
-        def prog(dn, tot, _t):
+        def prog(dn, tot, text):
             st = self.tasks.get("game")
             if st is not None:
-                st.update(value=1000 * dn / max(1.0, tot), text="%d / %d" % (dn, tot))
+                st.update(value=1000 * dn / max(1.0, tot), text="%d / %d%s" % (dn, tot, self._time_left(text)))
                 self._show_game_task()
 
         def end(text):
-            gs["log"] = text
+            gs["logs"][gid] = text
+            gs["stop"] = False
             try:
-                self.game_bar.setVisible(False)
-                self.game_log.setVisible(True)
-                self.game_log.setPlainText(text)
                 self.game_changed()
+                if what == "names":
+                    self.reload_name_games(gid if gs["id"] == gid else None)
             except RuntimeError:       # the Games page is waiting to be built again: it reads game_state then
-                pass
-            try:
-                self.reload_name_games()
-            except RuntimeError:
                 pass
         job.progress.connect(prog)
         job.finished_ok.connect(end)
@@ -3155,77 +3371,253 @@ class Window(QWidget):
     # --------------------------------------------------------------------------------------------- names page
     # ------------------------------------------------------------------------------------------- files page
     def page_pictures(self):
-        """`lenslate batch` in a window (pick a folder, preview a few pictures or translate them all), and the
-        browser's 'Translate this picture with lenslate' menu."""
-        from PySide6.QtCore import QProcess
+        """`lenslate batch` in a window (docs/SPEC.md chunk 7, design B 4.6): the folder, where the copies go, the options
+        in a fold, a preview of three pictures or all of them, and how far it is."""
+        from adaptive import Expander
         f = self.flt
+        self.files_proc = getattr(self, "files_proc", None)
         self.files_dir = explain(QLineEdit(), "The folder with the pictures (PNG, JPEG, WebP, BMP; subfolders too). The "
                                  "originals are never changed: every picture comes back as a copy with the "
                                  "translation drawn on it, next to a text list you can proofread.", f)
-        self.files_dir.setPlaceholderText(_("Folder of pictures"))
-        self.files_dir.setAccessibleName(_("Folder of pictures"))
-        b_pick = explain(QPushButton(_("Choose folder…")), "Pick the folder with the pictures to translate.", f)
+        self.files_out = explain(QLineEdit(), "Where the translated copies go. Empty: a new folder inside the folder of "
+                                 "pictures.", f)
 
-        def pick():
-            d = QFileDialog.getExistingDirectory(self._host(), _("Folder of pictures"), self.files_dir.text() or os.path.expanduser("~"))
-            if d:
-                self.files_dir.setText(d)
-        b_pick.clicked.connect(pick)
+        def chooser(field, title):
+            field.setMinimumWidth(120)
+            b = set_role(QPushButton(_("Choose…")), "secondary")
+            b.setAccessibleName(title)
+            b.setToolTip(title)
+
+            def pick():
+                d = QFileDialog.getExistingDirectory(self._host(), title, field.text() or os.path.expanduser("~"))
+                if d:
+                    field.setText(d)
+            b.clicked.connect(pick)
+            row = QHBoxLayout()
+            row.setContentsMargins(0, 0, 0, 0)
+            row.addWidget(field, 1)
+            row.addWidget(b)
+            return self._wrap(row)
+        where = form([(N_("Folder of pictures"), chooser(self.files_dir, _("Folder of pictures"))),
+                      (N_("Save to"), chooser(self.files_out, _("Save to")))])
+        self.files_dir.setPlaceholderText(_("Choose a folder"))
+        self.files_dir.setAccessibleName(_("Folder of pictures"))
+        self.files_out.setAccessibleName(_("Save to"))
+        self.files_dir.textChanged.connect(lambda _t: self._files_folder())
+
+        def option(text, about):
+            """A box whose text wraps (a check box's own text does not) with a line under it."""
+            b = explain(QCheckBox(), about, f)
+            b.setAccessibleName(_(text))
+            b.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+            lab = Text(_(text), TEXT_W)
+            lab.mousePressEvent = lambda _e: b.isEnabled() and b.toggle()
+            col = QVBoxLayout()
+            col.setSpacing(0)
+            col.addWidget(lab)
+            more = hint(_(about))
+            more.setMaximumWidth(CONTENT_W)
+            col.addWidget(more)
+            row = QHBoxLayout()
+            row.setContentsMargins(0, 0, 0, 0)
+            row.addWidget(b, 0, Qt.AlignTop)
+            row.addLayout(col, 1)
+            line = self._wrap(row)
+            line.setMaximumWidth(CONTENT_W)
+            b.toggled.connect(lambda _on: self._files_state())
+            opts.addWidget(line)
+            return b
+        opts = QVBoxLayout()
+        opts.setSpacing(10)
+        self.files_text = option(N_("Text only"), N_("Saves the translations as text lists and draws nothing."))
+        self.files_inpaint = option(N_("Fill in the old text from its surroundings"), N_(
+            "Instead of a solid box. For soft or gradient backgrounds, such as buttons and banners."))
+        self.files_apply = option(N_("Use my corrected lists"), N_(
+            "Draws the pictures again from the text lists you corrected (the .json files), without reading them again."))
+        self.files_force = option(N_("Translate finished pictures again"), N_(
+            "Without this, pictures that are already done are skipped."))
+        self.files_game = explain(QComboBox(), "Uses the names list of that game, so its names are the same on every "
+                                  "picture.", f)
+        self.files_game.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.files_game.setMinimumContentsLength(12)
+        opts.addLayout(form([(N_("Names from"), self.files_game)]))
+        self._fill_files_games()
+        fold = Expander(_("Options"), ", ".join(_(x) for x in (
+            N_("Text only"), N_("Use my corrected lists"), N_("Names from"))), self._wrap(opts))
+
+        self.b_files_prev = explain(QPushButton(_("Preview 3 pictures")), "Translates three pictures from the folder first, "
+                                    "into a 'preview' folder, to see whether the result is good before the whole folder "
+                                    "runs.", f)
+        self.b_files_go = explain(QPushButton(_("Translate folder")), "Translates every picture in the folder with your "
+                                  "current reader and translator. Pictures that are already done are skipped, so a stopped "
+                                  "run goes on where it ended.", f)
+        self.b_files_stop = explain(QPushButton(_("Stop")), "Stops the run now. Pictures already finished are kept, and the "
+                                    "next run goes on from there.", f)
+        b_open = explain(QPushButton(_("Open result folder")), "Opens the folder with the translated copies and the text "
+                         "lists.", f)
+        self.b_files_prev.clicked.connect(lambda: self.start_files(True))
+        self.b_files_go.clicked.connect(lambda: self.start_files(False))
+        self.b_files_stop.clicked.connect(self.stop_files)
+        b_open.clicked.connect(lambda: plat.open_path(self.files_out_dir() if os.path.isdir(self.files_out_dir())
+                                                      else self.files_dir.text().strip() or os.path.expanduser("~")))
+        row = FlowLayout(hspacing=8, vspacing=8)
+        for b, role in ((self.b_files_prev, "secondary"), (self.b_files_go, "primary"), (self.b_files_stop, "quiet"),
+                        (b_open, "quiet")):
+            row.addWidget(set_role(b, role))
+        self.files_bar = QProgressBar()
+        self.files_bar.setVisible(False)
         self.files_log = QPlainTextEdit()
         self.files_log.setReadOnly(True)
         self.files_log.setMaximumHeight(160)
         self.files_log.setAccessibleName(_("Progress"))
-        self.files_proc = None
-        b_prev = explain(QPushButton(_("Preview 3 pictures")), "Translates three pictures from the folder first, into a "
-                         "'preview' folder, to see whether the result is good before the whole folder runs.", f)
-        b_go = explain(QPushButton(_("Translate folder")), "Translates every picture in the folder with your current "
-                       "reader and translator. Pictures that are already done are skipped, so a stopped run goes on "
-                       "where it ended.", f)
-        b_stop = explain(QPushButton(_("Stop")), "Stops the run now. Pictures already finished are kept, and the next run goes on from there.", f)
-        b_open = explain(QPushButton(_("Open result folder")), "Opens the 'lenslate-<language>' folder next to your "
-                         "pictures, with the translated copies and the text lists.", f)
-        b_stop.setEnabled(False)
+        set_role(self.files_log, "log")
+        self.files_log.setVisible(False)
+        self.files_preview = QWidget()        # the last preview: each original beside its translation
+        pv = QVBoxLayout(self.files_preview)
+        pv.setContentsMargins(0, 0, 0, 0)
+        pv.addWidget(section_label("Preview"))
+        self.preview_flow = FlowLayout(hspacing=16, vspacing=16)
+        pv.addLayout(self.preview_flow)
+        self.preview_pairs = []
+        self.files_preview.setVisible(False)
+        self._files_folder()
+        self._files_state()
+        return page(where, fold, self._wrap(row), self.files_bar, self.files_preview, self.files_log, wide=True)
 
-        def out_dir():
-            return os.path.join(self.files_dir.text().strip(), "lenslate-" + langs.target_code(cfgmod.get("translator.language")))
+    def _fill_files_games(self):
+        import names as nm
+        lists = sorted(f[:-4] for f in os.listdir(nm.NAMES_DIR) if f.endswith(".tsv")) if os.path.isdir(nm.NAMES_DIR) else []
+        self.files_game.addItem(_("No game"), "")
+        for g in lists:
+            if g != "global":
+                self.files_game.addItem(g, g)
 
-        def start(preview):
-            folder = self.files_dir.text().strip()
-            if not os.path.isdir(folder):
-                self.error(_("Choose a folder first."))
+    def files_out_dir(self):
+        return self.files_out.text().strip() or os.path.join(
+            self.files_dir.text().strip(), "lenslate-" + langs.target_code(cfgmod.get("translator.language")))
+
+    def _files_folder(self):
+        """Another folder: where its copies go by default, and no preview of the one before."""
+        folder = self.files_dir.text().strip()
+        self.files_out.setPlaceholderText(os.path.join(
+            folder, "lenslate-" + langs.target_code(cfgmod.get("translator.language"))) if folder else "")
+        self.files_preview.setVisible(False)
+
+    def _files_state(self):
+        """Which options and buttons make sense now (redrawing from lists reads nothing; text only draws nothing)."""
+        run, lists = self.files_proc is not None, self.files_apply.isChecked()
+        for b, on in ((self.files_text, not lists), (self.files_force, not lists), (self.files_game, not lists),
+                      (self.files_inpaint, lists or not self.files_text.isChecked()),
+                      (self.b_files_prev, not run and not lists), (self.b_files_go, not run), (self.b_files_stop, run)):
+            b.setEnabled(on)
+
+    def files_args(self, preview):
+        """The `lenslate batch` command for what the page says."""
+        lists = self.files_apply.isChecked()
+        args = ["batch"] + ["--apply"] * lists + [self.files_dir.text().strip()]
+        if self.files_out.text().strip():
+            args += ["--out", self.files_out.text().strip()]
+        for box, flag in ((self.files_text, "--text-only"), (self.files_force, "--force"),
+                          (self.files_inpaint, "--inpaint")):
+            if box.isChecked() and box.isEnabled():
+                args.append(flag)
+        if self.files_game.currentData() and not lists:
+            args += ["--game", self.files_game.currentData()]
+        return args + ["--preview"] * (preview and not lists)
+
+    def start_files(self, preview):
+        from PySide6.QtCore import QProcess
+        if self.files_proc is not None:
+            return
+        if not os.path.isdir(self.files_dir.text().strip()):
+            self.error(_("Choose a folder first."))
+            return
+        cmd = lenslate_cmd(*self.files_args(preview))
+        proc = QProcess(self)
+        proc.setProcessChannelMode(QProcess.MergedChannels)
+        proc.setProgram(cmd[0])
+        proc.setArguments(cmd[1:])
+        rest = [b""]
+
+        def read(last=False):
+            *lines, rest[0] = (rest[0] + bytes(proc.readAllStandardOutput())).split(b"\n")
+            if last and rest[0]:
+                lines.append(rest[0])
+            for ln in lines:
+                self._files_line(ln.decode("utf-8", "replace").rstrip())
+
+        def end(code):
+            if self.files_proc is not proc:
                 return
-            cmd = lenslate_cmd("batch", folder, *(["--preview"] if preview else []))
-            proc = QProcess(self)
-            proc.setProcessChannelMode(QProcess.MergedChannels)
-            proc.setProgram(cmd[0])
-            proc.setArguments(cmd[1:])
-            proc.readyReadStandardOutput.connect(lambda: self.files_log.appendPlainText(
-                bytes(proc.readAllStandardOutput()).decode("utf-8", "replace").rstrip()))
-            proc.finished.connect(lambda *_a: (b_go.setEnabled(True), b_prev.setEnabled(True), b_stop.setEnabled(False),
-                                               self.files_log.appendPlainText(_("Finished."))))
-            self.files_log.clear()
-            for b in (b_go, b_prev):
-                b.setEnabled(False)
-            b_stop.setEnabled(True)
-            self.files_proc = proc
-            proc.start()
-        b_prev.clicked.connect(lambda: start(True))
-        b_go.clicked.connect(lambda: start(False))
-        b_stop.clicked.connect(lambda: self.files_proc and (
-            self.files_proc.kill() if plat.WIN else self.files_proc.terminate()))   # stops at once (a program without a
-        # window does not hear terminate() on Windows; its list of finished pictures is always whole)
-        b_open.clicked.connect(lambda: plat.open_path(out_dir() if os.path.isdir(out_dir())
-                                                        else self.files_dir.text().strip() or os.path.expanduser("~")))
-        self.files_dir.setMinimumWidth(120)
-        top = QHBoxLayout()            # (a field at least 160 px wide and one button fit even a 340 px window)
-        top.addWidget(self.files_dir, 1)
-        top.addWidget(set_role(b_pick, "secondary"))
-        row = FlowLayout(hspacing=8, vspacing=8)
-        row.addWidget(set_role(b_prev, "secondary"))
-        row.addWidget(set_role(b_go, "primary"))
-        row.addWidget(set_role(b_stop, "quiet"))
-        row.addWidget(set_role(b_open, "quiet"))
-        return page(self._wrap(top), self._wrap(row), self.files_log)
+            read(True)
+            stopped = getattr(self, "_files_stopped", False)
+            if code == 0 and not stopped:
+                self.files_bar.setValue(self.files_bar.maximum())
+            self.files_log.appendPlainText(_("Stopped.") if stopped else _("Finished."))
+            self.files_proc = None
+            proc.deleteLater()
+            self._files_state()
+            if preview and not stopped:
+                self._show_preview()
+        proc.readyReadStandardOutput.connect(read)
+        proc.finished.connect(lambda code, _status=None: end(code))
+        proc.errorOccurred.connect(lambda e: e == QProcess.FailedToStart and (
+            self.error(_("Could not start: %s") % proc.errorString()), end(1)))
+        self._files_stopped = False
+        self.files_log.clear()
+        self.files_log.setVisible(True)
+        self.files_bar.setRange(0, 0)            # (busy until the first picture)
+        self.files_bar.setFormat("")
+        self.files_bar.setVisible(True)
+        self.files_proc = proc
+        self._files_state()
+        proc.start()
+
+    def stop_files(self):
+        if self.files_proc is not None:
+            self._files_stopped = True
+            # stops at once (a program without a window does not hear terminate() on Windows; its list of finished
+            # pictures is always whole)
+            self.files_proc.kill() if plat.WIN else self.files_proc.terminate()
+
+    def _files_line(self, text):
+        m = re.match(r"\[(\d+)/(\d+)\] ", text)
+        if m:
+            n, total = int(m.group(1)), int(m.group(2))
+            self.files_bar.setRange(0, total)
+            self.files_bar.setValue(n - 1)        # (the picture named is the one being done)
+            self.files_bar.setFormat("%d / %d" % (n, total))
+        if text:
+            self.files_log.appendPlainText(text)
+
+    def _show_preview(self):
+        """The pictures of the last preview run, each original beside its translation; a click opens the picture."""
+        import batch
+        folder, out = self.files_dir.text().strip(), os.path.join(self.files_out_dir(), "preview")
+        while self.preview_flow.count():
+            it = self.preview_flow.takeAt(0)
+            it.widget().deleteLater()
+        self.preview_pairs = []
+        for rel, e in list(batch.load_manifest(out).items())[-3:]:
+            done = os.path.join(out, batch.output_names(rel, e.get("lang", ""))[0])
+            if os.path.exists(done):
+                self.preview_pairs.append((os.path.join(folder, rel), done))
+        for pair in self.preview_pairs:
+            row = QHBoxLayout()
+            row.setContentsMargins(0, 0, 0, 0)
+            for path, what in zip(pair, (_("Original"), _("Translated"))):
+                pic = QPixmap(path)
+                b = QToolButton()
+                b.setAutoRaise(True)
+                b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+                b.setText(what)
+                b.setIcon(QIcon(pic))
+                b.setIconSize(pic.size().scaled(132, 200, Qt.KeepAspectRatio) if not pic.isNull() else QSize(132, 80))
+                b.setToolTip(path)
+                b.clicked.connect(lambda _c=False, p=path: plat.open_path(p))
+                row.addWidget(b)
+            self.preview_flow.addWidget(self._wrap(row))
+        self.files_preview.setVisible(bool(self.preview_pairs))
 
     def _browser_box(self):
         """Set up / remove the link between Firefox and lenslate (nativehost.py), and how Chrome gets it."""
@@ -3266,40 +3658,46 @@ class Window(QWidget):
         f = self.flt
         self.name_game = explain(QComboBox(), "Which game's list to show. 'All games' applies to every game. Names "
                                  "are found automatically in Japanese and Chinese text while you play, or with 'Find "
-                                 "character names' above.", f)
+                                 "character names'.", f)
         self.name_game.currentIndexChanged.connect(lambda _i: self.load_names(self.name_game.currentData()))
         self.name_table = QTableWidget(0, 3)
         self.name_table.setAccessibleName(_("Names && terms").replace("&&", "&"))
         self.name_table.setHorizontalHeaderLabels([_("Original"), pgettext("table column", "Translation"), _("State")])
         self.name_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
-        self.name_table.setMinimumHeight(240)
+        self.name_table.setMinimumHeight(200)
         explain(self.name_table, "Original = the name or term as the game writes it; Translation = how it must "
                 "always be translated. State: used = applied to every translation; suggestion = found by lenslate, "
                 "not used until you set it to used; rejected = not a name, never suggested again.", f)
         b_add = explain(QPushButton(_("Add row")), "Add a name or term by hand (for example 淫紋 → lewd crest).", f)
-        b_add.clicked.connect(lambda: self._name_row("", "", "used"))
+        b_add.clicked.connect(self._add_name)
         b_ok = explain(QPushButton(_("Use all suggestions")), "Mark every suggestion as used.", f)
         b_ok.clicked.connect(self.confirm_all_names)
         b_save = explain(QPushButton(_("Save")), "Write the list. The overlay and the plugin server pick it up "
                                                  "within a few seconds.", f)
         b_save.clicked.connect(self.save_names)
         self.name_table.setAlternatingRowColors(True)
+        self.name_search = QLineEdit()
+        self.name_search.setPlaceholderText(_("Search…"))
+        self.name_search.setClearButtonEnabled(True)
+        self.name_search.textChanged.connect(lambda _t: self._filter_names())
+        self.names_info = hint("")
         row = FlowLayout(hspacing=8, vspacing=8)
-        for b in (b_add, b_ok):
+        for b in (self.b_names, b_add, b_ok):
             row.addWidget(set_role(b, "secondary"))
         row.addWidget(set_role(b_save, "primary"))
         # made before the list is loaded: loading shows it only when the game's list is empty (it stood above a
         # filled table before)
-        self.names_empty = note(_("No names for this game yet. Add one, or use Find character names above."))
+        self.names_empty = note(_("No names for this game yet. Add one, or use Find character names."))
         self.reload_name_games()
         box = QWidget()
         v = QVBoxLayout(box)
         v.setContentsMargins(0, 0, 0, 0)
         v.setSpacing(8)
-        v.addLayout(form([(N_("Names for"), self.name_game)]))
+        v.addLayout(form([(N_("Names for"), self.name_game), (N_("Find"), self.name_search)]))
         v.addWidget(self.names_empty)
         v.addWidget(self.name_table)
         v.addWidget(self._wrap(row))
+        v.addWidget(self.names_info)
         return box
 
     # ------------------------------------------------------------------------------------ fix translations
@@ -3561,26 +3959,38 @@ class Window(QWidget):
         self.fix_table.verticalScrollBar().setValue(at)
         self.say(ngettext("Saved %d correction.", "Saved %d corrections.", len(new)) % len(new))
 
-    def reload_name_games(self):
+    def reload_name_games(self, show=None):
+        """The games that have a names list; `show`: open this one's (also when it has none yet: names can be added)."""
         import names as nm
         if not hasattr(self, "name_game"):
             return
-        cur = self.name_game.currentData()
+        cur = show or self.name_game.currentData()
         os.makedirs(nm.NAMES_DIR, exist_ok=True)
         games = sorted(f[:-4] for f in os.listdir(nm.NAMES_DIR) if f.endswith(".tsv"))
-        if "global" not in games:
-            games.insert(0, "global")
+        chosen = getattr(self, "game_state", {}).get("id")
+        if chosen and chosen not in games:
+            games = sorted(games + [chosen])
+        if "global" in games:
+            games.remove("global")
+        games.insert(0, "global")
         self.name_game.blockSignals(True)
         self.name_game.clear()
         for g in games:     # the list "global" holds names for every game
             self.name_game.addItem(_("All games") if g == "global" else g, g)
         self.name_game.blockSignals(False)
         if cur not in games:   # first time: the list changed most recently
-            recent = sorted((f for f in games if f != "global"), reverse=True,
-                            key=lambda g: os.path.getmtime(os.path.join(nm.NAMES_DIR, g + ".tsv")))
+            recent = sorted((g for g in games if os.path.exists(os.path.join(nm.NAMES_DIR, g + ".tsv")) and g != "global"),
+                            reverse=True, key=lambda g: os.path.getmtime(os.path.join(nm.NAMES_DIR, g + ".tsv")))
             cur = recent[0] if recent else games[0]
         self.name_game.setCurrentIndex(max(0, self.name_game.findData(cur)))
         self.load_names(self.name_game.currentData())
+
+    def _add_name(self):
+        self.name_search.clear()             # (the new row is empty: a search would hide it)
+        self._name_row("", "", "used")
+        r = self.name_table.rowCount() - 1
+        self.name_table.setCurrentCell(r, 0)
+        self.name_table.editItem(self.name_table.item(r, 0))
 
     def _name_row(self, jp, en, state):
         r = self.name_table.rowCount()
@@ -3604,6 +4014,14 @@ class Window(QWidget):
             self._name_row(jp, en, {"ok": "used", "?": "suggestion", "-": "rejected"}[state])
         if hasattr(self, "names_empty"):
             self.names_empty.setVisible(self.name_table.rowCount() == 0)
+        self._filter_names()
+
+    def _filter_names(self):
+        """Only the rows with the searched text are shown (the others stay in the list, also when it is saved)."""
+        q = self.name_search.text().strip().lower()
+        for r in range(self.name_table.rowCount()):
+            texts = [self.name_table.item(r, c).text().lower() for c in (0, 1) if self.name_table.item(r, c)]
+            self.name_table.setRowHidden(r, bool(q) and not any(q in t for t in texts))
 
     def confirm_all_names(self):
         for r in range(self.name_table.rowCount()):

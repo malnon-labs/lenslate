@@ -68,8 +68,11 @@ class OneWindow(unittest.TestCase):
         p.show_page("Saved")
         self.assertTrue(p.page_title.isVisible())
         self.assertEqual(p.page_title.text(), "Saved")
+        name = p.settings().tools["saved"].heading       # the page's own title: not a second time under the tabs
+        self.assertFalse(name.isVisible())
         self.size(p, 900)
         self.assertTrue(p.sidebar.isVisible() and not p.tabs.isVisible() and p.menuBar().isVisible())
+        self.assertTrue(p.settings().tools["saved"].heading.isVisible())
 
     def test_settings_open_inside_the_main_window(self):
         p = self.panel()
