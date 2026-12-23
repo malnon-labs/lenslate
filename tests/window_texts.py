@@ -143,4 +143,5 @@ def collect(lang):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")      # (Windows in English prints in cp1252, which has no "✓")
     print(json.dumps(collect(sys.argv[1]), ensure_ascii=False))

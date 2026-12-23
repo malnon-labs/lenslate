@@ -54,7 +54,7 @@ def leftover(text):
 def texts(lang):
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
     out = subprocess.run([sys.executable, "-m", "tests.window_texts", lang], cwd=ROOT, env=env,
-                         capture_output=True, text=True, timeout=300)
+                         capture_output=True, text=True, encoding="utf-8", timeout=300)
     if out.returncode:
         raise AssertionError("tests.window_texts %s failed:\n%s" % (lang, out.stderr[-3000:]))
     return {d["text"]: d["where"] for d in json.loads(out.stdout.strip().splitlines()[-1])}
