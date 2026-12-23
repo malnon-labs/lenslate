@@ -73,6 +73,8 @@ B was written by a designer who never saw lenslate. Where it guessed, the real b
    - **Downloads:** grouped sections, with a filter (All / Installed / Needed by your settings) and "Download all
      needed".
    - **Pictures:** folder, save to, and Options in a fold.
+   - Left out, because lenslate has nothing behind them: the estimate before translating a whole game; Saved's game
+     filter and date; cancelling a download.
 8. **Dialogs:**
    - Correct this line: original, machine translation, your translation.
    - Report a problem: what went wrong, and whether to include a screenshot.
@@ -82,6 +84,7 @@ B was written by a designer who never saw lenslate. Where it guessed, the real b
    3. This PC: quality and graphics card, with a warning when a choice won't fit.
    4. Downloads: a list with sizes; nothing downloads before the button.
    5. Shortcuts: the keys, each with a Test that lights up when pressed.
+   Left out: voices and dictionaries in the download list, licence links.
 10. **Box buttons:**
     - The buttons on a box hold only that line's actions: Original, Read aloud, Correct, Copy, ⋯ (Hide this box,
       Report this line). Translate now, Auto and Hide all leave the bar.

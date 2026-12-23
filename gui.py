@@ -1576,7 +1576,7 @@ class Window(QWidget):
             self.notice(_("lenslate changed a setting that no longer fits: %s.") % "; ".join(changed))
         if ok:
             p = cfgmod.PRESETS.get(cfgmod.current_preset())
-            self.say(_("Setup done: %s preset.") % _(p["label"]) if p else _("Setup done."))
+            self.say(_("Setup done: %s.") % _(p["label"]) if p else _("Setup done."))
             if measure:
                 self.show_page("Translation")
                 self.run_benchmark()
@@ -3678,7 +3678,6 @@ class Window(QWidget):
         self.name_table.setAlternatingRowColors(True)
         self.name_search = QLineEdit()
         self.name_search.setPlaceholderText(_("Search…"))
-        self.name_search.setClearButtonEnabled(True)
         self.name_search.textChanged.connect(lambda _t: self._filter_names())
         self.names_info = hint("")
         row = FlowLayout(hspacing=8, vspacing=8)
@@ -4501,13 +4500,19 @@ class Pressed(QObject):
     key = Signal(str)
 
 
+def hotkey_pressed(action):
+    import keytest
+    if not keytest.taken(action) and send(action) is None:      # (taken: the setup is testing the keys)
+        run_lenslate(action)
+
+
 def hold_hotkeys(app):
     """Windows: lenslate's keys work while its icon sits by the clock, also before the overlay runs."""
     import hotkeys
     import winapi
     winapi.app_id()
     app._pressed = Pressed(app)
-    app._pressed.key.connect(lambda action: send(action) is not None or run_lenslate(action))
+    app._pressed.key.connect(hotkey_pressed)
     app._holder = hotkeys.Holder(app._pressed.key.emit).start()
 
 

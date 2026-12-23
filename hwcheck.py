@@ -365,7 +365,7 @@ def recommend(info=None, sources=None, target=None, llm=None):
                             % (g["name"], g["vram_mb"] / 1024))
     why = (_("your %s has only %.0f GB of memory, which a game needs") % (g["name"], g["vram_mb"] / 1024)
            if g and g["dedicated"] else _("no graphics card with its own memory was found"))
-    return "nogpu", why + _("; No GPU runs everything on the processor")
+    return "nogpu", why
 
 
 if __name__ == "__main__":   # quick look: python3 hwcheck.py

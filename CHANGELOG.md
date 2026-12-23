@@ -12,6 +12,7 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   buttons. It can be turned on under Settings > Boxes, *Box buttons*, and holds only that line's actions now: Original,
   Read aloud, Correct, Copy, and ⋯ with Hide this box and Report this line.
 - Line actions, an optional hotkey: numbers show on the boxes; press one, then O, R, C or E for that line.
+- Fixed: after a correction was deleted, the line's next machine translation counted as your own.
 - Fixed: new lines could stay untranslated for up to 30 seconds when they appeared where a moment before (between two
   pages of dialogue) nothing was found. Only the very same spot is left alone now, not the whole area around it.
 - Fixed: on a big area (a full-screen game) a short word could stay untranslated for as long as it did not change
@@ -40,6 +41,12 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 - One window (design B, docs/SPEC.md and docs/adr/0002, being built step by step):
   - Four menus instead of seven (File, Translate, View, Help), each entry in one place, with the in-game hotkey beside
     it. The tray menu starts with what lenslate is doing, shows what is on, and has Quality, Translate into and Copy.
+  - Games: choose a game, then In-game, Names, Timing or Whole game (which can be stopped now). Pictures: where to save,
+    the options that only the command line had, progress, and the preview beside the originals.
+  - Saved: show all lines, only your corrections or only the machine's; your own lines are marked, and a deletion can be
+    undone. Downloads: everything on one page, with a filter and one button for all your settings need.
+  - Setup has five steps: Welcome, Languages, This PC (with a warning when a choice does not fit), Downloads (they go on
+    in the background) and Shortcuts, where Test shows whether each key reaches lenslate.
   - Report a problem asks what went wrong and whether to include the screenshot, and saves the screen as it was when you
     asked. Correct this line says when the wording shown is already your own.
   - One name for each thing, in all six window languages: cards are *boxes*, Pick is *Choose area*, Again is *Translate

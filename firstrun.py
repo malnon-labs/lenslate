@@ -1,20 +1,26 @@
-"""First-launch setup window (roadmap step 4): languages -> preset (with the hardware check) -> downloads -> done.
+"""First-launch setup window in five steps (docs/SPEC.md chunk 9): Welcome, Languages, This PC (quality and graphics
+card, with a warning when a choice does not fit), Downloads, and the shortcuts with a Test for each.
 
-Opens by itself the first time the settings window starts ([general] setup_done = false), or with
-`lenslate setup` / the "Run setup again" button on the Translation page. Nothing heavy is downloaded without the
-user ticking it and pressing Download; nothing is written to config.toml until Finish (except a model that was
-downloaded). Cancel keeps the current settings.
+Opens by itself the first time lenslate's window starts ([general] setup_done = false), or with `lenslate setup` / Help >
+Run setup again. Nothing is downloaded without the user pressing Download; nothing is written to config.toml until
+Finish (except a model that was downloaded). Skip setup and Cancel keep the current settings. Downloads go on while the
+user does, also after Finish: the Downloads page of the window shows them then.
 """
-from PySide6.QtCore import QEvent, QObject, Qt, QTimer
-from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel,
-                               QMessageBox, QProgressBar, QPushButton, QRadioButton, QVBoxLayout, QWizard, QWizardPage)
+from PySide6.QtCore import QEvent, Qt, QTimer
+from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel,
+                               QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QScrollArea, QVBoxLayout,
+                               QWidget, QWizard, QWizardPage)
 
 import html
 import os
+import re
+
 import captureinfo
 import config as cfgmod
 from i18n import N_, _, ngettext
+import hotkeys
 import hwcheck
+import keytest
 import langs
 import selftest
 import shortcutsdialog
@@ -24,33 +30,11 @@ from theme import set_role
 
 def _c(token):
     return "color:%s;" % theme.color(token)
-HELP = N_("Hover over anything to see what it does.")
+
+
 _JOBS = []   # running download threads outlive a closed window (a QThread must not be destroyed while running)
-
-
-class PageHelp(QObject):
-    """Hover help: shows a widget's "help" text in the help bar of the page that is shown."""
-
-    def __init__(self, wiz):
-        super().__init__()
-        self.wiz = wiz
-
-    def eventFilter(self, obj, ev):
-        if ev.type() in (QEvent.Enter, QEvent.Leave) and obj.property("help"):
-            page = self.wiz.currentPage()
-            if page is not None and hasattr(page, "bar"):
-                enter = ev.type() == QEvent.Enter
-                page.bar.setText(obj.property("help") if enter else _(HELP))
-                set_role(page.bar, state="help" if enter else "idle")
-        return False
-
-
-def help_bar(page):
-    page.bar = QLabel(_(HELP))
-    page.bar.setWordWrap(True)
-    page.bar.setFixedHeight(54)
-    page.bar.setAlignment(Qt.AlignLeft | Qt.AlignTop)
-    return set_role(page.bar, "helpbar", state="idle")
+_KEPT = []   # finished setup windows whose downloads still run
+STEPS = 5
 
 
 def _label(text, wrap=True, style=""):
@@ -63,20 +47,48 @@ def _label(text, wrap=True, style=""):
     return lab
 
 
+def scrolled(page):
+    """The page's layout, inside a scroll area: every step fits a small screen, whatever the language."""
+    inner = QWidget()
+    lay = QVBoxLayout(inner)
+    lay.setContentsMargins(0, 0, 8, 0)
+    area = QScrollArea()
+    area.setWidgetResizable(True)
+    area.setFrameShape(QFrame.NoFrame)
+    area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+    area.setWidget(inner)
+    out = QVBoxLayout(page)
+    out.setContentsMargins(0, 0, 0, 0)
+    out.addWidget(area)
+    return lay
+
+
+class Step(QWizardPage):
+    def __init__(self, wiz, n, title):
+        super().__init__()
+        self.wiz = wiz
+        self.setTitle(_("Step %d of %d: %s") % (n, STEPS, _(title)))
+
+
 class Setup(QWizard):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle(_("lenslate setup"))
         self.setWizardStyle(QWizard.ClassicStyle)
-        self.resize(860, 680)
-        self.flt = PageHelp(self)
+        self.setOption(QWizard.NoBackButtonOnStartPage)
+        screen = self.screen().availableGeometry() if self.screen() is not None else None
+        self.resize(min(760, screen.width() - 40) if screen else 760, min(640, screen.height() - 60) if screen else 640)
         self.info = hwcheck.summary()
         self.measure = False
-        self.addPage(LanguagesPage(self))
-        self.addPage(PresetPage(self))
-        self.addPage(DownloadsPage(self))
-        self.addPage(DonePage(self))
+        self.finished_open = False       # Finish was pressed while downloads run
+        # the settings window: downloads show on its Downloads page too, and go on there after Finish
+        self.window_tasks = parent if hasattr(parent, "tasks") else None
+        self.welcome, self.languages, self.pc = WelcomePage(self), LanguagesPage(self), PcPage(self)
+        self.downloads, self.keys = DownloadsPage(self), KeysPage(self)
+        for p in (self.welcome, self.languages, self.pc, self.downloads, self.keys):
+            self.addPage(p)
         self.setButtonText(QWizard.FinishButton, _("Finish"))
+        self.welcome.setButtonText(QWizard.CancelButton, _("Skip setup"))
         theme.guard_wheel(self)
         for b in (QWizard.NextButton, QWizard.FinishButton):
             set_role(self.button(b), "primary")
@@ -85,67 +97,84 @@ class Setup(QWizard):
         text = _(text)
         w.setProperty("help", text)
         w.setToolTip("<p style='max-width:420px'>%s</p>" % text)
-        w.installEventFilter(self.flt)
         return w
 
     # the current choices (written to config.toml only on Finish)
     def sources(self):
-        return ",".join(self.page(0).codes())
+        return ",".join(self.languages.codes())
 
     def target(self):
-        return self.page(0).tgt.currentData()
+        return self.languages.tgt.currentData()
 
-    def llm_for(self, sources, target):
-        """The language model for these languages: the automatic pick (hwcheck.pick_llm: PLaMo for Japanese ->
-        English and on weaker PCs, Gemma otherwise), unless the user chose another model of their own before (that choice is kept)."""
+    def own_llm(self):
+        """The model the user chose before (one that no quality level picks), or None."""
         cur = cfgmod.get("translator.llm_model")
-        if cur and cur not in hwcheck.AUTO_LLMS and cfgmod.BY_KEY["translator.llm_model"].default != cur:
+        if cur and cur not in hwcheck.AUTO_LLMS + ("gemma-4-e4b",) and cfgmod.BY_KEY["translator.llm_model"].default != cur:
             import models
             if models.find(cur) is not None:
                 return models.find(cur).name
             if cur.lower().endswith(".gguf") and os.path.isfile(os.path.expanduser(cur)):   # a model file of the user's own
                 return cur
-        return hwcheck.pick_llm(sources, target)[0]
+        return None
+
+    def llm_for(self, sources, target):
+        """The language model for these languages: the automatic pick (hwcheck.pick_llm: PLaMo for Japanese ->
+        English and on weaker PCs, Gemma otherwise), unless the user chose another model of their own before (that choice is kept)."""
+        return self.own_llm() or hwcheck.pick_llm(sources, target)[0]
 
     def llm(self):
+        if self.level() == "detailed" and self.own_llm() is None:
+            return cfgmod.level_values("detailed", self.sources(), self.target())["translator.llm_model"]
         return self.llm_for(self.sources(), self.target())
 
     def preset(self):
-        return self.page(1).chosen
+        """Graphics card use: a name of config.PRESETS."""
+        return self.pc.chosen or hwcheck.recommend(self.info, self.sources(), self.target(),
+                                                   llm=self.llm_for(self.sources(), self.target()))[0]
+
+    def level(self):
+        """Quality: a name of config.LEVELS."""
+        return self.pc.level or ("quick" if self.preset() == "nogpu" else "balanced")
+
+    def choice(self, level=None, preset=None):
+        """The settings the two choices stand for."""
+        v = cfgmod.level_values(level or self.level(), self.sources(), self.target())
+        if v["translator.kind"] == "llm":
+            v["translator.llm_model"] = self.llm()
+        return dict(v, **cfgmod.PRESETS[preset or self.preset()]["values"])
 
     def accept(self):
-        if self.page(2).running():
-            QMessageBox.information(self, _("Downloading"), _("Wait for the downloads to finish (or press Cancel on "
-                                                             "them)."))
-            return
+        values = self.choice()
+        if values["translator.kind"] == "sugoi" and not self.downloads.coming("sugoi-v4-ja-en"):
+            values["translator.kind"] = "mt"      # its download was not wanted: Quick with the small translators alone
+        values.setdefault("translator.llm_model", self.llm())
         try:
-            cfgmod.set_many({"translator.sources": self.sources(), "translator.language": self.target(),
-                             "translator.llm_model": self.llm()})
-            cfgmod.apply_preset(self.preset())
-            # since 0.6 the preset (Graphics card use) leaves the translator alone: the setup sets the one this choice stands for
-            cfgmod.set_many(cfgmod.PRESETS[self.preset()]["assumes"])
-            cfgmod.set("general.setup_done", True)
+            cfgmod.set_many(dict(values, **{"translator.sources": self.sources(), "translator.language": self.target(),
+                                            "general.preset": self.preset(), "general.setup_done": True}))
         except cfgmod.ConfigError as e:
             QMessageBox.warning(self, _("lenslate setup"), str(e))
-        self.measure = self.page(3).measure.isChecked()
-        menu = self.page(3).menu
-        if menu.isVisibleTo(self.page(3)) and menu.isChecked():
+        self.measure = self.keys.measure.isChecked()
+        menu = self.keys.menu
+        if menu.isVisibleTo(self.keys) and menu.isChecked():
             import appmenu
             try:
                 appmenu.install()
             except (OSError, RuntimeError) as e:
                 QMessageBox.warning(self, _("App menu"), _("Could not add lenslate to the app menu: %s") % e)
+        if self.downloads.running():       # they go on; there is nothing to measure before they are done
+            self.finished_open, self.measure = True, False
+            _KEPT.append(self)
         super().accept()
 
     def reject(self):
-        if self.page(2).running():
+        if self.downloads.running():
             if QMessageBox.question(self, _("Stop downloading?"), _("A download is still running. Close setup "
                                     "anyway? (The download stops; it continues where it left off next time.)")
                                     ) != QMessageBox.Yes:
                 return
-            self.page(2).cancel()
-            if self.page(2).job is not None:
-                self.page(2).job.wait(5000)
+            self.downloads.cancel()
+            if self.downloads.job is not None:
+                self.downloads.job.wait(5000)
         try:
             cfgmod.set("general.setup_done", True)   # do not ask again on every start; "Run setup again" brings it back
         except cfgmod.ConfigError as e:
@@ -157,7 +186,7 @@ PRIVACY_URL = "https://github.com/malnon-labs/lenslate/blob/master/docs/PRIVACY.
 
 
 class PrivacyNotice(QLabel):
-    """What lenslate can see and what leaves the PC (first page of the setup, Help > About): nothing to tick.
+    """What lenslate can see and what leaves the PC (first step of the setup, Help > About): nothing to tick.
     The two parts that matter most are bold and red."""
 
     def __init__(self):
@@ -192,7 +221,31 @@ def privacy_notice():
     return PrivacyNotice()
 
 
-# ------------------------------------------------------------------------------------------------ 1. languages
+# -------------------------------------------------------------------------------------------------- 1. welcome
+class WelcomePage(Step):
+    def __init__(self, wiz):
+        super().__init__(wiz, 1, N_("Welcome to lenslate"))
+        lay = scrolled(self)
+        lay.setSpacing(12)
+        lay.addWidget(set_role(QLabel(_("Translate games on your screen")), "section"))
+        lay.addWidget(_label(_("lenslate reads the text on your screen and paints the translation over it. The next steps "
+                               "choose your languages, what suits this PC, and what to download.")))
+        lay.addWidget(privacy_notice())
+        warning = layershell_warning()
+        if warning:
+            box = set_role(QFrame(), "card")
+            bl = QVBoxLayout(box)
+            bl.setContentsMargins(12, 10, 12, 10)
+            note = _label(warning)
+            note.setTextInteractionFlags(Qt.TextSelectableByMouse)     # the command can be copied
+            bl.addWidget(note)
+            lay.addWidget(box)
+        lay.addWidget(set_role(_label(_("You can change everything later in Settings. Skip setup keeps the settings as "
+                                        "they are.")), "muted"))
+        lay.addStretch(1)
+
+
+# ------------------------------------------------------------------------------------------------ 2. languages
 LANG_HELP = {
     "ja": N_("Japanese games, visual novels, manga, video subtitles."),
     "zh": N_("Chinese games and text, Simplified and Traditional characters."),
@@ -218,16 +271,12 @@ def layershell_warning():
     return "%s<br>%s" % (text, _("Install layer-shell-qt and its QML module with your package manager."))
 
 
-class LanguagesPage(QWizardPage):
+class LanguagesPage(Step):
     """Tick the languages to translate: they decide what is downloaded (only the translators these languages
     need) and which language model is suggested."""
 
     def __init__(self, wiz):
-        super().__init__()
-        self.wiz = wiz
-        self.setTitle(_("Welcome to lenslate"))
-        self.setSubTitle(_("lenslate paints translations over text anywhere on your screen, on this computer. "
-                         "Which languages do you need? Only what they need is downloaded."))
+        super().__init__(wiz, 2, N_("Languages"))
         cur = langs.sources(cfgmod.get("translator.sources"))
         self.boxes = {}
         col = QVBoxLayout()
@@ -256,33 +305,18 @@ class LanguagesPage(QWizardPage):
         self.plan = _label(_(""))
         wiz.explain(self.plan, "What these languages need. The processor translators are always installed for "
                     "them (small, no graphics-card memory, also the backup when the language model is busy or "
-                    "missing). The language model is only downloaded with a preset that uses the graphics card "
-                    "(next page).")
+                    "missing). The language model is for the Balanced and Detailed quality (next step).")
         plan = set_role(QFrame(), "card")
         pl = QVBoxLayout(plan)
         pl.setContentsMargins(12, 10, 12, 10)
         pl.addWidget(self.plan)
-        lay = QVBoxLayout(self)
-        lay.addWidget(privacy_notice())
-        lay.addSpacing(8)
-        warning = layershell_warning()
-        if warning:
-            box = set_role(QFrame(), "card")
-            bl = QVBoxLayout(box)
-            bl.setContentsMargins(12, 10, 12, 10)
-            note = _label(warning)
-            note.setTextInteractionFlags(Qt.TextSelectableByMouse)     # the command can be copied
-            bl.addWidget(note)
-            lay.addWidget(box)
-            lay.addSpacing(8)
+        lay = scrolled(self)
         lay.addLayout(col)
         lay.addSpacing(8)
         lay.addLayout(row)
         lay.addSpacing(8)
         lay.addWidget(plan)
-        lay.addWidget(set_role(_label(_("You can change these later in Settings.")), "muted"))
         lay.addStretch(1)
-        lay.addWidget(help_bar(self))
         self.refresh()
 
     def toggled(self, code, on):
@@ -328,8 +362,7 @@ class LanguagesPage(QWizardPage):
             if llm is None:
                 lines.append(_("<b>Language model</b>: %s") % (html.escape(os.path.basename(mine)) + _(" (your own choice)")))
             else:
-                lines.append(_("<b>Language model</b> (%.1f GB download, %.1f GB of graphics-card memory; only with a "
-                               "preset that uses the graphics card): %s%s") % (
+                lines.append(_("<b>Language model</b> for Balanced quality (%.1f GB download, %.1f GB of memory): %s%s") % (
                     llm.size_gb, llm.vram_gb or 0, _(llm.title),
                     " - %s" % _(why) if llm.name == name else _(" (your own choice)")))
             if llm is not None and llm.name.startswith("plamo"):
@@ -342,249 +375,333 @@ class LanguagesPage(QWizardPage):
         return bool(self.codes())
 
 
-# --------------------------------------------------------------------------------------------------- 2. preset
-class PresetPage(QWizardPage):
+# -------------------------------------------------------------------------------------------------- 3. this PC
+class PcPage(Step):
+    """What was found in this PC, and the two choices that depend on it: Quality and Graphics card use."""
+
     def __init__(self, wiz):
-        super().__init__()
-        self.wiz = wiz
-        self.setTitle(_("How should lenslate work on this PC?"))
-        self.setSubTitle(_("A preset picks several settings at once. The recommended one fits the hardware lenslate "
-                         "found; you can pick any other, and change it any time in Settings > Quality."))
-        self.chosen = None
-        self.lay = QVBoxLayout(self)
-        self.pc = _label(_(""))
-        self.wiz.explain(self.pc, "What lenslate found in this PC. The graphics card's own memory decides whether the "
-                         "language model (best translations) fits next to a game.")
-        self.rec = _label(_(""))
-        self.group = QButtonGroup(self)
-        self.radios = {}
-        box = QGridLayout()
-        box.setColumnMinimumWidth(0, 140)
-        box.setColumnStretch(1, 1)
-        box.setHorizontalSpacing(12)
-        box.setVerticalSpacing(8)
-        self.rec_chips = {}
-        for i, name in enumerate(cfgmod.PRESET_ORDER):
-            p = cfgmod.PRESETS[name]
-            r = QRadioButton(_(p["label"]))
-            wiz.explain(r, _("%s Trade-off: %s") % (_(p["summary"]), _(p["tradeoff"])))
-            r.toggled.connect(lambda on, n=name: on and self.pick(n))
-            self.group.addButton(r)
-            self.radios[name] = r
-            desc = set_role(_label(_(p["summary"])), "muted")
-            wiz.explain(desc, _("%s Trade-off: %s") % (_(p["summary"]), _(p["tradeoff"])))
-            chip = set_role(QLabel(_("★ Recommended")), "chip", kind="accent")
-            chip.setVisible(False)
-            self.rec_chips[name] = chip
-            box.addWidget(r, i, 0, Qt.AlignTop)
-            box.addWidget(desc, i, 1)
-            box.addWidget(chip, i, 2, Qt.AlignTop)
-        frame = set_role(QFrame(), "panel")
-        fl = QVBoxLayout(frame)
-        fl.setContentsMargins(12, 10, 12, 10)
-        fl.addWidget(self.pc)
-        self.lay.addWidget(frame)
-        self.lay.addWidget(self.rec)
-        self.lay.addLayout(box)
-        self.trade = _label(_(""))
-        tcard = set_role(QFrame(), "card")
-        tl = QVBoxLayout(tcard)
-        tl.setContentsMargins(12, 10, 12, 10)
-        tl.addWidget(self.trade)
-        self.warn = set_role(_label(_("")), "message", kind="warning")
-        self.lay.addSpacing(8)
-        self.lay.addWidget(tcard)
-        self.lay.addWidget(self.warn)
+        super().__init__(wiz, 3, N_("This PC"))
+        self.chosen = None           # Graphics card use (config.PRESETS), None until this step was shown
+        self.level = None            # Quality (config.LEVELS)
+        self.recommended, self.rec_level, self.problems = None, None, []
+        lay = scrolled(self)
+        frame = set_role(QFrame(), "card")
+        self.found = QGridLayout(frame)
+        self.found.setContentsMargins(12, 10, 12, 10)
+        self.found.setHorizontalSpacing(12)
+        self.found.setColumnStretch(1, 1)
+        wiz.explain(frame, "What lenslate found in this PC. The graphics card's own memory decides whether the "
+                    "language model (best translations) fits next to a game.")
+        lay.addWidget(frame)
+        self.rec = _label("")
+        lay.addWidget(self.rec)
+        lay.addSpacing(6)
+        self.levels = self._row(lay, N_("Quality"), cfgmod.LEVELS, cfgmod.LEVEL_ORDER, self.pick_level)
+        self.trade = set_role(_label(""), "muted")
+        lay.addWidget(self.trade)
+        lay.addSpacing(6)
+        self.uses = self._row(lay, N_("Graphics card use"), cfgmod.PRESETS, cfgmod.PRESET_ORDER, self.pick)
+        self.use_note = set_role(_label(""), "muted")
+        lay.addWidget(self.use_note)
+        self.warn = set_role(_label(""), "message", kind="warning")
+        self.warn.hide()
+        lay.addWidget(self.warn)
         self.use_rec = set_role(QPushButton(), "secondary")
-        self.use_rec.setVisible(False)
-        self.use_rec.clicked.connect(lambda: self.radios[self.recommended].setChecked(True))
-        self.lay.addWidget(self.use_rec, 0, Qt.AlignLeft)
-        self.lay.addStretch(1)
-        self.lay.addWidget(help_bar(self))
+        self.use_rec.hide()
+        self.use_rec.clicked.connect(lambda: (self.pick_level(self.rec_level), self.pick(self.recommended)))
+        lay.addWidget(self.use_rec, 0, Qt.AlignLeft)
+        lay.addStretch(1)
+
+    def _row(self, lay, title, defs, order, picked):
+        from gui import FlowLayout
+        lay.addWidget(QLabel("<b>%s</b>" % _(title)))
+        group = QButtonGroup(self)
+        out = {}
+        holder = QWidget()
+        row = FlowLayout(holder, hspacing=0, vspacing=6)
+        for name in order:
+            b = QPushButton(_(defs[name]["label"]))
+            b.setCheckable(True)
+            self.wiz.explain(b, _("%s Trade-off: %s") % (_(defs[name]["summary"]), _(defs[name]["tradeoff"])))
+            b.clicked.connect(lambda _c=False, n=name: picked(n))
+            group.addButton(b)
+            row.addWidget(b)
+            out[name] = b
+        theme.segment_row(list(out.values()))
+        lay.addWidget(holder)
+        return out
 
     def initializePage(self):
-        i = self.wiz.info
+        i, src, tgt = self.wiz.info, self.wiz.sources(), self.wiz.target()
         g = hwcheck.best_gpu(i)
+        own = bool(g and g["dedicated"])
         gpu = (_("%s, %.0f GB of its own memory%s") % (g["name"], g["vram_mb"] / 1024,
                                                       (_(", %.1f GB free now") % ((g["vram_mb"] - g["used_mb"]) / 1024))
                                                       if g["used_mb"] is not None else "")
-               if g and g["dedicated"] else (_("integrated %s graphics (no memory of its own)") % g["vendor"]) if g
+               if own else (_("integrated %s graphics (no memory of its own)") % g["vendor"]) if g
                else _("no graphics card found"))
         threads = ngettext("%d thread", "%d threads", i["threads"]) % i["threads"]
-        self.pc.setText(_("<b>Your PC</b><br>Processor: %s (%s)<br>Graphics: %s<br>Memory: %.0f GB · "
-                        "Free disk space: %s") % (i["cpu"], threads, gpu, i["ram_gb"],
-                                                 "%.0f GB" % i["disk_free_gb"] if i["disk_free_gb"] is not None else "?"))
-        self.recommended, why = hwcheck.recommend(i, self.wiz.sources(), self.wiz.target(), llm=self.wiz.llm())
-        self.rec.setText(_("Recommended: <b>%s</b> (%s).") % (_(cfgmod.PRESETS[self.recommended]["label"]), _(why)))
-        for n, r in self.radios.items():
-            self.rec_chips[n].setVisible(n == self.recommended)
-        start = self.chosen or self.recommended
-        self.radios[start].setChecked(True)
-        self.pick(start)
+        free = i.get("disk_free_gb")
+        rows = ((_("Processor"), "%s (%s)" % (i["cpu"], threads), True), (_("Graphics card"), gpu, own),
+                (_("Memory"), "%.0f GB" % i["ram_gb"], i["ram_gb"] >= 8),
+                (_("Free disk space"), "%.0f GB" % free if free is not None else "?", free is None or free >= 5))
+        while self.found.count():
+            self.found.takeAt(0).widget().deleteLater()
+        for n, (name, text, fine) in enumerate(rows):
+            self.found.addWidget(set_role(QLabel(name), "muted"), n, 0, Qt.AlignTop)
+            val = QLabel(text)
+            val.setWordWrap(True)
+            val.setProperty("proper_names", n == 0)       # the processor's name (tests/window_texts.py)
+            self.found.addWidget(val, n, 1)
+            self.found.addWidget(QLabel("<span style='%s'>%s</span>" % (
+                _c("success_text" if fine else "warning_text"), "✓" if fine else "⚠")), n, 2, Qt.AlignTop)
+        self.recommended, why = hwcheck.recommend(i, src, tgt, llm=self.wiz.llm_for(src, tgt))
+        self.rec_level = "quick" if self.recommended == "nogpu" else "balanced"
+        self.rec.setText(_("★ Recommended: <b>%s</b> (%s).") % (self._names(self.rec_level, self.recommended), why))
+        if self.level is None:         # first time here: what was recommended, or what an earlier setup left
+            before = cfgmod.get("general.setup_done")
+            now, use = cfgmod.current_level(), cfgmod.current_preset()
+            self.level = now if before and now != "custom" else self.rec_level
+            self.chosen = self.chosen or (use if before and use != "custom" else self.recommended)
+        self.pick(self.chosen)
+
+    @staticmethod
+    def _names(level, preset):
+        return "%s · %s" % (_(cfgmod.LEVELS[level]["label"]), _(cfgmod.PRESETS[preset]["label"]))
+
+    def pick_level(self, name):
+        self.level = name
+        self._show()
 
     def pick(self, name):
+        """Graphics card use."""
         self.chosen = name
+        self._show()
+
+    def _show(self):
         import models
-        p = cfgmod.PRESETS[name]
-        uses = ""
-        if cfgmod.values_of(name).get("translator.kind") == "llm":
-            m = models.find(self.wiz.llm())
+        level, use = self.wiz.level(), self.wiz.preset()
+        self.levels[level].setChecked(True)
+        self.uses[use].setChecked(True)
+        lv, p = cfgmod.LEVELS[level], cfgmod.PRESETS[use]
+        text = "%s<br>%s" % (_(lv["summary"]), _("Trade-off: %s") % _(lv["tradeoff"]))
+        values = self.wiz.choice(level, use)
+        if values["translator.kind"] == "llm":
+            m = models.find(values["translator.llm_model"])
             if m is None:                  # a model file of the user's own: its size on the card is not known
-                uses = _("<br>Language model for your languages: <b>%s</b>.") % html.escape(os.path.basename(self.wiz.llm()))
+                text += _("<br>Language model for your languages: <b>%s</b>.") % html.escape(
+                    os.path.basename(values["translator.llm_model"]))
             else:
-                uses = _("<br>Language model for your languages: <b>%s</b> (%.1f GB of graphics-card memory).") % (
+                text += _("<br>Language model for your languages: <b>%s</b> (%.1f GB of memory).") % (
                     _(m.title), m.vram_gb or 0)
-        self.trade.setText(_("<b>%s</b>: %s<br>Trade-off: %s%s") % (_(p["label"]), _(p["summary"]), _(p["tradeoff"]),
-                                                                    uses))
-        self.problems = hwcheck.check(name, self.wiz.info, self.wiz.sources(), self.wiz.target(), llm=self.wiz.llm())
-        self.warn.setText("<br>".join("⚠ " + _(t) for t in self.problems))
+        self.trade.setText(text)
+        self.use_note.setText(_(p["summary"]))
+        self.problems = hwcheck.check(values, self.wiz.info, self.wiz.sources(), self.wiz.target(), llm=self.wiz.llm())
+        self.warn.setText("<br>".join("⚠ " + html.escape(_(t)) for t in self.problems))
         self.warn.setVisible(bool(self.problems))
-        other = name != self.recommended
+        if self.problems and self.isVisible():        # on a small screen it is below what fits
+            area = self.findChild(QScrollArea)
+            QTimer.singleShot(0, lambda: area.ensureWidgetVisible(self.use_rec if self.use_rec.isVisible() else self.warn))
+        other = self.recommended is not None and (level, use) != (self.rec_level, self.recommended)
         self.use_rec.setVisible(bool(self.problems) and other)
-        self.use_rec.setText(_("Use %s instead") % _(cfgmod.PRESETS[self.recommended]["label"]))
-
-    def validatePage(self):
-        if not self.problems:
-            return True
-        alt = _(cfgmod.PRESETS[self.recommended]["label"])
-        mine = _(cfgmod.PRESETS[self.chosen]["label"])
-        text = _("%s may not suit this PC:") % mine + "\n\n" + "\n\n".join("• " + _(t) for t in self.problems)
-        box = QMessageBox(QMessageBox.Warning, _("Check this preset"), text, parent=self)
-        keep = set_role(box.addButton(_("Use %s anyway") % mine, QMessageBox.AcceptRole), "secondary")
-        switch = None
-        if self.chosen != self.recommended:
-            switch = set_role(box.addButton(_("Use %s instead") % alt, QMessageBox.ActionRole), "primary")
-        box.addButton(_("Go back"), QMessageBox.RejectRole)
-        box.exec()
-        if box.clickedButton() is keep:
-            return True
-        if switch is not None and box.clickedButton() is switch:
-            self.radios[self.recommended].setChecked(True)
-            return True
-        return False
+        if other:
+            self.use_rec.setText(_("Use %s instead") % self._names(self.rec_level, self.recommended))
 
 
-# ------------------------------------------------------------------------------------------------ 3. downloads
-class DownloadsPage(QWizardPage):
+# ------------------------------------------------------------------------------------------------ 4. downloads
+class DownloadsPage(Step):
+    """What the choices need, with sizes. The downloads run one after another in the background: the user goes on
+    meanwhile, comes back and adds more, or finishes the setup (then lenslate's window shows them)."""
+
     def __init__(self, wiz):
-        super().__init__()
-        self.wiz = wiz
-        self.setTitle(_("Downloads"))
-        self.setSubTitle(_("What the chosen preset and languages need. Nothing is downloaded until you press "
-                           "Download. Everything can also be added or removed later on the Downloads page."))
-        self.lay = QVBoxLayout(self)
-        self.grid = QGridLayout()
-        self.lay.addLayout(self.grid)
-        self.total = _label(_(""))
-        self.lay.addWidget(self.total)
+        super().__init__(wiz, 4, N_("Downloads"))
+        lay = scrolled(self)
+        lay.addWidget(_label(_("What your languages and choices need. Nothing is downloaded until you press the button. "
+                               "Everything can also be added or removed later on the Downloads page.")))
+        self.list = QVBoxLayout()
+        self.list.setSpacing(6)
+        lay.addLayout(self.list)
+        self.total = _label("")
+        lay.addWidget(self.total)
         row = QHBoxLayout()
         self.go = set_role(QPushButton(_("↓ Download selected")), "download")
-        self.go.clicked.connect(self.start)
-        wiz.explain(self.go, "Download the ticked items one after another. You can keep reading while it runs; "
-                    "an interrupted download continues where it stopped next time.")
+        self.go.clicked.connect(lambda: self.start())
+        wiz.explain(self.go, "Download the ticked items one after another. You can go on while it runs; an interrupted "
+                    "download continues where it stopped next time.")
         self.stop_btn = set_role(QPushButton(_("Cancel downloads")), "danger")
-        self.stop_btn.setVisible(False)
+        self.stop_btn.hide()
         self.stop_btn.clicked.connect(self.cancel)
         row.addWidget(self.go)
         row.addWidget(self.stop_btn)
         row.addStretch(1)
-        self.lay.addLayout(row)
-        self.status = _label(_(""))
-        self.lay.addWidget(self.status)
-        self.lay.addStretch(1)
-        self.lay.addWidget(help_bar(self))
-        self.items = []
+        lay.addLayout(row)
+        self.status = _label("")
+        lay.addWidget(self.status)
+        lay.addStretch(1)
+        self.items = []               # the rows shown; built again whenever this step is entered
+        self.active = {}              # key -> {"title", "gb", "value" (0-1000 or None), "text"}: waiting or running
+        self.queue = []               # the keys that wait
+        self.failed = {}              # key -> why
         self.job = None
-        self.queue = []
-        self.continue_after = False   # Next started the downloads: go on to the last page when they are done
+        self.continue_after = False   # Next started the downloads: go on by itself when they are done
         self.warned = False           # Next with no translator at all: said once on the page; a second Next goes on
         self.cancelled = False
 
     def running(self):
-        return self.job is not None and self.job.isRunning()
+        return bool(self.active)
+
+    def row(self, key):
+        return next((it for it in self.items if it["key"] == key), None)
+
+    def coming(self, key):
+        """Is this model here, or being downloaded?"""
+        import models
+        return key in self.active or models.BY_NAME[key].installed(wait=True)
+
+    def _wanted(self):
+        """[(key, title, GB, licence, why, ticked, installed)] for the choices made."""
+        import models
+        import ocrgpu
+        src, tgt = self.wiz.sources(), self.wiz.target()
+        choice = self.wiz.choice()
+        need = hwcheck.preset_needs(choice, src, tgt, llm=self.wiz.llm(), info=self.wiz.info)
+        for_quality = _("for %s quality") % _(cfgmod.LEVELS[self.wiz.level()]["label"])
+        out = []
+
+        def add(name, why, ticked=True):
+            m = models.BY_NAME[name]
+            out.append((name, _(m.title), m.size_gb, _(m.license), why, ticked, m.installed(wait=True)))
+        for name in need["models"]:
+            add(name, for_quality)
+        if need["ocr_gpu"]:
+            out.append(("ocr-gpu", _("Reading on the graphics card (CUDA runtime)"), hwcheck.OCR_GPU_DL_GB,
+                        "NVIDIA CUDA EULA", _("for reading on the graphics card"), True, ocrgpu.installed()))
+        for name in hwcheck.language_models(src, tgt, "mt"):   # processor models: menus, and the fallback
+            if name not in need["models"]:
+                add(name, _("for menus, and the backup when the language model is missing or busy"))
+        return out
 
     def initializePage(self):
         import models
-        import ocrgpu
-        while self.grid.count():
-            w = self.grid.takeAt(0).widget()
-            if w:
-                w.deleteLater()
+        while self.list.count():
+            w = self.list.takeAt(0).widget()
+            w.hide()
+            w.deleteLater()
         self.items = []
-        preset, src, tgt = self.wiz.preset(), self.wiz.sources(), self.wiz.target()
-        plabel = _(cfgmod.PRESETS[preset]["label"])
-        need = hwcheck.preset_needs(preset, src, tgt, llm=self.wiz.llm())
-        rows = []   # (key, title, GB, licence, why, checked, installed)
-        for m in need["models"]:
-            mm = models.BY_NAME[m]
-            rows.append((m, _(mm.title), mm.size_gb, _(mm.license), _("needed by %s") % plabel, True, mm.installed(wait=True)))
-        if need["ocr_gpu"]:
-            rows.append(("ocr-gpu", _("Reading on the graphics card (CUDA runtime)"), hwcheck.OCR_GPU_DL_GB,
-                         "NVIDIA CUDA EULA", _("needed by %s") % plabel, True, ocrgpu.installed()))
-        for m in hwcheck.language_models(src, tgt, "mt"):   # processor models: menus, and the fallback
-            if m not in need["models"]:
-                mm = models.BY_NAME[m]
-                rows.append((m, _(mm.title), mm.size_gb, _(mm.license), _("always installed for your languages: "
-                             "small, on the processor, and the backup when the language model is missing or busy"),
-                             True, mm.installed(wait=True)))
-        if "ja" in langs.sources(src) and "sugoi-v4-ja-en" not in need["models"]:
-            mm = models.BY_NAME["sugoi-v4-ja-en"]
-            rows.append((mm.name, _(mm.title), mm.size_gb, _(mm.license), _("optional: the Visual novel translator "
-                         "on the processor (Visual novel translator)"), False, mm.installed(wait=True)))
-        for i, (key, title, gb, lic, why, checked, installed) in enumerate(rows):
+        rows = self._wanted()
+        listed = {r[0] for r in rows}
+        for key, a in self.active.items():       # (chosen before, and downloading: still shown)
+            if key not in listed:
+                rows.append((key, a["title"], a["gb"], "", _("not needed for these choices"), False, False))
+        for key, title, gb, lic, why, ticked, installed in rows:
+            box = QWidget()
+            g = QGridLayout(box)
+            g.setContentsMargins(0, 0, 0, 0)
+            g.setHorizontalSpacing(8)
+            g.setVerticalSpacing(0)
+            g.setColumnStretch(0, 1)
             cb = QCheckBox(title)
-            cb.setChecked(checked and not installed)
-            cb.setEnabled(not installed)
+            cb.setChecked(ticked and not installed)
             cb.toggled.connect(self.update_total)
-            can = getattr(models.BY_NAME.get(key), "can", "")
-            self.wiz.explain(cb, _("%s. %s%.1f GB download, licence: %s.") % (
-                why[0].upper() + why[1:], (_("Translates: %s. ") % _(can)) if can else "", gb, lic))
-            info = _label(_("%.1f GB · %s%s · %s") % (gb, ("<b>%s</b> · " % _(can)) if can else "", lic,
-                                                  _("<span style='%s'>✓ installed</span>") % _c("success_text")
-                                                  if installed else why))
+            info = set_role(_label(""), "muted")
+            info.setContentsMargins(26, 0, 0, 0)
             bar = QProgressBar()
-            bar.setVisible(False)
-            bar.setMaximumWidth(220)
-            self.grid.addWidget(cb, i, 0)
-            self.grid.addWidget(info, i, 1)
-            self.grid.addWidget(bar, i, 2)
+            bar.setFixedWidth(200)
+            bar.hide()
+            can = getattr(models.BY_NAME.get(key), "can", "")
+            if can:
+                self.wiz.explain(cb, _("Translates: %s.") % _(can))
+            g.addWidget(cb, 0, 0)
+            g.addWidget(bar, 0, 1)
+            g.addWidget(info, 1, 0, 1, 2)
+            self.list.addWidget(box)
             self.items.append({"key": key, "title": title, "gb": gb, "cb": cb, "bar": bar, "info": info,
-                               "installed": installed})
-        self.grid.setColumnStretch(1, 1)
-        self.status.setText("")
+                               "about": " · ".join(html.escape(t) for t in (lic, why) if t), "installed": installed})
+        for it in self.items:
+            self._draw(it["key"])
+        self.warned = False
         self.update_total()
 
+    def _draw(self, key):
+        """One row as things are now."""
+        it = self.row(key)
+        if it is None:
+            return
+        a = self.active.get(key)
+        it["cb"].setEnabled(a is None and not it["installed"])
+        if a is not None:
+            it["cb"].setChecked(True)
+        elif it["installed"]:
+            it["cb"].setChecked(False)
+        end = (_("<span style='%s'>✓ installed</span>") % _c("success_text") if it["installed"] else
+               self.failed.get(key) or it["about"])
+        it["info"].setText(_("%.1f GB · %s") % (it["gb"], end))
+        it["bar"].setVisible(a is not None)
+        if a is not None:
+            it["bar"].setRange(0, 1000 if a["value"] is not None or key in self.queue else 0)
+            it["bar"].setValue(int(a["value"] or 0))
+            it["bar"].setFormat(_("waiting") if key in self.queue else (a["text"] + " %p%").strip())
+
     def selected(self):
-        return [it for it in self.items if it["cb"].isChecked() and not it["installed"]]
+        """Ticked, not here yet and not on its way."""
+        return [it for it in self.items if it["cb"].isChecked() and not it["installed"] and it["key"] not in self.active]
 
     def update_total(self):
-        gb = sum(it["gb"] for it in self.selected())
+        left = self.selected()
+        gb = sum(it["gb"] for it in left)
         free = self.wiz.info.get("disk_free_gb")
-        low = free is not None and gb + 1 > free
+        need = gb + sum(a["gb"] for a in self.active.values())
+        low = bool(left) and free is not None and need + 1 > free
         self.total.setText(_("<b><span style='%s'>%sSelected: %.1f GB · free disk space: %s</span></b>") % (
             _c("warning_text") if low else "", _("⚠ Not enough disk space. ") if low else "", gb,
             "%.0f GB" % free if free is not None else "?"))
-        self.go.setEnabled(bool(gb) and not self.running())
+        self.total.setVisible(bool(left) or not self.active)
+        self.go.setEnabled(bool(left))
         # Next downloads what is ticked (pressing Next without downloading left people with no translator)
         if not hasattr(self, "next_text"):
             self.next_text = self.wiz.buttonText(QWizard.NextButton)
-        self.setButtonText(QWizard.NextButton, _("Download and continue") if self.selected() else self.next_text)
+        self.setButtonText(QWizard.NextButton, _("Download and continue") if left else self.next_text)
         self.warned = False
 
     def start(self, continue_after=False):
         self.continue_after = bool(continue_after)
-        self.queue = self.selected()
         self.cancelled = False
-        self.go.setEnabled(False)
-        self.stop_btn.setVisible(True)
-        for it in self.items:
-            it["cb"].setEnabled(False)
-        self.next_item()
-        self.completeChanged.emit()
+        for it in self.selected():
+            self.failed.pop(it["key"], None)
+            self.active[it["key"]] = {"title": it["title"], "gb": it["gb"], "value": None, "text": ""}
+            self.queue.append(it["key"])
+            self._tell(it["key"])
+            self._draw(it["key"])
+        self.stop_btn.setVisible(self.running())
+        if self.job is None:
+            self.next_item()
+        self.update_total()
+
+    def _tell(self, key):
+        """The Downloads page of lenslate's window shows the same download (and cannot start it a second time)."""
+        win = self.wiz.window_tasks
+        if win is None or key == "ocr-gpu":
+            return
+        import models
+        a = self.active.get(key)
+        if a is None:
+            win.tasks.pop("model:" + key, None)
+        else:
+            win.tasks["model:" + key] = {"value": a["value"], "text": a["text"] or _("waiting")}
+        if key in getattr(win, "model_rows", {}):       # (that page is built when first shown)
+            try:
+                win._update_model_row(models.BY_NAME[key])
+            except RuntimeError:       # (that page is waiting to be built again)
+                pass
 
     def cancel(self):
         self.cancelled = True
+        for key in self.queue:
+            self.active.pop(key, None)
+            self._tell(key)
         self.queue = []
+        for it in self.items:
+            self._draw(it["key"])
         if self.job is not None:
             self.status.setText(_("Stopping…"))
 
@@ -593,17 +710,14 @@ class DownloadsPage(QWizardPage):
         if self.cancelled or not self.queue:
             self.finish_all()
             return
-        it = self.queue.pop(0)
-        bar = it["bar"]
-        bar.setVisible(True)
-        bar.setRange(0, 0)
-        self.status.setText(_("Downloading %s…") % it["title"])
-        if it["key"] == "ocr-gpu":
+        key = self.queue.pop(0)
+        self.status.setText(_("Downloading %s… You can go on with Next meanwhile.") % self.active[key]["title"])
+        self._draw(key)
+        if key == "ocr-gpu":
             import ocrgpu
             fn = lambda progress: ocrgpu.install()   # noqa: E731 - pip shows no byte progress: busy bar
         else:
             import models
-            key = it["key"]
 
             def fn(progress):
                 def guarded(*a):   # Cancel: stop inside the file (the .part file resumes next time)
@@ -611,64 +725,69 @@ class DownloadsPage(QWizardPage):
                         raise RuntimeError("cancelled")
                     progress(*a)
                 return models.download(key, guarded)
-
         job = gui.Job(fn)
 
         def prog(done, total, text):
-            if total > 0:
-                bar.setRange(0, 1000)
-                bar.setValue(int(1000 * done / total))
-            bar.setFormat((text[:24] + " %p%") if text else "%p%")
+            a = self.active.get(key)
+            if a is not None:
+                a.update(value=1000 * done / total if total > 0 else None, text=text[:24])
+                self._tell(key)
+                self._draw(key)
 
-        def ok(_r):
-            if self.cancelled and not self.isVisible():
-                return
-            bar.setVisible(False)
-            it["installed"] = True
-            it["info"].setText(_("%.1f GB · <span style='%s'>✓ installed</span>") % (it["gb"], _c("success_text")))
-            self.next_item()
-
-        def bad(e):
-            if self.cancelled and not self.isVisible():
-                return
-            bar.setVisible(False)
-            it["info"].setText(_("stopped (continues where it left off next time)") if e == "cancelled" else
-                               _("<span style='%s'>⚠ failed: %s</span>") % (_c("danger_text"), e))
-            it["cb"].setChecked(True)
+        def end(error=None):
+            self.active.pop(key, None)
+            self._tell(key)
+            it = self.row(key)
+            if error is not None:
+                self.failed[key] = (_("stopped (continues where it left off next time)") if error == "cancelled" else
+                                    _("<span style='%s'>⚠ failed: %s</span>") % (_c("danger_text"), html.escape(error)))
+            elif it is not None:
+                it["installed"] = True
+            self._draw(key)
             self.next_item()
         job.progress.connect(prog)
-        job.finished_ok.connect(ok)
-        job.failed.connect(bad)
+        job.finished_ok.connect(lambda _r: end())
+        job.failed.connect(end)
         self.job = job
         _JOBS[:] = [j for j in _JOBS if j.isRunning()] + [job]
         job.start()
 
     def finish_all(self):
         self.job = None
-        self.stop_btn.setVisible(False)
-        for it in self.items:
-            it["cb"].setEnabled(not it["installed"])
-            if it["installed"]:
-                it["cb"].setChecked(False)
-        left = self.selected()
+        self.stop_btn.hide()
+        bad = [k for k in self.failed if self.row(k) is not None and self.row(k)["cb"].isChecked()]
         self.status.setText(_("Stopped.") if self.cancelled else
-                            _("Some downloads failed; press Download selected to try again.") if left else
+                            _("Some downloads failed; press Download selected to try again.") if bad else
                             _("All downloads are done."))
         self.update_total()
-        self.completeChanged.emit()
-        go_on, self.continue_after = self.continue_after and not self.cancelled and not left, False
-        if go_on and self.wizard() is not None and self.wizard().currentPage() is self:
-            QTimer.singleShot(300, self.wizard().next)
+        go_on, self.continue_after = self.continue_after and not self.cancelled and not self.selected(), False
+        if self.wiz.finished_open:
+            self._say_done(bad)
+        elif go_on and self.wiz.currentPage() is self:
+            QTimer.singleShot(300, lambda: self.wiz.currentPage() is self and self.wiz.next())
 
-    def isComplete(self):
-        return not self.running()
+    def _say_done(self, bad):
+        """The setup was finished before its downloads: lenslate's window says how they ended."""
+        if self.wiz in _KEPT:
+            _KEPT.remove(self.wiz)
+        win = self.wiz.window_tasks
+        if win is None or self.cancelled:
+            return
+        if bad:
+            win.error(_("A download failed: %s. Try again on the Downloads page.") % "; ".join(
+                "%s: %s" % (self.row(k)["title"], re.sub("<[^>]*>", "", self.failed[k])) for k in bad))
+        elif self.wiz.keys.measure.isChecked():
+            win.say(_("The setup's downloads are done. Help > Measure this PC's speed shows real numbers for this PC."))
+        else:
+            win.say(_("The setup's downloads are done."))
 
     def validatePage(self):
-        if self.running():
-            return False
-        if self.selected():          # Next = download what is ticked, then go on by itself
+        if self.selected():          # Next = download what is ticked; the next Next goes on, or it does by itself
             self.start(continue_after=True)
             return False
+        if self.running():
+            self.continue_after = False
+            return True
         if not self.has_translator() and not self.warned:
             self.warned = True
             self.status.setText(_("<span style='%s'>⚠ Nothing is ticked or installed that can translate your "
@@ -679,30 +798,63 @@ class DownloadsPage(QWizardPage):
         return True
 
     def has_translator(self):
-        """A translator for the chosen languages is installed: a processor one, or the preset's language model."""
+        """A translator for the chosen languages is installed: a processor one, or the quality's language model."""
         import models
         src, tgt = self.wiz.sources(), self.wiz.target()
         names = [m for m in hwcheck.language_models(src, tgt, "mt") if m]
-        names += hwcheck.preset_needs(self.wiz.preset(), src, tgt, llm=self.wiz.llm())["models"]
+        names += hwcheck.preset_needs(self.wiz.choice(), src, tgt, llm=self.wiz.llm())["models"]
         return any(models.BY_NAME[n].installed(wait=True) for n in names if n in models.BY_NAME)
 
 
-# ------------------------------------------------------------------------------------------------------- 4. done
-class DonePage(QWizardPage):
+# ------------------------------------------------------------------------------------------------ 5. shortcuts
+class KeysPage(Step):
+    """The four hotkeys, each with a Test: the key is pressed as in a game, and lights up here (keytest.py)."""
+
+    WAIT_MS = 20000
+
     def __init__(self, wiz):
-        super().__init__()
-        self.wiz = wiz
+        super().__init__(wiz, 5, N_("Shortcuts"))
         self._asked = False
-        self.setTitle(_("Ready"))
-        self.setSubTitle(_("lenslate is set up. Here is how to use it."))
-        self.lay = QVBoxLayout(self)
-        self.text = _label(_(""))
-        self.lay.addWidget(self.text)
+        self.desk = hotkeys.desktop()
+        lay = scrolled(self)
+        lay.addWidget(_label(_("These keys work while you play, also in full screen. Press Test, then the key.")))
+        self.grid = QGridLayout()
+        self.grid.setHorizontalSpacing(12)
+        self.grid.setVerticalSpacing(6)
+        self.grid.setColumnStretch(3, 1)
+        self.rows = {}
+        for i, (action, _what) in enumerate(hotkeys.ACTIONS):
+            key, state, test = QLabel(), QLabel(), set_role(QPushButton(_("Test")), "secondary")
+            wiz.explain(test, "Press the key after this: it lights up here and does nothing else. Shows whether your "
+                        "desktop passes the key on to lenslate.")
+            test.clicked.connect(lambda _c=False, a=action: self.test(a))
+            for col, w in enumerate((QLabel(_(shortcutsdialog.LABELS[action])), key, test, state)):
+                self.grid.addWidget(w, i, col, Qt.AlignLeft | Qt.AlignVCenter)
+            self.rows[action] = {"key": key, "test": test, "state": state}
+        lay.addLayout(self.grid)
+        self.change = set_role(QPushButton(_("Change keys…")), "secondary")
+        wiz.explain(self.change, "See and change the hotkeys. lenslate checks that a key is free before it uses it.")
+        self.change.clicked.connect(self.change_keys)
+        lay.addWidget(self.change, 0, Qt.AlignLeft)
+        self.by_hand = _label("")
+        lay.addWidget(self.by_hand)
+        self.paste = QPlainTextEdit()
+        self.paste.setReadOnly(True)
+        self.paste.setLineWrapMode(QPlainTextEdit.NoWrap)
+        self.paste.setFixedHeight(110)
+        self.paste.setAccessibleName(_("Lines for your desktop's settings"))
+        lay.addWidget(self.paste)
+        self.copy_btn = set_role(QPushButton(_("Copy")), "secondary")
+        self.copy_btn.clicked.connect(lambda: QApplication.clipboard().setText(self.paste.toPlainText()))
+        lay.addWidget(self.copy_btn, 0, Qt.AlignLeft)
+        lay.addSpacing(6)
+        self.text = set_role(_label(""), "message", kind="info")
+        lay.addWidget(self.text)
         self.measure = QCheckBox(_("Measure this PC's speed now (about 15-40 seconds)"))
         wiz.explain(self.measure, "Reads and translates a sample dialogue box with each installed method, so the "
                     "Quality settings can show real numbers for your processor and graphics card. The processor is busy "
                     "for a moment.")
-        self.lay.addWidget(self.measure)
+        lay.addWidget(self.measure)
         import appmenu
         # the AppImage adds nothing to the app menu by itself (install.sh makes its own entry)
         self.menu = QCheckBox(_("Add lenslate to the app menu"))
@@ -710,37 +862,92 @@ class DonePage(QWizardPage):
         self.menu.setVisible(bool(appmenu.appimage()) and appmenu.state() is None)
         wiz.explain(self.menu, "Puts lenslate in your desktop's app menu, with its icon. The entry starts this "
                     "AppImage file where it is now: after moving the file, add it again (Settings > System).")
-        self.lay.addWidget(self.menu)
-        keys = set_role(QPushButton(_("Keyboard shortcuts…")), "secondary")
-        wiz.explain(keys, "See and change the four hotkeys. lenslate checks that a key is free before it uses it.")
-        keys.clicked.connect(lambda: (shortcutsdialog.ShortcutsDialog(self).exec(), self.initializePage()))
-        keys.setMaximumWidth(max(220, keys.sizeHint().width()))
-        self.lay.addWidget(keys)
-        self.lay.addStretch(1)
-        self.lay.addWidget(help_bar(self))
+        lay.addWidget(self.menu)
+        lay.addStretch(1)
+        self.waiting = None
+        self.listener = keytest.Listener(self)
+        self.listener.pressed.connect(self.pressed)
+        self.wait = QTimer(self, singleShot=True, interval=self.WAIT_MS)
+        self.wait.timeout.connect(self.nothing_came)
 
     def initializePage(self):
         import bench
-        p = cfgmod.PRESETS[self.wiz.preset()]
-        self.text.setText(
-            _("<p>Graphics card use: <b>%s</b> · translating %s into <b>%s</b>.</p><p><b>How to use it:</b> "
-              "lenslate's window opens next. Its Play page has:</p><ul><li><b>Choose area</b>: click your game "
-              "to translate all of it, or drag a box around just the text</li><li><b>Translate now</b>: "
-              "translate that area again</li><li><b>Auto</b>: new text is translated as it "
-              "appears</li><li><b>Show boxes</b>: show or hide the translations</li></ul><p>The same four have "
-              "keyboard shortcuts for use inside a game: %s (the Keyboard shortcuts button below changes them). "
-              "The Quality choice in the window picks Quick, Balanced or Detailed; the Settings page has "
-              "everything else, with a search box.</p>")
-            % (_(p["label"]), " / ".join(_(langs.ALL_SOURCES[c]) for c in sorted(langs.sources(self.wiz.sources()))),
-               self.wiz.target(), ", ".join(k for k in shortcutsdialog.keys_now().values() if k) or _("none set yet")))
-        if not self._asked:   # drawn again after the shortcuts dialog: your choice stays
+        self.show_keys()
+        if not self._asked:   # shown again: your choice stays
             self.measure.setChecked(bench.load() is None)
             self._asked = True
+
+    def show_keys(self):
+        self.stop()
+        keys = shortcutsdialog.keys_now(self.desk)
+        for action, r in self.rows.items():
+            k = keys.get(action)
+            r["key"].setText("<b>%s</b>" % k if k else _("no key"))
+            r["test"].setEnabled(bool(k))
+            self._state(action, "")
+        by_hand = not hotkeys.writable(self.desk)
+        none = not any(keys.get(a) for a in self.rows)
+        self.by_hand.setText(_("lenslate cannot add keys on this desktop itself. Paste these lines where the first line "
+                               "says, then test the keys.") if by_hand else
+                             _("No key is set yet: press Change keys…, then Save."))
+        self.by_hand.setVisible(by_hand or none)
+        self.paste.setVisible(by_hand)
+        self.copy_btn.setVisible(by_hand)
+        if by_hand:
+            text = []
+            for head, body in hotkeys.lines(self.desk, keys={a: k for a, k in keys.items() if k} or None):
+                text += [head] + list(body)
+            self.paste.setPlainText("\n".join(text))
+        self.text.setText(_("<b>Try it:</b> press Finish, open your game, press %s and click the game's window. The other "
+                            "buttons are on the Play page of lenslate's window.") % (keys.get("select") or _("Choose area")))
+
+    def change_keys(self):
+        self.stop()
+        shortcutsdialog.ShortcutsDialog(self).exec()
+        self.show_keys()
+
+    def _state(self, action, kind, text=""):
+        lab = self.rows[action]["state"]
+        lab.setText(text)
+        set_role(lab, "chip" if kind else "", kind=kind)
+        lab.setVisible(bool(kind))
+
+    def test(self, action):
+        if self.waiting is not None:
+            self._state(self.waiting, "")
+        self.waiting = action
+        self._state(action, "accent", _("Press the key now…"))
+        self.listener.start()
+        self.wait.start()
+
+    def pressed(self, action):
+        if action in self.rows:
+            self._state(action, "success", _("✓ Works"))
+        if action == self.waiting:
+            self.waiting = None
+            self.stop()
+
+    def nothing_came(self):
+        action = self.waiting
+        self.stop()
+        if action is not None:
+            self._state(action, "warning", _("Nothing arrived: look at the key in your desktop's settings"))
+
+    def stop(self):
+        """No test any more: the keys do their work again."""
+        self.wait.stop()
+        self.listener.stop()
+        if self.waiting is not None:
+            self._state(self.waiting, "")
+            self.waiting = None
+
+    def hideEvent(self, ev):
+        super().hideEvent(ev)
+        self.stop()
 
 
 def run(parent=None):
     """Show the setup window; returns (accepted, measure_now)."""
-    from PySide6.QtWidgets import QApplication
     app = QApplication.instance()
     if app is not None and not app.styleSheet():    # started on its own (`lenslate setup`), not from the window
         theme.install(app)
