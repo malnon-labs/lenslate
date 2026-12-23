@@ -13,7 +13,8 @@ import cardtext
 import plat
 
 # a language code per script/target for the voice: spd-say and espeak-ng both take "-l / -v <code>"
-TARGET_VOICE = {"English": "en", "Spanish": "es", "Portuguese (Brazil)": "pt-br", "Chinese (Simplified)": "zh"}
+TARGET_VOICE = {"English": "en", "Spanish": "es", "Portuguese (Brazil)": "pt-br", "Chinese (Simplified)": "zh",
+                "Japanese": "ja", "Korean": "ko", "Russian": "ru"}
 
 
 # the daemon's debug recording: called with what was spoken, by which voice, and how it went (None: not recording)
@@ -43,7 +44,9 @@ def source_voice(text):
         return "ru"
     if langs.HAN.search(text):
         return "zh"
-    return "en"
+    import config as cfgmod
+    enabled = langs.sources(cfgmod.get("translator.sources"))
+    return next((TARGET_VOICE[n] for c, n in langs.LATIN_ALONE.items() if c in enabled), "en")
 
 
 # Windows' own voices, through .NET. The text comes in the environment, so nothing read off the screen is ever part of

@@ -39,15 +39,15 @@ Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [CustomMessages]
 en.AtLogin=Start lenslate with Windows (in the tray)
-pt.AtLogin=Iniciar o lenslate com o Windows (na bandeja)
-ja.AtLogin=Windows の起動時に lenslate を開始する（トレイに常駐）
-ko.AtLogin=Windows와 함께 lenslate 시작(트레이)
-ru.AtLogin=Запускать lenslate вместе с Windows (в трее)
+pt.AtLogin=Iniciar o lenslate com o Windows (minimizado na bandeja)
+ja.AtLogin=Windows の起動時に lenslate を自動起動する（トレイに常駐）
+ko.AtLogin=Windows 시작 시 lenslate 자동 실행(트레이로 시작)
+ru.AtLogin=Запускать lenslate при входе в Windows (свёрнутым в трей)
 en.RemoveData=Also delete lenslate's settings, saved translations and downloaded models?%n%nChoose No to keep them for a later install.
 pt.RemoveData=Excluir também as configurações, as traduções salvas e os modelos baixados do lenslate?%n%nEscolha Não para mantê-los para uma instalação futura.
-ja.RemoveData=lenslate の設定、保存した翻訳、ダウンロードしたモデルも削除しますか？%n%n「いいえ」を選ぶと、次のインストールのために残します。
+ja.RemoveData=lenslate の設定、保存した翻訳、ダウンロードしたモデルも削除しますか？%n%n「いいえ」を選ぶと、次にインストールするときのために残しておきます。
 ko.RemoveData=lenslate의 설정, 저장된 번역, 다운로드한 모델도 삭제할까요?%n%n아니요를 선택하면 나중에 다시 설치할 때를 위해 남겨 둡니다.
-ru.RemoveData=Удалить также настройки lenslate, сохранённые переводы и скачанные модели?%n%nВыберите «Нет», чтобы оставить их для следующей установки.
+ru.RemoveData=Удалить также настройки lenslate, сохранённые переводы и скачанные модели?%n%nНажмите «Нет», чтобы сохранить их для следующей установки.
 en.NotEmpty=This folder already has other files in "app", "python" or "hf". Please choose an empty folder.
 pt.NotEmpty=Esta pasta já tem outros arquivos em "app", "python" ou "hf". Escolha uma pasta vazia.
 ja.NotEmpty=このフォルダーの「app」「python」「hf」には別のファイルがあります。空のフォルダーを選んでください。

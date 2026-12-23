@@ -244,7 +244,7 @@ def _xunity_languages():
     import langs
     target = langs.target_code(cfgmod.get("translator.language"))
     chosen = langs.sources(cfgmod.get("translator.sources"))
-    source = next((c for c in ("ja", "zh", "ko", "ru", "en") if c in chosen and c != target), "ja")
+    source = next((c for c in ("ja", "zh", "ko", "ru", "es", "pt", "en") if c in chosen and c != target), "ja")
     return XUNITY_CODES.get(source, source), XUNITY_CODES.get(target, target)
 
 

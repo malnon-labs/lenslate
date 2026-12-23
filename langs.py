@@ -1,24 +1,25 @@
 """Languages lenslate translates from (sources) and into (targets), and per-line language detection.
 
-Sources: Japanese, Chinese (Simplified + Traditional), English. Targets: English, Spanish, Portuguese (Brazil),
-Chinese (Simplified) (2026-11-10: Chinese and Brazilian players reading English games are the biggest audiences
-after English speakers).
+Any of them into any other (2026-12-23; before: into English, Spanish, Portuguese and Chinese only).
 A line's language is recognised from its script: kana -> Japanese; Chinese characters without kana -> Chinese;
-Latin letters -> English (Spanish/Portuguese lines also look Latin; they are only translated when English is a
-source and the target is not a Latin-script language the line could already be in - see wants()).
-Korean and Russian (2026-11-11) are sources of their own: each needs its own reader model (the main reader has
-no Hangul or Cyrillic), so they are chosen alone ("Korean only"), never part of Auto; English on the same screen
-is still read. Processor translators for them since 2026-11-18 (quickmt ko-en, ru-en: good on sentences, poor on lone
-words, so the seed packs carry the menus).
+Hangul -> Korean; Cyrillic -> Russian; Latin letters -> English, or Spanish / Portuguese when that is the language
+chosen (the letters are the same, so those two are never told apart from English line by line: see source_of).
+Korean, Russian, Spanish and Portuguese are chosen alone, never part of Auto: the first two need a reader model of
+their own (the main reader has no Hangul or Cyrillic; English on the same screen is still read), the other two the
+reader for Latin letters with accents. Lone words go wrong in the small processor translators, so the seed packs
+carry the menus.
 """
 import re
 import time
 
 SOURCES = {"ja": "Japanese", "zh": "Chinese", "en": "English"}          # "Auto": read by the main reader
 OWN_READER = {"ko": "Korean", "ru": "Russian"}                           # chosen alone: their own reader model
-ALL_SOURCES = dict(SOURCES, **OWN_READER)
-READER_OF = {"ko": "korean", "ru": "eslav"}                              # PaddleOCR reader family per language
-TARGETS = {"en": "English", "es": "Spanish", "pt": "Portuguese (Brazil)", "zh": "Chinese (Simplified)"}
+LATIN_ALONE = {"es": "Spanish", "pt": "Portuguese (Brazil)"}             # chosen alone: Latin letters, like English
+ALONE = dict(OWN_READER, **LATIN_ALONE)
+ALL_SOURCES = dict(SOURCES, **ALONE)
+READER_OF = {"ko": "korean", "ru": "eslav", "es": "latin", "pt": "latin"}   # PaddleOCR reader family per language
+TARGETS = {"en": "English", "es": "Spanish", "pt": "Portuguese (Brazil)", "zh": "Chinese (Simplified)",
+           "ja": "Japanese", "ko": "Korean", "ru": "Russian"}
 TARGET_CODES = {v.lower(): k for k, v in TARGETS.items()}
 TARGET_CODES.update({"portuguese": "pt", "brazilian portuguese": "pt", "chinese": "zh", "simplified chinese": "zh"})
 
@@ -77,6 +78,8 @@ def source_of(text, enabled):
     """The source language of a line. Kanji-only text: Chinese if it shows Chinese-only characters or grammar
     words, or is a long sentence; otherwise (short words like 戦闘, 休憩) the context above decides."""
     lang = detect(text)
+    if lang == "en":
+        return next((c for c in LATIN_ALONE if c in enabled), lang)
     if lang != "zh" or "ja" not in enabled:
         return lang
     if "zh" not in enabled:
@@ -100,9 +103,19 @@ def sources(setting):
     return {s.strip().lower() for s in setting.split(",") if s.strip().lower() in ALL_SOURCES}
 
 
+def together(codes):
+    """Can these languages be read at the same time? Japanese, Chinese and English in any mix; Korean or Russian
+    alone or with English; Spanish and Portuguese alone."""
+    codes = set(codes)
+    alone = codes & set(ALONE)
+    if not codes or not codes <= set(ALL_SOURCES) or len(alone) > 1:
+        return False
+    return not alone or codes == alone or (alone <= set(OWN_READER) and codes - alone == {"en"})
+
+
 def reader_script(setting):
-    """Which reader the OCR helper loads for a "Translate from" setting: "korean" / "eslav" when that language is
-    chosen (it also reads English), otherwise "cjk" (Japanese, Chinese, English)."""
+    """Which reader the OCR helper loads for a "Translate from" setting: "korean" / "eslav" / "latin" when a language
+    that needs it is chosen (they also read English), otherwise "cjk" (Japanese, Chinese, English)."""
     enabled = sources(setting)
     return next((READER_OF[c] for c in READER_OF if c in enabled), "cjk")
 
@@ -120,33 +133,36 @@ def wants(text, enabled, target):
     return True
 
 
+OWN_SCRIPT = {"ja": re.compile("[\u3040-\u30ff\uff66-\uff9f\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]"), "zh": HAN, "ko": HANGUL, "ru": CYRILLIC}
+
+
 def source_left(text, tr, lang, target="en"):
-    """Share of the translation still in the source script (0..1): a sign the model did not translate.
-    Into Chinese, Chinese characters are the target's own script: only kana left over (Japanese) counts."""
-    if target == "zh" and lang in ("ja", "en"):
-        letters = [c for c in tr if c.isalpha()]
-        if not HAN.search(tr) and (lang == "ja" or re.search(r"\b[a-z]{3,}", text)):
-            return 1.0   # no Chinese at all: not translated (a model answered in English) - a lone name may stay
-        if lang == "en" and not HAN.search(tr) and tr.strip().lower() == text.strip().lower() and re.search(r"[a-z]", text):
-            return 1.0   # the English came back unchanged ("Inventory" -> "Inventory"): not translated
-        if lang == "ja":
-            return sum(1 for c in letters if KANA.match(c)) / max(1, len(letters))
-        # English -> Chinese: Latin left over counts, except short game terms kept as they are (HP, MP, EXP, OK)
-        # and names written the same in the original
-        keep = {w for w in re.findall(r"[A-Za-z]+", text) if (w.isupper() and len(w) <= 4) or w[:1].isupper()}
-        left = sum(len(w) for w in re.findall(r"[A-Za-z]+", tr) if w not in keep)
-        return left / max(1, len(letters))
-    if lang in ("ja", "zh"):
-        letters = [c for c in tr if c.isalpha()]
-        return sum(1 for c in letters if CJK.match(c)) / max(1, len(letters))
-    if lang in ("ko", "ru"):
-        script = HANGUL if lang == "ko" else CYRILLIC
-        letters = [c for c in tr if c.isalpha()]
-        return sum(1 for c in letters if script.match(c)) / max(1, len(letters))
-    if lang == "en":   # Latin -> Latin: unchanged text means not translated
+    """Share of the translation still in the source language's script (0..1): a sign the model did not translate."""
+    letters = [c for c in tr if c.isalpha()]
+    count = max(1, len(letters))
+    same = tr.strip().lower() == text.strip().lower()
+    script, latin = OWN_SCRIPT.get(target), lang in ("en", "es", "pt")
+    if script is not None:
+        if not script.search(tr) and (not latin or re.search(r"\b[a-z]{3,}", text)):
+            return 1.0   # nothing in the target's script (a model answered in English) - a lone name may stay
+        if latin:
+            if not script.search(tr) and same and re.search(r"[a-z]", text):
+                return 1.0   # the English came back unchanged ("Inventory" -> "Inventory"): not translated
+            # Latin left over counts, except short game terms kept as they are (HP, MP, EXP, OK) and names written
+            # the same in the original
+            keep = {w for w in re.findall(r"[A-Za-z]+", text) if (w.isupper() and len(w) <= 4) or w[:1].isupper()}
+            return sum(len(w) for w in re.findall(r"[A-Za-z]+", tr) if w not in keep) / count
+        if (lang, target) == ("ja", "zh"):       # Chinese characters are both languages': only kana left over counts
+            return sum(1 for c in letters if KANA.match(c)) / count
+        if (lang, target) == ("zh", "ja"):       # (戦闘 may stay as it is; a sentence, or a character Japanese lacks, not)
+            left = chinese_only_chars(tr) or (len(HAN.findall(tr)) > 4 and not KANA.search(tr) and
+                                              (same or bool(ZH_MARKERS.search(tr))))
+            return 1.0 if left else 0.0
+    if lang in OWN_SCRIPT:
+        return sum(1 for c in letters if OWN_SCRIPT[lang].match(c)) / count
+    if latin:   # Latin -> Latin: unchanged text means not translated
         # except a single word, which may rightly stay the same in Spanish/Portuguese (Menu, Hotel, Normal, a name):
         # before, these were rejected and asked again on every refresh. Two words ("Load Game") are not let through.
-        same = tr.strip().lower() == text.strip().lower()
         return 1.0 if same and len(text) > 3 and len(text.split()) > 1 else 0.0
     return 0.0
 
@@ -160,8 +176,10 @@ def client_regex(enabled):
         parts.append("\\uac00-\\ud7af")
     if "ru" in enabled:
         parts.append("\\u0400-\\u04ff")
-    if "en" in enabled:
+    if "en" in enabled or enabled & set(LATIN_ALONE):
         parts.append("A-Za-z")
+    if enabled & set(LATIN_ALONE):
+        parts.append("\\u00c0-\\u024f")
     return "[" + "".join(parts) + "]" if parts else "[\\u3040-\\u30ff\\u3400-\\u9fff]"
 
 

@@ -251,13 +251,15 @@ class WelcomePage(Step):
 LANG_HELP = {
     "ja": N_("Japanese games, visual novels, manga, video subtitles."),
     "zh": N_("Chinese games and text, Simplified and Traditional characters."),
-    "en": N_("English games and text (useful when you translate into Spanish, Portuguese or Chinese)."),
+    "en": N_("English games and text."),
     "ko": N_("Korean. Read by its own reader model, so it goes together with English only (not with Japanese, "
              "Chinese or Russian). Its processor translator is literal and weak on lone words (menus come from a "
              "ready-made list); the language model translates it better."),
     "ru": N_("Russian. Read by its own reader model, so it goes together with English only (not with Japanese, "
              "Chinese or Korean). Its processor translator is literal and weak on lone words (menus come from a "
              "ready-made list); the language model translates it better."),
+    "es": N_("Spanish. Chosen alone: its letters are the same as English ones, so the two cannot be told apart."),
+    "pt": N_("Portuguese. Chosen alone: its letters are the same as English ones, so the two cannot be told apart."),
 }
 
 
@@ -283,13 +285,13 @@ class LanguagesPage(Step):
         from gui import FlowLayout
         col = QVBoxLayout()
         col.addWidget(QLabel(_("<b>Translate from</b>")))
-        # Korean and Russian have a text reader of their own: a choice between three, then ticks that never undo
+        # Korean and Russian have a text reader of their own, Spanish and Portuguese look like English: one choice, then ticks that never undo
         # each other (ticking Korean used to untick Japanese)
-        self.group = next((c for c in langs.OWN_READER if c in cur), "")
+        self.group = next((c for c in langs.ALONE if c in cur), "")
         self.groups, group = {}, QButtonGroup(self)
         holder = QWidget()
         row = FlowLayout(holder, hspacing=0, vspacing=6)
-        for code, name in [("", N_("Japanese, Chinese, English"))] + list(langs.OWN_READER.items()):
+        for code, name in [("", N_("Japanese, Chinese, English"))] + list(langs.ALONE.items()):
             b = QPushButton(_(name))
             b.setCheckable(True)
             b.setChecked(code == self.group)
@@ -310,10 +312,10 @@ class LanguagesPage(Step):
             cb.toggled.connect(lambda _on: self.refresh())
             self.boxes[code] = cb
             col.addWidget(cb)
-        self.same = set_role(_label(_("Text already in English is left as it is.")), "muted")
+        self.same = set_role(_label(""), "muted")
         col.addWidget(self.same)
-        col.addWidget(set_role(_label(_("Korean and Russian each need their own text reader, so they cannot be combined "
-                                      "with Japanese or Chinese. You can change this later.")), "muted"))
+        col.addWidget(set_role(_label(_("Languages with a button of their own cannot be read together with Japanese "
+                                      "or Chinese. You can change this later.")), "muted"))
         self.tgt = QComboBox()
         for c in cfgmod.BY_KEY["translator.language"].choices:   # shown translated, the value is kept as data
             self.tgt.addItem(_(c), c)
@@ -346,22 +348,31 @@ class LanguagesPage(Step):
         self.refresh()
 
     def codes(self):
-        """The languages that will be translated ("English" into English is nothing to do)."""
+        """The languages that will be translated (not the one translated into)."""
         tgt = langs.target_code(self.tgt.currentData())
+        if self.group in langs.LATIN_ALONE:
+            return [self.group] if self.group != tgt else []
         picked = {self.group} | {c for c, b in self.boxes.items() if b.isChecked() and (c == "en" or not self.group)}
-        return [c for c in langs.ALL_SOURCES if c in picked and not (c == "en" and tgt == "en")]
+        return [c for c in langs.ALL_SOURCES if c in picked and c != tgt]
 
     def refresh(self):
         import hwcheck
         import models
         tgt = self.tgt.currentData()
+        into = langs.target_code(tgt)
+        if self.group == into:             # the language chosen is now the one translated into
+            self.group = ""
+            self.groups[""].setChecked(True)
+        for c, b in self.groups.items():
+            b.setHidden(c == into)
+        theme.segment_row([b for c, b in self.groups.items() if c != into])
         for c, box in self.boxes.items():
-            box.setHidden(tgt == "English" if c == "en" else bool(self.group))
-        self.same.setHidden(tgt != "English")
+            box.setHidden(c == into or (self.group in langs.LATIN_ALONE if c == "en" else bool(self.group)))
+        self.same.setText(_("Text already in %s is left as it is.") % _(tgt))
+        self.same.setHidden(into not in self.boxes or bool(self.group) and into != "en")
         codes = self.codes()
         if not codes:
-            self.plan.setText(_("<span style='%s'>Tick at least one language%s.</span>") % (
-                _c("warning_text"), _(" other than English") if tgt == "English" else ""))
+            self.plan.setText(_("<span style='%s'>Tick at least one language.</span>") % _c("warning_text"))
         else:
             src = ",".join(codes)
             base = sorted((models.BY_NAME[m] for m in hwcheck.language_models(src, tgt) if m),

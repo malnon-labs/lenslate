@@ -201,7 +201,7 @@ def pick_llm(sources=None, target=None, info=None):
     Japanese is the only language to translate and the target is English (most natural dialogue in tests), and on
     every PC whose graphics card has no room for Gemma next to a game (or that has none): 0.6 GB of GPU memory,
     0.24 s a line on a GTX 1050, about 0.35 s on a processor, and close to Gemma in the 2026-12-16 test (chrF: ja-en
-    64 vs 65, ko-en 72 vs 75, en-es 85 vs 91; better for zh-en, ru-en and en-zh). Gemma 4 E2B otherwise, and always into
+    64 vs 65, ko-en 72 vs 75, en-es 85 vs 91; better for zh-en, ru-en and en-zh). Gemma 4 E2B otherwise, and always for
     Portuguese (PLaMo has none). Rules since 2026-11-13 and 2026-12-17."""
     import langs
     import models
@@ -209,7 +209,7 @@ def pick_llm(sources=None, target=None, info=None):
     tgt = langs.target_code(target or cfgmod.get("translator.language"))
     if tgt == "en" and src - {"en"} == {"ja"}:
         return "plamo-3-translate-0.8b", _("Japanese into English: the most natural dialogue, little GPU memory")
-    if tgt != "pt" and (cfgmod.get("translator.device") == "cpu"      # on the processor PLaMo is ~2x quicker too
+    if "pt" not in src | {tgt} and (cfgmod.get("translator.device") == "cpu"      # on the processor PLaMo is ~2x quicker too
                         or not fits_next_to_game(models.BY_NAME["gemma-4-e2b"].vram_gb, info)):
         return "plamo-3-translate-0.8b", _("the small model: little GPU memory, and quick even on a weaker PC")
     return "gemma-4-e2b", _("handles every language you chose")

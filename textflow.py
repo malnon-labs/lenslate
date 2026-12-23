@@ -197,9 +197,9 @@ class HelperClient:
 
     def read_lines(self, path, boxes):
         """Recognition of known line boxes (no detection): returns (lines, seconds).
-        Latin lines only need the slower full re-read when English is translated (a source, and not the target)."""
-        latin = "en" in langs.sources(cfgmod.get("translator.sources")) and \
-            langs.target_code(cfgmod.get("translator.language")) != "en"
+        Latin lines only need the slower full re-read when they are translated (a source, and not the target)."""
+        latin = bool((langs.sources(cfgmod.get("translator.sources")) & {"en", *langs.LATIN_ALONE})
+                     - {langs.target_code(cfgmod.get("translator.language"))})
         resp = self._call({"op": "read_lines", "path": path, "boxes": boxes, "latin_matters": latin})
         return resp["lines"], resp.get("secs", 0)
 
@@ -788,7 +788,7 @@ def tidy(src, tr):
         return tr
     s = src.strip()
     t = tr.strip()
-    if langs.HAN.search(t) and not langs.HAN.search(s):     # into Chinese from a language without Chinese characters
+    if langs.HAN.search(t) and not langs.HAN.search(s) and not langs.KANA.search(t):     # into Chinese from a language without Chinese characters
         if _ZH_WEB.match(t.strip()):
             return ""
         t = _ZH_CRUMB.sub("", t)
@@ -1138,7 +1138,7 @@ HY_PROMPT = ("Translate the following text into {lang}. Note that you should onl
              "without any additional explanation:\n\n{text}")
 
 
-PLAMO_TARGETS = {"en": "en", "es": "es", "zh": "zh-hans"}     # PLaMo 3 Translate has no Portuguese
+PLAMO_TARGETS = {"en": "en", "es": "es", "zh": "zh-hans", "ru": "ru", "ja": "ja", "ko": "ko"}     # (no Portuguese)
 _HINT_PAIR = re.compile(r"(?:: |, )(.+?) = (.+?)(?=, |\.$)")
 
 
@@ -1168,7 +1168,7 @@ def plamo_messages(lang, text, names, context=()):
         raise RuntimeError("PLaMo 3 Translate cannot translate into %s: choose another language model" % lang)
     head = ["[plamo-translate]", "target_lang=" + target]
     src = src_lang(text)
-    if src in ("ja", "en"):          # Chinese: left to the model (Simplified and Traditional are separate codes)
+    if src in PLAMO_TARGETS and src != "zh":          # Chinese: left to the model (Simplified and Traditional are separate codes)
         head.append("source_lang=" + src)
     for a, b in hint_pairs(names):
         if "\n" not in a + b and "=>" not in a + b:
@@ -1237,11 +1237,12 @@ ECHO = re.compile(r"reply with|translation only|native speaker|sentence type|fai
                   # "I'm sorry" alone is dialogue (ごめんな); only a refusal to do the job counts
                   r"(?:i['’]?m|i am) sorry\b[^.!?]{0,20}?(?:\bas an ai\b|\bi(?: ?can(?:not|['’]t)| can not|(?: am|['’]m) "
                   r"(?:unable|not able) to) (?:translate|assist|process|fulfil|help with (?:that|this) request|provide [^.!?]{0,20}?translation))|"
-                  r"por favor,? (?:proporciona|forne[çc]a|envie|env[ií]a)", re.I)
+                  r"por favor,? (?:proporciona|forne[çc]a|envie|env[ií]a)|"
+                  r"пожалуйста,? (?:предоставьте|укажите|введите|отправьте)|翻訳する(?:テキスト|文章)を|번역할 (?:텍스트|문장|내용)", re.I)
 
 
 _THINK = re.compile(r"<think>.*?(</think>|$)", re.S | re.I)
-_LABEL = re.compile(r"^\s*(translation|translated text|english|spanish|portuguese|chinese|español|português|译文|翻译)"
+_LABEL = re.compile(r"^\s*(translation|translated text|english|spanish|portuguese|chinese|russian|japanese|korean|español|português|译文|翻译|перевод|翻訳|訳|번역)"
                     r"\s*[:：]\s*", re.I)
 _NOTE = re.compile(r"\s*[(（]\s*(note|translator'?s note|nota|注)\s*[:：].*?[)）]\s*$", re.I | re.S)
 _QUOTES = {'"': '"', "“": "”", "「": "」", "『": "』", "'": "'"}
@@ -1676,7 +1677,9 @@ LEGACY_MODEL = "qwen3-vl:4b-instruct"   # its translations live in the plain tra
 MT_PAIRS = {("ja", "en"): "quickmt-ja-en", ("zh", "en"): "quickmt-zh-en",
             ("ko", "en"): "quickmt-ko-en", ("ru", "en"): "quickmt-ru-en",   # (2026-11-18: sentences good, lone words
                                                                             # weak: the ko-en / ru-en seed packs)
-            ("en", "es"): "quickmt-en-es", ("en", "pt"): "opus-en-ptbr", ("en", "zh"): "quickmt-en-zh"}   # quickmt-en-pt writes European Portuguese
+            ("en", "es"): "quickmt-en-es", ("en", "pt"): "opus-en-ptbr", ("en", "zh"): "quickmt-en-zh",
+            ("en", "ru"): "quickmt-en-ru", ("en", "ja"): "quickmt-en-ja", ("en", "ko"): "quickmt-en-ko",
+            ("es", "en"): "quickmt-es-en", ("pt", "en"): "quickmt-pt-en"}   # quickmt-en-pt writes European Portuguese
 MT_TARGET_TAGS = {"opus-en-ptbr": ">>pob<<"}
 
 
@@ -1765,7 +1768,7 @@ class Translator:
         if self.kind not in ("mt", "sugoi"):
             return None
         srcs = langs.sources(cfgmod.get("translator.sources")) - {self.target}
-        src = next((c for c in ("ja", "zh", "ko", "ru", "en") if c in srcs), "ja")
+        src = next((c for c in ("ja", "zh", "ko", "ru", "es", "pt", "en") if c in srcs), "ja")
         hops = [h for h in self._route(src) if h]
         return self._client(hops[0]) if hops else None
 

@@ -6,14 +6,13 @@ const chips = [...document.querySelectorAll("#sources input")];
 const fields = ["language", "reading", "translator", "style"];
 let settings = {}, tabId = null, state = {};
 
-// Korean and Russian each have their own reader model: they can be combined with English only
+// Korean and Russian each have their own reader model: they can be combined with English only. Spanish and Portuguese
+// have the same letters as English: chosen alone (lenslate's langs.together)
 function exclude(box) {
-  const own = ["ko", "ru"];
-  if (!box.checked || box.value === "en") return;
-  for (const c of chips) {
-    if (c === box || c.value === "en") continue;
-    if (own.includes(box.value) || own.includes(c.value)) c.checked = false;
-  }
+  const own = ["ko", "ru"], alone = ["es", "pt"];
+  const clash = (a, b) => alone.includes(a) || alone.includes(b) || (own.includes(a) && b !== "en") || (own.includes(b) && a !== "en");
+  if (!box.checked) return;
+  for (const c of chips) if (c !== box && clash(box.value, c.value)) c.checked = false;
 }
 
 function save() {

@@ -1,0 +1,668 @@
+# lenslate seed pack: Spanish -> English
+# Common game menu / UI lines with their usual translation. Whole lines only. Made from en-es.tsv, the other way round.
+# Format: original<TAB>translation. Your own pack: ~/.local/share/lenslate/seeds/es-en.tsv (wins over this one).
+
+Nueva partida	New Game
+Continuar	Continue
+Cargar partida	Load Game
+Cargar	Load
+Guardar partida	Save Game
+Guardar	Save
+Guardado rápido	Quick Save
+Carga rápida	Quick Load
+Guardado automático	Autosave
+Ranura de guardado	Save Slot
+Ranura vacía	Empty Slot
+Vacío	Empty
+Sin datos	No Data
+Borrar partida	Delete Save
+Sobrescribir	Overwrite
+Empezar	Start
+Empezar partida	Start Game
+Jugar	Play
+Reanudar	Resume
+Reanudar partida	Resume Game
+Opciones	Options
+Ajustes	Settings
+Preferencias	Preferences
+Configuración	Config
+Extras	Extras
+Galería	Gallery
+Galería de CG	CG Gallery
+Sala de música	Music Room
+Repetir escena	Scene Replay
+Repetir	Replay
+Créditos	Credits
+Salir	Exit
+Salir del juego	Quit Game
+Salir al escritorio	Exit to Desktop
+Menú principal	Main Menu
+Volver al menú principal	Return to Main Menu
+Volver a la pantalla de título	Return to Title
+Pantalla de título	Title Screen
+Ir al título	To Title
+Título	Title
+Pulsa Start	Press Start
+Pulsa cualquier tecla	Press Any Key
+Pulsa cualquier tecla para continuar	Press any key to continue
+Pulsa cualquier botón	Press any button
+Haz clic para continuar	Click to continue
+Un jugador	Single Player
+Multijugador	Multiplayer
+En línea	Online
+Sin conexión	Offline
+Cooperativo	Co-op
+Campaña	Campaign
+Historia	Story
+Modo historia	Story Mode
+Juego libre	Free Play
+Arcade	Arcade
+Tutorial	Tutorial
+Entrenamiento	Training
+Práctica	Practice
+Desafío	Challenge
+Desafíos	Challenges
+Logros	Achievements
+Logro desbloqueado	Achievement Unlocked
+Clasificación	Leaderboard
+Clasificaciones	Leaderboards
+Estadísticas	Statistics
+Atributos	Stats
+Perfil	Profile
+Mods	Mods
+Ayuda	Help
+Cómo jugar	How to Play
+Controles	Controls
+Idioma	Language
+Versión	Version
+Aceptar	OK
+Cancelar	Cancel
+Sí	Yes
+No	No
+Confirmar	Confirm
+Rechazar	Decline
+Aplicar	Apply
+Volver	Back
+Siguiente	Next
+Anterior	Previous
+Cerrar	Close
+Hecho	Done
+Terminar	Finish
+Saltar	Skip
+Reintentar	Retry
+Intentar de nuevo	Try Again
+Reiniciar	Restart
+Reiniciar nivel	Restart Level
+Restablecer	Reset
+Restablecer valores predeterminados	Reset to Default
+Restaurar valores predeterminados	Restore Defaults
+Predeterminado	Default
+Valores predeterminados	Defaults
+Seleccionar	Select
+Elegir	Choose
+Cambiar	Change
+Editar	Edit
+Borrar	Delete
+Quitar	Remove
+Añadir	Add
+Crear	Create
+Renombrar	Rename
+Copiar	Copy
+Pegar	Paste
+Deshacer	Undo
+Rehacer	Redo
+Buscar	Search
+Filtrar	Filter
+Ordenar	Sort
+Ordenar por	Sort by
+Todos	All
+Ninguno	None
+Otros	Other
+Más	More
+Menos	Less
+Detalles	Details
+Información	Info
+Advertencia	Warning
+Error	Error
+Aviso	Notice
+Cargando	Loading
+Guardando	Saving
+Espera, por favor	Please wait
+Conectando	Connecting
+En pausa	Paused
+Pausa	Pause
+Juego en pausa	Game Paused
+Activado	On
+Desactivado	Off
+Activar	Enable
+Desactivar	Disable
+Mostrar	Show
+Ocultar	Hide
+Abrir	Open
+Bloqueado	Locked
+Desbloqueado	Unlocked
+Nuevo	New
+Próximamente	Coming Soon
+¿Estás seguro?	Are you sure?
+¿Seguro que quieres salir?	Are you sure you want to quit?
+¿Seguro que quieres salir del juego?	Are you sure you want to quit the game?
+¿Seguro que quieres borrar esta partida?	Are you sure you want to delete this save?
+¿Seguro que quieres sobrescribir esta partida?	Are you sure you want to overwrite this save?
+¿Volver a la pantalla de título?	Return to the title screen?
+Se perderá todo el progreso no guardado.	Any unsaved progress will be lost.
+Se perderá el progreso no guardado.	Unsaved progress will be lost.
+Partida guardada.	Game saved.
+Partida guardada	Game Saved
+Guardado	Saved
+Guardado completado.	Save complete.
+Carga completada.	Load complete.
+Error al guardar.	Save failed.
+¿Quieres guardar?	Do you want to save?
+¿Guardar los cambios?	Save changes?
+¿Aplicar los cambios?	Apply changes?
+¿Mantener esta configuración?	Keep these settings?
+Gráficos	Graphics
+Vídeo	Video
+Pantalla	Display
+Resolución	Resolution
+Pantalla completa	Fullscreen
+Ventana	Windowed
+Modo de ventana	Window Mode
+Sin bordes	Borderless
+Ventana sin bordes	Borderless Window
+Modo de pantalla	Display Mode
+V-Sync	V-Sync
+Sincronización vertical	Vertical Sync
+Velocidad de fotogramas	Frame Rate
+Límite de fotogramas	Frame Rate Limit
+FPS máximos	Max FPS
+Mostrar FPS	Show FPS
+Brillo	Brightness
+Contraste	Contrast
+Gamma	Gamma
+Calidad	Quality
+Calidad gráfica	Graphics Quality
+Calidad de texturas	Texture Quality
+Calidad de sombras	Shadow Quality
+Sombras	Shadows
+Texturas	Textures
+Antialiasing	Anti-Aliasing
+Filtrado anisotrópico	Anisotropic Filtering
+Oclusión ambiental	Ambient Occlusion
+Desenfoque de movimiento	Motion Blur
+Profundidad de campo	Depth of Field
+Resplandor	Bloom
+Grano de película	Film Grain
+Aberración cromática	Chromatic Aberration
+Destello de lente	Lens Flare
+Campo de visión	Field of View
+Escala de renderizado	Render Scale
+Distancia de renderizado	Render Distance
+Distancia de visión	View Distance
+Distancia de dibujado	Draw Distance
+Efectos	Effects
+Calidad de efectos	Effects Quality
+Posprocesado	Post Processing
+Iluminación	Lighting
+Calidad de iluminación	Lighting Quality
+Reflejos	Reflections
+Partículas	Particles
+Vegetación	Foliage
+Bajo	Low
+Medio	Medium
+Alto	High
+Muy alto	Very High
+Ultra	Ultra
+Muy bajo	Very Low
+Épico	Epic
+Personalizado	Custom
+Automático	Auto
+Monitor	Monitor
+Relación de aspecto	Aspect Ratio
+Frecuencia de actualización	Refresh Rate
+HDR	HDR
+Subtítulos	Subtitles
+Tamaño de subtítulos	Subtitle Size
+Tamaño del texto	Text Size
+Tamaño de fuente	Font Size
+Modo daltónico	Colorblind Mode
+Accesibilidad	Accessibility
+Interfaz	Interface
+Interfaz de usuario	User Interface
+Escala de la interfaz	UI Scale
+HUD	HUD
+Mostrar HUD	Show HUD
+Vibración de cámara	Camera Shake
+Vibración de pantalla	Screen Shake
+Audio	Audio
+Sonido	Sound
+Volumen	Volume
+Volumen general	Master Volume
+Música	Music
+Volumen de la música	Music Volume
+Música de fondo	BGM
+Volumen de la música de fondo	BGM Volume
+Efectos de sonido	Sound Effects
+Volumen de efectos	SFX Volume
+Voz	Voice
+Voces	Voices
+Volumen de voces	Voice Volume
+Volumen de diálogos	Dialogue Volume
+Ambiente	Ambient
+Silenciar	Mute
+Silenciar todo	Mute All
+Silenciar en segundo plano	Mute when unfocused
+Altavoz	Speaker
+Auriculares	Headphones
+Micrófono	Microphone
+Chat de voz	Voice Chat
+Idioma del audio	Audio Language
+Idioma del texto	Text Language
+Jugabilidad	Gameplay
+Juego	Game
+General	General
+Dificultad	Difficulty
+Fácil	Easy
+Normal	Normal
+Difícil	Hard
+Muy difícil	Very Hard
+Pesadilla	Nightmare
+Casual	Casual
+Velocidad del texto	Text Speed
+Velocidad de los mensajes	Message Speed
+Modo automático	Auto Mode
+Velocidad automática	Auto Speed
+Avance automático	Auto-Forward
+Tiempo de avance automático	Auto Forward Time
+Modo de salto	Skip Mode
+Saltar texto no leído	Skip Unread Text
+Saltar texto leído	Skip Read Text
+Saltar todo	Skip All
+Texto no leído	Unread Text
+Opacidad de la ventana	Window Opacity
+Ventana de texto	Text Window
+Ventana de mensajes	Message Window
+Ocultar ventana	Hide Window
+Historial	Backlog
+Registro	Log
+Retroceder	Rollback
+Avance rápido	Fast Forward
+Teclado	Keyboard
+Ratón	Mouse
+Mando	Gamepad
+Teclado y ratón	Keyboard and Mouse
+Asignación de teclas	Key Bindings
+Configurar teclas	Key Config
+Sensibilidad del ratón	Mouse Sensitivity
+Sensibilidad	Sensitivity
+Invertir eje Y	Invert Y Axis
+Invertir ratón	Invert Mouse
+Vibración	Vibration
+Zona muerta	Dead Zone
+Asistencia de apuntado	Aim Assist
+Alternar	Toggle
+Mantener	Hold
+Alternar agacharse	Toggle Crouch
+Alternar esprint	Toggle Sprint
+Pulsa una tecla	Press a key
+Sin asignar	Unbound
+Inventario	Inventory
+Objetos	Items
+Objeto	Item
+Objetos clave	Key Items
+Equipo	Equipment
+Equipar	Equip
+Desequipar	Unequip
+Equipado	Equipped
+Usar	Use
+Soltar	Drop
+Descartar	Discard
+Lanzar	Throw
+Recoger	Pick Up
+Tomar	Take
+Tomar todo	Take All
+Saquear	Loot
+Examinar	Examine
+Inspeccionar	Inspect
+Interactuar	Interact
+Hablar	Talk
+Habilidades	Skills
+Habilidad	Skill
+Magia	Magic
+Hechizos	Spells
+Estado	Status
+Personaje	Character
+Personajes	Characters
+Atributos del personaje	Character Stats
+Selección de personaje	Character Select
+Seleccionar personaje	Select Character
+Elegir personaje	Choose Character
+Información del personaje	Character Info
+Estadísticas de la partida	Run Stats
+Estadísticas del jugador	Player Stats
+Estadísticas del juego	Game Stats
+Grupo	Party
+Formación	Formation
+Mapa	Map
+Mapa del mundo	World Map
+Misiones	Quests
+Misión	Quest
+Diario de misiones	Quest Log
+Diario	Journal
+Objetivos	Objectives
+Objetivo	Objective
+Misión principal	Main Quest
+Misión secundaria	Side Quest
+Misiones secundarias	Side Quests
+Misión completada	Quest Complete
+Misión fallida	Quest Failed
+Nueva misión	New Quest
+Recompensas	Rewards
+Recompensa	Reward
+Fabricación	Crafting
+Fabricar	Craft
+Recetas	Recipes
+Materiales	Materials
+Tienda	Shop
+Comprar	Buy
+Vender	Sell
+Comerciar	Trade
+Precio	Price
+Oro	Gold
+Dinero	Money
+No tienes suficiente dinero	Not enough money
+No tienes suficiente oro	Not enough gold
+Cantidad	Quantity
+En posesión	Owned
+Arma	Weapon
+Armas	Weapons
+Armadura	Armor
+Escudo	Shield
+Casco	Helmet
+Cabeza	Head
+Cuerpo	Body
+Manos	Hands
+Piernas	Legs
+Pies	Feet
+Accesorio	Accessory
+Accesorios	Accessories
+Consumibles	Consumables
+Poción	Potion
+Pociones	Potions
+Poción curativa	Healing Potion
+Poción de salud	Health Potion
+Poción de maná	Mana Potion
+Comida	Food
+Munición	Ammo
+Nivel	Level
+Subes de nivel	Level Up
+¡Subes de nivel!	Level Up!
+Experiencia	Experience
+EXP	EXP
+PX	XP
+PV	HP
+PM	MP
+Salud	Health
+Maná	Mana
+Aguante	Stamina
+Energía	Energy
+Hambre	Hunger
+Sed	Thirst
+Ataque	Attack
+Defensa	Defense
+Fuerza	Strength
+Destreza	Dexterity
+Agilidad	Agility
+Inteligencia	Intelligence
+Sabiduría	Wisdom
+Vitalidad	Vitality
+Constitución	Constitution
+Carisma	Charisma
+Suerte	Luck
+Velocidad	Speed
+Precisión	Accuracy
+Evasión	Evasion
+Crítico	Critical
+Golpe crítico	Critical Hit
+¡Golpe crítico!	Critical Hit!
+Daño	Damage
+Ataque mágico	Magic Attack
+Defensa mágica	Magic Defense
+Resistencia	Resistance
+Peso	Weight
+Durabilidad	Durability
+Rareza	Rarity
+Común	Common
+Poco común	Uncommon
+Raro	Rare
+Legendario	Legendary
+Único	Unique
+Puntos de habilidad	Skill Points
+Árbol de habilidades	Skill Tree
+Mejorar	Upgrade
+Mejoras	Upgrades
+Luchar	Fight
+Batalla	Battle
+Defender	Guard
+Huir	Flee
+Esperar	Wait
+Terminar turno	End Turn
+Turno	Turn
+Tu turno	Your Turn
+Turno del enemigo	Enemy Turn
+Victoria	Victory
+¡Victoria!	Victory!
+Derrota	Defeat
+Has ganado	You Win
+¡Has ganado!	You Win!
+Has perdido	You Lose
+Has muerto	You Died
+Fin del juego	Game Over
+¿Continuar?	Continue?
+Fase superada	Stage Clear
+¡Fase superada!	Stage Clear!
+Nivel completado	Level Complete
+Seleccionar nivel	Level Select
+Seleccionar fase	Stage Select
+Capítulo	Chapter
+Seleccionar capítulo	Chapter Select
+Capítulos	Chapters
+Prólogo	Prologue
+Epílogo	Epilogue
+Final	Ending
+Fin	The End
+Continuará	To be continued
+Puntuación	Score
+Récord	High Score
+Mejor	Best
+Tiempo	Time
+Mejor tiempo	Best Time
+Total	Total
+Vidas	Lives
+Monedas	Coins
+Bajas	Kills
+Muertes	Deaths
+Ronda	Round
+Oleada	Wave
+Jefe	Boss
+Enemigo	Enemy
+Enemigos	Enemies
+Jugador	Player
+Jugador 1	Player 1
+Jugador 2	Player 2
+Listo	Ready
+¿Listo?	Ready?
+¡Ya!	Go!
+Punto de control	Checkpoint
+Punto de control alcanzado	Checkpoint Reached
+Reaparecer	Respawn
+Descansar	Rest
+Dormir	Sleep
+Viajar	Travel
+Viaje rápido	Fast Travel
+Día	Day
+Noche	Night
+Mañana	Morning
+Tarde	Afternoon
+Atardecer	Evening
+Calendario	Calendar
+Consejos	Tips
+Consejo	Tip
+Pista	Hint
+Pistas	Hints
+Enciclopedia	Encyclopedia
+Bestiario	Bestiary
+Códice	Codex
+Base de datos	Database
+Notas	Notes
+Cartas	Letters
+Mensajes	Messages
+Correo	Mail
+Teléfono	Phone
+Relación	Relationship
+Afecto	Affection
+Amistad	Friendship
+Regalo	Gift
+Dar	Give
+Ir	Go
+Mover	Move
+Agacharse	Crouch
+Esprintar	Sprint
+Caminar	Walk
+Esquivar	Dodge
+Bloquear	Block
+Recargar	Reload
+Apuntar	Aim
+Disparar	Shoot
+Cuerpo a cuerpo	Melee
+Interactuar con	Interact with
+Mantén pulsado para saltar	Hold to skip
+Crear partida	Host
+Unirse	Join
+Unirse a la partida	Join Game
+Servidor	Server
+Servidores	Servers
+Lista de servidores	Server Browser
+Sala	Lobby
+Invitar	Invite
+Invitar a amigos	Invite Friends
+Amigos	Friends
+Chat	Chat
+Expulsar	Kick
+Banear	Ban
+Desconectar	Disconnect
+Desconectado	Disconnected
+Conexión perdida	Connection lost
+Reconectar	Reconnect
+Emparejamiento	Matchmaking
+Buscando jugadores	Searching for players
+Ping	Ping
+Contraseña	Password
+Nombre de usuario	Username
+Nombre	Name
+Introduce tu nombre	Enter your name
+Introduce el nombre	Enter name
+Creación de personaje	Character Creation
+Personalizar	Customize
+Personalización	Customization
+Apariencia	Appearance
+Aleatorio	Random
+Masculino	Male
+Femenino	Female
+Edad	Age
+Clase	Class
+Raza	Race
+Mundo	World
+Mundos	Worlds
+Crear mundo	Create World
+Nuevo mundo	New World
+Semilla	Seed
+DLC	DLC
+Gratis	Free
+Agotado	Sold Out
+¡Adquirido!	Owned!
+Noticias	News
+Comentarios	Feedback
+Informar de un error	Report Bug
+Condiciones del servicio	Terms of Service
+Política de privacidad	Privacy Policy
+Cuenta	Account
+Iniciar sesión	Log In
+Cerrar sesión	Log Out
+Registrarse	Sign Up
+Actualizar	Update
+Descargar	Download
+Descargando	Downloading
+Instalar	Install
+Instalando	Installing
+Procesando	Processing
+Completado	Complete
+Éxito	Success
+Desconocido	Unknown
+???	???
+Página	Page
+Día 1	Day 1
+Capítulo 1	Chapter 1
+Haz clic	Click
+Toca	Tap
+Clic izquierdo	Left Click
+Clic derecho	Right Click
+Desplazar	Scroll
+Zoom	Zoom
+Acercar	Zoom In
+Alejar	Zoom Out
+Girar	Rotate
+Captura de pantalla	Screenshot
+Modo foto	Photo Mode
+Tiempo de juego	Playtime
+Tiempo total de juego	Total Playtime
+Tiempo jugado	Time Played
+Victoria más rápida	Fastest Win
+Mejor racha	Best Streak
+Tasa de victorias	Win Rate
+Victorias	Wins
+Derrotas	Losses
+Enemigos derrotados	Enemies Defeated
+Total de bajas	Total Slain
+Estadísticas generales	Overall Stats
+Eventos encontrados	Events Encountered
+Descubierto	Discovered
+Ascensión	Ascension
+Ascensiones	Ascensions
+Piso	Floor
+MSAA	MSAA
+Límite de FPS	FPS Limit
+Redimensionar ventana	Window Resizing
+Resolución en ventana	Windowed Resolution
+Selección de pantalla	Display Selection
+Retraso de avance automático	Auto-Advance Delay
+Reducido	Reduced
+Rápido	Fast
+Lento	Slow
+Instantáneo	Instant
+Inglés	English
+Bastón	Staff
+Túnica	Robe
+Sombrero	Hat
+Anillo	Ring
+Collar	Necklace
+Botas	Boots
+Guantes	Gloves
+Hierba	Herb
+Bitácora	Logbook
+Objetos y equipamiento	Item & Equipment
+Monstruo	Monster
+Monstruos	Monsters
+Entorno	Environment
+Entornos	Environments
+Superviviente	Survivor
+Supervivientes	Survivors
+Descripción	Description
+Encontrado	Found
+Ya disponible	Available Now
+Historial de partidas	Run History
+Estadísticas del perfil	Profile Stats
+Dron	Drone
+Drones	Drones
+Modos de juego alternativos	Alternate Game Modes
+Empieza una partida en solitario.	Begin a solo run.

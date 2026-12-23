@@ -24,7 +24,7 @@ DIRS = [os.path.join(HERE, "seeds"),
         os.path.join(plat.folder("data"), "seeds")]
 
 TAIL = re.compile(r"\s*([:：]|\.\.\.|…|！|!|\?|？)$")
-LATIN_TARGETS = {"en", "es", "pt"}
+CAPITALS = {"en", "es", "pt", "ru"}       # targets with capital letters
 _packs = {}   # (src, tgt) -> (mtimes, {key: translation})
 
 
@@ -127,7 +127,7 @@ def _lookup(text, src, tgt):
     m = TAIL.search(s)
     if m and not exact:
         end = m.group(1)
-        if tgt == "zh":
+        if tgt in ("zh", "ja"):
             end = {":": "：", "!": "！", "?": "？", "...": "…"}.get(end, end)
         elif end in ("：", "！", "？"):
             end = {"：": ":", "！": "!", "？": "?"}[end]
@@ -136,6 +136,6 @@ def _lookup(text, src, tgt):
         if tgt == "es" and end in ("?", "!") and tr[:1] not in "¿¡":
             tr = {"?": "¿", "!": "¡"}[end] + tr      # Spanish opens questions and exclamations too
     letters = [c for c in s if c.isalpha()]
-    if tgt in LATIN_TARGETS and len(letters) >= 2 and all(c.isupper() for c in letters):
+    if tgt in CAPITALS and len(letters) >= 2 and all(c.isupper() for c in letters):
         tr = tr.upper()      # INVENTORY -> INVENTÁRIO
     return tr

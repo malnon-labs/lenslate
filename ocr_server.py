@@ -110,15 +110,15 @@ DET_MODEL, REC_MODEL = (_model(x) for x in (_spec.split("/") if "/" in _spec els
 # LENSLATE_OCR_MODEL wins (measurements).
 if not os.environ.get("LENSLATE_OCR_MODEL"):
     DET_MODEL, REC_MODEL = (_model(os.environ.get(k, "") or "v6-small") for k in ("LENSLATE_OCR_DET", "LENSLATE_OCR_REC"))
-# Korean and Russian (LENSLATE_OCR_SCRIPT = korean | eslav, from "Translate from"): the main reader has no Hangul or
+# Korean, Russian, Spanish and Portuguese (LENSLATE_OCR_SCRIPT = korean | eslav | latin, from "Translate from"): the main reader has no Hangul or
 # Cyrillic (PP-OCRv6 covers Chinese, Japanese and Latin scripts only), so PP-OCRv5's reader for that script is used
 # (it reads English letters and digits too). RapidOCR downloads it on first use (~8 MB, checksum checked).
 SCRIPT = os.environ.get("LENSLATE_OCR_SCRIPT", "") or "cjk"
 REC_LANG = {}
-if SCRIPT in ("korean", "eslav"):
+if SCRIPT in ("korean", "eslav", "latin"):
     from rapidocr.utils.typings import LangRec
     REC_MODEL = (OCRVersion.PPOCRV5, ModelType.MOBILE)
-    REC_LANG = {"Rec.lang_type": LangRec.KOREAN if SCRIPT == "korean" else LangRec.ESLAV}
+    REC_LANG = {"Rec.lang_type": {"korean": LangRec.KOREAN, "eslav": LangRec.ESLAV, "latin": LangRec.LATIN}[SCRIPT]}
 
 
 class Engine:

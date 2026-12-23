@@ -293,7 +293,8 @@ def translate_image(img, ocr, tr):
     return entries
 
 
-LANGUAGE = {"ja": "Japanese", "zh": "Chinese", "en": "English", "ko": "Korean", "ru": "Russian"}
+LANGUAGE = {"ja": "Japanese", "zh": "Chinese", "en": "English", "ko": "Korean", "ru": "Russian",
+            "es": "Spanish", "pt": "Portuguese"}
 
 
 def found_instead(read, sources, target):
@@ -305,6 +306,8 @@ def found_instead(read, sources, target):
         # kanji alone is Japanese for someone who reads Japanese, unless the characters or words are Chinese ones
         if code == "zh" and "ja" in sources and not (langs.chinese_only_chars(text) or langs.ZH_MARKERS.search(text)):
             code = "ja"
+        if code == "en":            # (the same letters: Spanish or Portuguese when that is the language chosen)
+            code = next((c for c in langs.LATIN_ALONE if c in sources), code)
         if code in LANGUAGE:
             letters[code] = letters.get(code, 0) + sum(c.isalpha() for c in text)
     if not letters:

@@ -134,7 +134,7 @@ permission. It downloads no translation model in a desktop session: the setup wi
 In a desktop session the first start of the window (`lenslate gui`, or the installer's last question) opens the
 **setup window**, five steps:
 1. *Welcome*: what lenslate does and what it can see. *Skip setup* keeps the settings as they are.
-2. *Languages*: tick the ones you read (Japanese, Chinese, English, Korean, Russian - Korean and Russian one at a time,
+2. *Languages*: tick the ones you read (Japanese, Chinese, English; or Korean, Russian, Spanish or Portuguese - one of these at a time,
    with English) and choose the one to translate into.
 3. *This PC*: what was found, and the choices suggested for it: *Quality* (Quick, Balanced, Detailed) and *Graphics card
    use*. A choice that does not fit shows a warning and a button back to the suggested one.
@@ -181,7 +181,7 @@ leads to the Downloads page. The window uses `lenslate lines`, `lenslate line AC
 | Level | Translator | Reading | Cost |
 | --- | --- | --- | --- |
 | Quick | quickmt; Sugoi for Japanese into English | Standard | 0.04-0.1 s a line, processor only |
-| Balanced | PLaMo 3 Translate 0.8B; Gemma 4 E2B into Portuguese or Spanish, or from Korean | Standard | 0.2-0.4 s a line, 0.5-1.7 GB graphics memory |
+| Balanced | PLaMo 3 Translate 0.8B; Gemma 4 E2B into every language but English, and from Korean, Spanish or Portuguese | Standard | 0.2-0.4 s a line, 0.5-1.7 GB graphics memory |
 | Detailed | Gemma 4 E4B (PLaMo for Chinese only) | Extra careful | 3.2 GB graphics memory, 5 GB download |
 
 *Graphics card use* (on Languages & quality; `lenslate preset nogpu|balanced|fastest`) is separate: the processor
@@ -248,15 +248,15 @@ The first start of a model compiles GPU code once (~30 s); later starts take ~2 
 
 ## Languages
 Translate from (config [translator] sources): Japanese, Chinese (Simplified and Traditional), English - and, each
-with its own reader model and chosen alone, Korean or Russian (see below). Each line's
-language is recognised from its script (kana = Japanese, Chinese characters without kana = Chinese, Latin = English);
-text already in the target language is left alone. Translate into ([translator] language): English, Chinese
-(Simplified), Spanish, Portuguese (Brazil). Chosen from Steam's language statistics (English, Simplified Chinese,
-Russian on top) and the localization industry's priority targets (Spanish, Brazilian Portuguese).
+chosen alone, Korean, Russian (these two with a reader model of their own, see below), Spanish or Portuguese. Each
+line's language is recognised from its script (kana = Japanese, Chinese characters without kana = Chinese, Latin =
+English, or Spanish / Portuguese when that is the one chosen: the letters are the same, so English on such a screen is
+taken for it too); text already in the target language is left alone. Translate into ([translator] language): English,
+Chinese (Simplified), Spanish, Portuguese (Brazil), and since 2026-12-23 Japanese, Korean and Russian.
 - Language models (Gemma) and online translators translate any pair directly (Gemma writes Brazilian Portuguese).
-- CPU translators: quickmt ja-en, zh-en, en-zh, en-es and OPUS en-pt (set to Brazilian Portuguese with its >>pob<< tag;
+- CPU translators: quickmt from and into English for every language, except OPUS for en-pt (set to Brazilian Portuguese with its >>pob<< tag;
   quickmt's own en-pt writes European Portuguese); other pairs go through English (ja -> en -> es). Sugoi is
-  Japanese -> English only (then on to Spanish/Portuguese). Going through English loses some meaning on single words.
+  Japanese -> English only (then on to the other languages). Going through English loses some meaning on single words.
 - OCR (PP-OCRv6 small) reads Japanese, Simplified and Traditional Chinese and English with one model. Every crop gets a
   margin (text near the edge was missed), rows in different languages stay separate boxes.
 - Korean and Russian (new 2026-11-11): pick "Korean (and English)" or "Russian (and English)" in Translate from
@@ -300,12 +300,12 @@ line (old preset names light/fast still work).
    screens (Standard missed about 1 small line in 14), but whole 1080p screens take 3-5 s on a desktop processor,
    ~15-20 s on a laptop one, 0.2-7 s on the graphics card. (As plain *Careful*, with the small finder, it was hidden
    from 2026-11-10 to 2026-12-17: it found nothing Standard missed.)
-2. **Translator**: *Cheapest (quickmt)*, *Visual novel (quickmt + Sugoi)*, *Language model* (the chosen model;
+2. **Translator**: *Lightest (quickmt)*, *Visual novel (quickmt + Sugoi)*, *Language model* (the chosen model;
    your own Ollama model too), *Online*. An "if the local translator fails, use online" box sits under it.
 
 | Preset | Reading | Runs on | Translator |
 | --- | --- | --- | --- |
-| No GPU | Standard | Processor | Cheapest (quickmt) |
+| No GPU | Standard | Processor | Lightest (quickmt) |
 | Balanced (recommended) | Standard | Processor | Language model |
 | Fastest | Standard | Graphics card (NVIDIA) | Language model |
 

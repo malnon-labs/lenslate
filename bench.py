@@ -297,7 +297,7 @@ def measure_scenes(here, gpu, progress=lambda text, frac=0.0: None, repeats=3):
     # each helper gets its settings as env= (never os.environ: the GUI reads settings in this process)
     # one helper per reading mode, with that mode's models (Extra careful: the medium ones)
     runs_plan = [(d, m) for d in ["cpu"] + (["gpu"] if gpu else []) for m in ("accurate", "fast", "ultrafast")]
-    names = {"accurate": _("Extra careful"), "fast": _("Standard"), "ultrafast": "Ultrafast"}
+    names = {"accurate": _("Extra careful"), "fast": _("Standard"), "ultrafast": _("Ultrafast")}
     for n, (dev, mode) in enumerate(runs_plan):
         env = {"LENSLATE_OCR_GPU": "all" if dev == "gpu" else "off",
                "LENSLATE_OCR_READER": "meiki" if mode == "ultrafast" else "paddle", **tf.ocr_models(mode)}

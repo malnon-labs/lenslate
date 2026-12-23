@@ -29,7 +29,7 @@ LAYERSHELL_INSTALL = (   # (names in /etc/os-release, command); the package list
     (("suse", "opensuse"), "sudo zypper install layer-shell-qt6 layer-shell-qt6-imports"),
 )
 SAMPLES = {"ja": "新しいゲームを始める", "zh": "开始新的游戏", "ko": "새 게임을 시작합니다", "ru": "Начать новую игру",
-           "en": "Start a new game"}
+           "en": "Start a new game", "es": "Empezar una partida nueva", "pt": "Começar um novo jogo"}
 
 
 def os_names(path="/etc/os-release"):

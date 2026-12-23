@@ -2371,7 +2371,15 @@ def card_family(language=None):
         from PySide6.QtGui import QFontDatabase
         if want in set(QFontDatabase.families()):
             return want
-    if tf.langs.target_code(language or cfgmod.get("translator.language")) == "zh":
+    code = tf.langs.target_code(language or cfgmod.get("translator.language"))
+    if code in ("ja", "ko"):
+        from PySide6.QtGui import QFontDatabase
+        fams = set(QFontDatabase.families())
+        for f in (("Noto Sans CJK JP", "Noto Sans JP", "Source Han Sans JP", "Yu Gothic UI", "Meiryo UI") if code == "ja" else
+                  ("Noto Sans CJK KR", "Noto Sans KR", "Source Han Sans KR", "Malgun Gothic")):
+            if f in fams:
+                return f
+    if code == "zh":
         from PySide6.QtGui import QFontDatabase
         fams = set(QFontDatabase.families())
         for f in ("Noto Sans CJK SC", "Source Han Sans SC", "Noto Sans SC", "WenQuanYi Micro Hei",

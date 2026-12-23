@@ -25,16 +25,11 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
   About lenslate); standard menu order; no help bar. Still to do: try it on the real desktop (KDE, the laptop's
   Cinnamon). Owner's review (2026-12-18): good enough for now, but not satisfying; only the main window (menu bar,
   toolbar, quality, list of lines) is good.
-- **Check every translation of the interface and make it sound natural** (owner's request, 2026-12-23, after trying
-  the Windows version by hand). Some texts are translated word for word and read stiffly. All five languages
-  (Portuguese, Chinese, Japanese, Korean, Russian), about 980 texts each, plus the Windows installer's own texts
-  (`packaging/windows/lenslate.iss`, which `popo.py` does not cover).
-  - Read each text where it appears on screen, not as a list, and rewrite it as a native program would say it, instead
-    of following the English sentence.
-  - Same word for the same thing everywhere (box, tray, hotkey, game plugin), and the words Windows itself uses.
-  - First example: the installer's "Start lenslate with Windows (in the tray)" is "Запускать lenslate вместе с Windows
-    (в трее)" in Russian. The same literal "(in the tray)" is in the other languages.
-  - A native speaker's look is still needed after that (see "Still open after 0.2").
+- **Translations of the interface: a native speaker's look.** Every text in all five languages was checked and made to
+  sound natural on 2026-12-23 (two AI editors per language, the second checking the first). Not yet read by a native
+  speaker. Unsure ones: Russian page name "Играть", Portuguese "Tempo" (timing), Chinese "游玩" (play), Japanese "文字送り"
+  (typewriter text), Korean "번역문 언어" (translate into). "Original" and "All" each serve two meanings and need a context.
+  The Windows installer has no Chinese.
 - **The next UI: one window, design B** (chosen 2026-12-18, docs/adr/0002-one-window-design-b.md).
   - **Where it came from:** two independent designs were made and built as prototypes; the owner picked B, the one
     made from scratch from a feature list.
@@ -417,6 +412,7 @@ Later:
 | 2026-12-02 | The JSON catalogs become gettext `.po` files that the app reads directly (Poedit, Lokalize, Weblate edit the same files). |
 | 2026-12-10 | Cards stay inside the text box they were read from; extra lines grow downward. |
 | 2026-12-17 | Weaker PCs get the small model: setup picks PLaMo 3 Translate 0.8B (0.6 GB of GPU memory, 0.24 s a line on a GTX 1050; close to Gemma, better for Chinese and Russian, a little weaker for Korean and into Spanish) whenever the graphics card has no room for Gemma next to a game, or there is none; Gemma stays for bigger cards and for Portuguese. A 4 GB card now gets the language-model preset. |
+| 2026-12-23 | Any of the seven languages into any other (owner). Spanish and Portuguese are sources chosen alone, because their letters are English ones too. Gemma stays the automatic choice for the new pairs: on a handful of game lines PLaMo turned "I'll cover you" into "I'll pay" (Russian) and "before the sun rises" into "before it sets" (from Spanish). |
 
 ## Measured facts
 

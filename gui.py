@@ -636,7 +636,7 @@ STEPS = (
          "graphics memory (checked when lenslate starts reading; if it is not free the processor reads and you "
          "get a notice) and a one-time 3.4 GB download."))),
     ("Translator", "translator.kind", (
-        ("mt", "Cheapest (quickmt)", "A small translation model per language pair, on the processor: ~0.03 s a "
+        ("mt", "Lightest (quickmt)", "A small translation model per language pair, on the processor: ~0.03 s a "
          "line, 0.5 GB of memory. Word-for-word style: fine for menus, stiff on dialogue, no names or context."),
         ("sugoi", "Visual novel (quickmt + Sugoi)", "Each line is sorted first: short labels (up to 12 characters, "
          "no sentence ending) go to quickmt, sentences to Sugoi, a model trained on visual-novel dialogue. Better "
@@ -655,7 +655,7 @@ PLAIN = {
     ("ocr.reading", "accurate"): "Reads the most, tiny print and pixel fonts too. Much slower: seconds per screen.",
     ("ocr.gpu", "off"): "Uses the processor: no graphics memory, but the game has to share the processor.",
     ("ocr.gpu", "all"): "Faster, and leaves the processor to the game. Needs an NVIDIA card with some free memory.",
-    ("translator.kind", "mt"): "Cheapest and fastest. Translates word for word: fine for menus, stiff dialogue.",
+    ("translator.kind", "mt"): "Lightest and fastest. Translates word for word: fine for menus, stiff dialogue.",
     ("translator.kind", "sugoi"): "Better dialogue without a graphics card. Japanese to English only.",
     ("translator.kind", "llm"): "Best translations: natural wording, names kept right. Uses graphics memory.",
     ("translator.kind", "online"): "Good translations with nothing running here, but the text is SENT to that company.",
@@ -734,14 +734,14 @@ def enforce_steps():
                                          why.rstrip(".。")))     # (the message around it ends the sentence)
     old = cfgmod.get("translator.llm_model")
     if cfgmod.get("translator.kind") == "llm" and old.startswith("plamo") and \
-            langs.target_code(cfgmod.get("translator.language")) == "pt":
+            "pt" in langs.sources(cfgmod.get("translator.sources")) | {langs.target_code(cfgmod.get("translator.language"))}:
         import models
         try:
             cfgmod.set("translator.llm_model", "gemma-4-e2b")
         except cfgmod.ConfigError:
             return changed
         changed.append("%s → %s: %s" % (_(models.BY_NAME[old].title) if old in models.BY_NAME else old,
-                                         _(models.BY_NAME["gemma-4-e2b"].title), _("PLaMo does not translate into Portuguese")))
+                                         _(models.BY_NAME["gemma-4-e2b"].title), _("PLaMo does not know Portuguese")))
     return changed
 
 
@@ -2331,15 +2331,14 @@ class Window(QWidget):
         gnow = bench.gpu_now()
         if needs.get("custom_model"):
             lines.append(_("GPU memory: depends on %s%s") % (os.path.basename(needs["custom_model"]), (
-                " (+ ~%.1f GB for reading)" % need) if need else ""))
+                _(" (+ ~%.1f GB for reading)") % need) if need else ""))
         elif need:
             if gnow:
                 free = (gnow[2] - gnow[1]) / 1024
                 ok = free >= need + 0.5
-                lines.append(("<span style='color:%s'>✓ GPU memory: needs ~%%.1f GB, %%.1f GB free now</span>"
-                              % theme.color("success_text") if ok else
-                              "<span style='color:%s'>⚠ GPU memory: needs ~%%.1f GB, only %%.1f GB free now</span>"
-                              % theme.color("warning_text")) % (need, free))
+                lines.append("<span style='color:%s'>%s</span>" % (theme.color("success_text" if ok else "warning_text"), (
+                    _("✓ GPU memory: needs ~%.1f GB, %.1f GB free now") if ok else
+                    _("⚠ GPU memory: needs ~%.1f GB, only %.1f GB free now")) % (need, free)))
             else:
                 lines += ["<span style='color:%s'>⚠ %s</span>" % (theme.color("warning_text"), t)
                           for t in hwcheck.check("current", downloads=False)]
@@ -2500,9 +2499,11 @@ class Window(QWidget):
             self.src_combo.addItem(_("%s only") % _(name), code)
         for code, name in langs.OWN_READER.items():     # their own reader model: never part of Auto
             self.src_combo.addItem(_("%s (and English)") % _(name), code + ",en")
+        for code, name in langs.LATIN_ALONE.items():    # the same letters as English: never together
+            self.src_combo.addItem(_("%s only") % _(name), code)
         enabled = sorted(langs.sources(cfgmod.get("translator.sources")))
-        own = next((c for c in langs.OWN_READER if c in enabled), None)
-        idx = (max(0, self.src_combo.findData(own + ",en")) if own else
+        own = next((c for c in langs.ALONE if c in enabled), None)
+        idx = (max(0, self.src_combo.findData(own + ",en" if own in langs.OWN_READER else own)) if own else
                0 if len(enabled) != 1 else max(0, self.src_combo.findData(enabled[0])))
         self.src_combo.setCurrentIndex(idx)
         self.src_combo.currentIndexChanged.connect(
@@ -2519,11 +2520,14 @@ class Window(QWidget):
         explain(target, "The language the translations are written in. Portuguese (Brazil) on the processor uses "
                 "the OPUS model (Brazilian Portuguese); the language model and online services write it too.", f)
 
+        only = langs.sources(cfgmod.get("translator.sources")) == {langs.target_code(cfgmod.get("translator.language"))}
+        self.same_lang = message(_("You translate from and into the same language, so nothing is translated."), "warning")
+        self.same_lang.setVisible(only)
         box = self._wrap(form([("Translate from", self.src_combo), ("Translate into", target),
                                ("Ready-made menu translations",
                                 setting_widget("translator.seed_packs", f, self.error))]))
         box.setEnabled(not self.measuring())   # (a change now would change what is being measured)
-        return page(box)
+        return page(box, self.same_lang)
 
     def _translation_settings(self):
         """Under the translator's step: online, and the language model's own options (when it translates)."""
@@ -2974,8 +2978,8 @@ class Window(QWidget):
                     except RuntimeError:
                         pass
             self._downloads_changed()
-            self.say(_("Offline pack: installed %s%s.") % (", ".join(done) or "nothing new",
-                                                      ("; already installed: " + ", ".join(skipped)) if skipped else ""))
+            self.say(_("Offline pack: installed %s%s.") % (", ".join(done) or _("nothing new"),
+                                                      _("; already installed: %s") % ", ".join(skipped) if skipped else ""))
         job.progress.connect(prog)
         job.finished_ok.connect(lambda r: end(r))
         job.failed.connect(lambda e: end(e, True))
@@ -3103,7 +3107,7 @@ class Window(QWidget):
             if key in cfgmod.PROFILES:
                 explain(b, cfgmod.PROFILES[key]["summary"], f)
             else:
-                explain(b, "This game changes nothing: the timing stays as it is under Settings > Timing.", f)
+                explain(b, "No timing of its own: what is set under Settings > Timing applies.", f)
             b.clicked.connect(lambda _c=False, k=key: self.pick_timing(k))
             group.addButton(b)
             row.addWidget(b)
@@ -3211,7 +3215,7 @@ class Window(QWidget):
             b.setChecked(b.property("profile") == now)
         self.timing_about.setText(
             _("Choose a game first.") if not gs["id"] else _(cfgmod.PROFILES[now]["summary"]) if now in cfgmod.PROFILES
-            else _("This game changes nothing: the timing stays as it is under Settings > Timing."))
+            else _("No timing of its own: what is set under Settings > Timing applies."))
         self.timing_note.setVisible(bool(tid) and tid != gs["id"])
         self.timing_note.setText(_("This game's program has a common name (%s): every game whose program is called that gets "
                                    "the same timing.") % tid)
@@ -3809,7 +3813,7 @@ class Window(QWidget):
             self.fix_empty.setVisible(not files)
         for fn in files:
             tag = fn[len(stem):-5].lstrip("-") or "qwen3-vl 4B (first default)"
-            tag = {"mt": _("Cheapest (quickmt)"), "sugoi": _("Visual novel (quickmt + Sugoi)")}.get(tag, re.sub(r"_", "-", tag))
+            tag = {"mt": _("Lightest (quickmt)"), "sugoi": _("Visual novel (quickmt + Sugoi)")}.get(tag, re.sub(r"_", "-", tag))
             self.fix_file.addItem(tag, os.path.join(folder, fn))
         i = self.fix_file.findData(current)
         self.fix_file.setCurrentIndex(max(0, i))

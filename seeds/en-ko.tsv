@@ -1,0 +1,750 @@
+# lenslate seed pack: English -> Korean
+# Common game menu / UI lines with their usual translation. Whole lines only.
+# Format: original<TAB>translation. Your own pack: ~/.local/share/lenslate/seeds/en-ko.tsv (wins over this one).
+
+# Title screen and main menu
+New Game	새 게임
+Continue	계속
+Load Game	게임 불러오기
+Load	불러오기
+Save Game	게임 저장
+Save	저장
+Quick Save	빠른 저장
+Quick Load	빠른 불러오기
+Quicksave	빠른 저장
+Quickload	빠른 불러오기
+Autosave	자동 저장
+Auto Save	자동 저장
+Save Slot	저장 슬롯
+Empty Slot	빈 슬롯
+Empty	비어 있음
+No Data	데이터 없음
+Delete Save	저장 데이터 삭제
+Overwrite	덮어쓰기
+Start	시작
+Start Game	게임 시작
+Play	플레이
+Resume	재개
+Resume Game	게임 재개
+Options	옵션
+Settings	설정
+Preferences	환경 설정
+Config	환경 설정
+Configuration	환경 설정
+Extras	부가 콘텐츠
+Gallery	갤러리
+CG Gallery	CG 갤러리
+Music Room	음악 감상실
+Scene Replay	장면 다시 보기
+Replay	리플레이
+Credits	크레딧
+Exit	나가기
+Quit	종료
+Quit Game	게임 종료
+Exit Game	게임 종료
+Exit to Desktop	바탕 화면으로 나가기
+Quit to Desktop	바탕 화면으로 나가기
+Main Menu	메인 메뉴
+Return to Main Menu	메인 메뉴로 돌아가기
+Back to Main Menu	메인 메뉴로 돌아가기
+Return to Title	타이틀 화면으로 돌아가기
+Back to Title	타이틀 화면으로 돌아가기
+Title Screen	타이틀 화면
+To Title	타이틀 화면으로
+Title	타이틀
+Press Start	시작 버튼을 누르세요
+Press Any Key	아무 키나 누르세요
+Press any key to continue	계속하려면 아무 키나 누르세요
+Press any button	아무 버튼이나 누르세요
+Click to continue	계속하려면 클릭하세요
+Single Player	싱글 플레이
+Singleplayer	싱글 플레이
+Multiplayer	멀티플레이
+Online	온라인
+Offline	오프라인
+Co-op	협동
+Campaign	캠페인
+Story	스토리
+Story Mode	스토리 모드
+Free Play	자유 플레이
+Arcade	아케이드
+Tutorial	튜토리얼
+Training	훈련
+Practice	연습
+Challenge	도전
+Challenges	도전
+Achievements	업적
+Achievement Unlocked	업적 달성
+Leaderboard	순위표
+Leaderboards	순위표
+Statistics	통계
+Stats	능력치
+Profile	프로필
+Mods	모드
+Help	도움말
+How to Play	플레이 방법
+Controls	조작
+Language	언어
+Version	버전
+
+# Common buttons and dialogs
+OK	확인
+Ok	확인
+Cancel	취소
+Yes	예
+No	아니요
+Confirm	확인
+Accept	수락
+Decline	거절
+Apply	적용
+Back	뒤로
+Return	돌아가기
+Next	다음
+Previous	이전
+Prev	이전
+Close	닫기
+Done	완료
+Finish	마치기
+Skip	건너뛰기
+Retry	재시도
+Try Again	다시 시도
+Restart	다시 시작
+Restart Level	레벨 다시 시작
+Reset	초기화
+Reset to Default	기본값으로 초기화
+Reset to Defaults	기본값으로 초기화
+Restore Defaults	기본값 복원
+Default	기본값
+Defaults	기본값
+Select	선택
+Choose	선택
+Change	변경
+Edit	편집
+Delete	삭제
+Remove	제거
+Add	추가
+Create	만들기
+Rename	이름 변경
+Copy	복사
+Paste	붙여넣기
+Undo	실행 취소
+Redo	다시 실행
+Search	검색
+Filter	필터
+Sort	정렬
+Sort by	정렬 기준
+All	전체
+None	없음
+Other	기타
+More	더 보기
+Details	세부 정보
+Info	정보
+Information	정보
+Warning	경고
+Error	오류
+Notice	알림
+Loading	로딩 중
+Now Loading	로딩 중
+Saving	저장 중
+Please wait	잠시만 기다려 주세요
+Connecting	연결 중
+Paused	일시 정지됨
+Pause	일시 정지
+Game Paused	게임 일시 정지됨
+Unpause	일시 정지 해제
+On	켜짐
+Off	꺼짐
+Enabled	활성화됨
+Disabled	비활성화됨
+Enable	활성화
+Disable	비활성화
+Show	표시
+Hide	숨기기
+Open	열기
+Locked	잠김
+Unlocked	잠금 해제됨
+New	신규
+Coming Soon	출시 예정
+Are you sure?	계속하시겠습니까?
+Are you sure you want to quit?	정말 종료하시겠습니까?
+Are you sure you want to quit the game?	정말 게임을 종료하시겠습니까?
+Are you sure you want to exit?	정말 나가시겠습니까?
+Are you sure you want to delete this save?	이 저장 데이터를 삭제하시겠습니까?
+Are you sure you want to overwrite this save?	이 저장 데이터를 덮어쓰시겠습니까?
+Return to the title screen?	타이틀 화면으로 돌아가시겠습니까?
+Any unsaved progress will be lost.	저장하지 않은 진행 상황은 모두 사라집니다.
+Unsaved progress will be lost.	저장하지 않은 진행 상황은 사라집니다.
+Game saved.	게임이 저장되었습니다.
+Game Saved	게임 저장됨
+Saved	저장됨
+Save complete.	저장이 완료되었습니다.
+Load complete.	불러오기가 완료되었습니다.
+Save failed.	저장에 실패했습니다.
+Do you want to save?	저장하시겠습니까?
+Save changes?	변경 사항을 저장하시겠습니까?
+Apply changes?	변경 사항을 적용하시겠습니까?
+Keep these settings?	이 설정을 유지하시겠습니까?
+
+# Settings: video
+Graphics	그래픽
+Video	비디오
+Display	디스플레이
+Screen	화면
+Resolution	해상도
+Fullscreen	전체 화면
+Full Screen	전체 화면
+Windowed	창 모드
+Window Mode	창 모드
+Borderless	테두리 없음
+Borderless Window	테두리 없는 창
+Display Mode	디스플레이 모드
+Screen Mode	화면 모드
+V-Sync	수직 동기화
+VSync	수직 동기화
+Vertical Sync	수직 동기화
+Frame Rate	프레임 레이트
+Framerate	프레임 레이트
+Frame Rate Limit	프레임 레이트 제한
+Max FPS	최대 FPS
+Show FPS	FPS 표시
+Brightness	밝기
+Contrast	대비
+Gamma	감마
+Quality	품질
+Graphics Quality	그래픽 품질
+Texture Quality	텍스처 품질
+Shadow Quality	그림자 품질
+Shadows	그림자
+Textures	텍스처
+Anti-Aliasing	안티앨리어싱
+Antialiasing	안티앨리어싱
+Anisotropic Filtering	비등방성 필터링
+Ambient Occlusion	앰비언트 오클루전
+Motion Blur	모션 블러
+Depth of Field	피사계 심도
+Bloom	블룸
+Film Grain	필름 그레인
+Chromatic Aberration	색수차
+Lens Flare	렌즈 플레어
+Field of View	시야각
+FOV	시야각
+Render Scale	렌더링 배율
+Render Distance	렌더링 거리
+View Distance	시야 거리
+Draw Distance	그리기 거리
+Effects	효과
+Effects Quality	효과 품질
+Post Processing	후처리
+Post-Processing	후처리
+Lighting	조명
+Lighting Quality	조명 품질
+Reflections	반사
+Particles	입자
+Foliage	수풀
+Vegetation	식생
+Low	낮음
+Medium	중간
+High	높음
+Very High	매우 높음
+Ultra	울트라
+Very Low	매우 낮음
+Epic	에픽
+Custom	사용자 지정
+Auto	자동
+Automatic	자동
+Monitor	모니터
+Aspect Ratio	화면 비율
+Refresh Rate	주사율
+HDR	HDR
+Subtitles	자막
+Subtitle Size	자막 크기
+Text Size	텍스트 크기
+Font Size	글꼴 크기
+Colorblind Mode	색맹 모드
+Accessibility	접근성
+Interface	인터페이스
+User Interface	사용자 인터페이스
+UI Scale	UI 크기
+HUD	HUD
+Show HUD	HUD 표시
+Camera Shake	카메라 흔들림
+Screen Shake	화면 흔들림
+
+# Settings: audio
+Audio	오디오
+Sound	사운드
+Volume	음량
+Master Volume	전체 음량
+Music	음악
+Music Volume	음악 음량
+BGM	배경 음악
+BGM Volume	배경 음악 음량
+Sound Effects	효과음
+SFX	효과음
+SFX Volume	효과음 음량
+SE Volume	효과음 음량
+Voice	음성
+Voices	음성
+Voice Volume	음성 음량
+Dialogue Volume	대화 음량
+Ambient	환경음
+Ambience	환경음
+Mute	음소거
+Mute All	모두 음소거
+Mute when unfocused	비활성 창일 때 음소거
+Speaker	스피커
+Headphones	헤드폰
+Microphone	마이크
+Voice Chat	음성 채팅
+Audio Language	음성 언어
+Text Language	텍스트 언어
+
+# Settings: game, text, controls
+Gameplay	게임플레이
+Game	게임
+General	일반
+Difficulty	난이도
+Easy	쉬움
+Normal	보통
+Hard	어려움
+Very Hard	매우 어려움
+Nightmare	악몽
+Casual	캐주얼
+Text Speed	텍스트 속도
+Message Speed	메시지 속도
+Auto Mode	자동 모드
+Auto Speed	자동 진행 속도
+Auto-Forward	자동 진행
+Auto Forward Time	자동 진행 시간
+Skip Mode	건너뛰기 모드
+Skip Unread Text	읽지 않은 텍스트 건너뛰기
+Skip Read Text	읽은 텍스트 건너뛰기
+Skip All	모두 건너뛰기
+Unread Text	읽지 않은 텍스트
+Window Opacity	창 불투명도
+Text Window	텍스트 창
+Message Window	메시지 창
+Hide Window	창 숨기기
+Backlog	대화 기록
+Log	로그
+History	기록
+Rollback	되돌리기
+Fast Forward	빨리 감기
+Keyboard	키보드
+Mouse	마우스
+Gamepad	게임패드
+Controller	컨트롤러
+Keyboard and Mouse	키보드 및 마우스
+Key Bindings	키 설정
+Keybindings	키 설정
+Key Config	키 설정
+Mouse Sensitivity	마우스 감도
+Sensitivity	감도
+Invert Y Axis	Y축 반전
+Invert Mouse	마우스 반전
+Vibration	진동
+Rumble	진동
+Dead Zone	데드존
+Deadzone	데드존
+Aim Assist	조준 보조
+Toggle	전환
+Hold	누르고 있기
+Toggle Crouch	앉기 전환
+Toggle Sprint	전력 질주 전환
+Press a key	키를 누르세요
+Unbound	지정되지 않음
+
+# Gameplay menus
+Inventory	인벤토리
+Items	아이템
+Item	아이템
+Key Items	중요 아이템
+Equipment	장비
+Equip	장착
+Unequip	장착 해제
+Equipped	장착 중
+Use	사용
+Drop	버리기
+Discard	폐기
+Throw	던지기
+Pick Up	줍기
+Take	가져가기
+Take All	모두 가져가기
+Examine	조사
+Inspect	살펴보기
+Interact	상호작용
+Talk	대화
+Skills	스킬
+Skill	스킬
+Abilities	능력
+Magic	마법
+Spells	주문
+Status	상태
+Character	캐릭터
+Characters	캐릭터
+Character Stats	캐릭터 능력치
+Character Select	캐릭터 선택
+Character Selection	캐릭터 선택
+Select Character	캐릭터 선택
+Choose Character	캐릭터 선택
+Character Info	캐릭터 정보
+Run Stats	이번 플레이 통계
+Player Stats	플레이어 통계
+Game Stats	게임 통계
+Party	파티
+Formation	진형
+Team	팀
+Map	지도
+World Map	세계 지도
+Quests	퀘스트
+Quest	퀘스트
+Quest Log	퀘스트 일지
+Journal	일지
+Missions	임무
+Mission	임무
+Objectives	목표
+Objective	목표
+Main Quest	메인 퀘스트
+Side Quest	서브 퀘스트
+Side Quests	서브 퀘스트
+Quest Complete	퀘스트 완료
+Quest Completed	퀘스트 완료
+Quest Failed	퀘스트 실패
+Mission Complete	임무 완료
+Mission Failed	임무 실패
+New Quest	새 퀘스트
+Rewards	보상
+Reward	보상
+Crafting	제작
+Craft	제작
+Recipes	제작법
+Materials	재료
+Shop	상점
+Store	상점
+Buy	구매
+Sell	판매
+Trade	거래
+Price	가격
+Gold	골드
+Money	돈
+Not enough money	돈이 부족합니다
+Not enough gold	골드가 부족합니다
+Quantity	수량
+Owned	보유
+Weapon	무기
+Weapons	무기
+Armor	방어구
+Armour	방어구
+Shield	방패
+Helmet	투구
+Head	머리
+Body	몸통
+Hands	손
+Legs	다리
+Feet	발
+Accessory	장신구
+Accessories	장신구
+Consumables	소모품
+Potion	물약
+Potions	물약
+Healing Potion	치유 물약
+Health Potion	체력 물약
+Mana Potion	마나 물약
+Food	음식
+Ammo	탄약
+Level	레벨
+Level Up	레벨 업
+Level Up!	레벨 업!
+Experience	경험치
+EXP	EXP
+XP	XP
+HP	HP
+MP	MP
+Health	체력
+Mana	마나
+Stamina	스태미나
+Energy	에너지
+Hunger	허기
+Thirst	갈증
+Attack	공격
+Defense	방어력
+Defence	방어력
+Strength	힘
+Dexterity	민첩
+Agility	민첩성
+Intelligence	지능
+Wisdom	지혜
+Vitality	활력
+Constitution	건강
+Charisma	매력
+Luck	행운
+Speed	속도
+Accuracy	명중률
+Evasion	회피율
+Critical	치명타
+Critical Hit	치명타
+Critical Hit!	치명타!
+Damage	피해
+Magic Attack	마법 공격력
+Magic Defense	마법 방어력
+Resistance	저항력
+Weight	무게
+Durability	내구도
+Rarity	희귀도
+Common	일반
+Uncommon	고급
+Rare	희귀
+Legendary	전설
+Unique	고유
+Skill Points	스킬 포인트
+Skill Tree	스킬 트리
+Upgrade	강화
+Upgrades	강화
+Fight	싸우기
+Battle	전투
+Guard	방어
+Defend	방어
+Flee	도망치기
+Wait	대기
+End Turn	턴 종료
+Turn	턴
+Your Turn	당신의 턴
+Enemy Turn	적의 턴
+Victory	승리
+Victory!	승리!
+Defeat	패배
+You Win	승리했습니다
+You Win!	승리했습니다!
+You Lose	패배했습니다
+You Died	사망했습니다
+Game Over	게임 오버
+GAME OVER	게임 오버
+Continue?	계속하시겠습니까?
+Stage Clear	스테이지 클리어
+Stage Clear!	스테이지 클리어!
+Level Complete	레벨 완료
+Level Select	레벨 선택
+Stage Select	스테이지 선택
+Chapter	챕터
+Chapter Select	챕터 선택
+Chapters	챕터
+Prologue	프롤로그
+Epilogue	에필로그
+Ending	엔딩
+The End	끝
+To be continued	다음에 계속
+Score	점수
+High Score	최고 점수
+Best	최고 기록
+Time	시간
+Best Time	최고 기록 시간
+Total	합계
+Lives	목숨
+Coins	코인
+Kills	처치
+Deaths	사망
+Round	라운드
+Wave	웨이브
+Boss	보스
+Enemy	적
+Enemies	적
+Player	플레이어
+Player 1	플레이어 1
+Player 2	플레이어 2
+Ready	준비 완료
+Ready?	준비되셨습니까?
+Go!	시작!
+Checkpoint	체크포인트
+Checkpoint Reached	체크포인트 도달
+Respawn	부활
+Rest	휴식
+Sleep	잠자기
+Travel	이동
+Fast Travel	빠른 이동
+Night	밤
+Morning	아침
+Afternoon	오후
+Evening	저녁
+Calendar	달력
+Tips	팁
+Tip	팁
+Hint	힌트
+Hints	힌트
+Encyclopedia	백과사전
+Bestiary	몬스터 도감
+Codex	코덱스
+Database	데이터베이스
+Notes	메모
+Letters	편지
+Messages	메시지
+Mail	우편
+Phone	전화
+Relationship	관계
+Affection	호감도
+Friendship	우정
+Gift	선물
+Give	주기
+Leave	나가기
+Go	이동
+Move	이동
+Jump	점프
+Crouch	앉기
+Sprint	전력 질주
+Walk	걷기
+Dodge	회피
+Block	막기
+Reload	재장전
+Aim	조준
+Shoot	발사
+Melee	근접 공격
+Hold to skip	길게 눌러 건너뛰기
+Hold to Skip	길게 눌러 건너뛰기
+
+# Online / multiplayer
+Host	호스트
+Host Game	게임 호스트
+Join	참가
+Join Game	게임 참가
+Server	서버
+Servers	서버
+Server Browser	서버 목록
+Lobby	로비
+Invite	초대
+Invite Friends	친구 초대
+Friends	친구
+Chat	채팅
+Kick	추방
+Ban	차단
+Disconnect	연결 끊기
+Disconnected	연결 끊김
+Connection lost	연결이 끊어졌습니다
+Reconnect	재연결
+Matchmaking	매치메이킹
+Searching for players	플레이어 찾는 중
+Ping	핑
+Password	비밀번호
+Username	사용자 이름
+Name	이름
+Enter your name	이름을 입력하세요
+Enter name	이름 입력
+Character Creation	캐릭터 생성
+Customize	커스터마이즈
+Customization	커스터마이즈
+Appearance	외형
+Random	무작위
+Randomize	무작위 설정
+Male	남성
+Female	여성
+Age	나이
+Class	직업
+Race	종족
+World	세계
+Worlds	세계
+Create World	세계 만들기
+New World	새로운 세계
+Seed	시드
+
+# Store / DLC / misc
+DLC	DLC
+Purchase	구매
+Free	무료
+Sold Out	품절
+Out of stock	재고 없음
+Owned!	보유 중!
+News	소식
+Feedback	의견 보내기
+Report Bug	버그 신고
+Terms of Service	서비스 약관
+Privacy Policy	개인정보 처리방침
+Account	계정
+Log In	로그인
+Login	로그인
+Log Out	로그아웃
+Logout	로그아웃
+Sign In	로그인
+Sign Up	회원 가입
+Register	회원 가입
+Update	업데이트
+Download	다운로드
+Downloading	다운로드 중
+Install	설치
+Installing	설치 중
+Processing	처리 중
+Complete	완료
+Completed	완료됨
+Failed	실패
+Success	성공
+Unknown	알 수 없음
+???	???
+Page	페이지
+Day 1	1일 차
+Chapter 1	챕터 1
+Click	클릭
+Tap	탭
+Left Click	왼쪽 클릭
+Right Click	오른쪽 클릭
+Scroll	스크롤
+Zoom	확대/축소
+Zoom In	확대
+Zoom Out	축소
+Rotate	회전
+Screenshot	스크린샷
+Photo Mode	사진 모드
+
+# Stats, settings and equipment found on real English game screens (2026-11-18)
+Playtime	플레이 시간
+Total Playtime	총 플레이 시간
+Time Played	플레이한 시간
+Fastest Win	최단 시간 승리
+Best Streak	최고 연승
+Win Rate	승률
+Wins	승리
+Losses	패배
+Victories	승리
+Defeats	패배
+Enemies Defeated	처치한 적
+Total Slain	총 처치 수
+Overall Stats	전체 통계
+Events Encountered	마주친 이벤트
+Discovered	발견
+Ascension	승천
+Ascensions	승천
+MSAA	MSAA
+FPS Limit	FPS 제한
+Window Resizing	창 크기 조절
+Windowed Resolution	창 모드 해상도
+Display Selection	디스플레이 선택
+Auto-Advance Delay	자동 진행 지연 시간
+Reduced	감소
+Fast	빠름
+Slow	느림
+Instant	즉시
+English	영어
+Staff	지팡이
+Robe	로브
+Hat	모자
+Ring	반지
+Necklace	목걸이
+Boots	장화
+Gloves	장갑
+Herb	약초
+
+# Found in a live test on Risk of Rain 2 (2026-11-18): menu and logbook labels
+Logbook	일지
+Item & Equipment	아이템 및 장비
+Items & Equipment	아이템 및 장비
+Monster	몬스터
+Monsters	몬스터
+Environment	환경
+Environments	환경
+Survivor	생존자
+Survivors	생존자
+Description	설명
+Found	발견
+Available Now	지금 이용 가능
+Run History	플레이 기록
+Profile Stats	프로필 통계
+Drone	드론
+Drones	드론
+Alternate Game Modes	대체 게임 모드
+Begin a solo run.	혼자서 플레이를 시작합니다.

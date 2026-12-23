@@ -94,7 +94,7 @@ class Catalogs(unittest.TestCase):
             self.assertEqual([i18n.ngettext(one, many, n) % n for n in (0, 1, 2)],
                              ["0 correção salva.", "1 correção salva.", "2 correções salvas."])
             i18n.set_language("ja")     # one form
-            self.assertEqual(i18n.ngettext(one, many, 7) % 7, "7 件の修正を保存しました。")
+            self.assertEqual(i18n.ngettext(one, many, 7) % 7, "7 件の訂正を保存しました。")
         finally:
             i18n.set_language("en")
         self.assertEqual([i18n.ngettext(one, many, n) % n for n in (1, 2)],

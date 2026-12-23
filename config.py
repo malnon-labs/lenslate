@@ -123,8 +123,7 @@ SCHEMA = [
     S("general.ui_language", "auto", "LENSLATE_UI_LANGUAGE", "Window language",
       "The language of lenslate's own windows. auto = your system's language when lenslate has it, otherwise "
       "English. en = English, pt = Portuguese (Brazil), zh = Chinese (Simplified), ja = Japanese, ko = Korean, "
-      "ru = Russian. Takes effect after lenslate is restarted: close it from the tray menu (Close this window and "
-      "tray icon) and start it again. Texts not translated yet stay in English.",
+      "ru = Russian. Takes effect after lenslate is restarted: close it from the tray menu (Quit) and start it again. Texts not translated yet stay in English.",
       choices=("auto", "en", "pt", "zh", "ja", "ko", "ru")),
     S("general.check_updates", False, "LENSLATE_CHECK_UPDATES", "Check for updates",
       "Ask GitHub once a day whether a newer lenslate release exists, and say so when the settings window opens. Off by "
@@ -196,14 +195,15 @@ SCHEMA = [
       "lines can help in long conversations and cost a little more time per line.", lo=0, hi=8),
     S("translator.language", "English", "LENSLATE_LANG", "Translate into",
       "The language the translations are written in.",
-      choices=("English", "Spanish", "Portuguese (Brazil)", "Chinese (Simplified)")),
+      choices=("English", "Spanish", "Portuguese (Brazil)", "Chinese (Simplified)", "Japanese", "Korean", "Russian")),
     S("translator.sources", "ja,zh,en", "LENSLATE_SOURCES", "Translate from",
       "Which languages lenslate translates when it finds them on screen or in a game, separated by commas: "
       "ja = Japanese, zh = Chinese (Simplified and Traditional), en = English. Each line's language is "
       "recognised automatically; text already in the 'Translate into' language is left alone. Korean (ko) and "
       "Russian (ru) have their own reader model, so choose one of them without Japanese or Chinese (ko,en or "
-      "ru,en). Their processor translators (quickmt ko-en, ru-en) are literal and weak on lone words; menus "
-      "come from the seed packs, and the language model does better on dialogue."),
+      "ru,en). Spanish (es) and Portuguese (pt) are chosen alone: their letters are the same as English ones. The "
+      "processor translators are literal and weak on lone words; menus come from ready-made lists, and the "
+      "language model does better on dialogue."),
     S("translator.ollama_url", "http://127.0.0.1:11434/api/chat", "LENSLATE_URL", "Ollama address",
       "Where the Ollama server listens. Only change this if Ollama runs on another port or machine."),
     S("translator.num_ctx", 4096, "LENSLATE_NUM_CTX", "Model context size",
@@ -218,8 +218,7 @@ SCHEMA = [
       "How solid the translation boxes are: 1 hides the original text completely, lower values let it show "
       "through (the text gets an outline so it stays readable).", lo=0.1, hi=1.0),
     S("overlay.reading_tip", True, "", "Reading tip",
-      "Show the tip about game settings (solid text-box background, bigger text, standard font) on the Overlay "
-      "page while lenslate runs. 'Got it' turns it off."),
+      "Show the tip about game settings (solid text-box background, bigger text, standard font) on the Play page while lenslate runs. 'Got it' turns it off."),
     S("overlay.placeholder", False, "LENSLATE_PLACEHOLDER", "Placeholder boxes",
       "Show a box with … on new text the moment it is read, before its translation is ready, so you see at once "
       "that lenslate is working on it. If you see empty boxes or flicker before the text appears, above all with "
@@ -297,7 +296,7 @@ SCHEMA = [
     S("ocr.ultrafast_fallback", True, "LENSLATE_ULTRAFAST_FALLBACK", "Try Ultrafast on sparse Japanese",
       "When an area with Japanese text comes back with only a few lines, it is read once more with Ultrafast "
       "(meikiocr, trained on Japanese game text), and the reading that found more text is kept. Small pixel fonts "
-      "of retro games (a 640x480 WOLF RPG game: Quick found 2 of 8 lines, Ultrafast all of them). It stops trying "
+      "of retro games (a 640x480 WOLF RPG game: Standard found 2 of 8 lines, Ultrafast all of them). It stops trying "
       "in a game where Ultrafast twice found nothing more, and keeps using it where it helped. Costs ~0.1-0.3 s "
       "on such an area and ~0.2 GB of memory for the second reader."),
     S("ocr.gpu", "off", "LENSLATE_OCR_GPU", "Read text on the graphics card",
@@ -318,8 +317,7 @@ SCHEMA = [
     S("ocr.big_text", "normal", "LENSLATE_BIG_TEXT", "Big text (4K screens)",
       "normal = text is read at its own size. half = areas whose text is taller than about 48 pixels (menus and "
       "dialogue on a 4K screen, or very large game fonts) are read at half size, where the reader still sees it as "
-      "large as 1080p text. Helps the careful (accurate) full reads: a whole 4K screen with Balanced measured "
-      "11.7 s -> 10.5 s. Standard (fast) reading already reads each found line at a fixed size, so it gains nothing. Off by "
+      "large as 1080p text. Helps the careful (accurate) full reads: a whole 4K screen with Extra careful reading measured 11.7 s -> 10.5 s. Standard (fast) reading already reads each found line at a fixed size, so it gains nothing. Off by "
       "default.",
       choices=("normal", "half")),
     S("ocr.vlm_model", "qwen3-vl:4b-instruct", "LENSLATE_VLM_MODEL", "Image model (vlm)",
@@ -752,7 +750,7 @@ def level_values(name, sources=None, target=None):
     english = langs.target_code(target) == "en"
     if name == "quick":
         return {"translator.kind": "sugoi" if english and "ja" in src else "mt", "ocr.reading": "fast"}
-    plamo = english and not (src & {"ko"})            # PLaMo: strongest into English; no Portuguese
+    plamo = english and not (src & {"ko", "es", "pt"})   # PLaMo: strongest into English; no Portuguese
     if name == "balanced":
         model = "plamo-3-translate-0.8b" if plamo else "gemma-4-e2b"
         return {"translator.kind": "llm", "translator.llm_model": model, "ocr.reading": "fast"}

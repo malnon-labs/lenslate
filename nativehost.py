@@ -85,10 +85,9 @@ def option_env(options):
         if not isinstance(v, str) or not v:
             continue
         setting = cfgmod.BY_KEY[key]
-        if name == "sources":   # Korean and Russian each have their own reader: they go only with English
-            codes = set(v.split(","))
-            own = codes & {"ko", "ru"}
-            ok = codes <= {"ja", "zh", "en"} or (len(own) == 1 and codes <= own | {"en"})
+        if name == "sources":   # (some languages cannot be read together)
+            import langs
+            ok = langs.together(v.split(","))
         else:
             ok = v in (setting.choices or ())
         if ok:

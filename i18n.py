@@ -353,6 +353,7 @@ def data_texts(with_refs=False):
         out += [(p.get(k), "config.py:PRESETS[%s]" % name) for k in ("label", "summary", "tradeoff")]
     for name, p in cfgmod.LEVELS.items():
         out += [(p.get(k), "config.py:LEVELS[%s]" % name) for k in ("label", "summary", "tradeoff")]
+    out += [(p["summary"], "config.py:PROFILES[%s]" % name) for name, p in cfgmod.PROFILES.items()]
     for s in cfgmod.SCHEMA:
         out += [(s.label, "config.py:%s" % s.key), (cfgmod.HELP_ELSEWHERE.get(s.key, s.help), "config.py:%s" % s.key),
                 (cfgmod.HELP_WINDOWS.get(s.key), "config.py:%s" % s.key)]

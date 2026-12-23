@@ -8,6 +8,12 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 - **Windows 10 / 11** (docs/SPEC-windows.md, docs/adr/0003): the same lenslate, with a per-user installer
   (`lenslate-<version>-setup.exe`). Reads the game window's own picture, holds its hotkeys itself, runs language models
   through Vulkan, speaks with Windows' voices or Piper, and follows Windows' language and light/dark setting.
+- **Any language into any other:** English, Spanish, Portuguese (Brazil), Chinese, Japanese, Korean and Russian. New to
+  translate into: Japanese, Korean, Russian; new to translate from: Spanish, Portuguese. Five new processor translators
+  (quickmt), ready-made menu lists for the new languages, and PLaMo for every pair without Portuguese (Gemma is the
+  automatic choice: in a short test PLaMo made mistakes into Russian and from Spanish).
+- Every translation of the windows was read and rewritten where it was stiff or wrong, 270 to 400 texts per language, by
+  two AI editors one after the other. No native speaker has read them yet.
 - The bar that appeared when the mouse pointer rested on a card is off by default: it got in the way of the game's own
   buttons. It can be turned on under Settings > Boxes, *Box buttons*, and holds only that line's actions now: Original,
   Read aloud, Correct, Copy, and ⋯ with Hide this box and Report this line.
