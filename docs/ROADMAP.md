@@ -317,6 +317,20 @@ Later:
 - **Reading mode for learners** (the "Above the text (learning)" card style tried by the owner in Narcissu 2026-12-10: works; kana romaji, Korean romanization and Chinese pinyin + glosses from CC-CEDICT done 2026-11-29: `lenslate romanize`, `lenslate dict install`, `lenslate gloss`, `lenslate copy study`; Japanese readings and glosses from JMdict done the same day (longest match, dictionary forms only: no deinflection, first reading of a kanji); no hover card yet): hover a card to see the original line, its pronunciation (romaji, pinyin, romanized
   Korean) and a gloss word by word, from a local dictionary (JMdict, CC-CEDICT) so it works offline. Open question:
   word splitting for Japanese and Chinese without a heavy dependency.
+- **Dictionary mode** (owner's request, 2026-12-23): the text stays in its original language, and a click on a word
+  shows what it means. Grows out of the reading mode above; other apps do it for Japanese (Yomitan in the browser,
+  YomiNinja and GameSentenceMiner over games).
+  - *Already here:* the reader finds the text, and JMdict and CC-CEDICT (optional downloads) give readings and English
+    meanings offline.
+  - *Missing:* finding a word from its changed form (食べた → 食べる), better word splitting, the place of each word in
+    the picture (the reader gives whole lines), more than one meaning per word, and clicks: the overlay lets them
+    through to the game today.
+  - *First version:* Japanese and Chinese. A hotkey freezes the picture; the words can then be clicked and the game
+    gets no clicks until it is closed. A small card shows the word, its reading and its meanings.
+  - *Language of the meanings:* the user's own language by default, English where there is no entry (marked as
+    English). A dictionary in the text's own language (Japanese explained in Japanese) as a choice for advanced learners.
+  - *Later:* other languages (Wiktionary data is a candidate; check size, quality and licence), the meaning that fits the
+    sentence picked by a language model, a list of saved words, export to Anki.
 - **Browser integration** (first version written 2026-11-29: `nativehost.py` + `browser-extension/`; the host is tested end to end, the extension's script is tested under node with a mocked API and the native-messaging path in a real Firefox 161 (the right-click menu and Chromium browsers not yet), not packaged for any store) for pictures on web pages (manga, images): an extension that hands the picture to
   lenslate over native messaging and shows the result on the page. To learn from: Easydict (native messaging to
   a desktop OCR app), Budou OCR Scanlator (overlay inside the page), MangoTL (extension + local server). Text on
