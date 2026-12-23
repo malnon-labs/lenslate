@@ -7,7 +7,7 @@ Date: 2026-12-18. Status: accepted (built on branch ui-0.6-companion); the separ
 After the main window became the companion panel, the settings window was still the old app: nine pages mixing
 options with tools (translate a folder of pictures, fix saved lines, install game hooks, download models), a
 sidebar that folded to emoji below 980 px, a permanent help bar, and the same actions reachable from several places
-under different names. The owner: "Settings is just the whole old app".
+under different names: Settings was just the whole old app.
 
 ## Decision
 
@@ -34,7 +34,7 @@ under different names. The owner: "Settings is just the whole old app".
 - Toptal / Uxcel settings UX: group by category, most used first, destructive and rare last, plain one-word names,
   search for long lists. https://www.toptal.com/designers/ux/settings-ux ,
   https://uxcel.com/lessons/settings-best-practices-572
-- NN/g, *Closeness of actions and objects*; *Visibility of system status* (see ~/Projects/lenslate-notes/ui-0.6/RESEARCH.md).
+- NN/g, *Closeness of actions and objects*; *Visibility of system status*.
 
 ## Consequences
 

@@ -71,7 +71,7 @@ descriptions show up in your language in the same place, a bit like Google Lens 
 | **and translates into** | 🇬🇧 English · 🇨🇳 Chinese (Simplified) · 🇪🇸 Spanish · 🇧🇷 Portuguese (Brazil) |
 
 - **With the AI model** on your graphics card, or an online translator, every language it reads can be
-  translated into every language above (with Gemma, the default AI model; PLaMo is for Japanese ↔ English). One
+  translated into every language above (Gemma; PLaMo, the smaller default, does all of them except Portuguese). One
   model covers every pair, not one model per language pair.
 - **Without a graphics card,** small processor translators cover the most common pairs: 🇯🇵→🇬🇧, 🇨🇳→🇬🇧,
   🇬🇧→🇨🇳, 🇬🇧→🇪🇸, 🇬🇧→🇧🇷, 🇰🇷→🇬🇧 and 🇷🇺→🇬🇧. Other pairs go through English. The Korean and Russian ones
@@ -111,6 +111,8 @@ their boxes too.
 **Windows 10 / 11:** run `lenslate-<version>-setup.exe` (about 200 MB) from the
 [Releases page](https://github.com/malnon-labs/lenslate/releases/latest). It installs for you only and needs no
 administrator. The file is not code-signed, so Windows may ask once: *More info* > *Run anyway*.
+It adds **lenslate** to the Start menu and sets up its keyboard shortcuts; a newer setup updates it, and you remove it in
+Windows' *Settings > Apps*.
 
 **Linux:** get `lenslate-<version>.tar.gz` from the [Releases page](https://github.com/malnon-labs/lenslate/releases/latest)
 (about 6 MB), then:
@@ -125,7 +127,8 @@ puts **lenslate** in your app menu and, on KDE, sets up its keyboard shortcuts. 
 removes it again. Prefer git? `git clone https://github.com/malnon-labs/lenslate.git && cd lenslate && ./install.sh`.
 
 To check the download, get the `.sha256` file from the same release and run
-`sha256sum -c lenslate-*.tar.gz.sha256` in the folder that holds both.
+`sha256sum -c lenslate-*.tar.gz.sha256` in the folder that holds both. On Windows, compare it with what
+`Get-FileHash lenslate-*-setup.exe` prints in PowerShell.
 
 **No install: AppImages.** The same Releases page has `lenslate-<version>-x86_64.AppImage` (about 360 MB), one
 file that runs without installing, and `lenslate-<version>-offline-x86_64.AppImage` (about 1.5 GB) with the 🇯🇵→🇬🇧,
@@ -133,14 +136,14 @@ file that runs without installing, and `lenslate-<version>-offline-x86_64.AppIma
 (`chmod +x lenslate-*.AppImage`) and start it; the setup window offers to add it to your app menu. On KDE Wayland
 the AppImage needs your distribution's Python Qt packages for the overlay (it says which when they are missing).
 
-**Will it run on my system?** lenslate is tested on **KDE Plasma 6 (Wayland)** and **X11 desktops** (Linux Mint
-22 Cinnamon). The installer knows Fedora, Arch, Debian 13+, Ubuntu 25.04+, openSUSE and Linux Mint 22. niri is
+**Will it run on my system?** lenslate is tested on **KDE Plasma 6 (Wayland)**, **X11 desktops** (Linux Mint
+22 Cinnamon) and one **Windows 11** PC. The Linux installer knows Fedora, Arch, Debian 13+, Ubuntu 25.04+, openSUSE and Linux Mint 22. niri is
 partly tested, Hyprland and Sway have not been tried yet, and GNOME on Wayland can't show the overlay yet. What
 works where: [docs/CAPTURE.md](docs/CAPTURE.md).
 
 ## Your first translation
 
-1. Start **lenslate** from your app menu. The first time, a setup window asks which languages you read and
+1. Start **lenslate** from your app menu (the Start menu on Windows). The first time, a setup window asks which languages you read and
    which one you want, suggests a quality level for your PC, and shows every download with its size before anything
    is fetched.
 2. Open your game, then click **Choose area…** in lenslate's window (or in its tray icon's menu). Click the game to
@@ -212,7 +215,7 @@ so look through it before you attach it. See [CONTRIBUTING.md](CONTRIBUTING.md) 
 - [Using lenslate](docs/USAGE.md): every command, setting, translator and game plugin.
 - [Features](docs/FEATURES.md): everything lenslate does.
 - [Privacy](docs/PRIVACY.md): what goes online and what stays on your PC. No account, no telemetry.
-- [Capture on each desktop](docs/CAPTURE.md): what to share and what to expect on KDE, X11, Hyprland, Sway, GNOME.
+- [Capture on each desktop](docs/CAPTURE.md): what to share and what to expect on Windows, KDE, X11, Hyprland, Sway, GNOME.
 - [Licences of what lenslate downloads](NOTICE.md).
 
 ## Licence

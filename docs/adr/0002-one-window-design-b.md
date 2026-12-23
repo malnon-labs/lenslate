@@ -5,26 +5,25 @@ part of ADR 0001.
 
 ## Context
 
-The settings and menus redesign of 0.6 (ADR 0001) was built and works. The owner found it good enough for now, but
-not satisfying: only the main window felt right. Two independent agents were then asked for a new design. Neither
-saw the code, and neither knew the owner's own idea.
-- **Design A** (`docs/design/ui-design-a.md`): a reviewer that saw only screenshots of 0.6 rated every screen
-  (average 5.6/10; the main window 8, the settings pages 4). It then reworked the app from its own review.
-- **Design B** (`docs/design/ui-design-b.md`): a designer that saw only a list of features and settings, no screens
-  and no labels, designed the interface from scratch.
+The settings and menus redesign of 0.6 (ADR 0001) was built and works. It was good enough for now, but
+not satisfying: only the main window felt right. Two designs were then made independently of each other, without
+looking at the code.
+- **Design A** (`docs/design/ui-design-a.md`): starts from screenshots of 0.6 and a rating of every screen
+  (average 5.6/10; the main window 8, the settings pages 4), and reworks the app from there.
+- **Design B** (`docs/design/ui-design-b.md`): starts from only a list of features and settings, no screens
+  and no labels: the interface from scratch.
 
 Both were built as Qt prototypes with fake data (`docs/prototypes/`, branch `prototype/single-window`).
 
 ## Decision
 
-- **The next UI follows design B.** The owner: "from scratch looks a bit better so lets use that, it can still get
-  some improvements but its better than we had".
+- **The next UI follows design B.** It looks better than what 0.6 had, and it can still be improved.
 - **Design A and its prototype are kept as the backup.**
-- Points shared by both designs, and by the owner's own idea:
+- Points shared by both designs:
   - one main window with pages, instead of a settings window and separate tool windows;
   - one name for each concept, used everywhere;
   - it scales down to a thin strip beside a game.
-- **Choices use the segmented "switch" buttons, never radio lists** (owner, 2026-12-18). A row turns into a column
+- **Choices use the segmented "switch" buttons, never radio lists** (2026-12-18). A row turns into a column
   only when it doesn't fit.
 
 ## Design B in short
@@ -46,8 +45,7 @@ Both were built as Qt prototypes with fake data (`docs/prototypes/`, branch `pro
 - The tool windows and the separate settings window of 0.6 go away; their pages move into the main window.
 - Many visible names change: menus, tray, settings and the five window translations. The old `--page=` names must
   keep working.
-- Design B is a starting point, not a finished spec. Before building, it needs a SPEC in testable chunks, with the
-  owner's improvements and lenslate's real behaviour. For example, the designer guessed some hotkeys and option
+- Design B is a starting point, not a finished spec. Before building, it needs a SPEC in testable chunks, with
+  improvements and lenslate's real behaviour. For example, design B guesses some hotkeys and option
   names.
-- Sources for the design are listed in section 0 of `docs/design/ui-design-b.md`. The review and both briefs are
-  kept in the owner's notes.
+- Sources for the design are listed in section 0 of `docs/design/ui-design-b.md`.

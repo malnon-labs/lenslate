@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PROTOTYPE, throwaway: the single-window redesign (lenslate-notes/ux-review-2026-12-18/ux-redesign.md).
+"""PROTOTYPE, throwaway: the single-window redesign (docs/design/ui-design-a.md).
 
 Not wired to lenslate: fake data only, reads and writes no settings. It answers one question: does one main window
 with pages (Translate, History, Pictures, Games, Downloads, Settings) read better than the main window plus separate

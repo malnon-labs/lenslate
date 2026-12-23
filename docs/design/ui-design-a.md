@@ -1,4 +1,4 @@
-> **Design A: the backup** (docs/adr/0002-one-window-design-b.md). Written by an independent reviewer from its own
+> **Design A: the backup** (docs/adr/0002-one-window-design-b.md). Written from its own
 > review of the 0.6 screenshots. Kept in case design B does not work out. The prototype is
 > `docs/prototypes/single_window_prototype.py` (first built on the branch `prototype/single-window`).
 

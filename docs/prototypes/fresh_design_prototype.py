@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PROTOTYPE, throwaway: the from-scratch design (lenslate-notes/ux-review-2026-12-18/ux-fresh-design.md).
+"""PROTOTYPE, throwaway: the from-scratch design (docs/design/ui-design-b.md).
 
 Made by a designer who never saw lenslate, only a list of its features. Fake data only, not wired to lenslate, reads
 and writes no settings. Same building blocks as single_window_prototype.py, so the two compare like for like.

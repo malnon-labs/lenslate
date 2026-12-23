@@ -1,6 +1,5 @@
-> **Design B: chosen 2026-12-18** (docs/adr/0002-one-window-design-b.md). Written from scratch by an independent
-> designer who saw only a feature list, never the app. It is the starting point, not a finished spec: the owner
-> expects improvements. The prototype is `docs/prototypes/fresh_design_prototype.py` (first built on the branch
+> **Design B: chosen 2026-12-18** (docs/adr/0002-one-window-design-b.md). Written from scratch, from a feature list
+> alone. It is the starting point, not a finished spec. The prototype is `docs/prototypes/fresh_design_prototype.py` (first built on the branch
 > `prototype/single-window`).
 
 # Screen translator for Linux games: interface design from scratch

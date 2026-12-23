@@ -127,7 +127,7 @@ class Panel(unittest.TestCase):
         self.assertIsNone(p._settings)                # the settings window was not built for it
 
     def test_every_menu_entry_is_its_own_action(self):
-        """Owner, 2026-12-17: in mock-up A three top buttons all opened the settings."""
+        """2026-12-17: in mock-up A three top buttons all opened the settings."""
         p = self.make(FakeOverlay())
         texts = [a.text() for m in p.menuBar().actions() for a in m.menu().actions() if a.text()]
         self.assertEqual(len(texts), len(set(texts)))

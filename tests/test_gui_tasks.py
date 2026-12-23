@@ -285,7 +285,7 @@ class Folds(unittest.TestCase):
         own = {"general.preset", "general.setup_done", "overlay.opacity", "translator.kind", "translator.sources",
                "translator.llm_model", "translator.online_fallback", "ocr.reading", "ocr.gpu"}  # own controls
         own |= {"translator.stream", "translator.llm_backend", "translator.device"}   # only while a language model translates
-        # config file only (owner, 2026-12-17): a model split between card and processor was slower than either end;
+        # config file only (2026-12-17): a model split between card and processor was slower than either end;
         # Runs on (translator.device) is the choice in the window
         own |= {"translator.gpu_layers"}
         if WIN:

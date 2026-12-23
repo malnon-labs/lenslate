@@ -14,3 +14,6 @@ dist/
 # the optional Rust module (native/build.sh)
 native/target/
 *.so
+# test coverage data (holds local paths)
+.coverage
+htmlcov/

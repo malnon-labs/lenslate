@@ -1,13 +1,12 @@
 # SPEC: the one-window UI (design B)
 
-Decision: docs/adr/0002-one-window-design-b.md. Design: docs/design/ui-design-b.md ("B"). Owner, 2026-12-18:
-"build it as is". The 0.6 settings spec is in docs/SPEC-0.6-settings.md.
+Decision: docs/adr/0002-one-window-design-b.md. Design: docs/design/ui-design-b.md ("B"). The 0.6 settings spec is in docs/SPEC-0.6-settings.md.
 
 Each chunk is built test first and committed on its own; the app works after every chunk.
 
 ## Where lenslate's real behaviour wins over B
 
-B was written by a designer who never saw lenslate. Where it guessed, the real behaviour stays:
+B was written from a feature list alone. Where it guessed, the real behaviour stays:
 - **Hotkeys:** the real defaults and the user's own keys stay. B invented Ctrl+Shift+A/T/R/H; changing them would
   break keys already written to the desktop.
 - **Translators:** the real list stays: quickmt, Visual novel (Sugoi), language model, online. Language list, quality

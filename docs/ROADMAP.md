@@ -20,21 +20,21 @@ release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.m
 
 ### In the next update
 - **Translations of the interface: a native speaker's look.** Every text in all five languages was checked and made to
-  sound natural on 2026-12-23 (two AI editors per language, the second checking the first). Not yet read by a native
+  sound natural on 2026-12-23. Not yet read by a native
   speaker. Unsure ones: Russian page name "Играть", Portuguese "Tempo" (timing), Chinese "游玩" (play), Japanese "文字送り"
   (typewriter text), Korean "번역문 언어" (translate into).
   The Windows installer has no Chinese.
-- **Open windows instead of old areas** (owner's request, 2026-12-23). Under *Choose area*, the Play page lists recent
+- **Open windows instead of old areas** (2026-12-23). Under *Choose area*, the Play page lists recent
   areas, which can be days old ("Brave browser · 600×400 on DP-2"). Show the windows that are open right now instead: one
   click on the game's name starts translating that window. KDE, X11, Hyprland and Windows can list their windows (to be
   checked one by one); where the desktop does not allow it, keep the recent areas.
-- **Icons on more buttons** (owner's request, 2026-12-23): Translate now, Auto, Show boxes, Stop, Copy, Read aloud, Correct and
+- **Icons on more buttons** (2026-12-23): Translate now, Auto, Show boxes, Stop, Copy, Read aloud, Correct and
   the like get a small icon beside their word (the word stays), one set of icons that follows light and dark.
-- **More languages** (owner, 2026-12-23).
+- **More languages** (2026-12-23).
   - *Built already, on the branch `any-language`:* seven languages into each other (new targets Japanese, Korean, Russian;
     new sources Spanish and Portuguese, chosen alone because their letters are English ones). Gemma is the automatic choice
     for the new pairs: on a handful of game lines PLaMo turned "I'll cover you" into "I'll pay" (Russian).
-  - *One quickmt downloader instead of a list of pairs* (owner's idea): two menus, language 1 and language 2, and it
+  - *One quickmt downloader instead of a list of pairs*: two menus, language 1 and language 2, and it
     fetches what the pair needs. quickmt has 29 languages to and from English and no pair without English (looked up
     2026-12-23), so Romanian to Greek is two downloads (ro-en, en-el). A new model's commit has to be pinned like the others.
   - *One model for many languages:* PLaMo 3 Translate lists 53 languages (no Portuguese, Romanian or Esperanto) and needs
@@ -43,7 +43,7 @@ release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.m
   - *What decides whether a language works as a source is the reader:* each script needs a reader model (Arabic, Hebrew,
     Thai, Hindi, Greek ... each to be tried), Arabic and Hebrew cards run right to left, and languages in Latin letters
     cannot be told from English line by line. As a target a language only needs a translator and a font, so targets come first.
-- **Redesign of "How it reads and translates"** (owner's request, 2026-12-17; the whole settings window gets a
+- **Redesign of "How it reads and translates"** (2026-12-17; the whole settings window gets a
   redesign in the next release). What is decided so far:
   - Ultrafast is shown only when Japanese (or automatic detection) is among the languages.
   - No "reader only on the GPU": it was slower than the processor (finding the text is 90% of the time). Reading
@@ -97,7 +97,7 @@ release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.m
 - **Test the fine-tuning options.** How many lines of context is best (0, 1, 3, 5, 8) and what each costs in time, and
   the same for the other settings that trade speed for quality (auto-refresh interval, typewriter wait, reading mode,
   layers on the GPU). Defaults follow the results, and the hover texts say what was found.
-- **Ultrafast reading only when there is Japanese** (owner's request, 2026-12-17). Ultrafast (meikiocr) reads only
+- **Ultrafast reading only when there is Japanese** (2026-12-17). Ultrafast (meikiocr) reads only
   Japanese, but the Reading row always shows it, greyed out when Japanese is not in "Translate from". It should not
   appear at all unless Japanese is chosen there, or, with "Auto", once Japanese has actually been read on screen; if
   it is in use and the Japanese goes, reading switches to Quick with a notice.
@@ -114,15 +114,15 @@ release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.m
   of doing it in lenslate: it runs locally, nothing is sent to Google or anyone else, and it uses whichever model you
   picked.
 
-### After 0.3 (owner's notes, 2026-12-02)
+### After 0.3 (2026-12-02)
 All three done 2026-12-02 (see the changelog): a **Stop reading** button (Home, tray, `hotkeys extra`); **Peek at the
 original removed**; **Remember the area** on the next launch (off by default; not used when the monitors changed;
 read at once only when the same game is in front). Tried on a real Cinnamon desktop with a stand-in game window
 (2026-12-08), also after the window moved; not yet with a real game.
 
-### Bigger work the owner asked for (2026-12-10)
+### Bigger work (2026-12-10)
 - **A big UI redesign and overhaul.** The 0.3 sidebar was a first step; the whole settings window, the picker, the
-  Home page and the cards should get one designed look, made from mock-ups agreed with the owner first, not page by
+  Home page and the cards should get one designed look, made from mock-ups agreed first, not page by
   page.
 - **The name change.** "lenslate" is a working name. Name notes are kept outside the repo; nothing is chosen yet. It
   has to be settled before the app ID, config folders and packages change, with a move of the old settings.
@@ -153,7 +153,7 @@ read at once only when the same game is in front). Tried on a real Cinnamon desk
 - **Readings on the cards for learners.** Romaji (and pinyin, romanized Korean) shown on the card, instead of the
   translation or next to it with the original, as a choice in the Overlay page. Today readings exist only from the
   command line (`lenslate romanize`, `lenslate gloss`, `lenslate copy study`).
-- **Card placement modes** (owner's request, 2026-12-10). A choice between today's placement (cards fit the room
+- **Card placement modes** (2026-12-10). A choice between today's placement (cards fit the room
   around the text) and a **match the line** mode that keeps the original's shape and position as closely as it can:
   every card starts where its line starts, has the line's height and sits on its baseline, so a two-line message reads
   as two aligned lines (Narcissu: the second line's card started further right than the first's). Longer
@@ -163,17 +163,17 @@ read at once only when the same game is in front). Tried on a real Cinnamon desk
   back when it returns. Today the cards stay up and the screen spot keeps being read.
 - **Card placement keeps improving** (first step done 2026-12-10: cards stay inside the text box they were read from,
   grow down from their line, up when below is taken, shrink before leaving it). Still to judge on more games.
-- **Leave parts of the text unread** (owner's request, 2026-12-10). Some text on screen is not worth reading every
+- **Leave parts of the text unread** (2026-12-10). Some text on screen is not worth reading every
   time: a chapter title such as "The Prologue" that stays above the dialogue is read aloud before each line. A way to
   tell lenslate to skip it, for example by clicking its card ("don't read this") or marking a spot to leave out,
   remembered per game; possibly also noticing by itself that a line has not changed since the last reading.
-- **Pictures in the setup window** (owner's request, 2026-12-10). A screenshot on each setup step showing what it is
+- **Pictures in the setup window** (2026-12-10). A screenshot on each setup step showing what it is
   about, above all on the last page: where the four buttons are and what picking a window looks like.
 - **A short privacy notice** (built 2026-12-23): on the first page of the setup and in Help > About lenslate, with the
   two important parts in bold red. lenslate can see anything private in the chosen area; the text leaves the PC only
   with an online translator, the picture never. Shown once, nothing to tick. Still to do: keep it on the Welcome page
   when the five-step setup is built.
-- **Open the debug folders from the app** (owner's request, 2026-12-10). Buttons in the settings window that open the
+- **Open the debug folders from the app** (2026-12-10). Buttons in the settings window that open the
   debug recordings, the debug logs and the testbench output, ideally showing how much disk space each takes. Today you
   have to know they are in `~/.cache/lenslate/`.
 
@@ -302,7 +302,7 @@ Later:
   aloud" button using a local text-to-speech voice (speech-dispatcher or Piper; `lenslate speak` with spd-say / espeak-ng done
   2026-11-29; Piper voices (`lenslate voice install`) done the same day and run for real in en / es / pt / zh), in the target language or, for
   learners, the original. Off by default; the voice is an optional download with its size and licence shown.
-- **lenslate as a server, used from another PC** (owner's request, 2026-12-23; to look into). One PC does the heavy
+- **lenslate as a server, used from another PC** (2026-12-23; to look into). One PC does the heavy
   work, and a weaker laptop or a handheld on the same network sends its work there by address (or `localhost` for
   programs on the same PC).
   - *Today:* the hook server, the language model runner and the readers answer only on this PC (127.0.0.1). The Ollama
@@ -313,17 +313,17 @@ Later:
     never open to the internet by accident. The privacy notice and docs/PRIVACY.md must then say that the text or
     pictures go to the PC you chose.
   - *First step:* measure the delay over Wi-Fi with only the translator on the other PC.
-- **Speech to text** (owner's request, 2026-12-10): translate what a game *says*, not only what it shows. Listen to
+- **Speech to text** (2026-12-10): translate what a game *says*, not only what it shows. Listen to
   the game's own sound (only that window's audio stream through PipeWire, never the microphone unless asked), turn
   the speech into text with a local model (Whisper-style, on the graphics card or the processor), and show the line
   and its translation as a subtitle card. For voiced scenes with no subtitles, or subtitles in another language than
   the voice. Off by default; the speech model is an optional download with its size and licence shown, and nothing
   leaves the PC. Open questions: telling speech from music and sound effects, keeping up with fast dialogue on the
   processor, where the subtitle card goes, and logging it in the debug recording like read-aloud is already.
-- **Reading mode for learners** (the "Above the text (learning)" card style tried by the owner in Narcissu 2026-12-10: works; kana romaji, Korean romanization and Chinese pinyin + glosses from CC-CEDICT done 2026-11-29: `lenslate romanize`, `lenslate dict install`, `lenslate gloss`, `lenslate copy study`; Japanese readings and glosses from JMdict done the same day (longest match, dictionary forms only: no deinflection, first reading of a kanji); no hover card yet): hover a card to see the original line, its pronunciation (romaji, pinyin, romanized
+- **Reading mode for learners** (the "Above the text (learning)" card style tried in Narcissu 2026-12-10: works; kana romaji, Korean romanization and Chinese pinyin + glosses from CC-CEDICT done 2026-11-29: `lenslate romanize`, `lenslate dict install`, `lenslate gloss`, `lenslate copy study`; Japanese readings and glosses from JMdict done the same day (longest match, dictionary forms only: no deinflection, first reading of a kanji); no hover card yet): hover a card to see the original line, its pronunciation (romaji, pinyin, romanized
   Korean) and a gloss word by word, from a local dictionary (JMdict, CC-CEDICT) so it works offline. Open question:
   word splitting for Japanese and Chinese without a heavy dependency.
-- **Dictionary mode** (owner's request, 2026-12-23): the text stays in its original language, and a click on a word
+- **Dictionary mode** (2026-12-23): the text stays in its original language, and a click on a word
   shows what it means. Grows out of the reading mode above; other apps do it for Japanese (Yomitan in the browser,
   YomiNinja and GameSentenceMiner over games).
   - *Already here:* the reader finds the text, and JMdict and CC-CEDICT (optional downloads) give readings and English
@@ -331,7 +331,7 @@ Later:
   - *Missing:* finding a word from its changed form (食べた → 食べる), better word splitting, the place of each word in
     the picture (the reader gives whole lines), more than one meaning per word, and clicks: the overlay lets them
     through to the game today.
-  - *First version (owner, 2026-12-23):* the easier languages, Russian and Portuguese (spaces between the words). A hotkey
+  - *First version (2026-12-23):* the easier languages, Russian and Portuguese (spaces between the words). A hotkey
     freezes the picture; a click on a word shows a small card with its dictionary form, its translation and a one-line
     definition. The game gets no clicks until it is closed.
   - *Where the meaning comes from:* a general language model gets the word and its sentence, instead of a dictionary. So
@@ -342,7 +342,7 @@ Later:
     where there is one.
   - *Speed:* the first word waits for the model to load (5 s for Qwen and 16 s for Gemma in the test). So load it when
     dictionary mode is chosen, and at start when lenslate opens in that mode; show "getting ready" meanwhile, and give the
-    graphics memory back when the mode is left (owner's idea, 2026-12-23).
+    graphics memory back when the mode is left (2026-12-23).
   - *Language of the meanings:* the user's own language by default, English where there is no entry (marked as
     English). A dictionary in the text's own language (Japanese explained in Japanese) as a choice for advanced learners.
   - *Later:* other languages (Wiktionary data is a candidate; check size, quality and licence), Japanese and Chinese (no spaces between
@@ -413,7 +413,7 @@ Later:
 | 2026-12-02 | The JSON catalogs become gettext `.po` files that the app reads directly (Poedit, Lokalize, Weblate edit the same files). |
 | 2026-12-10 | Cards stay inside the text box they were read from; extra lines grow downward. |
 | 2026-12-17 | Weaker PCs get the small model: setup picks PLaMo 3 Translate 0.8B (0.6 GB of GPU memory, 0.24 s a line on a GTX 1050; close to Gemma, better for Chinese and Russian, a little weaker for Korean and into Spanish) whenever the graphics card has no room for Gemma next to a game, or there is none; Gemma stays for bigger cards and for Portuguese. A 4 GB card now gets the language-model preset. |
-| 2026-12-23 | More languages wait until after 0.6 (owner: not to clutter one version). They are built and reviewed on the branch `any-language`. |
+| 2026-12-23 | More languages wait until after 0.6 (not to clutter one version). They are built and reviewed on the branch `any-language`. |
 
 ## Measured facts
 

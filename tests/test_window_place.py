@@ -9,7 +9,7 @@ from PySide6.QtCore import QPoint
 
 import gui
 
-WINDOWS = {"{panel}": ("lenslate", "Position: 2073,222"), "{konsole}": ("lenslate : claude — Konsole", "Position: 0,0")}
+WINDOWS = {"{panel}": ("lenslate", "Position: 2073,222"), "{konsole}": ("lenslate : bash — Konsole", "Position: 0,0")}
 
 
 def fake_kdotool(calls):

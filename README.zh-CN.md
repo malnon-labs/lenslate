@@ -89,7 +89,7 @@ lenslate 适合那些还没有你的语言版本的游戏：🇯🇵 只有日�
 
 ## 下载和安装
 
-**Windows 10 / 11：** 从[发布页面](https://github.com/malnon-labs/lenslate/releases/latest)下载并运行 `lenslate-<版本>-setup.exe`。它只为当前用户安装，不需要管理员权限。该文件没有代码签名，Windows 可能会询问一次：点击*更多信息* > *仍要运行*。
+**Windows 10 / 11：** 从[发布页面](https://github.com/malnon-labs/lenslate/releases/latest)下载并运行 `lenslate-<版本>-setup.exe`。它只为当前用户安装，不需要管理员权限。该文件没有代码签名，Windows 可能会询问一次：点击*更多信息* > *仍要运行*。安装后 **lenslate** 会出现在“开始”菜单中，快捷键也会自动设置；运行更新版本的安装程序即可升级，卸载请用 Windows 的*设置 > 应用*。
 
 **Linux：** 从[发布页面](https://github.com/malnon-labs/lenslate/releases/latest)下载 `lenslate-<版本>.tar.gz`（约 6 MB），然后：
 
@@ -101,7 +101,7 @@ tar xf lenslate-*.tar.gz && cd lenslate-*/
 安装程序会从你的发行版软件源中补齐缺少的软件包（只有这时才需要输入密码），把 **lenslate** 加入应用菜单，并在 KDE 上设置快捷键。`./install.sh --uninstall` 可以卸载。
 想用 git？`git clone https://github.com/malnon-labs/lenslate.git && cd lenslate && ./install.sh`。
 
-校验下载：从同一个发布页面获取 `.sha256` 文件，在两个文件所在的文件夹中运行 `sha256sum -c lenslate-*.tar.gz.sha256`。
+校验下载：从同一个发布页面获取 `.sha256` 文件，在两个文件所在的文件夹中运行 `sha256sum -c lenslate-*.tar.gz.sha256`。在 Windows 上，请与 PowerShell 中 `Get-FileHash lenslate-*-setup.exe` 的结果比较。
 
 **免安装：AppImage。** 同一个发布页面还有 `lenslate-<版本>-x86_64.AppImage`（约 360 MB），一个无需安装即可运行的文件；以及 `lenslate-<版本>-offline-x86_64.AppImage`（约 1.5 GB），内置 🇯🇵→🇬🇧、🇨🇳→🇬🇧、🇬🇧→🇧🇷 翻译器，适合没有网络的电脑。给文件加上执行权限（`chmod +x lenslate-*.AppImage`）后启动即可；设置窗口会询问是否把它加入应用菜单。在 KDE Wayland 上，AppImage 需要发行版自带的 Python Qt 软件包来显示覆盖层（缺少时会提示需要哪些）。
 
@@ -109,7 +109,7 @@ tar xf lenslate-*.tar.gz && cd lenslate-*/
 
 ## 第一次翻译
 
-1. 从应用菜单启动 **lenslate**。第一次启动时，设置窗口会询问你能读哪些语言、想要翻译成哪种语言，为你的电脑推荐一个质量级别，并在下载任何东西之前列出每个下载及其大小。
+1. 从应用菜单（Windows 上为“开始”菜单）启动 **lenslate**。第一次启动时，设置窗口会询问你能读哪些语言、想要翻译成哪种语言，为你的电脑推荐一个质量级别，并在下载任何东西之前列出每个下载及其大小。
 2. 打开游戏，然后在 lenslate 窗口（或托盘图标菜单）中点击**选择区域…**：点击游戏即可翻译整个窗口（窗口移动时译文会跟随），或只框选你想翻译的文字。
 3. 译文会显示在原文上方。打开**自动**让它在游戏过程中持续更新，用**显示文本框**隐藏或显示译文。
 

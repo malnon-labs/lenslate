@@ -191,7 +191,7 @@ class Downloads(Base):
 
     def test_the_user_goes_on_while_it_downloads(self):
         w = self.at_downloads()
-        w.next()                                     # one press: it downloads *and* continues (owner, 2026-12-23)
+        w.next()                                     # one press: it downloads *and* continues (2026-12-23)
         self.assertIs(w.currentPage(), w.keys)
         self.pump(lambda: self.got)
         self.assertTrue(w.downloads.running())

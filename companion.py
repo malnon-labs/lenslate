@@ -1,5 +1,4 @@
-"""The companion panel: lenslate's main window since 0.6, in the classic desktop style the owner picked (board D1,
-~/Projects/lenslate-notes/ui-0.6/RESEARCH.md): a menu bar, a toolbar, a table of the lines on screen and a status
+"""The companion panel: lenslate's main window since 0.6, in the classic desktop style (docs/dev/UX-GUIDE.md): a menu bar, a toolbar, a table of the lines on screen and a status
 bar, sized to sit beside the game.
 
 Before anything is picked the window asks one thing (Pick what to translate). Once an area is picked the toolbar gets

@@ -54,8 +54,8 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 - Box buttons (off by default, Settings > Boxes): rest the mouse pointer on a box and a small bar shows above it with
   Original, Read aloud, Correct, Copy, and ⋯ with Hide this box and Report this line. Only the bar takes clicks,
   everything else goes to the game. Needs a desktop that tells where the pointer is (Windows, KDE, X11, Hyprland).
-- Every translation of the windows was read and rewritten where it was stiff or wrong, 270 to 400 texts per language, by
-  two AI editors one after the other. No native speaker has read them yet.
+- Every translation of the windows was read and rewritten where it was stiff or wrong, 270 to 400 texts per
+  language. No native speaker has read them yet.
 - Line actions, an optional hotkey: numbers show on the boxes; press one, then O, R, C or E for that line.
 - The steps of the speed measurement and the translator's notes (a model that is not downloaded) are translated: they
   were English in every window language.
@@ -439,7 +439,7 @@ not yet checked by native speakers.
     into config.toml (in the window language).
   - Right-to-left languages (Arabic, Hebrew, Persian, Urdu) get mirrored windows once one is added.
   - docs/dev/TRANSLATING.md rewritten: editing, adding a language, rules for developers, and the settings for a
-    Weblate project (not set up: it needs the owner's account).
+    Weblate project (not set up: it needs an account).
 
 ### 2026-11-29
 - **QA fixes found with web research and real runs:**

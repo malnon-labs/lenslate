@@ -4,8 +4,7 @@ Spec for making `gui.py` (settings window) and `firstrun.py` (first-launch wizar
 clearer hierarchy, calmer layout. It is written to be applied directly. Design rules that still hold:
 
 - keep the UI clean; explanations live on hover (`help` property + bottom help bar), not in walls of text;
-- since 0.6 the main window is the companion panel (`companion.py`, direction C of
-  ~/Projects/lenslate-notes/ui-0.6/RESEARCH.md, in the classic style D1: menu bar, toolbar, status bar); the settings
+- since 0.6 the main window is the companion panel (`companion.py`, in the classic style: menu bar, toolbar, status bar); the settings
   window opens from Settings > Configure… and has no Home page;
 - since design B (docs/SPEC.md, docs/adr/0002-one-window-design-b.md) everything is a page of the main window:
   Play, Pictures, Games, Saved, Downloads, Settings (`companion.Panel.pages`). The Settings page (`gui.Window`,

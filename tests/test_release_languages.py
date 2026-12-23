@@ -1,5 +1,5 @@
 """The languages of this release: five to translate from, four to translate into. (Every language into every other, with
-its own tests, waits on the branch any-language: owner, 2026-12-23.)"""
+its own tests, waits on the branch any-language: 2026-12-23.)"""
 import os
 import re
 import unittest

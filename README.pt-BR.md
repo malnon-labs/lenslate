@@ -112,7 +112,8 @@ ganham seus cartões, todos traduzidos para 🇧🇷 português.
 
 **Windows 10 / 11:** rode `lenslate-<versão>-setup.exe`, da [página de versões](https://github.com/malnon-labs/lenslate/releases/latest).
 Ele instala só para o seu usuário e não precisa de administrador. O arquivo não tem assinatura digital, então o Windows pode perguntar
-uma vez: *Mais informações* > *Executar assim mesmo*.
+uma vez: *Mais informações* > *Executar assim mesmo*. Ele coloca o **lenslate** no menu Iniciar e configura os atalhos de teclado;
+um instalador mais novo atualiza o programa, e para remover use *Configurações > Aplicativos* do Windows.
 
 **Linux:** baixe `lenslate-<versão>.tar.gz` na [página de versões](https://github.com/malnon-labs/lenslate/releases/latest)
 (uns 6 MB) e depois:
@@ -127,7 +128,8 @@ coloca o **lenslate** no menu de aplicativos e, no KDE, configura os atalhos de 
 remove tudo de novo. Prefere git? `git clone https://github.com/malnon-labs/lenslate.git && cd lenslate && ./install.sh`.
 
 Para conferir o download, pegue o arquivo `.sha256` na mesma versão e rode
-`sha256sum -c lenslate-*.tar.gz.sha256` na pasta onde estão os dois.
+`sha256sum -c lenslate-*.tar.gz.sha256` na pasta onde estão os dois. No Windows, compare com o resultado de
+`Get-FileHash lenslate-*-setup.exe` no PowerShell.
 
 **Sem instalar: AppImages.** A mesma página de versões tem `lenslate-<versão>-x86_64.AppImage` (cerca de 360 MB),
 um arquivo que roda sem instalar, e `lenslate-<versão>-offline-x86_64.AppImage` (cerca de 1,5 GB), que já vem com os
@@ -143,7 +145,7 @@ sobreposição. O que funciona onde: [docs/CAPTURE.md](docs/CAPTURE.md) (em ingl
 
 ## Sua primeira tradução
 
-1. Abra o **lenslate** pelo menu de aplicativos. Na primeira vez, uma janela de configuração pergunta quais
+1. Abra o **lenslate** pelo menu de aplicativos (no Windows, o menu Iniciar). Na primeira vez, uma janela de configuração pergunta quais
    idiomas você lê e para qual quer traduzir, sugere um nível de qualidade para o seu PC e mostra cada download com
    o tamanho antes de baixar qualquer coisa.
 2. Abra o jogo, clique em **Escolher área…** na janela do lenslate (ou no menu do ícone da bandeja) e clique

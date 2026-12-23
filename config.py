@@ -721,8 +721,8 @@ PRESETS = {
     },
 }
 
-# Quality levels (roadmap "Redesign of How it reads and translates", decided 2026-12-17; measured in
-# lenslate-notes/perf-2026-12-16): they set the translator, its model and how carefully the screen is read.
+# Quality levels (roadmap "Redesign of How it reads and translates", decided 2026-12-17; measured
+# 2026-12-16): they set the translator, its model and how carefully the screen is read.
 LEVELS = {
     "quick": {"label": "Quick",
               "summary": "Small translators on the processor (quickmt; Sugoi for Japanese dialogue): 0.04-0.1 s a "

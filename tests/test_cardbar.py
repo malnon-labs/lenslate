@@ -278,6 +278,6 @@ class NumbersOnTheScreen(unittest.TestCase):
 
 class OffUnlessAsked(unittest.TestCase):
     def test_the_bar_is_off_by_default(self):
-        """It got in the way of the game's own buttons under a card (owner, 2026-12-22)."""
+        """It got in the way of the game's own buttons under a card (2026-12-22)."""
         import config as cfgmod
         self.assertIs(cfgmod.BY_KEY["overlay.card_bar"].default, False)
