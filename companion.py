@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QComboBox, QDialog
 
 import config as cfgmod
 import langs
+import plat
 import theme
 from i18n import N_, _
 from theme import set_role
@@ -990,8 +991,7 @@ class Panel(QMainWindow):
         elif not r.startswith("saved: ") or not self.gui.in_reports(r[len("saved: "):]):
             self.say(_("Nothing is translated on screen yet."), kind="error")
         else:
-            import subprocess
-            subprocess.Popen(["xdg-open", r[len("saved: "):]])
+            plat.open_path(r[len("saved: "):])
             self.say(_("Report saved and its folder opened. Look at the files before you share them: they hold the "
                        "text that was on your screen."))
 

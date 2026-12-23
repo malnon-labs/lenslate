@@ -73,3 +73,33 @@ jobs:
           files: |
             dist/*.AppImage
             dist/*.AppImage.sha256
+  # The Windows installer (packaging/windows/build.ps1)
+  windows:
+    needs: tarball
+    runs-on: windows-2022
+    permissions:
+      contents: write   # attach files to the release
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+      - name: Build
+        shell: powershell
+        run: packaging\windows\build.ps1 -Python (Get-Command python).Source
+      - name: Smoke test (install, version, update, uninstall)
+        shell: powershell
+        run: |
+          $s = (Get-Item dist\*-setup.exe).FullName; $i = "$env:LOCALAPPDATA\Programs\lenslate"
+          Start-Process $s "/VERYSILENT /SUPPRESSMSGBOXES /DIR=`"$i`"" -Wait
+          & "$i\lenslate.cmd" --version; if ($LASTEXITCODE) { exit 1 }
+          "app", "python", "hf" | % { mkdir -Force "$i\$_" | Out-Null; Set-Content "$i\$_\old-version.txt" "x" }
+          $p = Start-Process $s "/VERYSILENT /SUPPRESSMSGBOXES /DIR=`"$i`"" -Wait -PassThru
+          if ($p.ExitCode -or (Get-ChildItem $i -Recurse -Filter old-version.txt)) { throw "update: code $($p.ExitCode)" }
+          $u = Start-Process "$i\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES" -Wait -PassThru
+          if ($u.ExitCode -or (Test-Path "$i\python")) { throw "uninstall: code $($u.ExitCode)" }
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          files: |
+            dist/*-setup.exe
+            dist/*-setup.exe.sha256

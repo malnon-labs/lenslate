@@ -2,7 +2,7 @@
 import types
 import unittest
 
-from tests import ROOT  # noqa: F401 - sets up the scratch folders first
+from tests import as_linux, ROOT  # noqa: F401 - sets up the scratch folders first
 from PySide6.QtCore import QRect
 import speech
 
@@ -11,6 +11,9 @@ CARDS = [{"rect": QRect(10, 50, 50, 20), "orig": "ニューゲーム", "tr": "Ne
 
 
 class SpeechTests(unittest.TestCase):
+    def setUp(self):
+        as_linux(self)
+
     def test_tool_choice(self):
         self.assertEqual(speech.command("hi", "pt-br", lambda n: n == "spd-say"),
                          ["spd-say", "--wait", "-l", "pt", "--", "hi"])

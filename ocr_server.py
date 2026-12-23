@@ -15,6 +15,7 @@ less processor work; Japanese only (lines that come back as Latin text are read 
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -131,6 +132,7 @@ class Engine:
         self.params, self.gpu = params, gpu and _CUDA is not None
         if OLD_CARD and "Global.use_rec" not in params:
             self.gpu = False   # the full read: its sizes vary too much for an old card (and it gained nothing there)
+        self.finds_only = False
         self.cpu_from = None          # pixel count the GPU failed at
         self.cpu_e = None
         p = dict(params)
@@ -143,19 +145,35 @@ class Engine:
             det = self.e._load_det_model()
             det.session = fixedshape.FixedDet(det.session, lambda: RapidOCR(params=self.params)._load_det_model().session)
 
+    def find(self, img):
+        """Where text is, without reading it."""
+        self.finds_only = True
+        try:
+            return self(img)
+        finally:
+            self.finds_only = False
+
+    def _run(self, e, img):
+        was = e.use_rec     # (RapidOCR keeps what a call asks for: put back, or no full read would read any more)
+        e.use_rec = was and not self.finds_only
+        try:
+            return e(img)
+        finally:
+            e.use_rec = was
+
     def _cpu(self, img):
         if self.cpu_e is None:
             self.cpu_e = RapidOCR(params=self.params)
-        return self.cpu_e(img)
+        return self._run(self.cpu_e, img)
 
     def __call__(self, img):
         if not self.gpu:
-            return self.e(img)
+            return self._run(self.e, img)
         px = img.size[0] * img.size[1] if hasattr(img, "size") and not isinstance(img.size, int) else 0
         if self.cpu_from is not None and px >= self.cpu_from:
             return self._cpu(img)
         try:
-            return self.e(img)
+            return self._run(self.e, img)
         except Exception as e:  # noqa: BLE001
             print("lenslate OCR: graphics card could not take a %d-pixel image (%s); images this big use the "
                   "processor" % (px, str(e)[:100]), file=sys.stderr, flush=True)
@@ -286,6 +304,68 @@ def detect(path, side=1280):
     return out
 
 
+def detect_careful(path, side):
+    """Where text is, by the finder of the full read, the picture at most `side` px wide or high. It finds short words the
+    quick finder misses (30 game screens, 2026-12-22: 8 readable lines more, 0.6 s instead of 0.35 s at 1080p)."""
+    img = _open(path)
+    k = min(1.0, side / max(img.size))
+    if k < 1.0:
+        img = img.resize((max(1, round(img.width * k)), max(1, round(img.height * k))), Image.LANCZOS)
+    r = engine.find(_pad(img, EDGE_PAD))
+    out = []
+    for box in ([] if r.boxes is None else r.boxes):
+        xs = [(p[0] - EDGE_PAD) / k for p in box]; ys = [(p[1] - EDGE_PAD) / k for p in box]
+        out.append([float(min(xs)), float(min(ys)), float(max(xs)), float(max(ys))])
+    return out
+
+
+def _stroke_before(gray, box):
+    """Where a lone flat stroke starts right before a line, or None: the finder often leaves out a 一 that opens a line."""
+    x1, y1, x2, y2 = (int(round(v)) for v in box)
+    h = y2 - y1
+    a, y1, y2 = max(0, x1 - h), max(0, y1), min(gray.shape[0], y2)
+    b = min(gray.shape[1], x1 + h // 4)      # (the box may cut into the stroke)
+    if h < 10 or b - a < h // 2 or y2 - y1 < 10:
+        return None
+    part = gray[y1:y2, a:b].astype(np.int16)
+    ink = np.abs(part - np.median(part)) > 50
+    cols = np.where(ink.any(axis=0))[0]
+    if not len(cols) or a + cols[0] >= x1 - h // 4 or cols[0] == 0:
+        return None                          # nothing there, or it goes on further to the left
+    run = cols[:int(np.argmax(np.diff(cols) > 1)) + 1] if (np.diff(cols) > 1).any() else cols
+    rows = np.where(ink[:, run].any(axis=1))[0]
+    flat = rows[-1] - rows[0] + 1 <= max(3, 0.2 * h) and 0.3 * h <= rows.mean() <= 0.7 * h
+    # (a hyphen is shorter; a dash before a list item stands further away)
+    near = x1 - (a + run[-1]) <= 0.25 * h
+    return a + int(run[0]) if flat and near and 0.5 * h <= len(run) <= 1.1 * h else None
+
+
+# what follows a 一 that opens a line. Only what hardly ever opens a line without it: "- 日記" and "―行くぞ" look the same
+_AFTER_ICHI = ("(?:[緒般瞬匹枚個杯冊致覧旦応]|度(?!胸)|人(?![間々類形])|番(?![号組犬])|階(?![段層級])|歩(?![くいきけ道])|日[中目]|回目"
+               "|年[前間後中]|週間|晩中|秒[で間後]|刻[もをの]|部(?![屋下長活隊門])|体(?:何|どう|誰|化|感)|方的|段と|時[的間期]"
+               "|切[のれ合]|生懸命|言で|目惚)")
+_ICHI_LOST = re.compile("-?" + _AFTER_ICHI)
+
+
+def add_lost_ichi(path, lines):
+    """Read lines again that lost a 一 at their start (一緒に came back as 緒に, or as -緒に with the end of the stroke in
+    the box). Only that one stroke may be new."""
+    todo = [ln for ln in lines if _ICHI_LOST.match(ln["text"]) and not _is_column(ln["box"])]
+    if not todo:
+        return lines
+    gray = np.asarray(_open(path).convert("L"))
+    for ln in todo:
+        x = _stroke_before(gray, ln["box"])
+        if x is None:
+            continue
+        box = [float(x)] + list(ln["box"][1:])
+        got = read_lines(path, [box], False, join=False)
+        rest = ln["text"].lstrip("-")
+        if got and got[0]["text"][:1] in ("一", "ー", "-", "—", "―") and got[0]["text"][1:] == rest:
+            ln["text"], ln["box"] = "一" + rest, box
+    return lines
+
+
 def read(path, scale=1.0):
     if READER == "meiki":     # find the lines, then read them with meikiocr (it scales every line to 32 px itself)
         boxes = detect(path, 4096)
@@ -304,7 +384,7 @@ def read(path, scale=1.0):
             xs = [p[0] for p in box]; ys = [p[1] for p in box]
             out.append({"box": [float(v - pad) / scale for v in (min(xs), min(ys), max(xs), max(ys))],
                         "text": text, "score": float(score)})
-    return out
+    return add_lost_ichi(path, out)
 
 
 # the *recogniser* alone: reads text lines, no detection (the fast detector already found the lines;
@@ -760,10 +840,11 @@ def main():
             t = time.time()
             if req.get("op") == "read_lines":
                 lines = (meiki_read_lines(req["path"], req["boxes"]) if READER == "meiki" else
-                         read_lines(req["path"], req["boxes"], bool(req.get("latin_matters", True))))
+                         add_lost_ichi(req["path"], read_lines(req["path"], req["boxes"], bool(req.get("latin_matters", True)))))
                 resp = {"lines": split_gaps(req["path"], kana_spaces(req["path"], lines)), "secs": round(time.time() - t, 3)}
             elif req.get("op") == "detect":
-                resp = {"boxes": detect(req["path"], int(req.get("side", 1280))), "secs": round(time.time() - t, 3)}
+                resp = {"boxes": (detect_careful if req.get("careful") and READER != "meiki" else detect)(
+                    req["path"], int(req.get("side", 1280))), "secs": round(time.time() - t, 3)}
             else:
                 lines = read(req["path"], float(req.get("scale", 1.0)))
                 resp = {"lines": split_gaps(req["path"], kana_spaces(req["path"], lines)), "secs": round(time.time() - t, 3)}

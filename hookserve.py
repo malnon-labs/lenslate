@@ -30,6 +30,7 @@ import rpgm
 import textflow as tf
 
 import config as cfgmod
+import plat
 
 
 class Service:
@@ -304,13 +305,17 @@ def make_handler(svc):
     return H
 
 
+class Server(ThreadingHTTPServer):
+    allow_reuse_address = not plat.WIN      # there it would let a second server take the same port
+
+
 def serve(here, cache_path, lang, url):
     port = cfgmod.get("hook.port")
     def log(msg):
         print(time.strftime("%H:%M:%S"), msg, flush=True)
 
     try:
-        httpd = ThreadingHTTPServer(("127.0.0.1", port), None)
+        httpd = Server(("127.0.0.1", port), None)
     except OSError:
         print("lenslate serve: port %d already in use (already running?)" % port)
         return 0
@@ -322,7 +327,8 @@ def serve(here, cache_path, lang, url):
     def stop(*_):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, stop)
-    signal.signal(signal.SIGHUP, stop)
+    if hasattr(signal, "SIGHUP"):         # (not on Windows)
+        signal.signal(signal.SIGHUP, stop)
 
     def autosave():   # new translations reach the file within a few seconds even if nothing else arrives
         while True:

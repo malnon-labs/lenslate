@@ -5,7 +5,7 @@ import sys
 import time
 import unittest
 
-from tests import ROOT  # noqa: F401
+from tests import linux_only, ROOT  # noqa: F401
 import llm
 
 
@@ -33,6 +33,7 @@ def watchdog(parent_pid, *cmd):
     return subprocess.Popen(["sh", "-c", llm.WATCHDOG, "lenslate-runner", str(parent_pid)] + list(cmd))
 
 
+@linux_only("the watchdog shell; Windows ends the runner itself (test_plat)")
 class Watchdog(unittest.TestCase):
     def test_server_ends_when_lenslate_is_killed(self):
         parent = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(1000)"])
@@ -74,7 +75,7 @@ class RunnerCommand(unittest.TestCase):
                 mock.patch.object(hwcheck, "summary", return_value=card), \
                 mock.patch.object(runner, "_serving", return_value=None), \
                 mock.patch.object(llm, "server_binary", return_value="/x/llama-server"), \
-                mock.patch.object(llm, "runtime_info", return_value=info), \
+                mock.patch.object(llm, "runtime_info", return_value=info), mock.patch.object(llm.plat, "tie"), \
                 mock.patch.object(llm.subprocess, "Popen", return_value=proc) as popen:
             with self.assertRaises(RuntimeError):
                 runner.ensure("/x/model.gguf")

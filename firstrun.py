@@ -208,7 +208,7 @@ LANG_HELP = {
 
 def layershell_warning():
     """On Wayland the cards need the layer-shell QML module: said here, not when the first translation fails."""
-    if captureinfo.platform() == "x11" or not selftest.layershell_missing():
+    if captureinfo.platform() in ("x11", "windows") or not selftest.layershell_missing():
         return ""
     command = selftest.layershell_install()
     text = _("<b>One package is missing.</b> This desktop uses Wayland, and the translation cards need the "

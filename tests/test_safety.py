@@ -10,7 +10,8 @@ import threading
 import time
 import unittest
 
-from tests import SCRATCH
+from tests import linux_only, SCRATCH
+import plat
 import config as cfgmod
 
 
@@ -47,6 +48,7 @@ class LoaderRemoval(unittest.TestCase):
         shutil.rmtree(base)
 
 
+@linux_only("file modes; a Windows profile is private by its permissions")
 class PrivateFolders(unittest.TestCase):
     """The caches, logs and bug reports hold what was on the screen: no other user may open them."""
 
@@ -192,11 +194,13 @@ class ConfigRepair(unittest.TestCase):
             self.assertIn("opacity = 0.5", f.read())
         shutil.rmtree(os.path.dirname(dotfile))
 
+    @linux_only("file modes; a Windows profile is private by its permissions")
     def test_the_copy_is_private(self):
         self.write('[translator]\ndeepl_key = "secret"\n')
         cfgmod.get("translator.deepl_key")
         self.assertEqual(os.stat(cfgmod.CONFIG_PATH + ".good").st_mode & 0o777, 0o600)
 
+    @linux_only("a socket file")
     def test_starting_lenslate_repairs_it_and_help_does_not_touch_it(self):
         import subprocess
         import sys
@@ -296,6 +300,7 @@ class ConfigRobustness(unittest.TestCase):
             os.remove(cfgmod.CONFIG_PATH)
         cfgmod._cache["mtime"] = object()
 
+    @linux_only("file modes; a Windows profile is private by its permissions")
     def test_config_is_private(self):
         cfgmod.set("overlay.opacity", 0.9)
         self.assertEqual(os.stat(cfgmod.CONFIG_PATH).st_mode & 0o777, 0o600)
@@ -313,7 +318,6 @@ class ConfigRobustness(unittest.TestCase):
 
 class Downloads(unittest.TestCase):
     def test_size_checksum_and_one_at_a_time(self):
-        import fcntl
         import models
         srv_dir = tempfile.mkdtemp(dir=SCRATCH)
         data = os.urandom(300000)
@@ -335,7 +339,7 @@ class Downloads(unittest.TestCase):
             models._download(url, dest, quiet, 0, 0, len(data), hashlib.sha256(data).hexdigest())
             self.assertEqual(open(dest, "rb").read(), data)
             lock = open(dest + ".lock", "w")
-            fcntl.flock(lock, fcntl.LOCK_EX)
+            plat.lock(lock)
             with self.assertRaises(RuntimeError):
                 models._download(url, dest, quiet, 0, 0)                          # already running elsewhere
             lock.close()
@@ -445,6 +449,7 @@ class ReleaseFiles(unittest.TestCase):
 
 
 class CaptureGuide(unittest.TestCase):
+    @linux_only("several desktops")
     def test_method_per_desktop_and_texts(self):
         import captureinfo
         keep = {k: os.environ.get(k) for k in ("LENSLATE_PLATFORM", "WAYLAND_DISPLAY", "DISPLAY", "XDG_CURRENT_DESKTOP",

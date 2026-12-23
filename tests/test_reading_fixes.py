@@ -89,6 +89,13 @@ class UltrafastFallback(unittest.TestCase):
         self.assertFalse(self.want([ln("はじめから", 10), ln("つづきから", 40)], area_h=70))  # no room for more
         self.assertFalse(self.want([]))
 
+    def test_a_full_column_of_numbers_is_not_sparse(self):
+        """リゲル's settings (2026-12-23): of OFF OFF ON 100% 100% 100% 100% only three lines have letters, so the column
+        looked empty; the second reader started for it, and every card of the menu waited 4 to 11 s for nothing."""
+        column = [ln(t, 10 + 76 * i, 45) for i, t in enumerate(("OFF", "OFF", "ON", "100%", "100%", "100%", "100%"))]
+        self.assertFalse(self.want(column, area_h=558))
+        self.assertTrue(self.want(column[:3], area_h=558))          # three lines and nothing under them: there is room
+
     def test_memory_of_the_region(self):
         mem = {}
         got = [ln("はじめから", 10)]
@@ -146,6 +153,19 @@ class CentredBlocks(unittest.TestCase):
         self.assertEqual(len(tf.group_blocks(centred(["Start Game", "Options", "Quit"], [200, 140, 80], gap=18))), 3)
         self.assertEqual(len(tf.group_blocks(centred(["Start Game", "Options", "Quit"], [200, 140, 80], gap=6))), 3)
         self.assertEqual(len(tf.group_blocks(centred(["はじめから", "つづきから", "おわる"], [130, 130, 80]))), 3)
+
+    def test_short_rows_with_one_left_edge_are_a_list(self):
+        """リゲル's settings (2026-12-22, boxes from the recording): the two rows became one box."""
+        rows = [{"box": [778, 460, 945, 497], "text": "コマンド記憶", "score": 1.0},
+                {"box": [778, 504, 894, 542], "text": "タッチUI", "score": 1.0}]
+        self.assertEqual([b["text"] for b in tf.group_blocks(rows)], ["コマンド記憶", "タッチUI"])
+
+    def test_a_short_wrapped_sentence_with_one_left_edge_is_one_card(self):
+        for a, b, joined in (("ここは危険だ", "から逃げろ！", "ここは危険だから逃げろ！"),
+                             ("I need your", "help now.", "I need your help now.")):
+            rows = [{"box": [778, 460, 945, 497], "text": a, "score": 1.0},
+                    {"box": [778, 503, 915, 540], "text": b, "score": 1.0}]
+            self.assertEqual([x["text"] for x in tf.group_blocks(rows)], [joined])
 
     def test_sentences_stay_apart(self):
         rows = centred(["とびらにはかぎがかかっている。", "かぎをさがそう"], [300, 210])

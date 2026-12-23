@@ -19,7 +19,9 @@ import re
 import threading
 import time
 
-NAMES_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "lenslate", "names")
+import plat
+
+NAMES_DIR = os.path.join(plat.folder("config"), "names")
 HEADER = ("# lenslate names for {game}: original<TAB>translation. Lines starting with ? are suggestions (not used yet):\n"
           "# remove the ? to use one (or run: lenslate names ok {game} all), start a line with - to reject it.\n")
 

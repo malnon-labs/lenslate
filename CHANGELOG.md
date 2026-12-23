@@ -5,6 +5,26 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 ## Unreleased
 
+- **Windows 10 / 11** (docs/SPEC-windows.md, docs/adr/0003): the same lenslate, with a per-user installer
+  (`lenslate-<version>-setup.exe`). Reads the game window's own picture, holds its hotkeys itself, runs language models
+  through Vulkan, speaks with Windows' voices or Piper, and follows Windows' language and light/dark setting.
+- The bar that appeared when the mouse pointer rested on a card is off by default: it got in the way of the game's own
+  buttons. It can be turned on under Settings > Boxes, *Bar on the cards*.
+- Fixed: new lines could stay untranslated for up to 30 seconds when they appeared where a moment before (between two
+  pages of dialogue) nothing was found. Only the very same spot is left alone now, not the whole area around it.
+- Fixed: on a big area (a full-screen game) a short word could stay untranslated for as long as it did not change
+  (セーブ on a menu). Once the boxes of a big read are up, a more careful finder looks once more for text that was missed.
+- Fixed: セーブ was sometimes read with a hyphen (セ-ブ) and became "Seb", and a 一 that opens a line could get lost
+  (一緒に read as 緒に).
+- Fixed: the box of a text that faded out (a map's name) could stay up for good when lenslate took the scenery behind it
+  for doubtful letters. It is kept now only while the text is still in the picture, as on a button that lights up.
+- Fixed: two short menu rows with the same left edge became one box (コマンド記憶 / タッチUI).
+- Fixed: a row of a menu whose highlight pulses could flip between two translations every second (リゲル's settings: "The
+  volume of me" / "The volume of ME"). Going back and forth between pictures seen a moment ago counts as an animation now.
+- Fixed: a settings menu with a column of numbers could take 4 to 11 s: a second reader was started for that column, and
+  every box waited for it (リゲル; 0.7 s now on my PC).
+- Fixed: every command (the window asks for the status every 1.5 s) left its connection open: about 3 handles each on
+  Windows, and a little memory everywhere.
 - A privacy notice on the first page of the setup and in Help > About lenslate: lenslate can see anything private in
   the area you choose, everything stays on the PC unless you turn on an online translator, and where to delete saved
   translations.

@@ -43,8 +43,8 @@ class Stage:
             from PySide6.QtQuick import QQuickItem, QQuickView
             path = os.path.join(SCRATCH, "cards-stage.qml")
             with open(path, "w") as f:
-                f.write('import QtQuick\nimport "file://%s"\nRectangle { width: 1400; height: 900\n'
-                        '  Cards { objectName: "cards" } }\n' % ROOT)
+                f.write('import QtQuick\nimport "%s"\nRectangle { width: 1400; height: 900\n'
+                        '  Cards { objectName: "cards" } }\n' % QUrl.fromLocalFile(ROOT).toString())
             cls.view = QQuickView()
             cls.view.setSource(QUrl.fromLocalFile(path))
             assert cls.view.rootObject() is not None, cls.view.errors()

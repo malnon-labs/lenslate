@@ -59,7 +59,6 @@ import difflib
 import json
 import os
 import re
-import socket
 import subprocess
 import sys
 import queue
@@ -76,6 +75,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 
 import config as cfgmod
 import names as nm
+import plat
 import notifications as notif
 import textflow as tf
 
@@ -83,17 +83,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 APP_ID = "lenslate"
 # the command socket: a full path in the user's own runtime folder (a bare name would land in the shared /tmp,
 # where another user could take the name first); the lock file sits next to it
-SOCK = os.path.join(cfgmod.runtime_dir(), "lenslate-%d" % os.getuid())
+SOCK = plat.socket_name(cfgmod.runtime_dir())
+LOCK = os.path.join(cfgmod.runtime_dir(), "lenslate-%s.lock" % plat.user_id())
 
 
 def already_running():
     """Does a running lenslate answer on the command socket?"""
-    with socket.socket(socket.AF_UNIX) as s:
-        try:
-            s.connect(SOCK)
-        except OSError:
-            return False
-    return True
+    return plat.answers(SOCK)
 
 
 
@@ -110,9 +106,12 @@ if (__name__ == "__main__"
 # overlay go through X (x11.py, overlay-x11.qml). Otherwise Wayland with KWin + layer-shell.
 import captureinfo  # noqa: E402 - the one place that decides the capture method (and explains it)
 
-CAPTURE = captureinfo.platform()        # "kwin", "x11" or "portal"
-X11 = CAPTURE == "x11"
-if X11:
+CAPTURE = captureinfo.platform()        # "kwin", "x11", "portal" or "windows"
+WIN = CAPTURE == "windows"
+X11 = CAPTURE == "x11" or WIN           # lenslate asks for windows, pictures and the pointer itself, through xb
+if WIN:
+    import winapi as xb
+elif X11:
     os.environ["QT_QPA_PLATFORM"] = "xcb"
     import x11 as xb
 else:
@@ -145,7 +144,7 @@ FAST_LINES_MAX = 300             # fast reading: areas with more found lines tha
                                  # 2026-11-10: the fast route (no re-checks) was 1.5-3x faster on
                                  # menus and text pages at almost the same text; 6 sent every busy menu down the slow way)
 FAST_FULL_READ_PX = 900 * 600   # bigger first/forced reads: the detector finds the lines, the reader reads only those
-JUNK_SECONDS = 30.0             # an area re-read without finding anything to translate is ignored this long
+JUNK_SECONDS = 30.0             # a spot re-read without finding anything to translate is ignored this long
 ENGINE = cfgmod.get("ocr.engine")
 CONFIG_PATH = cfgmod.CONFIG_PATH
 DEBUG = cfgmod.get("debug.enabled")
@@ -574,6 +573,12 @@ def steady_card(cards, rect):
     return None
 
 
+def still_drawn(card, gray):
+    """The text of an old card is still in the picture (gray: tf.gray_array), maybe in other colours. A doubtful
+    reading in its place can also be the scenery behind a text that faded out."""
+    return tf.same_strokes(card.get("look"), tf.gray_patch(gray, rect_box(card["rect"])))
+
+
 def CLICK_HINT():
     """The overlay's message when no window covers the chosen area (the focused window is something else)."""
     return _("Click the game once, so lenslate knows which window to read")
@@ -870,7 +875,7 @@ def notification_rects():
         return [QRect(*r) for r in notif.kde_rects()]
     if X11:
         out = []
-        for x, y, w, h in notif.x11_rects():
+        for x, y, w, h in (xb.notification_rects() if WIN else notif.x11_rects()):
             tl, k = x_to_logical(x, y), x_scale_at(x, y)
             out.append(QRect(tl.x(), tl.y(), round(w / k), round(h / k)))
         return out
@@ -1075,6 +1080,7 @@ class Pipeline(QThread):
     partial = Signal(list)       # cards found so far (streamed)
     done = Signal(object, object)  # cards (None = picture unchanged), signature
     failed = Signal(str)
+    covered = Signal()           # not read: something is in front of a game that is read from the screen
 
     def __init__(self, screen_geo, region, last_sig, force, win_rect):
         super().__init__()
@@ -1091,7 +1097,7 @@ class Pipeline(QThread):
         if self.win_rect is not None:
             crop = capture_window(self.win_rect, area)
             if crop is not None:
-                self.screen_shot = PORTAL and not Shared.is_window()
+                self.screen_shot = (PORTAL and not Shared.is_window()) or (WIN and xb.needs_screen(int(self.win_rect.uuid)))
                 return cover_notifications(crop, area) if self.screen_shot else crop
             # the cards are on screen: a full capture now would read our own overlay
             self.hide_cards.emit()
@@ -1126,8 +1132,14 @@ class Pipeline(QThread):
 
             ask_model(image_to_b64(crop), on_item, lambda: self.cancelled)
             self.done.emit(cards, sig)
+        except plat.Covered:
+            self.covered.emit()
         except Exception as e:  # noqa: BLE001
             self.failed.emit(str(e)[:120])
+
+
+def rect_box(r):
+    return [r.x(), r.y(), r.right() + 1, r.bottom() + 1]
 
 
 class OcrPipeline(QThread):
@@ -1137,6 +1149,7 @@ class OcrPipeline(QThread):
     partial = Signal(list)
     done = Signal(object, object)  # cards (None = unchanged), {"grid", "replace"}
     failed = Signal(str)
+    covered = Signal()           # not read: something is in front of a game that is read from the screen
 
     def __init__(self, screen_geo, region, history, force, win_rect, ocr, cache, scale, junk=None, mem=None,
                  ocr_ultra=None):
@@ -1158,6 +1171,9 @@ class OcrPipeline(QThread):
     def run(self):
         try:
             self._run()
+        except plat.Covered:
+            dbg("another window is in front of a game that is read from the screen: not read")
+            self.covered.emit()
         except Exception as e:  # noqa: BLE001
             if LOG is not None:   # a debug recording shows the refreshes that failed too, with the reason
                 LOG.record({"kind": "failed", "forced": self.force, "error": "%s: %s" % (type(e).__name__, str(e)[:300])})
@@ -1192,7 +1208,7 @@ class OcrPipeline(QThread):
             churn = self.mem["churn"] >= CHURN_HITS
 
         def best_reading(cs):
-            return steady_readings(self.history[0][1], cs) if churn else cs
+            return steady_readings(self.history[0][1], cs) if steady else cs
         if not self.force and self.history:
             # small spots that keep changing by themselves (a spinning "next" mark after the line) are no change
             self.mem["blink"] = tf.note_blinks(self.mem.get("blink"), since_last)
@@ -1202,6 +1218,12 @@ class OcrPipeline(QThread):
                 if animated:
                     mask = mask & ~still
                     dbg("%d changed cell(s) are an animation (they keep changing): not a change" % animated)
+        # going back and forth between remembered pictures check after check (a menu row whose highlight pulses:
+        # リゲル's settings, 2026-12-23) is an animation too: the same text read a little differently in each must not
+        # take turns
+        went_back = base_i not in (None, 0) and not mask.any()
+        self.mem["back"] = self.mem.get("back", 0.0) * tf.BLINK_DECAY + went_back
+        steady = churn or (bool(self.history) and self.mem["back"] >= CHURN_HITS)     # (churn also skips the second look)
         if base_i is not None and not mask.any():
             dbg("unchanged vs frame %d" % base_i)
             same = base_i != 0 and self.same_but_animated(self.history[0][0], self.history[base_i][0])
@@ -1220,6 +1242,7 @@ class OcrPipeline(QThread):
 
         base_cards = self.history[base_i][1] if base_i is not None else []
         gate_s, dropped = 0.0, 0
+        look = []      # big areas where only the quick finder looked for text
         if base_i is None and W * H > FAST_FULL_READ_PX and (fast_reading() or cfgmod.get("ocr.gpu") == "all"):
             # Whole-screen read: the detector finds the lines once (~0.3-0.8 s at 1080p) and only those spots go to
             # the reader, instead of a full OCR pass over the whole frame (measured 2-4x slower).
@@ -1227,6 +1250,7 @@ class OcrPipeline(QThread):
             if boxes is None:
                 return
             known = list(boxes)
+            look = [[0, 0, W, H]]
             pads = [tf.pad_box(t, W, H, (t[3] - t[1]) * 1.0, (t[3] - t[1]) * 0.5) for t in boxes]
             rects, kept = tf.merge_boxes(pads), []
         elif base_i is None:
@@ -1247,6 +1271,8 @@ class OcrPipeline(QThread):
             bands = [[0, 0, W, H]] if mask.mean() > 0.3 else tf.to_bands(tf.mask_rects(mask, W, H), W, H, lh)
             text_boxes, gate_s = [], 0.0
             known = text_boxes
+            if mask.mean() > 0.3:
+                look = [[0, 0, W, H]]
             for band in bands:
                 got, s = self.detect_rect(crop, band)
                 if got is None:
@@ -1258,11 +1284,14 @@ class OcrPipeline(QThread):
             touched = [b for b in boxes if tf.cells_hit(mask, b, W, H)]
             now = time.time()
             self.junk[:] = [j for j in self.junk if j[1] > now]
-
-            def in_junk(t):
-                cx, cy = (t[0] + t[2]) / 2, (t[1] + t[3]) / 2
-                return any(j[0][0] <= cx <= j[0][2] and j[0][1] <= cy <= j[0][3] for j in self.junk)
-            want = [t for t in text_boxes if tf.cells_hit(mask, t, W, H) and not in_junk(t)] + touched
+            junk = [j[0] for j in self.junk]
+            fresh = [t for t in text_boxes if tf.cells_hit(mask, t, W, H) and not tf.is_empty_spot(t, junk)]
+            # a walking sprite, or a short word? The word is still there at the next look, and read then
+            held = [t for t in fresh if tf.walks(t, self.junk) and not tf.is_empty_spot(t, self.mem.get("held", []))]
+            self.mem["held"] = held
+            if held:
+                g = tf.not_yet(g, self.history[base_i][0], held)
+            want = [t for t in fresh if t not in held] + touched
             rects = tf.merge_boxes([tf.pad_box(t, W, H, (t[3] - t[1]) * 1.0, (t[3] - t[1]) * 0.5) for t in want])
             rects = tf.merge_boxes(tf.grow_rects(rects, boxes, W, H))
             if sum((r[2] - r[0]) * (r[3] - r[1]) for r in rects) > 0.6 * W * H:
@@ -1284,14 +1313,17 @@ class OcrPipeline(QThread):
                 found += [tf.pad_box(t, W, H, (t[3] - t[1]) * 1.0, (t[3] - t[1]) * 0.5) for t in got]
                 known = list(known) + got
             rects = tf.merge_boxes(found + small)
+            look = look or big
             # old cards inside the big area are read again (or dropped if their text is gone) - and so are the ones
             # in the small areas, as before this step (they used to be put back among the kept cards here: read
             # again, nothing found, and the card stayed for good; a button got one more card on every refresh)
             kept = [dict(c) for c, b in zip(base_cards, boxes) if not any(tf._hit(b, r) for r in big + small)]
             dropped = len(base_cards) - len(kept)
+        if churn or cfgmod.get("ocr.reading") == "ultrafast":
+            look = []
         dbg("base=%s changed=%s gate=%.2fs rects=%s kept=%d dropped=%d" % (
             base_i, None if mask is None else int(mask.sum()), gate_s, rects, len(kept), dropped))
-        if not rects:
+        if not rects and not look:
             # nothing worth reading: keep the cards (minus text that disappeared)
             if LOG is not None:
                 LOG.record({"kind": "gated", "base": base_i, "changed_cells": None if mask is None else int(mask.sum()),
@@ -1302,14 +1334,15 @@ class OcrPipeline(QThread):
 
         # Typewriter / word-by-word text: wait until the text being drawn stops growing, so a half-shown line is
         # never read, translated or cached. Only with direct window capture (a Spectacle capture flashes the cards).
-        settle_s = 0.0
+        settle_s, moved = 0.0, None
         if base_i is not None and self.win_rect is not None and settle_step() > 0 and rects \
                 and sum((r[2] - r[0]) * (r[3] - r[1]) for r in rects) <= FAST_FULL_READ_PX:
             t_set = time.time()
             got = self.settle(crop, g, rects, lh)
             if got is None:
                 return
-            crop, g, rects = got
+            g0, (crop, g, rects) = g, got
+            moved = tf.changed_cells(g, g0)     # what was found there may be gone in the picture that is read
             settle_s = time.time() - t_set
 
         # OCR the areas. Small text (lines under SMALL_TEXT px) is read at 2x: at 1x the detector skips whole
@@ -1340,6 +1373,9 @@ class OcrPipeline(QThread):
         misses, pending, tr_times = [], {}, {}
         lock = threading.Lock()
         work = queue.Queue()
+        replaced = {}    # id -> card of this read that the second look read again
+        again = []       # the areas of the second look
+        under = {}       # id of a card of the second look -> the translated cards that stay up until it is translated
         stream = cfgmod.get("translator.stream")
         placeholder = cfgmod.get("overlay.placeholder")
         # until its own area has been read, an old card stays up (areas are read one by one, smallest first: the
@@ -1348,6 +1384,11 @@ class OcrPipeline(QThread):
             pending[("old", id(o))] = o
 
         first = []
+
+        def there(c):
+            """(lock held) A translation has come: the cards that stood in for it go."""
+            for o in under.pop(id(c), ()):
+                pending.pop(("under", id(o)), None)
 
         def show():
             with lock:
@@ -1372,8 +1413,10 @@ class OcrPipeline(QThread):
                     tr_times[id(c)] = round(time.time() - t0, 2)
                     c["tr"] = tr
                     with lock:
-                        cards.append(c)
+                        if id(c) not in replaced:
+                            cards.append(c)
                         pending.pop(id(c), None)
+                        there(c)
                     self.cache.put(c["orig"], tr)
                     show()
 
@@ -1383,6 +1426,9 @@ class OcrPipeline(QThread):
                         return
                     last[0] = now
                     with lock:
+                        if id(batch[i]) in replaced:
+                            return
+                        there(batch[i])
                         pending[id(batch[i])] = dict(batch[i], tr=so_far.strip() + " …")
                     show()
                 try:
@@ -1399,9 +1445,41 @@ class OcrPipeline(QThread):
         worker = threading.Thread(target=translator, daemon=True)
         worker.start()
         lines, blocks, secs = [], [], 0.0
+        made = list(kept)      # the cards of this picture, translated or not
+
+        def areas():
+            """The areas to read; then, their cards being up, those with text the quick finder missed. (An unchanged
+            spot is never looked at again, so セーブ on a full-screen menu stayed untranslated for good, 2026-12-22.)"""
+            nonlocal known, secs
+            yield from list(rects)
+            if not look or self.cancelled:
+                return
+            found = []
+            for r in look:
+                try:
+                    got, s = self.detect_rect(crop, r, side=min(1920, max(r[2] - r[0], r[3] - r[1])), careful=True)
+                except Exception as e:  # noqa: BLE001 - what was read stands without it
+                    dbg("second look failed: %s" % e)
+                    return
+                if got is None:
+                    return
+                secs += s
+                found += got
+            seen = list(known) + [ln["box"] for ln in lines] + [rect_box(c["rect"]) for c in kept]
+            junk = [j[0] for j in self.junk]
+            missed = [t for t in tf.missed_boxes(found, seen) if not tf.is_empty_spot(t, junk)]
+            dbg("second look: %d box(es) the quick finder missed" % len(missed))
+            if missed:
+                # with the cards they touch: a line missed inside a paragraph belongs to its card
+                again.extend(tf.merge_boxes(tf.grow_rects(
+                    [tf.pad_box(t, W, H, (t[3] - t[1]) * 1.0, (t[3] - t[1]) * 0.5) for t in missed],
+                    [b["box"] for b in blocks] + [rect_box(c["rect"]) for c in kept], W, H)))
+                known = found + tf.missed_boxes(known, found, 0.9)
+                rects.extend(again)
+                yield from list(again)
         gray = None    # the picture in grey levels, for the text boxes the cards stay in (tf.find_panel)
         try:
-            for rect in rects:
+            for rect in areas():
                 got, s = self.read_rects(crop, [rect], scale, known)
                 if got is None:
                     return
@@ -1451,6 +1529,11 @@ class OcrPipeline(QThread):
                         dbg("notification text left out: %s" % " | ".join(ln["text"] for ln in drop)[:200])
                         self.notif_boxes += [ln["box"] for ln in drop]
                         got = [ln for ln in got if not any(ln is d for d in drop)]
+                before = []           # the cards of the first look here
+                if rect in again:
+                    before = [c for c in made if tf._hit(rect_box(c["rect"]), rect)]
+                    lines[:] = [ln for ln in lines if not tf._hit(ln["box"], rect)]
+                    blocks[:] = [b for b in blocks if not tf._hit(b["box"], rect)]
                 lines += got
                 new = []
                 here = []      # card rects made from this area
@@ -1462,22 +1545,29 @@ class OcrPipeline(QThread):
                     x1, y1, x2, y2 = [int(round(v)) for v in b["box"]]
                     rect_q = QRect(x1, y1, max(1, x2 - x1), max(1, y2 - y1)).intersected(crop.rect())
                     here.append(rect_q)
+                    same = next((c for c in before if c["orig"] == b["text"] and c["rect"].intersects(rect_q)), None)
+                    if same is not None:      # read the same again: its card (or the wait for its translation) stays
+                        before = [c for c in before if c is not same]
+                        continue
                     if b["score"] < WEAK_SCORE:
                         # A doubtful reading where a confident card stood: the text did not change, its look did
                         # (a button under the mouse lights up and glows - "Back" came back as "Lu San"). The card
                         # that was read well stays.
                         steady = steady_card(gone, rect_q)
-                        if steady is not None:
+                        if steady is not None and still_drawn(steady, gray):
+                            made.append(dict(steady))
                             with lock:
-                                cards.append(dict(steady))
+                                cards.append(made[-1])
                             continue
                     bg, fg = sample_colors(crop, rect_q)
                     pan = tf.find_panel(gray, b["box"], b["line_h"],
                                         [o for o in line_boxes if not tf._hit(o, b["box"])])
                     card = {"rect": rect_q, "orig": b["text"], "tr": self.cache.get(b["text"]), "bg": bg, "fg": fg,
                             "lh": int(b["line_h"]), "px_scale": ps, "score": b["score"],
+                            "look": tf.gray_patch(gray, rect_box(rect_q)),
                             "panel": None if pan is None else
                             QRect(pan[0], pan[1], max(1, pan[2] - pan[0]), max(1, pan[3] - pan[1]))}
+                    made.append(card)
                     if card["tr"] is None:
                         new.append(card)
                         old = next((o for o in gone if o["rect"].intersects(rect_q) and tf.grows(o["orig"], card["orig"])),
@@ -1492,11 +1582,19 @@ class OcrPipeline(QThread):
                     ob = [o["rect"].x(), o["rect"].y(), o["rect"].right() + 1, o["rect"].bottom() + 1]
                     if o.get("score", 0.0) >= STEADY_SCORE and tf._hit(ob, rect) \
                             and not any(o["rect"].intersects(r) for r in here) \
-                            and any(box_overlap(ob, w) >= 0.3 for w in weak):
+                            and any(box_overlap(ob, w) >= 0.3 for w in weak) and still_drawn(o, gray):
+                        made.append(dict(o))
                         with lock:
-                            cards.append(dict(o))
+                            cards.append(made[-1])
                 misses += new
                 with lock:
+                    for o in before:         # what was read there first makes way
+                        replaced[id(o)] = o
+                        pending.pop(id(o), None)
+                        for c in [c for c in new if o.get("tr") and not placeholder and c["rect"].intersects(o["rect"])]:
+                            under.setdefault(id(c), []).append(o)
+                            pending["under", id(o)] = o
+                    cards[:] = [c for c in cards if id(c) not in replaced]
                     for c in new:
                         if c.get("grew_from"):   # typed out further: the old translation stays up until the new one
                             pending[id(c)] = dict(c, tr=c["grew_from"].rstrip(" …") + " …")
@@ -1515,6 +1613,8 @@ class OcrPipeline(QThread):
             with lock:
                 for o in gone:
                     pending.pop(("old", id(o)), None)
+                for k in [k for k in pending if isinstance(k, tuple) and k[0] == "under"]:
+                    cards.append(pending.pop(k))       # no translation came for what was to replace it
         if self.scale is None:   # the region's scale from now on: 2x if most of its text is small
             hs = sorted(r["box"][3] - r["box"][1] for r in tf.merge_rows(lines) if tf.LETTER.search(r["text"]))
             self.scale = 2.0 if hs and hs[len(hs) // 2] < tf.SMALL_TEXT else 1.0
@@ -1525,9 +1625,9 @@ class OcrPipeline(QThread):
             # areas re-read because something moved there, holding nothing to translate and no card: ignore them
             # for a while (an animated sprite next to pixel-art signs cost a ~1.5 s read every second)
             card_boxes = [[c["rect"].x(), c["rect"].y(), c["rect"].right(), c["rect"].bottom()] for c in base_cards]
-            for r in rects:
-                if not any(tf._hit(b["box"], r) for b in blocks) and not any(tf._hit(cb, r) for cb in card_boxes):
-                    self.junk.append((r, time.time() + JUNK_SECONDS))
+            until = time.time() + JUNK_SECONDS      # (one time for one read: tf.walks compares them)
+            self.junk += [(s, until)
+                          for s in tf.empty_spots(rects, tf.unmoved(known or [], moved, W, H), [b["box"] for b in blocks], card_boxes)]
         t_first = first[0] if first else None
         dbg("ocr %.2fs blocks=%d new=%d first cards after %s s: %s" % (
             secs, len(blocks), len(misses), None if t_first is None else round(t_first, 2),
@@ -1694,15 +1794,15 @@ class OcrPipeline(QThread):
             ln["box"] = [b[0] + x1, b[1] + y1, b[2] + x1, b[3] + y1]
         return got, s
 
-    def detect_rect(self, crop, rect, side=1280):
-        """Fast text detection on one area; boxes in crop coordinates."""
+    def detect_rect(self, crop, rect, side=1280, careful=False):
+        """Fast text detection on one area (careful: the slower finder of the full read); boxes in crop coordinates."""
         x1, y1, x2, y2 = rect
         if self.cancelled:
             return None, 0.0
         path = os.path.join(RUNTIME, "lenslate-gate-%d.bmp" % os.getpid())
         crop.copy(x1, y1, x2 - x1, y2 - y1).save(path, "BMP")
         try:
-            got, s = self.ocr.detect(path, side)
+            got, s = self.ocr.detect(path, side, careful)
         finally:
             try:
                 os.unlink(path)
@@ -2018,8 +2118,8 @@ class SessionLog:
     def _ready(self):
         if not os.path.isdir(self.dir):
             # the recordings hold screen text and screenshots: readable by this user only
-            os.makedirs(os.path.dirname(self.dir), mode=0o700, exist_ok=True)
-            os.makedirs(self.dir, mode=0o700, exist_ok=True)
+            plat.private_dir(os.path.dirname(self.dir))
+            plat.private_dir(self.dir)
             self._prune()
 
     def _prune(self):
@@ -2273,7 +2373,8 @@ def card_family(language=None):
     if tf.langs.target_code(language or cfgmod.get("translator.language")) == "zh":
         from PySide6.QtGui import QFontDatabase
         fams = set(QFontDatabase.families())
-        for f in ("Noto Sans CJK SC", "Source Han Sans SC", "Noto Sans SC", "WenQuanYi Micro Hei"):
+        for f in ("Noto Sans CJK SC", "Source Han Sans SC", "Noto Sans SC", "WenQuanYi Micro Hei",
+                  "Microsoft YaHei UI", "Microsoft YaHei"):
             if f in fams:
                 return f
     return QGuiApplication.font().family()
@@ -2318,6 +2419,9 @@ def see_through():
 
 def notify(msg):
     trace("notice", text=msg)
+    if WIN:
+        xb.notify(msg)
+        return
     subprocess.Popen(["notify-send", "-a", "lenslate", "-t", "4000", "lenslate", msg],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -2433,10 +2537,13 @@ class QmlWindow:
         self.root = engine.rootObjects()[before]
         self.root.setProperty("family", card_family())
         self.want = None
-        self.cut, self.keys = cut and X11, keys and X11
+        self.cut, self.keys = cut and X11 and not WIN, keys and X11
+        if WIN:       # never taken for a window over the game, nor in lenslate's own pictures of the screen
+            xb.own_window(int(self.root.winId()))
         self.vals = {}        # what was last set (a QML list comes back from property() as a script value)
         if self.cut:
             self.remask()
+        if self.cut or (WIN and cut):
             self.raiser = QTimer()          # a raised game window covers an unmanaged overlay: put it back on top
             self.raiser.setInterval(1000)
             self.raiser.timeout.connect(self.raise_)
@@ -2481,6 +2588,8 @@ class QmlWindow:
                 self.root.setGeometry(screen.geometry())
             self.root.setProperty("visible", True)
             self.root.raise_()
+            if WIN:
+                xb.own_window(int(self.root.winId()))
             if self.cut:
                 self.remask()
             if self.keys:
@@ -2516,6 +2625,7 @@ class QmlWindow:
 
 class Daemon(QObject):
     whole = False          # the area is a whole window, picked with a click
+    hotkey = Signal(str)                # Windows: a global key was pressed (arrives from another thread)
     bar_pointer_got = Signal(object)    # the pointer, asked off the GUI thread for the bar on the cards
 
     _shooting = False       # a picture of the whole screen is being taken: no cards, no bar
@@ -2636,6 +2746,10 @@ class Daemon(QObject):
         if not self.server.listen(SOCK):
             print("lenslate: cannot take commands (%s): %s" % (SOCK, self.server.errorString()), file=sys.stderr, flush=True)
         self.server.newConnection.connect(self.on_conn)
+        if WIN:              # nobody else starts `lenslate select` there: the keys are held here (or by the window)
+            import hotkeys
+            self.hotkey.connect(self.handle)
+            self.holder = hotkeys.Holder(self.hotkey.emit).start()
 
     def _warm_ocr(self):
         try:
@@ -2648,6 +2762,7 @@ class Daemon(QObject):
     # -- IPC
     def on_conn(self):
         s = self.server.nextPendingConnection()
+        s.disconnected.connect(s.deleteLater)     # the server keeps every connection otherwise (3 handles each on Windows)
         s.waitForReadyRead(500)
         cmd = bytes(s.readAll()).decode("utf-8", "replace").strip()
         t0 = time.time()
@@ -3310,6 +3425,7 @@ class Daemon(QObject):
         w.partial.connect(lambda c, g=gen: self.on_partial(c, g))
         w.done.connect(lambda c, sig, g=gen: self.on_done(c, sig, g))
         w.failed.connect(lambda m, g=gen: self.on_failed(m, g))
+        w.covered.connect(lambda g=gen, f=force: self.on_covered(f, g))
         w.finished.connect(self.on_finished)
         self.worker = w
         w.start()
@@ -3744,6 +3860,14 @@ class Daemon(QObject):
         if gen == self.gen:
             self.badge(_("error: %s") % msg, 4000)
 
+    def on_covered(self, forced, gen):
+        if gen != self.gen:
+            return
+        if forced:
+            self.badge(_("Another window is in front of the game"), 4000)
+        else:
+            self.clear_badge()
+
     def on_finished(self):
         self.worker = None
         self.picture_taken()        # (also when it could not be taken)
@@ -3794,6 +3918,8 @@ def send(cmd):
     s.connectToServer(SOCK)
     if not s.waitForConnected(300):
         return None
+    if WIN:
+        xb.allow_focus()     # the picker opens in the other process and needs the keyboard (Esc)
     s.write(cmd.encode()); s.flush(); s.waitForReadyRead(3000)
     reply = bytes(s.readAll()).decode()
     s.disconnectFromServer()
@@ -3817,13 +3943,8 @@ def clean_stale_frames(folder=None):
         m = _FRAME_FILE.match(name)
         if not m:
             continue
-        try:
-            os.kill(int(m.group(1)), 0)       # signal 0: only asks whether that process exists
+        if plat.alive(int(m.group(1))):
             continue
-        except ProcessLookupError:
-            pass
-        except PermissionError:
-            continue                           # it exists and is somebody else's
         try:
             os.unlink(os.path.join(folder, name))
             gone.append(name)
@@ -3833,6 +3954,7 @@ def clean_stale_frames(folder=None):
 
 
 def main():
+    plat.console()
     cmd = " ".join(sys.argv[1:]).strip() or "select"
     clean_stale_frames()
     cfgmod.private_folders()
@@ -3973,6 +4095,8 @@ def main():
         return hookserve.serve(HERE, CACHE_PATH, LANG, OLLAMA)
     app = QGuiApplication(sys.argv[:1])
     QGuiApplication.setDesktopFileName(APP_ID)
+    if WIN:
+        xb.app_id()
     reply = send(cmd)
     if reply is not None:
         print(reply); return 0
@@ -3980,7 +4104,7 @@ def main():
             cmd.startswith(("report ", "copy ", "speak ", "fix ")):   # never start lenslate
         print("lenslate is not running" if cmd != "status" else "not running"); return 0
     # two hotkey presses before the daemon is up must not start two daemons
-    lock = QLockFile(SOCK + ".lock")
+    lock = QLockFile(LOCK)
     if not lock.tryLock(0):
         for _try in range(30):
             QThread.msleep(100)

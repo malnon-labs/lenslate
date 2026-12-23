@@ -4,7 +4,7 @@ import os
 import threading
 import unittest
 
-from tests import SCRATCH  # noqa: F401 - sets the private config and cache folders
+from tests import SCRATCH, WIN  # noqa: F401 - sets the private config and cache folders
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 try:
@@ -288,6 +288,8 @@ class Folds(unittest.TestCase):
         # config file only (owner, 2026-12-17): a model split between card and processor was slower than either end;
         # Runs on (translator.device) is the choice in the window
         own |= {"translator.gpu_layers"}
+        if WIN:
+            own.add("capture.backend")         # (no screen-sharing portal there)
         missing = [s.key for s in cfgmod.SCHEMA if s.key not in seen and s.key not in own]
         twice = {k: v for k, v in seen.items() if len(v) > 1}
         win.close()

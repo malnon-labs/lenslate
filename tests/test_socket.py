@@ -3,9 +3,11 @@ import os
 import unittest
 
 import tests  # noqa: F401  (scratch config)
+from tests import linux_only
 
 
 class CommandSocket(unittest.TestCase):
+    @linux_only("a socket file; Windows has named pipes")
     def test_socket_is_a_private_path_shared_by_window_and_overlay(self):
         import gui
         import lenslate

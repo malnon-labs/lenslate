@@ -11,8 +11,9 @@ import subprocess
 import time
 
 import config as cfgmod
+import plat
 
-ENGINE_PY = os.path.join(cfgmod.DATA_DIR, "engine", "bin", "python")
+ENGINE_PY = os.path.join(cfgmod.DATA_DIR, "engine", *(("Scripts", "python.exe") if plat.WIN else ("bin", "python")))
 GPU_PKG = "onnxruntime-gpu[cuda,cudnn]==1.23.2"     # tested with RapidOCR 3.10 on an RTX 4060
 CPU_PKG = "onnxruntime==1.31.1"
 # cards older than Turing (compute capability below 7.5: GTX 900 / 10 series): the newest cuDNN has no code for them
@@ -22,7 +23,7 @@ OLD_CARD_CUDNN = "nvidia-cudnn-cu12==9.10.2.21"
 
 def _uv(*args):
     uv = shutil.which("uv") or os.path.expanduser("~/.local/bin/uv")
-    subprocess.run([uv, "pip"] + list(args) + ["--python", ENGINE_PY], check=True)
+    subprocess.run([uv, "pip"] + list(args) + ["--python", ENGINE_PY], check=True, **plat.hidden())
 
 
 _INSTALLED = [None]   # once found installed, it stays installed for this process (install()/remove() reset it)
@@ -39,7 +40,7 @@ def installed():
     for _attempt in range(2):
         try:
             out = subprocess.run([ENGINE_PY, "-I", "-c", "import onnxruntime as o; print(','.join(o.get_available_providers()))"],
-                                 capture_output=True, text=True, timeout=60).stdout
+                                 capture_output=True, text=True, timeout=60, **plat.hidden()).stdout
             if "CUDAExecutionProvider" in out:
                 _INSTALLED[0] = True
                 return True
@@ -78,7 +79,7 @@ def old_card():
 def _ask_old_card():
     try:
         out = subprocess.run(["nvidia-smi", "--query-gpu=compute_cap", "--format=csv,noheader"],
-                             capture_output=True, text=True, timeout=10).stdout.split()
+                             capture_output=True, text=True, timeout=10, **plat.hidden()).stdout.split()
         return float(out[0]) < 7.5
     except (OSError, ValueError, IndexError, subprocess.SubprocessError):
         return False

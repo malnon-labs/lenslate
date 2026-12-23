@@ -43,6 +43,19 @@ class OcrEngine(unittest.TestCase):
     def test_boxes_to_be_read_one_by_one_are_not_joined(self):
         self.assertEqual(self.res["apart"], [[16.0, 22.0, 108.0, 70.0], [120.0, 22.0, 230.0, 70.0]])
 
+    def test_a_lost_ichi_at_the_start_of_a_line_is_found(self):
+        """一緒に came back as 緒に: the finder leaves the flat stroke out (2026-12-22)."""
+        self.assertEqual(self.res["ichi"], ["一緒に", "一緒に", "緒に学", "緒に学"])
+
+    def test_a_dash_before_a_list_item_is_no_ichi(self):
+        self.assertEqual(self.res["bullets"], ["装備", "設定", "魔法", "私は行く", "日記", "行くぞ", "言っておくが", "部屋へ"])
+
+    def test_the_careful_finder_never_reads_on_the_processor_either(self):
+        self.assertEqual(self.res["no_room"], [3, True, True])
+
+    def test_the_careful_finder_leaves_the_reader_as_it_was(self):
+        self.assertEqual(self.res["careful"], [3, 3, 3])
+
     def test_helper_runs_isolated_from_another_folder(self):
         """lenslate starts the helper with `python -I` from anywhere: its own modules must still import."""
         # Qt, not Pillow: the app's own Python has PySide6 but no Pillow (Pillow lives in the engine)

@@ -15,6 +15,7 @@ import shutil
 import subprocess
 
 import config as cfgmod
+import plat
 from i18n import N_, _
 
 VENDORS = {"0x10de": "NVIDIA", "0x1002": "AMD", "0x8086": "Intel"}
@@ -49,7 +50,7 @@ def gpus():
     if shutil.which("nvidia-smi"):
         try:
             out = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total,memory.used",
-                                  "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=5).stdout
+                                  "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=5, **plat.hidden()).stdout
             for line in out.strip().splitlines():
                 parts = [x.strip() for x in line.split(",")]
                 if len(parts) != 3:
@@ -60,6 +61,13 @@ def gpus():
         except (OSError, ValueError, subprocess.SubprocessError):
             pass
     seen_nvidia = any(g["vendor"] == "NVIDIA" for g in found)
+    if plat.WIN:
+        import winapi
+        for ident, name, vram in winapi.graphics():
+            vendor = VENDORS.get(ident, "other")
+            if vendor != "NVIDIA" or not seen_nvidia:
+                found.append({"vendor": vendor, "name": name, "vram_mb": vram, "used_mb": None,
+                              "dedicated": vram >= 2048 or vendor == "NVIDIA"})
     for dev in sorted(glob.glob("/sys/class/drm/card[0-9]*/device")):
         if "-" in os.path.basename(os.path.dirname(dev)):   # card1-DP-1 = a connector, not a card
             continue
@@ -83,6 +91,9 @@ def gpus():
 
 def ram_gb():
     """(total, available) in GB."""
+    if plat.WIN:
+        import winapi
+        return winapi.memory_gb()
     vals = {}
     for line in (_read("/proc/meminfo") or "").splitlines():
         k, _, v = line.partition(":")
@@ -126,6 +137,9 @@ def _summary():
         if line.startswith("model name"):
             cpu = line.split(":", 1)[1].strip()
             break
+    if plat.WIN:
+        import winapi
+        cpu = winapi.cpu_name() or cpu
     return {"cpu": cpu, "threads": cpu_threads(), "ram_gb": total, "ram_free_gb": avail, "gpus": gpus(),
             "disk_free_gb": disk_free_gb()}
 

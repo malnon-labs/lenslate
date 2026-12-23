@@ -32,6 +32,10 @@ def own_launcher(path=None):
 def lenslate_cmd(*args, launcher=None):
     """The command line that runs lenslate `args` with this copy."""
     import sys
+
+    import plat
+    if plat.WIN:
+        return [plat.python(), "-X", "utf8", os.path.join(HERE, "lenslate.py")] + list(args)
     exe = own_launcher(launcher)
     return [exe] + list(args) if exe else [sys.executable, os.path.join(HERE, "lenslate.py")] + list(args)
 

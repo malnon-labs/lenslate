@@ -11,6 +11,7 @@ import subprocess
 import time
 
 import config as cfgmod
+import plat
 
 PATH = os.path.join(cfgmod.CACHE_DIR, "benchmark.json")
 LINES = ["とにかく進んでみましょう。ここに見取り図がありますし。", "最後のチェックポイントが記録されます。",
@@ -35,6 +36,9 @@ def hardware():
 def _hardware():
     cpu = "unknown CPU"
     try:
+        if plat.WIN:
+            import winapi
+            cpu = winapi.cpu_name() or cpu
         with open("/proc/cpuinfo") as f:
             for line in f:
                 if line.startswith("model name"):
@@ -45,7 +49,7 @@ def _hardware():
     gpu, vram = None, 0
     try:
         run = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"],
-                             capture_output=True, text=True, timeout=5)
+                             capture_output=True, text=True, timeout=5, **plat.hidden())
         # a switched-off card (hybrid laptops) or a missing driver: nvidia-smi prints an error message, not data
         out = run.stdout.strip().splitlines() if run.returncode == 0 else []
         if out:
@@ -61,7 +65,7 @@ def gpu_now():
     try:
         u, m, t = [int(x) for x in subprocess.run(
             ["nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total", "--format=csv,noheader,nounits"],
-            capture_output=True, text=True, timeout=2).stdout.split(",")]
+            capture_output=True, text=True, timeout=2, **plat.hidden()).stdout.split(",")]
         return u, m, t
     except (OSError, ValueError, subprocess.SubprocessError):
         return None

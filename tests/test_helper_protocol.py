@@ -5,7 +5,8 @@ import sys
 import time
 import unittest
 
-from tests import ROOT
+from tests import ROOT, WIN
+import plat
 import textflow as tf
 
 FAKE = os.path.join(ROOT, "tests", "fakes", "fake_helper.py")
@@ -35,6 +36,9 @@ class HelperProtocol(unittest.TestCase):
         c.read("A")
         pid = c.proc.pid
         c.stop()
+        if WIN:
+            self.assertFalse(plat.alive(pid))
+            return
         state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
         self.assertEqual(state, "", "a zombie or a live process was left: %r" % state)
 

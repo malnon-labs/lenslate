@@ -11,12 +11,14 @@ worth pasting into a bug report from a new distribution.
 Nothing is shown on screen and no setting changes.
 """
 import os
+import platform
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
 
+import plat
 HERE = os.path.dirname(os.path.abspath(__file__))
 OK, WARN, FAIL, SKIP = "ok", "warning", "FAILED", "skipped"
 
@@ -71,8 +73,8 @@ def check_capture():
     if ls.X11:
         img = ls.x_image(ls.xb.grab_root())
         if img.isNull():
-            return FAIL, "X11: the screen could not be read"
-        return OK, "X11, %d x %d" % (img.width(), img.height())
+            return FAIL, "the screen could not be read"
+        return OK, "%s, %d x %d" % ("Windows" if ls.WIN else "X11", img.width(), img.height())
     if not shutil.which("kdotool"):
         return FAIL, "KDE: kdotool is not installed (lenslate cannot find the game window)"
     win = ls.active_window()
@@ -90,7 +92,7 @@ def check_capture():
 def check_layershell():
     import lenslate as ls
     if ls.X11:
-        return SKIP, "not needed on X11"
+        return SKIP, "not needed on %s" % ("Windows" if ls.WIN else "X11")
     why = layershell_missing()
     if not why:
         return OK, "installed"
@@ -101,7 +103,7 @@ def check_layershell():
 def check_overlay():
     try:
         r = subprocess.run([sys.executable, os.path.abspath(__file__), "--overlay"], capture_output=True, text=True,
-                           timeout=30)
+                           errors="replace", timeout=30, **plat.hidden())
     except subprocess.TimeoutExpired:
         return FAIL, "did not open within 30 s"
     if r.returncode == 0:
@@ -247,7 +249,7 @@ def cli(args):
     import version
     from PySide6.QtGui import QGuiApplication
     app = QGuiApplication.instance() or QGuiApplication(["lenslate-selftest"])  # noqa: F841 - must stay alive
-    print("lenslate %s, %s, %s" % (version.describe(), ls.CAPTURE, " ".join(os_names()[:1]) or "unknown system"))
+    print("lenslate %s, %s, %s" % (version.describe(), ls.CAPTURE, " ".join(os_names()[:1]) or platform.platform()))
     return run()
 
 

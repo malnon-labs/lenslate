@@ -30,6 +30,7 @@ import i18n
 from i18n import N_, _, ngettext, pgettext
 import langs
 import re
+import plat
 import time
 import theme
 import version
@@ -61,7 +62,7 @@ def page_icons(spec):
     """{page: emoji} -> {page: QIcon}. Colour emojis on every desktop: icon themes mix flat monochrome icons with
     coloured ones (Breeze), and some setups have no icon theme at all."""
     return {page: emoji_icon(ch) for page, ch in spec.items()}
-SOCK = os.path.join(cfgmod.runtime_dir(), "lenslate-%d" % os.getuid())  # = lenslate.SOCK
+SOCK = plat.socket_name(cfgmod.runtime_dir())  # = lenslate.SOCK
 LENSLATE = os.path.expanduser("~/.local/bin/lenslate")
 
 
@@ -73,6 +74,9 @@ def send(cmd, timeout=1500):
     s.connectToServer(SOCK)
     if not s.waitForConnected(200):
         return None
+    if plat.WIN:
+        import winapi
+        winapi.allow_focus()     # (the area picker opens in the other process and needs the keyboard)
     s.write(cmd.encode())
     s.flush()
     data = b""
@@ -98,7 +102,7 @@ def run_lenslate(*args):
     """Start a lenslate command in the background (e.g. start the overlay)."""
     cmd = lenslate_cmd(*args)
     subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     start_new_session=True)
+                     **plat.detached())
 
 
 class Job(QThread):
@@ -333,6 +337,7 @@ def language_picker(combo):
         note.setText("<span style='color:%s'>%s</span>" % (theme.color("danger_text"), "<br>".join(lines)))
         note.setVisible(True)
     combo.currentIndexChanged.connect(update)
+    combo.setAccessibleName(_("Window language"))      # (the form names the box around it)
     update()
     box.combo, box.note = combo, note
     return box
@@ -814,12 +819,15 @@ def llm_description():
 
 
 class CpuMeter:
-    """CPU usage from /proc/stat (no extra packages)."""
+    """CPU usage from /proc/stat, or from Windows (no extra packages)."""
     def __init__(self):
         self.last = self._read()
 
     @staticmethod
     def _read():
+        if plat.WIN:
+            import winapi
+            return winapi.cpu_times()
         with open("/proc/stat") as f:
             v = [int(x) for x in f.readline().split()[1:]]
         return v[3] + v[4], sum(v)
@@ -1762,9 +1770,12 @@ class Window(QWidget):
         for action, label in shortcutsdialog.LABELS.items():
             k = keys.get(action)
             grid.addRow(QLabel(_(label)), set_role(QLabel(k), "kbd") if k else hint(_("not set")))
-        b_change = explain(set_role(QPushButton(_("Change keys…")), "secondary"), "See and change the hotkeys. "
-                           "lenslate checks that a key is free before it uses it, and writes it to KDE, GNOME or "
-                           "Cinnamon.", f)
+        b_change = set_role(QPushButton(_("Change keys…")), "secondary")
+        if plat.WIN:
+            explain(b_change, "See and change the four hotkeys. lenslate checks that a key is free before it uses it.", f)
+        else:
+            explain(b_change, "See and change the hotkeys. lenslate checks that a key is free before it uses it, and "
+                    "writes it to KDE, GNOME or Cinnamon.", f)
         b_change.clicked.connect(self.edit_shortcuts)
         b_change.setMaximumWidth(max(200, b_change.sizeHint().width()))
         return page(self._wrap(grid), b_change)
@@ -1775,8 +1786,9 @@ class Window(QWidget):
         method = captureinfo.platform()
         g = captureinfo.guide(method)
         sec = section_label("How lenslate sees the screen")
-        explain(sec, "The capture method depends on your desktop (Use screen sharing, below, switches to the "
-                "screen-sharing portal). Full guide: docs/CAPTURE.md.", self.flt)
+        if method != "windows":
+            explain(sec, "The capture method depends on your desktop (Use screen sharing, below, switches to the "
+                    "screen-sharing portal). Full guide: docs/CAPTURE.md.", self.flt)
         body = note(_("<b>%s.</b> %s<ul style='margin-left:-18px'>%s</ul>") % (
             _(g["title"]), _(g["summary"]), "".join("<li>%s</li>" % _(t) for t in g["tips"])), CONTENT_W)
         out = [sec, body]
@@ -3039,9 +3051,11 @@ class Window(QWidget):
             proc.start()
         b_prev.clicked.connect(lambda: start(True))
         b_go.clicked.connect(lambda: start(False))
-        b_stop.clicked.connect(lambda: self.files_proc and self.files_proc.terminate())   # SIGTERM: stops at once
-        b_open.clicked.connect(lambda: subprocess.Popen(["xdg-open", out_dir() if os.path.isdir(out_dir())
-                                                         else self.files_dir.text().strip() or os.path.expanduser("~")]))
+        b_stop.clicked.connect(lambda: self.files_proc and (
+            self.files_proc.kill() if plat.WIN else self.files_proc.terminate()))   # stops at once (a program without a
+        # window does not hear terminate() on Windows; its list of finished pictures is always whole)
+        b_open.clicked.connect(lambda: plat.open_path(out_dir() if os.path.isdir(out_dir())
+                                                        else self.files_dir.text().strip() or os.path.expanduser("~")))
         self.files_dir.setMinimumWidth(120)
         top = QHBoxLayout()            # (a field at least 160 px wide and one button fit even a 340 px window)
         top.addWidget(self.files_dir, 1)
@@ -3326,7 +3340,7 @@ class Window(QWidget):
         elif not reply.startswith("saved: ") or not in_reports(reply[len("saved: "):]):
             self.error(_("Nothing is translated on screen yet: translate something first."))
         else:
-            subprocess.Popen(["xdg-open", reply[len("saved: "):]])
+            plat.open_path(reply[len("saved: "):])
             self.notice(_("Report saved. The folder is open: attach its files to an issue if you want."))
 
     def page_system(self):
@@ -3357,9 +3371,10 @@ class Window(QWidget):
             files.addWidget(set_role(menu, "secondary"))
         cfg = explain(QPushButton(_("Open config.toml")), "Open the settings file in your text editor. Every "
                       "setting is explained in it; changes apply while lenslate runs.", f)
-        cfg.clicked.connect(lambda: subprocess.Popen(["xdg-open", cfgmod.CONFIG_PATH]))
+        cfg.clicked.connect(lambda: plat.open_path(cfgmod.CONFIG_PATH))
         files.addWidget(set_role(cfg, "secondary"))
-        return page(*self._capture_section(), notif, self._sharing_box(),
+        sharing = [] if plat.WIN else [self._sharing_box()]      # (Windows has no such thing)
+        return page(*self._capture_section(), notif, *sharing,
                     section_label("In your browser"), self._browser_box(),
                     section_label("Updates"), self._wrap(urow),
                     section_label("Troubleshooting"), self._wrap(files),
@@ -3404,7 +3419,7 @@ class Window(QWidget):
     def open_reports(self):
         d = os.path.join(cfgmod.DATA_DIR, "reports")
         os.makedirs(d, exist_ok=True)
-        subprocess.Popen(["xdg-open", d])
+        plat.open_path(d)
 
     # ------------------------------------------------------------------------------------------- appearance page
     ACCENTS = (("#1b6dac", N_("Blue (default)")), ("#3daee9", N_("Sky")), ("#1d7a3a", N_("Green")),
@@ -3510,7 +3525,9 @@ class Window(QWidget):
         import dictionary
         import voices
         rows = [section_label("Read aloud"),
-                note(_("Without a voice from here, Read aloud uses your system's speech (speech-dispatcher or "
+                note(_("Without a voice from here, Read aloud uses Windows' own voice. A voice is used for translations "
+                       "into its language.") if plat.WIN else
+                     _("Without a voice from here, Read aloud uses your system's speech (speech-dispatcher or "
                        "espeak-ng), if it is installed. A voice is used for translations into its language."))]
         for code, (name, _hub) in voices.VOICES.items():
             rows.append(self._extra_row(
@@ -3666,7 +3683,7 @@ def _kde_window(title):
 
 def window_position(win):
     """Where the window is, or None if the desktop does not say. A Wayland program is never told; KDE can be asked."""
-    if QGuiApplication.platformName() == "xcb":
+    if QGuiApplication.platformName() in ("xcb", "windows"):
         return win.pos()
     if QGuiApplication.platformName().startswith("wayland") and shutil.which("kdotool"):
         wid = _kde_window(win.windowTitle())
@@ -3677,7 +3694,7 @@ def window_position(win):
 
 
 def move_window(win, pos):
-    if QGuiApplication.platformName() == "xcb":
+    if QGuiApplication.platformName() in ("xcb", "windows"):
         win.move(pos)
     elif QGuiApplication.platformName().startswith("wayland") and shutil.which("kdotool"):
         wid = _kde_window(win.windowTitle())
@@ -3748,6 +3765,20 @@ class MainWindow(Window):
             super().closeEvent(ev)
 
 
+class Pressed(QObject):
+    key = Signal(str)
+
+
+def hold_hotkeys(app):
+    """Windows: lenslate's keys work while its icon sits by the clock, also before the overlay runs."""
+    import hotkeys
+    import winapi
+    winapi.app_id()
+    app._pressed = Pressed(app)
+    app._pressed.key.connect(lambda action: send(action) is not None or run_lenslate(action))
+    app._holder = hotkeys.Holder(app._pressed.key.emit).start()
+
+
 def main(args=()):
     os.environ.pop("QT_WAYLAND_SHELL_INTEGRATION", None)   # normal windows, not overlay-layer surfaces
     app = QApplication.instance() or QApplication(sys.argv[:1])
@@ -3758,6 +3789,8 @@ def main(args=()):
     app.setWindowIcon(app_icon())
     theme.install(app)        # colours and button roles (docs/dev/UX-GUIDE.md), light and dark
     app.setQuitOnLastWindowClosed(False)
+    if plat.WIN:
+        hold_hotkeys(app)
     import companion
     panel = companion.Panel()      # the main window since 0.6; the settings window opens from its gear
     follow_ollama(app, lambda: panel._settings)

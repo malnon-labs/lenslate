@@ -52,7 +52,7 @@ class Worker(ls.OcrPipeline):
         return [ln for ln in self.lines
                 if rect[0] <= (ln[0][0] + ln[0][2]) / 2 <= rect[2] and rect[1] <= (ln[0][1] + ln[0][3]) / 2 <= rect[3]]
 
-    def detect_rect(self, crop, rect, side=1280):
+    def detect_rect(self, crop, rect, side=1280, careful=False):
         return [list(ln[0]) for ln in self._inside(rect)], 0.0
 
     def read_rect(self, crop, rect, scale):   # a line is (box, text) or (box, text, reader score)
@@ -93,6 +93,221 @@ class OldCards(unittest.TestCase):
         self.assertEqual(len(cards2), 13)
 
 
+class SecondLook(unittest.TestCase):
+    """The quick finder misses a word now and then (セーブ on a full-screen menu, 2026-12-22) and an unchanged spot is
+    never looked at again: after a big read the careful finder looks once more."""
+    MENU = [([60, 40, 120, 70], "設定"), ([60, 90, 120, 120], "セーブ"), ([70, 390, 600, 430], "今日はいい天気ですね。")]
+
+    class Missing(Worker):
+        missed, careful = ("セーブ",), 0
+
+        def detect_rect(self, crop, rect, side=1280, careful=False):
+            self.careful += careful
+            return [list(ln[0]) for ln in self._inside(rect) if careful or ln[1] not in self.missed], 0.0
+
+        def read_known(self, crop, rect, boxes):
+            got, s = self.read_rect(crop, rect, 1.0)
+            return [g for g in got if g["box"] in [list(b) for b in boxes]], s
+
+    def look(self, lines, history=(), shade=20, **attrs):
+        w = self.Missing(lines, list(history))
+        w.shade, self.shown = shade, []
+        for k, v in attrs.items():
+            setattr(w, k, v)
+        w.partial.connect(lambda cards: self.shown.append(sorted(c["orig"] for c in cards)))
+        w._run()
+        return w, w.result
+
+    def test_a_word_the_quick_finder_missed_gets_its_card(self):
+        w, (cards, _state) = self.look(self.MENU)
+        self.assertEqual(sorted(c["orig"] for c in cards), sorted(t for _b, t in self.MENU))
+        self.assertEqual(w.careful, 1)
+
+    def test_the_other_cards_do_not_wait_for_it(self):
+        self.look(self.MENU)
+        self.assertIn(sorted(["設定", "今日はいい天気ですね。"]), self.shown)
+
+    def test_a_missed_line_inside_a_paragraph_does_not_leave_two_cards(self):
+        para = [([70, 390 + 40 * i, 600, 424 + 40 * i], t)
+                for i, t in enumerate(["明日の試験の準備は", "もう全部終わった", "のでしょうか。"])]
+        _w, (cards, _state) = self.look(para, missed=("もう全部終わった",))
+        self.assertEqual([c["orig"] for c in cards], ["明日の試験の準備はもう全部終わったのでしょうか。"])
+
+    def test_nothing_missed_changes_nothing(self):
+        w, (cards, _state) = self.look(self.MENU, missed=())
+        self.assertEqual((len(cards), w.careful), (3, 1))
+
+    def test_a_confident_old_card_that_stays_is_not_doubled(self):
+        back = ([60, 120, 120, 150], "戻る")
+        _w, (cards, state) = self.look(self.MENU + [back], missed=())
+        lit = self.MENU + [(back[0], "戾る", 0.74)]
+        _w, (cards, _state) = self.look(lit, [(state["grid"], cards)], shade=90)
+        self.assertEqual(sorted(c["orig"] for c in cards), sorted([t for _b, t in self.MENU] + ["戻る"]))
+
+    TALK = [([70, 700, 900, 740], "昨日の夜は雨が降りました。")]
+
+    def after(self, before, lines, shade=90, **attrs):
+        """What a read gives once the picture changed from `before` to `lines`."""
+        _w, (cards, state) = self.look(before, missed=())
+        return self.look(lines, [(state["grid"], cards)], shade=shade, **attrs)
+
+    def test_a_menu_that_opens_during_automatic_translation(self):
+        w, (cards, _state) = self.after(self.TALK, self.MENU)
+        self.assertEqual(sorted(c["orig"] for c in cards), sorted(t for _b, t in self.MENU))
+        self.assertEqual(w.careful, 1)
+
+    def test_a_word_alone_on_the_screen(self):
+        _w, (cards, _state) = self.after(self.TALK, self.MENU[1:2])
+        self.assertEqual([c["orig"] for c in cards], ["セーブ"])
+
+    def test_a_second_look_that_fails_leaves_the_first_read(self):
+        class Broken(self.Missing):
+            def detect_rect(self, crop, rect, side=1280, careful=False):
+                if careful:
+                    raise RuntimeError("out of memory")
+                return super().detect_rect(crop, rect, side)
+        w = Broken(self.MENU, [])
+        w.shade = 20
+        w._run()
+        self.assertEqual(sorted(c["orig"] for c in w.result[0]), sorted(["設定", "今日はいい天気ですね。"]))
+
+    def test_what_was_read_is_not_read_again(self):
+        """An old card where the quick finder found no line: its area is read the full way, and that is enough."""
+        page = [([170, 200 + 50 * i, 1500, 235 + 50 * i], "一覧の行その%dです。" % i) for i in range(12)]
+        reads = []
+
+        class Counting(self.Missing):
+            def read_rect(self, crop, rect, scale):
+                reads.append(list(rect))
+                return super().read_rect(crop, rect, scale)
+        _w, (cards, state) = self.look([([160, 190, 175, 196], "古い札")], missed=())
+        w = Counting(page, [(state["grid"], cards)])
+        w.shade, w.missed = 90, ()
+        w._run()
+        self.assertEqual((len(w.result[0]), w.careful), (12, 1))
+        self.assertEqual(len(reads), len({tuple(r) for r in reads}), reads)
+
+    def test_an_unchanged_card_beside_the_missed_word_keeps_all_its_lines(self):
+        """The second look's area reached over the first line of a dialogue that had not changed (review 2026-12-22)."""
+        talk = [([70, 700 + 40 * i, 900, 734 + 40 * i], t)
+                for i, t in enumerate(["昨日の夜は雨が", "ずっと降っていて", "とても寒かったです。"])]
+        whole = "昨日の夜は雨がずっと降っていてとても寒かったです。"
+        _w, (cards, state) = self.look(talk, missed=())
+        self.assertEqual([c["orig"] for c in cards], [whole])
+        w = self.Missing(talk + [([70, 588, 400, 683], "セーブ")], [(state["grid"], cards)])
+        w.shade = 20
+        plain = w.grab
+
+        def grab():            # another picture above the dialogue
+            img = plain()
+            p = QPainter(img)
+            p.fillRect(QRect(0, 0, W, 560), QColor(120, 90, 60))
+            p.end()
+            return img
+        w.grab = grab
+        w._run()
+        self.assertEqual(w.careful, 1)
+        self.assertEqual(sorted(c["orig"] for c in w.result[0]), sorted([whole, "セーブ"]))
+
+    def test_the_first_cards_come_back_when_the_joined_text_gets_no_translation(self):
+        class Refuses(Cache):
+            def get(self, text):
+                return None if "もう" in text else "EN " + text
+        para = [([70, 390 + 40 * i, 600, 424 + 40 * i], t)
+                for i, t in enumerate(["明日の試験の準備は", "もう全部終わった", "のでしょうか。"])]
+        w = self.Missing(para, [])
+        w.shade, w.missed, w.cache = 20, ("もう全部終わった",), Refuses()
+        w._run()
+        self.assertEqual("".join(c["orig"] for c in sorted(w.result[0], key=lambda c: c["rect"].y())),
+                         "明日の試験の準備はのでしょうか。")
+
+    def test_translated_cards_stay_until_the_joined_paragraph_is_translated(self):
+        import threading
+        go = threading.Event()
+
+        class Slow(Cache):
+            def __init__(self):
+                self.done = {}
+
+            def get(self, text):
+                return self.done.get(text)
+
+            def translate_batch(self, texts, on_item, *_a):
+                for i, t in enumerate(texts):
+                    if "もう" in t:
+                        go.wait(5)
+                    self.done[t] = "EN " + t
+                    on_item(i, "EN " + t)
+                asked.extend(texts)
+        asked, shown = [], []
+        para = [([70, 390 + 40 * i, 600, 424 + 40 * i], t)
+                for i, t in enumerate(["明日の試験の準備は", "もう全部終わった", "のでしょうか。"])]
+        w = self.Missing(para + self.MENU[:1], [])
+        w.shade, w.missed, w.cache = 20, ("もう全部終わった",), Slow()
+        first = w.detect_rect
+
+        def detect(crop, rect, side=1280, careful=False):
+            for _i in range(200):          # the first cards are up before the second look
+                if not careful or len(w.cache.done) >= 3:
+                    break
+                time.sleep(0.01)
+            return first(crop, rect, side, careful)
+        import time
+        w.detect_rect = detect
+        w.partial.connect(lambda cards: shown.append([c["orig"] for c in cards]))
+        threading.Timer(0.6, go.set).start()
+        w._run()
+        whole = "明日の試験の準備はもう全部終わったのでしょうか。"
+        self.assertEqual(sorted(c["orig"] for c in w.result[0]), sorted([whole, "設定"]))
+        up = [s for s in shown if "明日の試験の準備は" in s]
+        self.assertTrue(up)
+        after = shown[shown.index(up[0]):]
+        self.assertFalse([s for s in after if whole not in s and "明日の試験の準備は" not in s], after)
+        self.assertFalse([s for s in after if whole in s and "明日の試験の準備は" in s], after)
+        self.assertEqual(asked.count("設定"), 1)
+
+    def test_a_small_change_gets_no_second_look(self):
+        _w, (cards, state) = self.look(self.MENU, missed=())
+        new = self.MENU[:2] + [([70, 390, 640, 430], "明日の準備はできましたか？")]
+        w, _result = self.look(new, [(state["grid"], cards)], missed=())
+        self.assertEqual(w.careful, 0)
+
+    def test_a_moving_picture_gets_no_second_look(self):
+        _w, (cards, state) = self.look(self.MENU)
+        w, _result = self.look(self.MENU, [(state["grid"], cards)], shade=90, mem={"churn": 50.0})
+        self.assertEqual(w.careful, 0)
+
+
+class CoveredGame(unittest.TestCase):
+    """A game that Windows only shows on the screen, with another window in front (review 2026-12-22)."""
+    def grab_with(self, needs, picture):
+        from unittest import mock
+        w = ls.OcrPipeline(QRect(0, 0, W, H), QRect(0, 0, W, H), [], True, ls.Target("7", QRect(0, 0, W, H)), None, Cache(), 1.0)
+        seen = []
+        for name in ("hide_cards", "covered", "failed", "done"):
+            getattr(w, name).connect(lambda *_a, n=name: seen.append(n))
+        with mock.patch.multiple(ls, WIN=True, capture_window=picture, capture_all=lambda: self.fail("read the whole screen"),
+                                 cover_notifications=lambda crop, _area: (seen.append("notifications"), crop)[1]), \
+                mock.patch.object(ls, "xb", mock.Mock(needs_screen=lambda _w: needs), create=True):
+            if needs and picture is self.nothing:
+                w.run()
+            else:
+                w.grab()
+        return seen, w.screen_shot
+
+    @staticmethod
+    def nothing(_target, _area):
+        raise ls.plat.Covered()
+
+    def test_what_covers_it_is_not_read(self):
+        self.assertEqual(self.grab_with(True, self.nothing)[0], ["covered"])
+
+    def test_a_picture_of_the_screen_can_hold_notifications(self):
+        img = scene([], 20)
+        self.assertEqual(self.grab_with(True, lambda *_a: img), (["notifications"], True))
+        self.assertEqual(self.grab_with(False, lambda *_a: img), ([], False))
+
+
 class HoverHighlight(unittest.TestCase):
     """A button that lights up under the mouse is read badly; its good card must stay (Risk of Rain 2: "Back")."""
     MENU = [([100, 300 + 60 * i, 400, 340 + 60 * i], t) for i, t in enumerate(["はじめから", "つづきから", "せってい"])]
@@ -115,6 +330,74 @@ class HoverHighlight(unittest.TestCase):
         texts = sorted(c["orig"] for c in got)
         self.assertIn("次へ", texts)
         self.assertNotIn("戻る", texts)
+
+
+class FadedText(unittest.TestCase):
+    """A map's name faded out and the scenery behind it was read as doubtful letters: its box was kept like a lit
+    button's and, the picture being still from then on, stayed for good (リゲル, 2026-12-22)."""
+    BOX = [535, 86, 643, 139]
+
+    class Drawn(Worker):
+        strokes, light, back = True, 240, 20
+
+        def grab(self):
+            img = scene([], self.back)
+            p = QPainter(img)
+            for i in range(9 if self.strokes else 0):          # (strokes at uneven distances, like letters)
+                p.fillRect(QRect(545 + i * 10 + i % 3 * 3, 92 + i % 4 * 5, 4, 24), QColor(*[self.light] * 3))
+            for i in range(0 if self.strokes else 12):         # scenery: slanted roof tiles
+                p.fillRect(QRect(530 + i * 11, 84 + i * 4 % 30, 9, 14), QColor(120, 90 + i * 8, 60))
+            p.end()
+            return img
+
+    def look(self, line, history=(), **attrs):
+        w = self.Drawn([line], list(history))
+        w.shade = 20
+        for k, v in attrs.items():
+            setattr(w, k, v)
+        w._run()
+        return w.result
+
+    def shown(self):
+        cards, state = self.look((self.BOX, "店屋"))
+        self.assertEqual([c["orig"] for c in cards], ["店屋"])
+        return [(state["grid"], cards)]
+
+    def test_the_box_goes_with_its_text(self):
+        for noise in (([550, 104, 671, 156], "HEHHE", 0.65), (self.BOX, "店尾", 0.65)):   # thrown away / doubtful
+            cards, _state = self.look(noise, self.shown(), strokes=False)
+            self.assertNotIn("店屋", [c["orig"] for c in cards], noise)
+
+    def test_the_box_stays_when_only_the_colours_change(self):
+        for light, back in ((255, 90), (20, 200)):             # lit up, and dark letters on a light button
+            for bad in ("HEHHE", "店尾"):
+                cards, _state = self.look((self.BOX, bad, 0.65), self.shown(), light=light, back=back)
+                self.assertEqual([c["orig"] for c in cards], ["店屋"], (light, bad))
+
+
+class SameStrokes(unittest.TestCase):
+    def picture(self, text, grow=1.0, size=30):
+        img = QImage(260, 50, QImage.Format_RGB32)
+        img.fill(QColor(40, 40, 60))
+        p = QPainter(img)
+        f = p.font()
+        f.setPixelSize(size)
+        p.setFont(f)
+        p.setPen(QColor(230, 230, 230))
+        p.translate(130, 25)
+        p.scale(grow, grow)
+        p.drawText(QRect(-130, -25, 260, 50), 0x84, text)      # (centred)
+        p.end()
+        g = ls.tf.gray_array(img)
+        return g[8:42, 60:200].copy()
+
+    def test_a_button_that_grows_under_the_mouse_is_the_same(self):
+        for text in ("Continue", "Back"):
+            for grow in (1.05, 1.1, 1.15, 1.2):
+                self.assertTrue(ls.tf.same_strokes(self.picture(text), self.picture(text, grow)), (text, grow))
+
+    def test_nothing_drawn_any_more_is_not(self):
+        self.assertFalse(ls.tf.same_strokes(self.picture("Continue"), self.picture("")))
 
 
 class ListRows(unittest.TestCase):
@@ -268,6 +551,66 @@ class SpinningMark(unittest.TestCase):
         self.assertEqual(len(set(shown[-9:])), 1, shown)     # once the mark is known to turn: one card
 
 
+
+
+class PulsingRow(unittest.TestCase):
+    """リゲル's settings menu on Windows (2026-12-23): the chosen row's highlight pulses. That is too big for a spinning
+    mark and too small for a filter over the whole picture, so two remembered pictures of the standing menu took
+    turns, and a row that was read with and without a space flipped between two translations every second."""
+
+    ROWS = [([656, 285, 1000, 335], "常時ダッシュ"), ([656, 360, 1000, 410], "コマンド記憶")]
+    VOLUME = [656, 665, 1000, 715]
+
+    class Pulse(Worker):
+        def grab(self):
+            img = scene(self.lines, 0)
+            p = QPainter(img)       # the highlight beside the first row's text
+            p.fillRect(QRect(1010, 280, 270, 60), QColor(*[(0, 90, 180)[self.phase]] * 3))
+            p.end()
+            return img
+
+    def play(self, reading, steps=16):
+        history, mem, shown = [], {}, []
+        for step in range(steps):
+            w = self.Pulse(self.ROWS + [(self.VOLUME, reading(step))], history)
+            w.phase, w.mem, w.shade = step % 3, mem, 0
+            w._run()
+            cards, state = w.result
+            if step < 3:            # each picture was read on its own, with its own reading of the row
+                cards = [c for c in cards or history[0][1] if c["orig"] in dict((t, 1) for _b, t in self.ROWS)]
+                cards.append(dict(cards[0], rect=QRect(656, 665, 344, 50), orig=reading(step), tr="EN " + reading(step)))
+                state = dict(state, replace=None, cards=None, keep_cards=False)
+            ls.remember_frame(history, cards, state)
+            if cards is not None:
+                shown.append([c["orig"] for c in cards if c["rect"].y() > 600])
+            else:
+                shown.append(shown[-1])
+        return shown
+
+    def test_a_row_read_with_and_without_a_space_does_not_take_turns(self):
+        shown = self.play(lambda step: ("ME音量", "ME 音量", "ME音量")[step % 3])
+        self.assertEqual({tuple(x) for x in shown[-9:]}, {("ME 音量",)}, shown)
+
+    def test_a_new_scene_after_the_pulsing_still_gets_its_second_look(self):
+        """Only the choice between two readings knows about the going back and forth: a new screen is looked at twice."""
+        history, mem = [], {"back": 3.0}
+        w = self.Pulse(self.ROWS, history)
+        w.phase, w.mem, w.shade = 0, mem, 0
+        w._run()
+        ls.remember_frame(history, *w.result)
+        looks = []
+        w = self.Pulse([([300, 100 + 90 * i, 1500, 150 + 90 * i], "新しい場面の%d行目です。" % i) for i in range(10)], history)
+        w.phase, w.mem, w.shade = 1, dict(w.mem, back=3.0), 200
+        find = w.detect_rect
+        w.detect_rect = lambda crop, rect, side=1280, careful=False: (
+            looks.append(rect) if careful else None, find(crop, rect, side))[1]
+        w._run()
+        self.assertTrue(looks)
+
+    def test_going_back_to_another_text_still_shows_it(self):
+        texts = ("音量 10", "音量 20", "音量 30")        # really another text in each remembered picture
+        shown = self.play(lambda step: texts[step % 3])
+        self.assertEqual({tuple(x) for x in shown[-3:]}, {(t,) for t in texts}, shown)
 
 
 class Static(unittest.TestCase):

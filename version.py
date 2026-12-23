@@ -6,6 +6,8 @@ development copy asks git, an installed copy reads the COMMIT file the installer
 import os
 import subprocess
 
+import plat
+
 VERSION = "0.5.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -19,7 +21,7 @@ def commit():
     if os.path.exists(os.path.join(HERE, ".git")):
         try:
             return subprocess.run(["git", "-C", HERE, "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
-                                  timeout=3).stdout.strip()
+                                  timeout=3, **plat.hidden()).stdout.strip()
         except (OSError, subprocess.SubprocessError):
             pass
     return ""

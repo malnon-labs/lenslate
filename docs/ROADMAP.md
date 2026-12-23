@@ -331,7 +331,7 @@ Later:
 - **Joke mode** (small and late: when the app is done, or in a quiet moment): translate each line through a long chain
   of languages, like the "translated 50 times" websites, so it always comes out wonderfully wrong. Off by default,
   and kept apart from the translation cache so the nonsense never shows up in normal use.
-- Windows and macOS.
+- macOS. (Windows: on the branch `windows-port`, docs/SPEC-windows.md.)
 
 ### Still to test on real hardware
 - An exclusive-fullscreen game (none tried so far offered it). On X11 a fullscreen window that asks the compositor

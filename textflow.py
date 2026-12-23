@@ -8,6 +8,7 @@ Flow per refresh:
   5. merge_rows() + group_blocks(): fragments -> lines -> text blocks (a dialogue box = one block)
   6. TextCache: exact original text -> translation; only misses go to translate_batch()
 """
+import importlib.util
 import itertools
 import json
 import math
@@ -22,6 +23,7 @@ import numpy as np
 
 import config as cfgmod
 import ocrgpu
+import plat
 import seeds
 import kanaspace
 import langs
@@ -47,6 +49,9 @@ NO_SPACE_CHARS = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff66-\uf
 
 
 # ------------------------------------------------------------------------------ OCR helper
+ENGINE_PYTHON = ("Scripts", "python.exe") if plat.WIN else ("bin", "python")
+
+
 def engine_python(here, old_venv):
     """Python of the shared engine environment (OCR + CPU translators): the installed one in
     ~/.local/share/lenslate/engine, a development one next to the code, or the older per-helper venvs.
@@ -55,10 +60,12 @@ def engine_python(here, old_venv):
     if own and os.path.exists(own):
         return own
     for d in (os.path.join(cfgmod.DATA_DIR, "engine"), os.path.join(here, "engine"), os.path.join(here, old_venv)):
-        py = os.path.join(d, "bin", "python")
+        py = os.path.join(d, *ENGINE_PYTHON)
         if os.path.exists(py):
             return py
-    return os.path.join(cfgmod.DATA_DIR, "engine", "bin", "python")
+    if plat.WIN and importlib.util.find_spec("onnxruntime"):    # the installer's one Python has everything
+        return plat.python()
+    return os.path.join(cfgmod.DATA_DIR, "engine", *ENGINE_PYTHON)
 
 
 class HelperClient:
@@ -78,7 +85,8 @@ class HelperClient:
     def __init__(self, here, debug=False, env=None):
         """env: settings for this helper only (e.g. {"LENSLATE_OCR_GPU": "off"} while measuring). They go to the
         helper's own environment; os.environ is never changed, so the GUI's config.get() keeps reading the file."""
-        self.cmd = [engine_python(here, self.VENV), "-I", os.path.join(here, self.SCRIPT)]
+        self.cmd = [engine_python(here, self.VENV), "-I"] + (["-X", "utf8"] if plat.WIN else []) \
+            + [os.path.join(here, self.SCRIPT)]
         self.debug = debug
         self.extra_env = dict(env or {})
         self.proc = None
@@ -89,7 +97,7 @@ class HelperClient:
         self.retry_at = 0.0
 
     def available(self):
-        return all(os.path.exists(p) for p in self.cmd[::2])
+        return os.path.exists(self.cmd[0]) and os.path.exists(self.cmd[-1])
 
     def _start(self):
         if self.proc is not None and self.proc.poll() is None:
@@ -103,7 +111,8 @@ class HelperClient:
         proc = subprocess.Popen(self.cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                 env=self._launch_env(self.started_env),
                                 stderr=None if self.debug else subprocess.DEVNULL,
-                                text=True, encoding="utf-8", bufsize=1)
+                                text=True, encoding="utf-8", bufsize=1, **plat.hidden())
+        plat.tie(proc)
         lines = queue.Queue()
 
         def pump():
@@ -193,9 +202,10 @@ class HelperClient:
         resp = self._call({"op": "read_lines", "path": path, "boxes": boxes, "latin_matters": latin})
         return resp["lines"], resp.get("secs", 0)
 
-    def detect(self, path, side=1280):
-        """Fast text detection only (no reading): returns ([[x1,y1,x2,y2]], seconds)."""
-        resp = self._call({"op": "detect", "path": path, "side": side})
+    def detect(self, path, side=1280, careful=False):
+        """Text detection only (no reading): returns ([[x1,y1,x2,y2]], seconds). careful: with the finder of the full
+        read (about twice as slow) instead of the quick one."""
+        resp = self._call({"op": "detect", "path": path, "side": side, "careful": careful})
         return resp["boxes"], resp.get("secs", 0)
 
     def _call(self, req):
@@ -257,7 +267,7 @@ LLM_NEED_MB = 1700                                 # Gemma 4 E2B in the built-in
 def gpu_free_mb():
     try:
         out = subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
-                             capture_output=True, text=True, timeout=5).stdout.split()
+                             capture_output=True, text=True, timeout=5, **plat.hidden()).stdout.split()
         return int(out[0]) if out else None
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
@@ -596,7 +606,8 @@ def ultrafast_wanted(got, enabled, reading, script, mem, area_h):
     # (nothing Japanese read at all is the case it is for: on a WOLF RPG title screen with a 10 px pixel font the
     # normal reader found only the two English lines, "Presented by ..." and a label; Ultrafast read all eight)
     hs = sorted(ln["box"][3] - ln["box"][1] for ln in read)
-    return area_h >= 2.5 * (len(read) + 1) * hs[len(hs) // 2]
+    # (lines of numbers take room too: a settings menu's OFF / 100% column is full, not sparse)
+    return area_h >= 2.5 * (len(got) + 1) * hs[len(hs) // 2]
 
 
 def _chars(lines):
@@ -656,6 +667,10 @@ def centred_wrap(rows, r):
         return False
     if abs(x1 - lx1) <= 0.5 * h and abs(x2 - lx2) <= 0.5 * h and not _running_text(last["text"], 8, 4):
         return False         # rows of the same width and short: a centred list of buttons
+    if abs(x1 - lx1) <= 0.25 * h and abs(x2 - lx2) > 0.5 * h and not _running_text(last["text"], 8, 4) \
+            and r["text"].rstrip()[-1:] not in "。．.！？!?…":
+        return False         # short rows with one left edge and different ends: a list at the left, not centred
+        # (a sentence's end below it: a short line wrapped in a bubble, "ここは危険だ" / "から逃げろ！")
     if _KATAKANA_WORD.match(last["text"].strip()) or _KATAKANA_WORD.match(r["text"].strip()):
         return False         # a katakana word alone on its row (オプション, クレジット) is a menu item
     return _running_text(last["text"])
@@ -873,7 +888,7 @@ class TextCache:
                     tmp = self.path + ".tmp.%d" % os.getpid()
                     with open(tmp, "w", encoding="utf-8") as f:
                         json.dump({"version": 1, "entries": keep}, f, ensure_ascii=False, indent=0)
-                    os.replace(tmp, self.path)
+                    plat.replace(tmp, self.path)
                     open(self.log_path, "w").close()
             with open(self.stamp_path, "w", encoding="utf-8") as f:
                 f.write(stamp + "\n")
@@ -972,10 +987,9 @@ class TextCache:
         self.fixed.add(k)
 
     def _locked(self):
-        import fcntl
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
         f = open(self.lock_path, "a")
-        fcntl.flock(f, fcntl.LOCK_EX)
+        plat.lock(f)
         return f
 
     # -- use -------------------------------------------------------------------------------------------------
@@ -1076,7 +1090,7 @@ class TextCache:
         tmp = self.path + ".tmp.%d" % os.getpid()
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"version": 1, "entries": data}, f, ensure_ascii=False, indent=0)
-        os.replace(tmp, self.path)
+        plat.replace(tmp, self.path)
         open(self.log_path, "w").close()
         self.data, self.mtime, self.log_pos = data, self._snap_mtime(), 0
 
@@ -1363,6 +1377,40 @@ def gray_array(img):
     return arr.reshape(g.height(), g.bytesPerLine())[:, :g.width()].copy()
 
 
+def gray_patch(gray, box):
+    """The part of a gray_array under box (x1,y1,x2,y2), as a copy."""
+    x1, y1, x2, y2 = [max(0, int(v)) for v in box]
+    return gray[y1:y2, x1:x2].copy()
+
+
+SAME_STROKES = 0.4    # on 2,700 recorded lines whose picture had changed (2026-12-22): the median likeness is 0.95 where
+                      # the text was still there (0.56 for the lowest tenth) and 0.13 where it was gone
+
+
+def same_strokes(a, b, shift=3):
+    """Do two pictures of one spot (gray_patch) show the same strokes, whatever their colours (also light on dark
+    turned dark on light), moved by up to shift pixels or grown a little (a button under the mouse)? True when there
+    is nothing to compare."""
+    if a is None or b is None or a.shape != b.shape or min(a.shape) <= 4 * shift:
+        return True
+    h, w = a.shape
+    a = a[shift:h - shift, shift:w - shift].astype(np.float32)
+    a -= a.mean()
+    size = float(np.sqrt((a * a).sum()))
+    if size < a.size ** 0.5:           # (an even surface, no strokes)
+        return True
+    for grown in (1.0, 1.08, 1.16, 0.92):
+        ys, xs = [np.clip(np.rint((np.arange(n) - n / 2) * grown + n / 2).astype(int), 0, n - 1) for n in (h, w)]
+        seen = b[np.ix_(ys, xs)].astype(np.float32)
+        for dy in range(2 * shift + 1):
+            for dx in range(2 * shift + 1):
+                c = seen[dy:dy + a.shape[0], dx:dx + a.shape[1]]
+                c = c - c.mean()
+                if abs(float((a * c).sum())) >= SAME_STROKES * size * max(1e-6, float(np.sqrt((c * c).sum()))):
+                    return True
+    return False
+
+
 BLINK_DECAY = 0.7     # how fast an animated spot is forgotten (per check, about one a second)
 BLINK_HITS = 2.0       # a cell counts as animated after changing in 3 checks close together (1 + 0.7 + 0.49);
                        # a typewriter cell changes at most twice (the box appears, then its letter)
@@ -1516,6 +1564,57 @@ def merge_boxes(boxes):
 
 def _hit(a, b):
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def empty_spots(areas, found, texts, card_boxes):
+    """What the finder took for text (found) in the areas that were read without any text or card in them."""
+    empty = [a for a in areas if not any(_hit(b, a) for b in texts) and not any(_hit(c, a) for c in card_boxes)]
+    return [list(f) for f in found      # (its middle in the area: only those lines were read, see read_rects)
+            if any(a[0] <= (f[0] + f[2]) / 2 <= a[2] and a[1] <= (f[1] + f[3]) / 2 <= a[3] for a in empty)]
+
+
+def missed_boxes(careful, quick, share=0.5):
+    """The careful finder's boxes that the quick finder's cover less than half (share) of."""
+    def covered(b):
+        return sum(max(0, min(b[2], q[2]) - max(b[0], q[0])) * max(0, min(b[3], q[3]) - max(b[1], q[1])) for q in quick)
+    return [b for b in careful if covered(b) < share * (b[2] - b[0]) * (b[3] - b[1])]
+
+
+def unmoved(boxes, changed, width, height):
+    """The boxes without a changed cell in them (changed: changed_cells between two pictures, or None)."""
+    return [b for b in boxes if changed is None or not cells_hit(changed, b, width, height)]
+
+
+def is_empty_spot(box, spots):
+    """The box is one of the spots again: the same place and size (at least half of both together is shared). Not just
+    any box in that place: the next dialogue may appear there."""
+    for s in spots:
+        w, h = min(box[2], s[2]) - max(box[0], s[0]), min(box[3], s[3]) - max(box[1], s[1])
+        if w > 0 and h > 0 and 2 * w * h >= (box[2] - box[0]) * (box[3] - box[1]) + (s[2] - s[0]) * (s[3] - s[1]) - w * h:
+            return True
+    return False
+
+
+def walks(box, seen):
+    """Most likely a sprite that walks: as big as empty spots found close by at two places and at two times
+    (seen = [(spot, time)]), and neither wide like a line of text nor tall like a column. A short word can look the
+    same: hold it back for one look only, a word stands still."""
+    bw, bh = box[2] - box[0], box[3] - box[1]
+    if bw > 2 * bh or bh > 2 * bw:
+        return False
+    near = [(s, t) for s, t in seen if abs(s[2] - s[0] - bw) <= bw / 4 and abs(s[3] - s[1] - bh) <= bh / 4
+            and abs(s[0] - box[0]) <= 2 * bw and abs(s[1] - box[1]) <= 2 * bh]
+    return any(t != u and (abs(a[0] - b[0]) > bw / 3 or abs(a[1] - b[1]) > bh / 3) for a, t in near for b, u in near)
+
+
+def not_yet(grid, old, boxes):
+    """The grid with the old picture where the boxes are: what was held back there is a change again next time."""
+    out = grid.copy()
+    for x1, y1, x2, y2 in boxes:
+        part = (slice(max(0, int(y1) // CELL) * SAMPLES, (int(y2) // CELL + 1) * SAMPLES),
+                slice(max(0, int(x1) // CELL) * SAMPLES, (int(x2) // CELL + 1) * SAMPLES))
+        out[part] = old[part]
+    return out
 
 
 def grow_rects(rects, card_boxes, width, height, pad=6):

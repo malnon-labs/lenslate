@@ -120,7 +120,13 @@ Tried in Firefox 161 on Fedora. Chromium browsers have not been tried (`lenslate
 writes their side of the link), and there is no store package.
 
 ## Install and first setup (details)
-`./install.sh` (from the source download) installs the missing system packages (asks for sudo only if something is missing), uv, the engine environment
+**Windows:** run `lenslate-<version>-setup.exe`. It installs for you only (`%LOCALAPPDATA%\Programs\lenslate`, about
+660 MB, no administrator question) and adds a Start menu entry; starting with Windows is a tick box. The file is not
+code-signed, so SmartScreen may ask once: *More info* > *Run anyway*. Running a newer setup updates lenslate. Uninstall
+(Windows' Apps list) asks whether to delete your settings, saved translations and models too; *No* keeps them. The
+`lenslate` commands below are `lenslate.cmd` in that folder.
+
+**Linux:** `./install.sh` (from the source download) installs the missing system packages (asks for sudo only if something is missing), uv, the engine environment
 (~/.local/share/lenslate/engine: OCR + CPU translators), the `lenslate` command, KDE hotkeys, the window-capture
 permission. It downloads no translation model in a desktop session: the setup window asks first.
 
@@ -172,11 +178,12 @@ leads to the Downloads page. The window uses `lenslate lines`, `lenslate line AC
 *Graphics card use* (on Languages & quality; `lenslate preset nogpu|balanced|fastest`) is separate: the processor
 only, the language model on the card, or reading on the card too.
 
-**The bar on the cards.** Rest the mouse pointer on a card for half a second: a bar shows above it with Again,
+**The bar on the cards** (off by default, because it can cover the game's own buttons; turn it on with Settings > Boxes >
+*Bar on the cards*). Rest the mouse pointer on a card for half a second: a bar shows above it with Again,
 Auto, Original (shows the text the card was translated from), Copy (this card), Read aloud (this card), Fix (type
 your wording; Enter saves, Esc cancels) and Hide. Its window takes clicks only on the bar itself, so the game gets
 every other click; it goes about ¾ s after the pointer leaves the card and the bar. It needs a desktop that tells
-where the pointer is (KDE through kdotool, X11, Hyprland); Cards > *Bar on the cards* turns it off.
+where the pointer is (KDE through kdotool, X11, Hyprland).
 
 Everything is in the main window, one page at a time: **Play**, **Pictures**, **Games**, **Saved**, **Downloads** and
 **Settings**. Wide, a sidebar lists them (Settings at the bottom); in a thin window (under 600 px) a row of icon tabs
@@ -412,6 +419,13 @@ Typewriter text
    resort covers them. Positions are in logical pixels at any display scale.
 
 ## Platforms
+- **Windows 10 (2004 or newer) and 11, 64-bit** (new after 0.5). `winapi.py` does what `x11.py` does on X11: the
+  window you clicked, its picture (PrintWindow, 10-60 ms), what covers it, and the four hotkeys, which lenslate holds
+  itself while it runs (Settings > Shortcuts changes them; nothing is written into Windows). `plat.py` has the folders:
+  settings in `%APPDATA%\lenslate`, models, saved translations and logs in `%LOCALAPPDATA%\lenslate`. Language models
+  run through llama.cpp's Vulkan build (NVIDIA, AMD, Intel). Read aloud uses Windows' own voices or Piper. The program
+  is python.org's signed Python with the packages beside it, not one packed .exe, which virus scanners often distrust.
+  Built with `packaging/windows/build.ps1`. Tried on one PC (Windows 11, Radeon RX 580, one monitor at 100 %).
 - **KDE Plasma 6, Wayland** (main platform). The overlay is a layer-shell surface on the overlay layer, so it sits
   above fullscreen games, and it uses Qt's *software* renderer on purpose (the GPU renderer silently draws nothing
   when the game and a model fill the graphics memory). Capture: KWin's window capture (~20 ms, works when the

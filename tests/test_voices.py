@@ -5,9 +5,29 @@ import tarfile
 import tempfile
 import types
 import unittest
+import zipfile
 
-from tests import ROOT  # noqa: F401 - sets up the scratch folders first
+from tests import as_linux, ROOT, WIN  # noqa: F401 - sets up the scratch folders first
 import voices
+
+
+def fake_piper(program=True):
+    """What the download for this system holds (a zip on Windows), with or without the program."""
+    if not WIN:
+        return fake_piper_tar() if program else fake_tar_without_piper()
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("piper/piper.exe" if program else "readme.txt", b"x")
+    return buf.getvalue()
+
+
+def fake_tar_without_piper():
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as t:
+        ti = tarfile.TarInfo("readme.txt")
+        ti.size = 1
+        t.addfile(ti, io.BytesIO(b"x"))
+    return buf.getvalue()
 
 
 def fake_piper_tar(extra=None):
@@ -45,7 +65,8 @@ def opener(files):
     return op
 
 
-FILES = {"piper_linux_x86_64.tar.gz": fake_piper_tar(), ".onnx": b"MODEL" * 10, ".onnx.json": b"{}"}
+PIPER = voices.PIPER_URL.rsplit("/", 1)[1]
+FILES = {PIPER: fake_piper(), ".onnx": b"MODEL" * 10, ".onnx.json": b"{}"}
 
 
 class InstallTests(unittest.TestCase):
@@ -63,14 +84,14 @@ class InstallTests(unittest.TestCase):
         self.assertTrue(voices.available("pt", self.base))
         self.assertFalse(voices.available("en", self.base))
         self.assertTrue(path.endswith("pt_BR-faber-medium.onnx"))
-        self.assertEqual(sum(u.endswith("piper_linux_x86_64.tar.gz") for u in op.seen), 1)
+        self.assertEqual(sum(u.endswith(PIPER) for u in op.seen), 1)
         self.assertTrue(any("MODEL_CARD" in l and "pt/pt_BR/faber/medium" in l for l in self.lines))
         self.assertEqual(sum("sha256" in l for l in self.lines), 3)   # piper, model, model json
 
     def test_a_second_voice_does_not_download_piper_again(self):
         self.install("pt")
         _p, op = self.install("en")
-        self.assertFalse(any(u.endswith(".tar.gz") for u in op.seen))
+        self.assertFalse(any(u.endswith(PIPER) for u in op.seen))
         self.assertTrue(voices.available("en", self.base))
 
     def test_unknown_language_and_oversize_download_are_refused(self):
@@ -117,18 +138,19 @@ class InstallTests(unittest.TestCase):
 
     def test_a_tar_that_tries_to_leave_the_folder_is_refused(self):
         evil = fake_piper_tar({"../escape.txt": b"x"})
+        if WIN:
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w") as z:
+                z.writestr("piper/piper.exe", b"x")
+                z.writestr("../escape.txt", b"x")
+            evil = buf.getvalue()
         with self.assertRaises(Exception):
-            self.install("en", dict(FILES, **{"piper_linux_x86_64.tar.gz": evil}))
+            self.install("en", dict(FILES, **{PIPER: evil}))
         self.assertFalse(os.path.exists(os.path.join(os.path.dirname(self.base), "escape.txt")))
 
     def test_a_download_without_the_piper_program_is_refused(self):
-        buf = io.BytesIO()
-        with tarfile.open(fileobj=buf, mode="w:gz") as t:
-            ti = tarfile.TarInfo("readme.txt")
-            ti.size = 1
-            t.addfile(ti, io.BytesIO(b"x"))
         with self.assertRaises(ValueError):
-            self.install("en", dict(FILES, **{"piper_linux_x86_64.tar.gz": buf.getvalue()}))
+            self.install("en", dict(FILES, **{PIPER: fake_piper(program=False)}))
 
 
 class CompatibleConfigTests(unittest.TestCase):
@@ -174,6 +196,7 @@ class SayTests(unittest.TestCase):
             voices._last_dir = None
 
     def setUp(self):
+        as_linux(self)
         self.base = tempfile.mkdtemp()
         os.makedirs(os.path.join(self.base, "piper"))
         p = os.path.join(self.base, "piper", "piper")
@@ -290,6 +313,9 @@ class SayTests(unittest.TestCase):
 
 
 class SpeechUsesPiperTests(unittest.TestCase):
+    def setUp(self):
+        as_linux(self)
+
     def test_translations_go_to_piper_first_and_originals_never(self):
         from PySide6.QtCore import QRect
         import speech

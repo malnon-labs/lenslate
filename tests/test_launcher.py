@@ -4,11 +4,12 @@ import os
 import sys
 import unittest
 
-from tests import SCRATCH
+from tests import linux_only, SCRATCH
 
 import gui
 
 
+@linux_only("the ~/.local/bin launcher")
 class Launcher(unittest.TestCase):
     def setUp(self):
         self.old = gui.LENSLATE, os.environ.get("LENSLATE_APPIMAGE")

@@ -15,6 +15,7 @@ import traceback
 
 import config as cfgmod
 import version
+import plat
 
 CRASH_LOG = os.path.join(cfgmod.CACHE_DIR, "crash.log")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -48,9 +49,9 @@ def _append(path, entry):
     except OSError:
         old = ""
     tmp = "%s.tmp.%d" % (path, os.getpid())
-    with open(tmp, "w", encoding="utf-8", errors="replace") as f:      # a file name that is not UTF-8
+    with open(tmp, "w", encoding="utf-8", errors="replace", newline="\n") as f:      # a file name that is not UTF-8
         f.write((old + entry)[-MAX_BYTES:])
-    os.replace(tmp, path)
+    plat.replace(tmp, path)
 
 
 def log_crash(kind, exc_type, exc, tb, name=None):

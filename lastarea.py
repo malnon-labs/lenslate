@@ -9,7 +9,9 @@ and the area is read at once only when the same game window is in front again (m
 import json
 import os
 
-STATE_DIR = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "lenslate")
+import plat
+
+STATE_DIR = plat.folder("state")
 
 
 def path():
@@ -25,7 +27,7 @@ def save(entry, where=None):
         tmp = where + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(entry, f)
-        os.replace(tmp, where)
+        plat.replace(tmp, where)
     except OSError:
         pass
 

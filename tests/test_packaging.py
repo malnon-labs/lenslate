@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import tomllib
 import unittest
+from tests import linux_only
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -28,6 +29,7 @@ class PackagingTests(unittest.TestCase):
             with open(os.path.join(ROOT, name), encoding="utf-8") as f:
                 self.assertIn("native/build.sh", f.read(), name)
 
+    @linux_only("a shell script")
     def test_native_build_puts_the_module_next_to_the_app(self):
         # a stand-in cargo and python: the real build needs Rust and the network
         with tempfile.TemporaryDirectory() as d:
@@ -63,6 +65,7 @@ class PackagingTests(unittest.TestCase):
             self.assertIn(os.path.basename(path), f.read())
 
 
+@linux_only("AppImage")
 class AppImageLauncher(unittest.TestCase):
     """~/.local/bin/lenslate as AppRun writes it: a downloaded file's name must never run as shell code."""
 
@@ -86,6 +89,7 @@ class AppImageLauncher(unittest.TestCase):
                 self.assertEqual(appmenu.own_launcher(cmd), cmd)      # the settings window still knows it as ours
 
 
+@linux_only("AppImage")
 class AppImageCapture(unittest.TestCase):
     def test_the_appimage_leaves_the_installed_launcher_alone(self):
         """install.sh's lenslate-python is a launcher that runs the installed lenslate only: the AppImage's copy of
@@ -101,6 +105,7 @@ class AppImageCapture(unittest.TestCase):
         # an AppImage updated in place has the same path: the start mark must change, so the new copy is made
         self.assertRegex(text, r'started="[^"]*\$CAPTURE_LAYOUT')
 
+@linux_only("AppImage")
 class AppImageStarts(unittest.TestCase):
     """AppRun run as an X11 AppImage: every start is mounted in another folder."""
 
