@@ -1218,6 +1218,12 @@ class OcrPipeline(QThread):
                 if animated:
                     mask = mask & ~still
                     dbg("%d changed cell(s) are an animation (they keep changing): not a change" % animated)
+        # going back and forth between remembered pictures check after check (a menu row whose highlight pulses:
+        # リゲル's settings, 2026-12-23) is an animation too: the same text read a little differently in each must not
+        # take turns
+        went_back = base_i not in (None, 0) and not mask.any()
+        self.mem["back"] = self.mem.get("back", 0.0) * tf.BLINK_DECAY + went_back
+        churn = churn or self.mem["back"] >= CHURN_HITS
         if base_i is not None and not mask.any():
             dbg("unchanged vs frame %d" % base_i)
             same = base_i != 0 and self.same_but_animated(self.history[0][0], self.history[base_i][0])
@@ -2755,6 +2761,7 @@ class Daemon(QObject):
     # -- IPC
     def on_conn(self):
         s = self.server.nextPendingConnection()
+        s.disconnected.connect(s.deleteLater)     # the server keeps every connection otherwise (3 handles each on Windows)
         s.waitForReadyRead(500)
         cmd = bytes(s.readAll()).decode("utf-8", "replace").strip()
         t0 = time.time()

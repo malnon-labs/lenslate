@@ -19,6 +19,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 - Fixed: the box of a text that faded out (a map's name) could stay up for good when lenslate took the scenery behind it
   for doubtful letters. It is kept now only while the text is still in the picture, as on a button that lights up.
 - Fixed: two short menu rows with the same left edge became one box (コマンド記憶 / タッチUI).
+- Fixed: a row of a menu whose highlight pulses could flip between two translations every second (リゲル's settings: "The
+  volume of me" / "The volume of ME"). Going back and forth between pictures seen a moment ago counts as an animation now.
+- Fixed: every command (the window asks for the status every 1.5 s) left its connection open: about 3 handles each on
+  Windows, and a little memory everywhere.
 - One window (design B, docs/SPEC.md and docs/adr/0002, being built step by step):
   - The settings and the tools are pages of the main window: Play, Pictures, Games, Saved, Downloads, and Settings
     at the bottom of a sidebar.

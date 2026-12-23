@@ -553,6 +553,50 @@ class SpinningMark(unittest.TestCase):
 
 
 
+class PulsingRow(unittest.TestCase):
+    """リゲル's settings menu on Windows (2026-12-23): the chosen row's highlight pulses. That is too big for a spinning
+    mark and too small for a filter over the whole picture, so two remembered pictures of the standing menu took
+    turns, and a row that was read with and without a space flipped between two translations every second."""
+
+    ROWS = [([656, 285, 1000, 335], "常時ダッシュ"), ([656, 360, 1000, 410], "コマンド記憶")]
+    VOLUME = [656, 665, 1000, 715]
+
+    class Pulse(Worker):
+        def grab(self):
+            img = scene(self.lines, 0)
+            p = QPainter(img)       # the highlight beside the first row's text
+            p.fillRect(QRect(1010, 280, 270, 60), QColor(*[(0, 90, 180)[self.phase]] * 3))
+            p.end()
+            return img
+
+    def play(self, reading, steps=16):
+        history, mem, shown = [], {}, []
+        for step in range(steps):
+            w = self.Pulse(self.ROWS + [(self.VOLUME, reading(step))], history)
+            w.phase, w.mem, w.shade = step % 3, mem, 0
+            w._run()
+            cards, state = w.result
+            if step < 3:            # each picture was read on its own, with its own reading of the row
+                cards = [c for c in cards or history[0][1] if c["orig"] in dict((t, 1) for _b, t in self.ROWS)]
+                cards.append(dict(cards[0], rect=QRect(656, 665, 344, 50), orig=reading(step), tr="EN " + reading(step)))
+                state = dict(state, replace=None, cards=None, keep_cards=False)
+            ls.remember_frame(history, cards, state)
+            if cards is not None:
+                shown.append([c["orig"] for c in cards if c["rect"].y() > 600])
+            else:
+                shown.append(shown[-1])
+        return shown
+
+    def test_a_row_read_with_and_without_a_space_does_not_take_turns(self):
+        shown = self.play(lambda step: ("ME音量", "ME 音量", "ME音量")[step % 3])
+        self.assertEqual({tuple(x) for x in shown[-9:]}, {("ME 音量",)}, shown)
+
+    def test_going_back_to_another_text_still_shows_it(self):
+        texts = ("音量 10", "音量 20", "音量 30")        # really another text in each remembered picture
+        shown = self.play(lambda step: texts[step % 3])
+        self.assertEqual({tuple(x) for x in shown[-3:]}, {(t,) for t in texts}, shown)
+
+
 class Static(unittest.TestCase):
     """Everlasting Summer (2026-12-16): a static filter redraws the whole picture in three phases, and the same
     finished line is read differently under each. Every phase matched its own remembered picture, so the card
