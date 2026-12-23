@@ -28,6 +28,8 @@ release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.m
   areas, which can be days old ("Brave browser · 600×400 on DP-2"). Show the windows that are open right now instead: one
   click on the game's name starts translating that window. KDE, X11, Hyprland and Windows can list their windows (to be
   checked one by one); where the desktop does not allow it, keep the recent areas.
+- **The README in more languages** (2026-12-23): Russian, Japanese, Korean and Spanish, next to the Chinese and Brazilian
+  Portuguese ones, linked at the top of each. Needs no new version of lenslate.
 - **Icons on more buttons** (2026-12-23): Translate now, Auto, Show boxes, Stop, Copy, Read aloud, Correct and
   the like get a small icon beside their word (the word stays), one set of icons that follows light and dark.
 - **More languages** (2026-12-23).
