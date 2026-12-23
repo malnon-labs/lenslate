@@ -471,7 +471,7 @@ class DownloadsPage(QWizardPage):
         self.wiz = wiz
         self.setTitle(_("Downloads"))
         self.setSubTitle(_("What the chosen preset and languages need. Nothing is downloaded until you press "
-                         "Download. Everything can also be added or removed later in Tools > Downloads."))
+                           "Download. Everything can also be added or removed later on the Downloads page."))
         self.lay = QVBoxLayout(self)
         self.grid = QGridLayout()
         self.lay.addLayout(self.grid)
@@ -673,7 +673,8 @@ class DownloadsPage(QWizardPage):
             self.warned = True
             self.status.setText(_("<span style='%s'>⚠ Nothing is ticked or installed that can translate your "
                                   "languages, so lenslate could only read the text. Tick a translator above, or "
-                                  "press Next again to continue anyway (Tools > Downloads can download one later, or pick Online in Settings > Quality).</span>") % _c("warning_text"))
+                                  "press Next again to continue anyway (the Downloads page can download one "
+                                  "later, or pick Online in Settings > Quality).</span>") % _c("warning_text"))
             return False
         return True
 

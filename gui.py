@@ -15,7 +15,7 @@ import subprocess
 import sys
 
 from PySide6.QtCore import QPoint, QRect, QSize, QEvent, QObject, QThread, QTimer, Qt, Signal
-from PySide6.QtGui import QAction, QActionGroup, QColor, QFont, QGuiApplication, QIcon, QPainter, QPixmap
+from PySide6.QtGui import QAction, QColor, QFont, QGuiApplication, QIcon, QPainter, QPixmap
 from PySide6.QtNetwork import QLocalSocket
 from PySide6.QtWidgets import (QListWidgetItem, QSizePolicy, QToolButton, QLayout, QBoxLayout, QApplication, QButtonGroup, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog,
                                QDialog, QFormLayout, QFrame, QHBoxLayout, QHeaderView,
@@ -1726,7 +1726,7 @@ class Window(QWidget):
         elif r.startswith("error: nothing is translated"):
             self.error(_("Nothing is translated on screen yet: translate something first."))
         elif r.startswith("error: no voice"):
-            self.error(_("No voice found: download one in Tools > Downloads, or install speech-dispatcher or "
+            self.error(_("No voice found: download one on the Downloads page, or install speech-dispatcher or "
                          "espeak-ng."))
         elif r.startswith("error"):
             self.error(r)
@@ -2166,8 +2166,9 @@ class Window(QWidget):
         b_cmp = explain(QPushButton(_("Compare all…")), "Every translation method side by side: where it runs, memory, "
                         "download, speed, menus, dialogue, names, languages, privacy and licence.", f)
         b_cmp.clicked.connect(lambda: Compare(self).exec())
-        b_models = explain(QPushButton(_("Downloads…")), "Every translation model, voice and dictionary: download, "
-                           "remove, licences and disk space (also in Tools > Downloads).", f)
+        b_models = explain(QPushButton(_("Downloads…")), "Every translation model, voice and dictionary: "
+                                                         "download, remove, licences and disk space (also on "
+                                                         "the Downloads page).", f)
         b_models.clicked.connect(lambda: self.open_tool("downloads"))
         head = FlowLayout(hspacing=8, vspacing=4)
         for b in (b_cmp, b_models):
@@ -2516,7 +2517,7 @@ class Window(QWidget):
                     import llm
                     if not llm.server_binary():   # a model file needs the built-in runner (llama.cpp)
                         self.error(_("The built-in runner that loads model files is not installed yet: download "
-                                     "any language model in Tools > Downloads, or run: lenslate models runtime"))
+                                     "any language model on the Downloads page, or run: lenslate models runtime"))
                 QTimer.singleShot(0, self.rebuild_pages)
                 return
             if name == "__other__":
@@ -3411,8 +3412,8 @@ class Window(QWidget):
             lay.addWidget(ver)
             lay.addWidget(note(_("Translates the text of games and other windows on your screen, on your own PC."),
                                420))
-            lay.addWidget(note(_("lenslate: GPL-3.0. Each model's, voice's and dictionary's licence is in "
-                                 "Tools > Downloads."), 420))
+            lay.addWidget(note(_("lenslate: GPL-3.0. Each model's, voice's and dictionary's licence is on the "
+                                 "Downloads page."), 420))
             import firstrun
             lay.addWidget(firstrun.privacy_notice())
             row = QHBoxLayout()
@@ -3626,53 +3627,46 @@ class Window(QWidget):
 
 # ------------------------------------------------------------------------------------------------- tray icon
 def make_tray(app, panel):
-    """The tray icon; `panel` is the companion panel (companion.Panel). Its menu follows the panel's (docs/SPEC-0.6-settings.md
-    chunk 8): open it, the actions used while playing, the quality level, the settings, stop and quit."""
+    """The tray icon; `panel` is the companion panel (companion.Panel). Its menu (docs/SPEC.md chunk 6): what lenslate is
+    doing, then the panel's own actions used while playing, so ticks and hotkeys are the same in both."""
     if not QSystemTrayIcon.isSystemTrayAvailable():
         return None
-    show = lambda w: (w.showNormal(), w.raise_(), w.activateWindow())   # noqa: E731
+    show = lambda: (panel.showNormal(), panel.raise_(), panel.activateWindow())   # noqa: E731
     tray = QSystemTrayIcon(panel.windowIcon(), app)
-    tray.setToolTip("lenslate %s" % version.VERSION)
     menu = QMenu()
-    acts = [(N_("Open lenslate"), lambda: show(panel)),
-            (None, None),
-            (N_("Choose area…"), lambda: send("select") or run_lenslate("select")),
-            (N_("Translate now"), lambda: send("now")),
-            (N_("Auto"), lambda: send("auto")),
-            (N_("Show boxes"), lambda: send("toggle")),
-            (N_("Copy translations"), lambda: send("copy")),
-            (N_("Read aloud"), lambda: send("speak")),
-            (None, None)]
-    for text, fn in acts:
-        if text is None:
-            menu.addSeparator()
-            continue
-        a = QAction(_(text), menu)
-        a.triggered.connect(fn)
+    state, area = QAction(menu), QAction(menu)
+    for a in (state, area):
+        a.setEnabled(False)
         menu.addAction(a)
-    sub = menu.addMenu(_("Quality"))
-    grp = QActionGroup(sub)
-    for k in cfgmod.LEVEL_ORDER:
-        a = QAction(_(cfgmod.LEVELS[k]["label"]), sub, checkable=True)
-        a.triggered.connect(lambda _c=False, k=k: panel.pick_level(k))
-        grp.addAction(a)
-        sub.addAction(a)
-        a.setData(k)
-    # the settings can change elsewhere: the tick shows what is set when the menu opens
-    sub.aboutToShow.connect(lambda: [a.setChecked(a.data() == cfgmod.current_level()) for a in grp.actions()])
-    a = QAction(_("Settings…"), menu)
-    a.triggered.connect(lambda: panel.open_settings())
-    menu.addAction(a)
+
+    def update(ask=True):
+        if ask:                    # (a hidden window does not ask lenslate by itself)
+            panel.refresh()
+        words, where = panel.status_words()
+        state.setText(words)
+        area.setText(where)
+        area.setVisible(bool(where))
+        tray.setToolTip("lenslate\n" + words)
+    menu.aboutToShow.connect(update)
     menu.addSeparator()
-    a = QAction(_("Stop lenslate (frees its memory)"), menu)
-    a.triggered.connect(lambda: send("quit"))
-    menu.addAction(a)
+    menu.addAction(panel.pick_act)
+    for a in panel.running_acts:
+        menu.addAction(a)
+    menu.addSeparator()
+    panel.quality_menu(menu)
+    panel.into_menu(menu)
+    panel.copy_menu(menu.addMenu(_("Copy")))
+    panel.speak_menu(menu.addMenu(_("Read aloud")))
+    menu.addAction(panel.report_act)
+    menu.addSeparator()
+    menu.addAction(_("Show window"), show)
     a = QAction(_("Quit"), menu)
-    a.setToolTip(_("Close lenslate's windows and the tray icon. A running translation goes on until Stop lenslate."))
+    a.setToolTip(panel.quit_act.toolTip())
     a.triggered.connect(app.quit)
     menu.addAction(a)
+    update(ask=False)
     tray.setContextMenu(menu)
-    tray.activated.connect(lambda r: r == QSystemTrayIcon.Trigger and show(panel))
+    tray.activated.connect(lambda r: r == QSystemTrayIcon.Trigger and show())
     tray.show()
     return tray
 

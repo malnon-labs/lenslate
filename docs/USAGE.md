@@ -206,10 +206,10 @@ The other pages (and their `--page=` names):
 
 | Page | Menu | What it does |
 | --- | --- | --- |
-| Downloads (`downloads`, `models`, `extras`) | Tools > Downloads… | translation models (and offline packs), Piper voices for Read aloud, the Chinese and Japanese dictionaries |
-| Games (`games`, `names`, `hooks`) | Tools > Game tools… | game plugins (hooks), translate a game's text in advance, find character names, the Names & terms list, the plugin port and the profile per game |
+| Downloads (`downloads`, `models`, `extras`) | View > Downloads | translation models (and offline packs), Piper voices for Read aloud, the Chinese and Japanese dictionaries |
+| Games (`games`, `names`, `hooks`) | View > Games | game plugins (hooks), translate a game's text in advance, find character names, the Names & terms list, the plugin port and the profile per game |
 | Pictures (`pictures`, `files`) | File > Translate pictures… | translate a folder of pictures |
-| Saved (`saved`, `fixes`) | Edit > Saved… | every remembered translation: correct or delete |
+| Saved (`saved`, `fixes`) | View > Saved | every remembered translation: correct or delete |
 
 Help > About lenslate shows the version, a check for updates and the licences.
 

@@ -36,6 +36,8 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   - X11: the game gets the keyboard back after a fix is typed. The bar on the cards is never in a picture of the whole screen.
   - The banner on the Play page no longer asks for a download that the text reader does by itself.
 - One window (design B, docs/SPEC.md and docs/adr/0002, being built step by step):
+  - Four menus instead of seven (File, Translate, View, Help), each entry in one place, with the in-game hotkey beside
+    it. The tray menu starts with what lenslate is doing, shows what is on, and has Quality, Translate into and Copy.
   - One name for each thing, in all six window languages: cards are *boxes*, Pick is *Choose area*, Again is *Translate
     now*, Fix is *Correct*, Saved translations is *Saved*, hooks are *game plugins*, Configure is *Settings*. Commands and
     config keys keep their names, and the settings search still understands the old words.

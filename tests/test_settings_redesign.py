@@ -204,22 +204,21 @@ class Menus(unittest.TestCase):
 
     @staticmethod
     def entries(menu):
-        return [a.text() for a in menu.actions() if not a.isSeparator()]
+        return [a.text() for a in menu.actions() if not a.isSeparator() and a.isVisible()]
 
     def test_menu_bar_order(self):
         p = self.panel()
         titles = [m.title().replace("&", "") for m in p.menus]
-        self.assertEqual(titles, ["File", "Edit", "Translate", "View", "Tools", "Settings", "Help"])
+        self.assertEqual(titles, ["File", "Translate", "View", "Help"])
 
-    def test_tools_and_edit_menus_open_the_tool_pages(self):
+    def test_the_tools_are_pages_in_the_view_menu(self):
+        """(docs/SPEC.md chunk 6: no Tools, Edit or Settings menu; the pages are in View)"""
         p = self.panel()
         menus = {m.title().replace("&", ""): m for m in p.menus}
-        self.assertEqual(self.entries(menus["Tools"]), ["Downloads…", "Game tools…"])
-        self.assertIn("Saved…", self.entries(menus["Edit"]))
         self.assertIn("Translate pictures…", self.entries(menus["File"]))
-        # (since docs/SPEC.md chunk 1 the tools are pages of the main window, not windows of their own)
-        for a, page in zip(menus["Tools"].actions(), ("Downloads", "Games")):
-            a.trigger()
+        view = {a.text(): a for a in menus["View"].actions()}
+        for page in ("Downloads", "Games"):
+            view[page].trigger()
             self.assertEqual(p.current_page(), page)
         self.assertIs(p.page_widgets["Games"].layout().itemAt(0).widget(), p.settings().tools["gametools"])
 
@@ -239,8 +238,9 @@ class Menus(unittest.TestCase):
     def test_help_menu_has_about_and_troubleshooting(self):
         p = self.panel()
         menus = {m.title().replace("&", ""): m for m in p.menus}
-        self.assertEqual(self.entries(menus["Help"]), ["About lenslate", "Copy debug info", "Open reports folder",
-                                                       "Run setup again…"])
+        self.assertEqual(self.entries(menus["Help"]), ["Keyboard shortcuts", "Run setup again…",
+                                                       "Measure this PC's speed…", "Check for updates",
+                                                       "Copy debug info", "About lenslate"])
 
     def test_no_entry_is_reached_twice_in_the_menu_bar(self):
         p = self.panel()
@@ -257,9 +257,9 @@ class Menus(unittest.TestCase):
         tray = gui.make_tray(self.app, p)
         self.addCleanup(tray.hide)
         top = self.entries(tray.contextMenu())
-        self.assertEqual(top, ["Open lenslate", "Choose area…", "Translate now", "Auto", "Show boxes", "Copy translations",
-                               "Read aloud", "Quality", "Settings…", "Stop lenslate (frees its memory)",
-                               "Quit"])
+        self.assertEqual(top[0], p.state_line.text())
+        self.assertEqual(top[1:], ["Choose area…", "Quality", "Translate into", "Copy", "Read aloud", "Report a problem…",
+                                   "Show window", "Quit"])      # (nothing runs: no Auto, Show boxes or Stop yet)
         quality = [a.menu() for a in tray.contextMenu().actions() if a.text() == "Quality"][0]
         self.assertEqual(self.entries(quality), ["Quick", "Balanced", "Detailed"])
 

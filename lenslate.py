@@ -2717,7 +2717,7 @@ class Daemon(QObject):
         self.cache = tf.Translator(HERE, CACHE_PATH, LANG, llm, OLLAMA, kind, DEBUG)
         if kind == "llm" and self.cache.kind != "llm":
             notify(_("The language model is not downloaded, so lenslate translates with the fast processor "
-                     "translator (machine-like wording). Download it in lenslate (Tools > Downloads) for better "
+                     "translator (machine-like wording). Download it in lenslate (Downloads page) for better "
                      "translations."))
         elif self.cache.notice:   # e.g. a processor model of the chosen translator is missing (it is not replaced)
             notify(self.cache.notice)

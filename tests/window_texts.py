@@ -87,12 +87,13 @@ def collect(lang):
     for i in range(win.category_box.count()):
         add(win.category_box.itemText(i), "settings window")
     QSystemTrayIcon.isSystemTrayAvailable = staticmethod(lambda: True)
-    tray = gui.make_tray(app, win)
+    import companion
+    tray = gui.make_tray(app, companion.Panel(send=lambda *a: None, run=lambda *a: None))
     menu(tray.contextMenu(), "tray menu")
     add(tray.toolTip(), "tray menu")
     win.close()
 
-    import companion       # the main window: before an area is picked, then with one picked and a line being fixed
+    # the main window: before an area is picked, then with one picked and a line being fixed
     status = {"auto": True, "hidden": False, "region": [0, 0, 800, 200], "screen": "DP-1", "busy": True,
               "capture": "portal", "stale": True}
     answers = {"status": None}

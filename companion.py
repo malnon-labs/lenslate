@@ -5,7 +5,7 @@ bar, sized to sit beside the game.
 Before anything is picked the window asks one thing (Pick what to translate). Once an area is picked the toolbar gets
 Again, Auto, Cards and Stop, and the table lists the lines on screen: double-click a translation, or press Fix, to
 correct it (saved at once; lenslate keeps your wording from then on). Every menu entry does its own thing: the
-Settings menu has the language and the shortcuts, Configure opens the settings window, View > Appearance its look.
+pages (Pictures, Games, Saved, Downloads, Settings) are in the sidebar and in the View menu.
 
 It talks to the running overlay through the same socket as the hotkeys (gui.send) and never starts it by accident:
 only Pick starts it.
@@ -100,61 +100,120 @@ class Panel(QMainWindow):
         a.triggered.connect(slot)
         return a
 
+    def _keyed(self, show, text, action, none=N_("none")):
+        """show(text with the action's hotkey), now and again whenever the hotkeys change (keys_changed)."""
+        self._key_texts.append((show, text, action, none))
+        show(text % (self.keys.get(action) or _(none)))
+
+    def _hot(self, act, action, own, tip):
+        """A menu entry with a global hotkey: the hotkey is the key it shows, the window's own key works too."""
+        def keys(_text):
+            act.setShortcuts([QKeySequence(k) for k in (self.keys.get(action), own) if k])
+        self._keyed(keys, "%s", action)
+        self._keyed(lambda t: (act.setToolTip(t), act.setStatusTip(t)), tip, action)
+        return act
+
+    def keys_changed(self, keys):
+        """Other hotkeys were saved: every place that shows them follows."""
+        self.keys = dict(keys)
+        for show, text, action, none in self._key_texts:
+            show(text % (self.keys.get(action) or _(none)))
+
     def _actions(self):
-        k = lambda a: self.keys.get(a) or _("none")   # noqa: E731
-        self.pick_act = self._act(N_("Choose area…"), self.pick_area, (("crosshairs", "edit-select"), "⌖"), "Ctrl+P",
+        self._key_texts = []
+        self.pick_act = self._hot(self._act(N_("Choose area…"), self.pick_area, (("crosshairs", "edit-select"), "⌖")),
+                                  "select", "Ctrl+P",
                                   _("Click a window to translate all of it, or drag a box around the text. In a "
-                                    "game: %s.") % k("select"))
-        self.again_act = self._act(N_("Translate now"), lambda: self._cmd("now"), (("view-refresh",), "↻"), "F5",
-                                   _("Read the whole area again. In a game: %s.") % k("now"))
-        self.auto = self._act(N_("Auto"), lambda: self._cmd("auto"), (("media-playlist-repeat",), "⟳"), None,
-                              _("Keep translating new text as it appears. In a game: %s.") % k("auto"), True)
-        self.cards = self._act(N_("Show boxes"), lambda: self._cmd("toggle"), (("view-visible",), "▭"), None,
-                               _("Show the translations on the game screen, or hide them. In a game: %s.")
-                               % k("toggle"), True)
+                                    "game: %s."))
+        self.again_act = self._hot(self._act(N_("Translate now"), lambda: self._cmd("now"), (("view-refresh",), "↻")),
+                                   "now", "F5", _("Read the whole area again. In a game: %s."))
+        self.auto = self._hot(self._act(N_("Auto"), lambda: self._cmd("auto"), (("media-playlist-repeat",), "⟳"),
+                                        checkable=True),
+                              "auto", None, _("Keep translating new text as it appears. In a game: %s."))
+        self.cards = self._hot(self._act(N_("Show boxes"), lambda: self._cmd("toggle"), (("view-visible",), "▭"),
+                                         checkable=True),
+                               "toggle", None,
+                               _("Show the translations on the game screen, or hide them. In a game: %s."))
         self.stop_act = self._act(N_("Stop"), self.stop_all, (("media-playback-stop",), "■"), None,
                                   _("Stop translating and free the memory lenslate uses."))
-        self.config_act = self._act(N_("Settings…"), lambda: self.open_settings(), (("configure",), "⚙"),
-                                    "Ctrl+,", _("All of lenslate's settings."))
-        self.config_act.setIconText(_("Settings"))      # (the toolbar: a short word under the gear)
+        self.report_act = self._act(N_("Report a problem…"), lambda: self.report(), (("tools-report-bug",), "⚑"), None,
+                                    _("Save the screen and its lines into a folder on this PC (nothing is sent)."))
         self.running_acts = (self.again_act, self.auto, self.cards, self.stop_act)
 
+    # the submenus that the menu bar and the tray menu both have
+    def into_menu(self, menu):
+        m = menu.addMenu(_("Translate into"))
+        m.aboutToShow.connect(lambda: self._fill_lang_menu(m))
+        self._fill_lang_menu(m)          # (a tray shows an empty menu as no menu)
+        return m
+
+    def quality_menu(self, menu):
+        m = menu.addMenu(_("Quality"))
+        grp = QActionGroup(m)
+        for k in cfgmod.LEVEL_ORDER:
+            a = QAction(_(cfgmod.LEVELS[k]["label"]), m, checkable=True)
+            a.setData(k)
+            a.triggered.connect(lambda _c=False, k=k: self.pick_level(k))
+            grp.addAction(a)
+            m.addAction(a)
+        grp.setExclusionPolicy(QActionGroup.ExclusionPolicy.ExclusiveOptional)      # (Custom: none is ticked)
+        # the settings can change elsewhere: the tick shows what is set when the menu opens
+        m.aboutToShow.connect(lambda: [a.setChecked(a.data() == cfgmod.current_level()) for a in grp.actions()])
+        return m
+
+    def copy_menu(self, menu):
+        for label, what in ((N_("Translations"), "translation"), (N_("Originals"), "original"),
+                            (N_("For study"), "study")):
+            menu.addAction(_(label), lambda w=what: self._cmd("copy " + w))
+        return menu
+
+    def speak_menu(self, menu):
+        for label, cmd in ((N_("Read translations"), "speak"), (N_("Read originals"), "speak original"),
+                           (N_("Stop reading"), "speak stop")):
+            menu.addAction(_(label), lambda c=cmd: self._cmd(c))
+        return menu
+
     def _menus(self):
-        """The standard menus (docs/SPEC-0.6-settings.md chunk 7): each entry is in one place only, "…" when a window opens."""
+        """File / Translate / View / Help (docs/SPEC.md chunk 6, design B section 1): each entry is in one place only."""
         mb = self.menuBar()
         m = mb.addMenu(_("&File"))
         m.addAction(self.pick_act)
         self.recent_menu = m.addMenu(_("Recent areas"))
         self.recent_menu.aboutToShow.connect(self._fill_recent_menu)
-        m.addAction(_("Translate pictures…"), lambda: self.open_tool("pictures"))
         m.addSeparator()
-        m.addAction(_("Close window"), self.close)
-        e = mb.addMenu(_("&Edit"))
-        for label, what in ((N_("Copy the translations"), "translation"), (N_("Copy the original text"), "original"),
-                            (N_("Copy both"), "both"), (N_("Copy for study (original, reading, translation)"),
-                                                        "study")):
-            e.addAction(_(label), lambda w=what: self._cmd("copy " + w))
-        e.addSeparator()
-        e.addAction(_("Saved…"), lambda: self.open_tool("saved"))
+        m.addAction(_("Translate pictures…"), lambda: self.open_tool("pictures"))
+        m.addAction(self.report_act)
+        m.addAction(_("Open reports folder"), lambda: self.settings().open_reports())
+        m.addSeparator()
+        self.close_act = self._act(N_("Close window"), self.close, key="Ctrl+W")
+        m.aboutToShow.connect(lambda: self.close_act.setText(
+            _("Hide window (keep running)") if getattr(self, "tray", None) is not None else _("Close window")))
+        self.quit_act = self._act(N_("Quit"), self.quit, key="Ctrl+Q", tip=_(
+            "Close lenslate's windows and the tray icon. A running translation goes on until Stop."))
+        m.addAction(self.close_act)
+        m.addAction(self.quit_act)
         t = mb.addMenu(_("&Translate"))
         for a in self.running_acts:
             t.addAction(a)
         t.addSeparator()
-        t.addAction(_("Read aloud"), lambda: self._cmd("speak"))
-        t.addAction(_("Stop reading aloud"), lambda: self._cmd("speak stop"))
+        self.lang_menu = self.into_menu(t)
+        self.quality_menu(t)
         t.addSeparator()
-        t.addAction(_("Report a bad translation…"), self.report)
+        self.copy_menu(t.addMenu(_("Copy")))
+        self.speak_menu(t.addMenu(_("Read aloud")))
+        self.share_act = t.addAction(_("Choose what to share…"), lambda: self.say(
+            self.send("share") or _("lenslate is not running.")))
+        self.share_act.setVisible(False)          # (only where the desktop asks which window lenslate may see)
+        t.aboutToShow.connect(lambda: self.share_act.setVisible((self.status or {}).get("capture") == "portal"))
         v = mb.addMenu(_("&View"))
         for i, (name, _icons, _emoji) in enumerate(PAGES):     # the pages, Alt+1 ... Alt+6
             a = v.addAction(_(name), lambda n=name: self.show_page(n))
-            a.setShortcut(QKeySequence("Alt+%d" % (i + 1)))
+            a.setShortcuts([QKeySequence(k) for k in ["Alt+%d" % (i + 1)] + ["Ctrl+,"] * (name == "Settings")])
         v.addSeparator()
         self.compact_act = self._act(N_("Compact"), lambda on: self.set_compact(on), key="Ctrl+Shift+M",
                                      tip=_("Only the status and Translate now, Auto and Boxes: a small strip beside "
                                            "the game"), checkable=True)
         v.addAction(self.compact_act)
-        self.addAction(self.compact_act)       # (its key works while the menu bar is hidden: in compact mode)
-        v.addSeparator()
         self.theme_menu = v.addMenu(_("Theme"))
         self.theme_group = QActionGroup(self.theme_menu)
         for key, label in (("system", N_("Follow the system")), ("light", N_("Light")), ("dark", N_("Dark"))):
@@ -165,28 +224,36 @@ class Panel(QMainWindow):
             self.theme_menu.addAction(a)
         self.theme_menu.aboutToShow.connect(lambda: [a.setChecked(a.data() == cfgmod.get("appearance.theme"))
                                                      for a in self.theme_group.actions()])
-        v.addAction(_("Appearance…"), lambda: self.open_settings("appearance"))
-        tl = mb.addMenu(_("T&ools"))
-        tl.addAction(_("Downloads…"), lambda: self.open_tool("downloads"))
-        tl.addAction(_("Game tools…"), lambda: self.open_tool("gametools"))
-        s = mb.addMenu(_("&Settings"))
-        self.lang_menu = s.addMenu(_("Translate into"))
-        self.lang_menu.aboutToShow.connect(self._fill_lang_menu)
-        s.addAction(_("Languages…"), lambda: self.open_settings("languages"))
-        s.addAction(_("Quality…"), lambda: self.open_settings("translation"))
-        s.addAction(_("Keyboard shortcuts…"), self.edit_shortcuts)
-        self.share_act = s.addAction(_("Choose what to share…"), lambda: self.say(
-            self.send("share") or _("lenslate is not running.")))
-        s.aboutToShow.connect(lambda: self.share_act.setVisible((self.status or {}).get("capture") == "portal"))
-        s.addSeparator()
-        s.addAction(self.config_act)
         h = mb.addMenu(_("&Help"))
-        h.addAction(_("About lenslate"), lambda: self.settings().show_about())
-        h.addSeparator()
-        h.addAction(_("Copy debug info"), lambda: self.settings().copy_debug_info())
-        h.addAction(_("Open reports folder"), lambda: self.settings().open_reports())
+        h.addAction(_("Keyboard shortcuts"), self.edit_shortcuts)
         h.addAction(_("Run setup again…"), lambda: self.settings().run_setup())
-        self.menus = (m, e, t, v, tl, s, h)
+        h.addAction(_("Measure this PC's speed…"), self.measure)
+        h.addAction(_("Check for updates"), lambda: self.settings().check_for_updates(by_hand=True))
+        h.addAction(_("Copy debug info"), lambda: self.settings().copy_debug_info())
+        h.addSeparator()
+        h.addAction(_("About lenslate"), lambda: self.settings().show_about())
+        self.menus = (m, t, v, h)
+        for menu in self.menus:        # (a hidden menu bar's keys do nothing: a narrow window, compact mode)
+            for a in menu.actions():
+                if a.shortcuts() or a in (self.auto, self.cards):
+                    self.addAction(a)
+
+    def status_words(self):
+        """What the tray says: the Play page's status line, the area under it."""
+        picked = bool(self.status and self.status.get("region"))
+        level = cfgmod.LEVELS.get(cfgmod.current_level())
+        return (self.state_line.text() + (" · " + _(level["label"]) if picked and level else ""),
+                self.area_label.text() if picked else "")
+
+    def measure(self):
+        self.open_settings("translation")
+        self.settings().run_benchmark()
+
+    def quit(self):
+        from PySide6.QtWidgets import QApplication
+        if getattr(self, "tray", None) is None:
+            self.close()                 # (remembers the window; it was the last one)
+        QApplication.instance().quit()
 
     def _play_page(self):
         """The Play page (docs/SPEC.md chunk 3, design B 4.1): what lenslate is doing and on which area, its buttons,
@@ -268,7 +335,8 @@ class Panel(QMainWindow):
         row.addWidget(self.choose_btn)
         row.addStretch(1)
         ev.addLayout(row)
-        key = QLabel(_("From inside a game: %s") % (self.keys.get("select") or _("no key set")))
+        key = QLabel()
+        self._keyed(key.setText, _("From inside a game: %s"), "select", N_("no key set"))
         key.setAlignment(Qt.AlignCenter)
         set_role(key, "hint")
         ev.addWidget(key)
@@ -309,15 +377,15 @@ class Panel(QMainWindow):
         acts = FlowLayout(hspacing=6, vspacing=6)
         self.actions_box.setLayout(acts)
         acts.setContentsMargins(0, 0, 0, 0)
-        k = lambda a: self.keys.get(a) or _("none")   # noqa: E731
         self.now_btn = set_role(QPushButton(_("Translate now")), "primary")
-        self.now_btn.setToolTip(_("Read the whole area again. In a game: %s.") % k("now"))
+        self._keyed(self.now_btn.setToolTip, _("Read the whole area again. In a game: %s."), "now")
         self.now_btn.clicked.connect(lambda: self._cmd("now"))
         self.auto_btn = QPushButton(_("Auto"))
-        self.auto_btn.setToolTip(_("Look again every second and translate what changed. In a game: %s.") % k("auto"))
+        self._keyed(self.auto_btn.setToolTip,
+                    _("Look again every second and translate what changed. In a game: %s."), "auto")
         self.boxes_btn = QPushButton(_("Show boxes"))
-        self.boxes_btn.setToolTip(_("Show the translations on the game screen, or hide them. In a game: %s.")
-                                  % k("toggle"))
+        self._keyed(self.boxes_btn.setToolTip,
+                    _("Show the translations on the game screen, or hide them. In a game: %s."), "toggle")
         for b, cmd in ((self.auto_btn, "auto"), (self.boxes_btn, "toggle")):
             b.setCheckable(True)
             theme.segment_row([b])
@@ -375,19 +443,11 @@ class Panel(QMainWindow):
         self.copy_btn = QToolButton()
         self.copy_btn.setText(_("Copy"))
         self.copy_btn.setPopupMode(QToolButton.InstantPopup)
-        cm = QMenu(self.copy_btn)
-        for label, what in ((N_("Translations"), "translation"), (N_("Originals"), "original"),
-                            (N_("For study"), "study")):
-            cm.addAction(_(label), lambda w=what: self._cmd("copy " + w))
-        self.copy_btn.setMenu(cm)
+        self.copy_btn.setMenu(self.copy_menu(QMenu(self.copy_btn)))
         self.speak_btn = QToolButton()
         self.speak_btn.setText(_("Read aloud"))
         self.speak_btn.setPopupMode(QToolButton.InstantPopup)
-        sm = QMenu(self.speak_btn)
-        for label, cmd in ((N_("Read translations"), "speak"), (N_("Read originals"), "speak original"),
-                           (N_("Stop reading"), "speak stop")):
-            sm.addAction(_(label), lambda c=cmd: self._cmd(c))
-        self.speak_btn.setMenu(sm)
+        self.speak_btn.setMenu(self.speak_menu(QMenu(self.speak_btn)))
         head.addWidget(self.copy_btn)
         head.addWidget(self.speak_btn)
         lv.addLayout(head)
@@ -415,7 +475,8 @@ class Panel(QMainWindow):
         self.lines_list.setStyleSheet("QListWidget::item:selected { background: palette(midlight); "
                                       "border-left: 3px solid palette(highlight); color: palette(text); }")
         lv.addWidget(self.lines_list, 1)
-        self.no_lines = QLabel(_("No lines yet. Press Translate now (%s).") % (self.keys.get("now") or _("no key set")))
+        self.no_lines = QLabel()
+        self._keyed(self.no_lines.setText, _("No lines yet. Press Translate now (%s)."), "now", N_("no key set"))
         self.no_lines.setWordWrap(True)
         set_role(self.no_lines, "muted")
         lv.addWidget(self.no_lines)
@@ -670,6 +731,8 @@ class Panel(QMainWindow):
     # ------------------------------------------------------------------------------------------------ state
     def refresh(self):
         self._refresh()
+        if getattr(self, "tray", None) is not None:
+            self.tray.setToolTip("lenslate\n" + self.status_words()[0])
         if not self.message.text():          # (a message shows until its time is up, see say)
             self.compact_state.setText(self.state_line.text())
         picked = bool(self.status and self.status.get("region"))      # (without an area the page hides its two)
@@ -841,8 +904,8 @@ class Panel(QMainWindow):
         src = [langs.ALL_SOURCES[c] for c in cfgmod.get("translator.sources").split(",") if c in langs.ALL_SOURCES]
         return _("%s → %s") % (", ".join(_(s) for s in src), _(target))
 
-    def _fill_lang_menu(self):
-        m = self.lang_menu
+    def _fill_lang_menu(self, m=None):
+        m = m or self.lang_menu
         m.clear()
         grp = QActionGroup(m)
         cur = cfgmod.get("translator.language")
@@ -863,8 +926,8 @@ class Panel(QMainWindow):
         elif r.startswith("error: that line is not on screen"):
             self.say(_("That line is not on the screen any more."), kind="error")
         elif r.startswith("error: no voice"):
-            self.say(_("No voice found: download one in Tools > Downloads, or install speech-dispatcher "
-                       "or espeak-ng."), kind="error")
+            self.say(_("No voice found: download one on the Downloads page, or install speech-dispatcher or "
+                       "espeak-ng."), kind="error")
         elif r.startswith("error"):
             self.say(r, kind="error")
         elif r.startswith("copied"):
@@ -1030,7 +1093,8 @@ class Panel(QMainWindow):
 
     def edit_shortcuts(self):
         import shortcutsdialog
-        shortcutsdialog.ShortcutsDialog(self, on_saved=lambda keys: self.say(_("Hotkeys saved."))).exec()
+        shortcutsdialog.ShortcutsDialog(self, on_saved=lambda keys: (self.keys_changed(keys),
+                                                                     self.say(_("Hotkeys saved.")))).exec()
 
     def settings(self):
         """The settings window, built the first time it is needed."""

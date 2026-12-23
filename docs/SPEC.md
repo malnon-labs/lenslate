@@ -65,6 +65,8 @@ B was written by a designer who never saw lenslate. Where it guessed, the real b
    Commands and config keys keep their names.
 6. **Menus and tray.** The menu bar is File / Translate / View / Help, as in B section 1. The tray menu starts with
    a status line, as in B. Each entry is in one place, and every action shows its hotkey.
+   Left out, because lenslate has no such feature yet: Getting started, Show readings, Show dictionary on hover.
+   Kept beyond B: Theme (View) and Choose what to share (Translate, only where the desktop asks).
 7. **Tool pages:**
    - **Games:** a game chooser, then tabs In-game / Names / Timing / Whole game.
    - **Saved:** a search field and Show (All / My corrections / Machine).

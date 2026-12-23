@@ -106,7 +106,7 @@ SECTIONS = {
     "hook": "Game plugins (also called hooks): games that hand their text to lenslate directly (no screen "
             "reading).",
     "paths": "Where lenslate keeps its files.",
-    "appearance": "How lenslate's own windows look (View > Appearance in the window).",
+    "appearance": "How lenslate's own windows look (Settings > Appearance).",
     "debug": "Troubleshooting.",
 }
 
