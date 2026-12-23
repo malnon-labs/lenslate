@@ -12,7 +12,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: gui.py:139 gui.py:3381 shortcutsdialog.py:98
+#: gui.py:139 gui.py:3383 shortcutsdialog.py:98
 msgid "Close"
 msgstr "关闭"
 
@@ -44,7 +44,7 @@ msgstr "选择游戏的标准字体，不要用装饰体、手写体或像素字
 msgid "No GPU"
 msgstr "无 GPU"
 
-#: gui.py:230 gui.py:3455 config.py:LEVELS[balanced]
+#: gui.py:230 gui.py:3457 config.py:LEVELS[balanced]
 msgid "Balanced"
 msgstr "均衡"
 
@@ -113,7 +113,7 @@ msgstr "极速"
 msgid "Reader on the graphics card"
 msgstr "在显卡上识别文字"
 
-#: gui.py:241 gui.py:3468 gui.py:3471
+#: gui.py:241 gui.py:3470 gui.py:3473
 msgid "Normal"
 msgstr "正常"
 
@@ -141,11 +141,11 @@ msgstr "在文字上方（学习）"
 msgid "Game colours"
 msgstr "游戏配色"
 
-#: gui.py:245 gui.py:3462 companion.py:158
+#: gui.py:245 gui.py:3464 companion.py:158
 msgid "Dark"
 msgstr "深色"
 
-#: gui.py:245 gui.py:3462 companion.py:158
+#: gui.py:245 gui.py:3464 companion.py:158
 msgid "Light"
 msgstr "浅色"
 
@@ -306,7 +306,7 @@ msgstr "语言"
 msgid "Which languages your games are in, and the language to translate into."
 msgstr "你的游戏使用哪些语言，以及翻译成哪种语言。"
 
-#: gui.py:981 gui.py:1443 gui.py:3611 companion.py:356
+#: gui.py:981 gui.py:1443 gui.py:3613 companion.py:356
 msgid "Quality"
 msgstr "质量"
 
@@ -409,7 +409,7 @@ msgstr "lenslate 现在已在应用菜单中。"
 msgid "Could not change the app menu entry: %s"
 msgstr "无法更改应用菜单条目：%s"
 
-#: gui.py:1202 companion.py:37 firstrun.py:422
+#: gui.py:1202 companion.py:37 firstrun.py:463
 msgid "Downloads"
 msgstr "下载"
 
@@ -479,16 +479,16 @@ msgstr ""
 "\n"
 "%s"
 
-#: gui.py:1482 gui.py:1498 firstrun.py:403
+#: gui.py:1482 gui.py:1498 firstrun.py:444
 #, python-format
 msgid "Use %s anyway"
 msgstr "仍然使用 %s"
 
-#: gui.py:1496 firstrun.py:402
+#: gui.py:1496 firstrun.py:443
 msgid "Check this preset"
 msgstr "请检查这个预设"
 
-#: gui.py:1499 firstrun.py:394 firstrun.py:406
+#: gui.py:1499 firstrun.py:435 firstrun.py:447
 #, python-format
 msgid "Use %s instead"
 msgstr "改用 %s"
@@ -783,7 +783,7 @@ msgstr "lenslate 找到的处理器和显卡。下方的显卡实时用量需要
 msgid "integrated %s graphics"
 msgstr "集成 %s 显卡"
 
-#: gui.py:2152 firstrun.py:365
+#: gui.py:2152 firstrun.py:406
 msgid "no graphics card found"
 msgstr "未找到显卡"
 
@@ -1074,11 +1074,11 @@ msgstr "翻译器"
 msgid "Voices"
 msgstr "语音"
 
-#: gui.py:2619 gui.py:3510
+#: gui.py:2619 gui.py:3512
 msgid "Dictionaries"
 msgstr "词典"
 
-#: gui.py:2641 gui.py:3548
+#: gui.py:2641 gui.py:3550
 msgid "✓ Installed"
 msgstr "✓ 已安装"
 
@@ -1115,7 +1115,7 @@ msgstr "下载 %.1f GB · %s · 许可：%s"
 msgid "<b>Translates:</b> %s"
 msgstr "<b>可翻译：</b>%s"
 
-#: gui.py:2679 gui.py:2695 gui.py:3059 gui.py:3549
+#: gui.py:2679 gui.py:2695 gui.py:3059 gui.py:3551
 msgid "Remove"
 msgstr "删除"
 
@@ -1148,7 +1148,7 @@ msgstr "删除模型"
 msgid "Delete %s from this computer?"
 msgstr "从这台电脑上删除 %s？"
 
-#: gui.py:2726 gui.py:3578
+#: gui.py:2726 gui.py:3580
 #, python-format
 msgid "%s is installed."
 msgstr "%s 已安装。"
@@ -1489,11 +1489,11 @@ msgstr "每天检查一次更新"
 msgid "Ask GitHub once whether a newer lenslate is out. Nothing about you is sent."
 msgstr "向 GitHub 询问一次是否有更新的 lenslate。不会发送任何关于你的信息。"
 
-#: gui.py:3333 gui.py:3379 config.py:general.check_updates
+#: gui.py:3333 gui.py:3381 config.py:general.check_updates
 msgid "Check for updates"
 msgstr "检查更新"
 
-#: gui.py:3335 gui.py:3380
+#: gui.py:3335 gui.py:3382
 msgid "Checking for updates…"
 msgstr "正在检查更新…"
 
@@ -1555,228 +1555,228 @@ msgid "Translates the text of games and other windows on your screen, on your ow
 msgstr "在你自己的电脑上翻译屏幕上游戏和其他窗口的文字。"
 
 #: gui.py:3376
-msgid "lenslate: GPL-3.0. Each model's, voice's and dictionary's licence is in Tools > Downloads. What lenslate sends where: docs/PRIVACY.md."
-msgstr "lenslate：GPL-3.0。每个模型、语音和词典的许可证见 工具 > 下载。lenslate 把什么发送到哪里：docs/PRIVACY.md。"
+msgid "lenslate: GPL-3.0. Each model's, voice's and dictionary's licence is in Tools > Downloads."
+msgstr "lenslate：GPL-3.0。每个模型、语音和词典的许可证见 工具 > 下载。"
 
-#: gui.py:3398
+#: gui.py:3400
 msgid "Blue (default)"
 msgstr "蓝色（默认）"
 
-#: gui.py:3398
+#: gui.py:3400
 msgid "Sky"
 msgstr "天蓝"
 
-#: gui.py:3398
+#: gui.py:3400
 msgid "Green"
 msgstr "绿色"
 
-#: gui.py:3399
+#: gui.py:3401
 msgid "Purple"
 msgstr "紫色"
 
-#: gui.py:3399
+#: gui.py:3401
 msgid "Pink"
 msgstr "粉色"
 
-#: gui.py:3399
+#: gui.py:3401
 msgid "Red"
 msgstr "红色"
 
-#: gui.py:3400
+#: gui.py:3402
 msgid "Orange"
 msgstr "橙色"
 
-#: gui.py:3400
+#: gui.py:3402
 msgid "Grey"
 msgstr "灰色"
 
-#: gui.py:3439
+#: gui.py:3441
 msgid "Other colour…"
 msgstr "其他颜色…"
 
-#: gui.py:3447
+#: gui.py:3449
 msgid "Preview"
 msgstr "预览"
 
-#: gui.py:3450
+#: gui.py:3452
 msgid "Main button"
 msgstr "主按钮"
 
-#: gui.py:3450
+#: gui.py:3452
 msgid "Other button"
 msgstr "其他按钮"
 
-#: gui.py:3450
+#: gui.py:3452
 msgid "Quiet"
 msgstr "低调"
 
-#: gui.py:3454
+#: gui.py:3456
 msgid "Running"
 msgstr "运行中"
 
-#: gui.py:3458
+#: gui.py:3460
 msgid "Messages look like this."
 msgstr "消息看起来像这样。"
 
-#: gui.py:3459
+#: gui.py:3461
 msgid "Back to the default look"
 msgstr "恢复默认外观"
 
-#: gui.py:3461 companion.py:156 config.py:appearance.theme
+#: gui.py:3463 companion.py:156 config.py:appearance.theme
 msgid "Theme"
 msgstr "主题"
 
-#: gui.py:3461 companion.py:158
+#: gui.py:3463 companion.py:158
 msgid "Follow the system"
 msgstr "跟随系统"
 
-#: gui.py:3463 gui.py:3483 config.py:appearance.accent
+#: gui.py:3465 gui.py:3485 config.py:appearance.accent
 msgid "Accent colour"
 msgstr "强调色"
 
-#: gui.py:3464 config.py:appearance.corners
+#: gui.py:3466 config.py:appearance.corners
 msgid "Corners"
 msgstr "圆角"
 
-#: gui.py:3464
+#: gui.py:3466
 msgid "Square"
 msgstr "直角"
 
-#: gui.py:3465
+#: gui.py:3467
 msgid "Slightly round"
 msgstr "略圆"
 
-#: gui.py:3466
+#: gui.py:3468
 msgid "Round"
 msgstr "圆"
 
-#: gui.py:3467 config.py:appearance.density
+#: gui.py:3469 config.py:appearance.density
 msgid "Spacing"
 msgstr "间距"
 
-#: gui.py:3467 companion.py:150
+#: gui.py:3469 companion.py:150
 msgid "Compact"
 msgstr "紧凑"
 
-#: gui.py:3469
+#: gui.py:3471
 msgid "Roomy"
 msgstr "宽松"
 
-#: gui.py:3470 config.py:appearance.text
+#: gui.py:3472 config.py:appearance.text
 msgid "Text size"
 msgstr "文字大小"
 
-#: gui.py:3470
+#: gui.py:3472
 msgid "Smaller"
 msgstr "较小"
 
-#: gui.py:3472
+#: gui.py:3474
 msgid "Bigger"
 msgstr "较大"
 
-#: gui.py:3473 config.py:general.ui_language
+#: gui.py:3475 config.py:general.ui_language
 msgid "Window language"
 msgstr "界面语言"
 
-#: gui.py:3493
+#: gui.py:3495
 msgid "The default look is back."
 msgstr "已恢复默认外观。"
 
-#: gui.py:3500 gui.py:3602 companion.py:141 companion.py:382
+#: gui.py:3502 gui.py:3604 companion.py:141 companion.py:382
 #: companion.py:1137 lenslate.py:3425
 msgid "Read aloud"
 msgstr "朗读"
 
-#: gui.py:3501
+#: gui.py:3503
 msgid "Without a voice from here, Read aloud uses your system's speech (speech-dispatcher or espeak-ng), if it is installed. A voice is used for translations into its language."
 msgstr "没有这里的语音时，“朗读”会使用系统语音（speech-dispatcher 或 espeak-ng，如已安装）。每个语音用于译成其语言的译文。"
 
-#: gui.py:3505
+#: gui.py:3507
 #, python-format
 msgid "%s voice"
 msgstr "%s语音"
 
-#: gui.py:3506
+#: gui.py:3508
 #, python-format
 msgid "Piper voice %s · licence: <a href='%s'>model card</a>"
 msgstr "Piper 语音 %s · 许可证：<a href='%s'>模型说明</a>"
 
-#: gui.py:3511
+#: gui.py:3513
 msgid "Readings and meanings for 'Copy > For study' and the study cards: pinyin for Chinese, kana for Japanese."
 msgstr "为“复制 > 学习用”和学习卡片提供读音与释义：中文为拼音，日文为假名。"
 
-#: gui.py:3514
+#: gui.py:3516
 msgid "Chinese dictionary (CC-CEDICT)"
 msgstr "中文词典（CC-CEDICT）"
 
-#: gui.py:3518
+#: gui.py:3520
 msgid "Japanese dictionary (JMdict)"
 msgstr "日文词典（JMdict）"
 
-#: gui.py:3527
+#: gui.py:3529
 msgid "licence"
 msgstr "许可证"
 
-#: gui.py:3549
+#: gui.py:3551
 msgid "↓ Download"
 msgstr "↓ 下载"
 
-#: gui.py:3551
+#: gui.py:3553
 msgid "Delete it from this computer."
 msgstr "从此电脑删除。"
 
-#: gui.py:3551
+#: gui.py:3553
 msgid "Download it (from the address in its licence line)."
 msgstr "下载（来自其许可证行中的地址）。"
 
-#: gui.py:3570
+#: gui.py:3572
 #, python-format
 msgid "%s: removed."
 msgstr "%s：已删除。"
 
-#: gui.py:3577 firstrun.py:550
+#: gui.py:3579 firstrun.py:591
 #, python-format
 msgid "Downloading %s…"
 msgstr "正在下载 %s…"
 
-#: gui.py:3595
+#: gui.py:3597
 msgid "Open lenslate"
 msgstr "打开 lenslate"
 
-#: gui.py:3597 companion.py:103
+#: gui.py:3599 companion.py:103
 msgid "Pick…"
 msgstr "选择…"
 
-#: gui.py:3598 companion.py:106 lenslate.py:3424
+#: gui.py:3600 companion.py:106 lenslate.py:3424
 msgid "Again"
 msgstr "重新"
 
-#: gui.py:3599 companion.py:108 companion.py:314 companion.py:544
+#: gui.py:3601 companion.py:108 companion.py:314 companion.py:544
 #: lenslate.py:3424
 msgid "Auto"
 msgstr "自动"
 
-#: gui.py:3600 companion.py:110
+#: gui.py:3602 companion.py:110
 msgid "Cards"
 msgstr "译文卡片"
 
-#: gui.py:3601
+#: gui.py:3603
 msgid "Copy translations"
 msgstr "复制译文"
 
-#: gui.py:3621 companion.py:115
+#: gui.py:3623 companion.py:115
 msgid "Configure lenslate…"
 msgstr "配置 lenslate…"
 
-#: gui.py:3625
+#: gui.py:3627
 msgid "Stop lenslate (frees its memory)"
 msgstr "停止 lenslate（释放内存）"
 
-#: gui.py:3628
+#: gui.py:3630
 msgid "Quit"
 msgstr "退出"
 
-#: gui.py:3629
+#: gui.py:3631
 msgid "Close lenslate's windows and the tray icon. A running translation goes on until Stop lenslate."
 msgstr "关闭 lenslate 的窗口和托盘图标。正在进行的翻译会继续，直到选择“停止 lenslate”。"
 
@@ -1924,7 +1924,7 @@ msgstr "语言…"
 msgid "Quality…"
 msgstr "质量…"
 
-#: companion.py:175 firstrun.py:663
+#: companion.py:175 firstrun.py:704
 msgid "Keyboard shortcuts…"
 msgstr "键盘快捷键…"
 
@@ -2301,312 +2301,336 @@ msgstr "停止下载？"
 msgid "A download is still running. Close setup anyway? (The download stops; it continues where it left off next time.)"
 msgstr "仍有下载正在进行。仍要关闭设置吗？（下载会停止；下次会从中断处继续。）"
 
-#: firstrun.py:157
+#: firstrun.py:174
+msgid "lenslate reads the window or area you choose, so it can see anything private shown there: chats, e-mails, passwords."
+msgstr "lenslate 会读取你选择的窗口或区域，因此能看到其中显示的任何私人内容：聊天、邮件、密码。"
+
+#: firstrun.py:176
+msgid "Reading and translating happen on this computer."
+msgstr "读取和翻译都在这台电脑上进行。"
+
+#: firstrun.py:177
+msgid "Only if you turn on an online translator, even just as a backup, is the text sent to that company"
+msgstr "只有当你开启在线翻译时（即使只作为备用），文字才会发送给该公司"
+
+#: firstrun.py:178
+msgid "(never the picture)."
+msgstr "（绝不会发送图片）。"
+
+#: firstrun.py:179
+msgid "Translations are remembered on this computer; you can delete them on the Saved page."
+msgstr "译文会保存在这台电脑上；你可以在“已保存”页面删除。"
+
+#: firstrun.py:180
+msgid "More about privacy"
+msgstr "了解更多隐私信息"
+
+#: firstrun.py:196
 msgid "Japanese games, visual novels, manga, video subtitles."
 msgstr "日文游戏、视觉小说、漫画、视频字幕。"
 
-#: firstrun.py:158
+#: firstrun.py:197
 msgid "Chinese games and text, Simplified and Traditional characters."
 msgstr "中文游戏和文字，简体和繁体字。"
 
-#: firstrun.py:159
+#: firstrun.py:198
 msgid "English games and text (useful when you translate into Spanish, Portuguese or Chinese)."
 msgstr "英文游戏和文字（翻译成西班牙语、葡萄牙语或中文时有用）。"
 
-#: firstrun.py:160
+#: firstrun.py:199
 msgid "Korean. Read by its own reader model, so it goes together with English only (not with Japanese, Chinese or Russian). Its processor translator is literal and weak on lone words (menus come from a ready-made list); the language model translates it better."
 msgstr "韩语。由它自己的识别模型读取，所以只能与英语一起选（不能与日语、中文或俄语一起）。它的处理器翻译器很直译，单个词较弱（菜单来自现成的词表）；语言模型翻译得更好。"
 
-#: firstrun.py:163
+#: firstrun.py:202
 msgid "Russian. Read by its own reader model, so it goes together with English only (not with Japanese, Chinese or Korean). Its processor translator is literal and weak on lone words (menus come from a ready-made list); the language model translates it better."
 msgstr "俄语。由它自己的识别模型读取，所以只能与英语一起选（不能与日语、中文或韩语一起）。它的处理器翻译器很直译，单个词较弱（菜单来自现成的词表）；语言模型翻译得更好。"
 
-#: firstrun.py:174
+#: firstrun.py:213
 msgid "<b>One package is missing.</b> This desktop uses Wayland, and the translation cards need the layer-shell module there."
 msgstr "<b>缺少一个软件包。</b>此桌面使用 Wayland，翻译卡片在上面需要 layer-shell 模块。"
 
-#: firstrun.py:177
+#: firstrun.py:216
 msgid "Install it with this command, then start lenslate:"
 msgstr "用此命令安装，然后启动 lenslate："
 
-#: firstrun.py:178
+#: firstrun.py:217
 msgid "Install layer-shell-qt and its QML module with your package manager."
 msgstr "请用软件包管理器安装 layer-shell-qt 及其 QML 模块。"
 
-#: firstrun.py:188
+#: firstrun.py:227
 msgid "Welcome to lenslate"
 msgstr "欢迎使用 lenslate"
 
-#: firstrun.py:189
+#: firstrun.py:228
 msgid "lenslate paints translations over text anywhere on your screen, on this computer. Which languages do you need? Only what they need is downloaded."
 msgstr "lenslate 在这台电脑上把译文直接覆盖在屏幕任意位置的文字上。你需要哪些语言？只会下载这些语言需要的内容。"
 
-#: firstrun.py:194
+#: firstrun.py:233
 msgid "<b>Translate from</b> (tick every language you read in games or on screen)"
 msgstr "<b>翻译自</b>（勾选你在游戏或屏幕上会遇到的每种语言）"
 
-#: firstrun.py:203
+#: firstrun.py:242
 msgid "Korean and Russian each need their own text reader, which cannot read Japanese or Chinese: ticking one of them unticks the others (English stays). You can change this later."
 msgstr "韩语和俄语各需要自己的文字识别器,它们无法识别日文或中文:勾选其中一个会取消勾选其他语言(英语保留)。以后可以更改。"
 
-#: firstrun.py:210 config.py:translator.language
+#: firstrun.py:249 config.py:translator.language
 msgid "The language the translations are written in."
 msgstr "译文所用的语言。"
 
-#: firstrun.py:213
+#: firstrun.py:252
 msgid "<b>Translate into</b>"
 msgstr "<b>翻译为</b>"
 
-#: firstrun.py:217
+#: firstrun.py:256
 msgid "What these languages need. The processor translators are always installed for them (small, no graphics-card memory, also the backup when the language model is busy or missing). The language model is only downloaded with a preset that uses the graphics card (next page)."
 msgstr "这些语言需要的组件。处理器翻译模型总会为它们安装（体积小、不占显存，也是语言模型忙碌或缺失时的后备）。只有选择使用显卡的预设（下一页）时才会下载语言模型。"
 
-#: firstrun.py:241
+#: firstrun.py:282
 msgid "You can change these later in Settings."
 msgstr "以后可以在设置中更改。"
 
-#: firstrun.py:267
+#: firstrun.py:308
 msgid "Text already in English is left as it is."
 msgstr "已经是英文的文字保持原样。"
 
-#: firstrun.py:270
+#: firstrun.py:311
 #, python-format
 msgid "<span style='%s'>Tick at least one language%s.</span>"
 msgstr "<span style='%s'>请至少勾选一种语言%s。</span>"
 
-#: firstrun.py:271
+#: firstrun.py:312
 msgid " other than English"
 msgstr "（英语除外）"
 
-#: firstrun.py:280
+#: firstrun.py:321
 #, python-format
 msgid "<b>Always installed</b> (processor, %.1f GB): %s"
 msgstr "<b>始终安装</b>（处理器，%.1f GB）：%s"
 
-#: firstrun.py:283
+#: firstrun.py:324
 msgid "<b>No processor translator</b> is needed for these languages: only the language model below or an online service."
 msgstr "这些语言<b>不需要处理器翻译模型</b>：只需下面的语言模型或在线服务。"
 
-#: firstrun.py:285
+#: firstrun.py:326
 #, python-format
 msgid "<b>Language model</b> (%.1f GB download, %.1f GB of graphics-card memory; only with a preset that uses the graphics card): %s%s"
 msgstr "<b>语言模型</b>（下载 %.1f GB，占用显存 %.1f GB；仅在使用显卡的预设中）：%s%s"
 
-#: firstrun.py:287 i18n.py:EXTRA
+#: firstrun.py:328 i18n.py:EXTRA
 msgid " (your own choice)"
 msgstr "（你自己的选择）"
 
-#: firstrun.py:289
+#: firstrun.py:330
 #, python-format
 msgid "<span style='%s'>PLaMo's licence allows personal and non-commercial use only.</span>"
 msgstr "<span style='%s'>PLaMo 的许可只允许个人和非商业使用。</span>"
 
-#: firstrun.py:303
+#: firstrun.py:344
 msgid "How should lenslate work on this PC?"
 msgstr "lenslate 在这台电脑上应如何工作？"
 
-#: firstrun.py:304
+#: firstrun.py:345
 msgid "A preset picks several settings at once. The recommended one fits the hardware lenslate found; you can pick any other, and change it any time in Settings > Quality."
 msgstr "预设会一次设置多个选项。推荐的预设适合 lenslate 找到的硬件；你也可以选择其他预设，并随时在 设置 > 质量 中更改。"
 
-#: firstrun.py:309
+#: firstrun.py:350
 msgid "What lenslate found in this PC. The graphics card's own memory decides whether the language model (best translations) fits next to a game."
 msgstr "lenslate 在这台电脑上找到的硬件。显卡自身的显存决定语言模型（翻译效果最好）能否和游戏同时运行。"
 
-#: firstrun.py:323 firstrun.py:328
+#: firstrun.py:364 firstrun.py:369
 #, python-format
 msgid "%s Trade-off: %s"
 msgstr "%s 代价：%s"
 
-#: firstrun.py:329
+#: firstrun.py:370
 msgid "★ Recommended"
 msgstr "★ 推荐"
 
-#: firstrun.py:361
+#: firstrun.py:402
 #, python-format
 msgid "%s, %.0f GB of its own memory%s"
 msgstr "%s，自带 %.0f GB 显存%s"
 
-#: firstrun.py:362
+#: firstrun.py:403
 #, python-format
 msgid ", %.1f GB free now"
 msgstr "，当前空闲 %.1f GB"
 
-#: firstrun.py:364
+#: firstrun.py:405
 #, python-format
 msgid "integrated %s graphics (no memory of its own)"
 msgstr "集成 %s 显卡（没有自己的显存）"
 
-#: firstrun.py:366
+#: firstrun.py:407
 #, python-format
 msgid "%d thread"
 msgid_plural "%d threads"
 msgstr[0] "%d 线程"
 
-#: firstrun.py:367
+#: firstrun.py:408
 #, python-format
 msgid "<b>Your PC</b><br>Processor: %s (%s)<br>Graphics: %s<br>Memory: %.0f GB · Free disk space: %s"
 msgstr "<b>你的电脑</b><br>处理器：%s（%s）<br>显卡：%s<br>内存：%.0f GB · 可用磁盘空间：%s"
 
-#: firstrun.py:371
+#: firstrun.py:412
 #, python-format
 msgid "Recommended: <b>%s</b> (%s)."
 msgstr "推荐：<b>%s</b>（%s）。"
 
-#: firstrun.py:385
+#: firstrun.py:426
 #, python-format
 msgid "<br>Language model for your languages: <b>%s</b> (%.1f GB of graphics-card memory)."
 msgstr "<br>适合你所选语言的语言模型：<b>%s</b>（%.1f GB 显卡显存）。"
 
-#: firstrun.py:387
+#: firstrun.py:428
 #, python-format
 msgid "<b>%s</b>: %s<br>Trade-off: %s%s"
 msgstr "<b>%s</b>：%s<br>代价：%s%s"
 
-#: firstrun.py:401
+#: firstrun.py:442
 #, python-format
 msgid "%s may not suit this PC:"
 msgstr "%s 可能不适合这台电脑："
 
-#: firstrun.py:407
+#: firstrun.py:448
 msgid "Go back"
 msgstr "返回"
 
-#: firstrun.py:423
+#: firstrun.py:464
 msgid "What the chosen preset and languages need. Nothing is downloaded until you press Download. Everything can also be added or removed later in Tools > Downloads."
 msgstr "所选预设和语言需要的内容。在你点击下载之前不会下载任何东西。之后也可以在 工具 > 下载 中添加或删除。"
 
-#: firstrun.py:431
+#: firstrun.py:472
 msgid "↓ Download selected"
 msgstr "↓ 下载所选"
 
-#: firstrun.py:433
+#: firstrun.py:474
 msgid "Download the ticked items one after another. You can keep reading while it runs; an interrupted download continues where it stopped next time."
 msgstr "依次下载勾选的项目。下载时你可以继续阅读；中断的下载下次会从中断处继续。"
 
-#: firstrun.py:435
+#: firstrun.py:476
 msgid "Cancel downloads"
 msgstr "取消下载"
 
-#: firstrun.py:470 firstrun.py:473
+#: firstrun.py:511 firstrun.py:514
 #, python-format
 msgid "needed by %s"
 msgstr "%s 需要"
 
-#: firstrun.py:472
+#: firstrun.py:513
 msgid "Reading on the graphics card (CUDA runtime)"
 msgstr "在显卡上识别（CUDA 运行库）"
 
-#: firstrun.py:477
+#: firstrun.py:518
 msgid "always installed for your languages: small, on the processor, and the backup when the language model is missing or busy"
 msgstr "为你的语言始终安装：体积小，在处理器上运行，语言模型缺失或繁忙时作为后备"
 
-#: firstrun.py:482
+#: firstrun.py:523
 msgid "optional: the Visual novel translator on the processor (Visual novel translator)"
 msgstr "可选：处理器上的视觉小说翻译器（视觉小说翻译器）"
 
-#: firstrun.py:490
+#: firstrun.py:531
 #, python-format
 msgid "%s. %s%.1f GB download, licence: %s."
 msgstr "%s。%s下载 %.1f GB，许可：%s。"
 
-#: firstrun.py:491
+#: firstrun.py:532
 #, python-format
 msgid "Translates: %s. "
 msgstr "可翻译：%s。"
 
-#: firstrun.py:492
+#: firstrun.py:533
 #, python-format
 msgid "%.1f GB · %s%s · %s"
 msgstr "%.1f GB · %s%s · %s"
 
-#: firstrun.py:493
+#: firstrun.py:534
 #, python-format
 msgid "<span style='%s'>✓ installed</span>"
 msgstr "<span style='%s'>✓ 已安装</span>"
 
-#: firstrun.py:514
+#: firstrun.py:555
 #, python-format
 msgid "<b><span style='%s'>%sSelected: %.1f GB · free disk space: %s</span></b>"
 msgstr "<b><span style='%s'>%s已选：%.1f GB · 可用磁盘空间：%s</span></b>"
 
-#: firstrun.py:515
+#: firstrun.py:556
 msgid "⚠ Not enough disk space. "
 msgstr "⚠ 磁盘空间不足。"
 
-#: firstrun.py:521
+#: firstrun.py:562
 msgid "Download and continue"
 msgstr "下载并继续"
 
-#: firstrun.py:539
+#: firstrun.py:580
 msgid "Stopping…"
 msgstr "正在停止…"
 
-#: firstrun.py:578
+#: firstrun.py:619
 #, python-format
 msgid "%.1f GB · <span style='%s'>✓ installed</span>"
 msgstr "%.1f GB · <span style='%s'>✓ 已安装</span>"
 
-#: firstrun.py:585
+#: firstrun.py:626
 msgid "stopped (continues where it left off next time)"
 msgstr "已停止（下次从中断处继续）"
 
-#: firstrun.py:586
+#: firstrun.py:627
 #, python-format
 msgid "<span style='%s'>⚠ failed: %s</span>"
 msgstr "<span style='%s'>⚠ 失败：%s</span>"
 
-#: firstrun.py:604
+#: firstrun.py:645
 msgid "Stopped."
 msgstr "已停止。"
 
-#: firstrun.py:605
+#: firstrun.py:646
 msgid "Some downloads failed; press Download selected to try again."
 msgstr "有些下载失败了；请按「下载所选」重试。"
 
-#: firstrun.py:606
+#: firstrun.py:647
 msgid "All downloads are done."
 msgstr "所有下载已完成。"
 
-#: firstrun.py:624
+#: firstrun.py:665
 #, python-format
 msgid "<span style='%s'>⚠ Nothing is ticked or installed that can translate your languages, so lenslate could only read the text. Tick a translator above, or press Next again to continue anyway (Tools > Downloads can download one later, or pick Online in Settings > Quality).</span>"
 msgstr "<span style='%s'>⚠ 没有勾选或安装任何能翻译你所选语言的翻译器，lenslate 只能识别文字。请在上方勾选一个翻译器，或再次按下一步仍然继续（之后可在 工具 > 下载 中下载，或在 设置 > 质量 中选择在线）。</span>"
 
-#: firstrun.py:645
+#: firstrun.py:686
 msgid "Ready"
 msgstr "准备就绪"
 
-#: firstrun.py:646
+#: firstrun.py:687
 msgid "lenslate is set up. Here is how to use it."
 msgstr "lenslate 已设置完成。使用方法如下。"
 
-#: firstrun.py:650
+#: firstrun.py:691
 msgid "Measure this PC's speed now (about 15-40 seconds)"
 msgstr "现在测量这台电脑的速度（约 15-40 秒）"
 
-#: firstrun.py:651
+#: firstrun.py:692
 msgid "Reads and translates a sample dialogue box with each installed method, so the Quality settings can show real numbers for your processor and graphics card. The processor is busy for a moment."
 msgstr "用每种已安装的方式识别并翻译一个示例对话框，让“质量”设置显示你的处理器和显卡的真实数据。处理器会忙碌片刻。"
 
-#: firstrun.py:657
+#: firstrun.py:698
 msgid "Add lenslate to the app menu"
 msgstr "把 lenslate 添加到应用菜单"
 
-#: firstrun.py:660
+#: firstrun.py:701
 msgid "Puts lenslate in your desktop's app menu, with its icon. The entry starts this AppImage file where it is now: after moving the file, add it again (Settings > System)."
 msgstr "把 lenslate 连同图标放进桌面的应用菜单。该条目会启动这个 AppImage 文件当前所在的位置：移动文件后请重新添加（设置 > 系统）。"
 
-#: firstrun.py:664
+#: firstrun.py:705
 msgid "See and change the four hotkeys. lenslate checks that a key is free before it uses it."
 msgstr "查看并修改四个快捷键。lenslate 会先确认按键未被占用。"
 
-#: firstrun.py:675
+#: firstrun.py:716
 #, python-format
 msgid "<p>Graphics card use: <b>%s</b> · translating %s into <b>%s</b>.</p><p><b>How to use it:</b> lenslate's window opens next. Its toolbar has:</p><ul><li><b>Pick</b>: click your game to translate all of it, or drag a box around just the text</li><li><b>Again</b>: translate that area again</li><li><b>Auto</b>: new text is translated as it appears</li><li><b>Cards</b>: show or hide the translations</li></ul><p>The same four have keyboard shortcuts for use inside a game: %s (the Keyboard shortcuts button below changes them). The Quality choice in the window picks Quick, Balanced or Detailed; Settings &gt; Configure… has everything else, with a search box.</p>"
 msgstr "<p>显卡使用：<b>%s</b> · 将 %s 翻译成 <b>%s</b>。</p><p><b>使用方法：</b>接下来会打开 lenslate 的窗口。它的工具栏有：</p><ul><li><b>选择</b>：点击游戏翻译整个窗口，或拖一个框只框住文字</li><li><b>重新</b>：再次翻译该区域</li><li><b>自动</b>：新文字一出现就翻译</li><li><b>卡片</b>：显示或隐藏翻译</li></ul><p>这四项在游戏里也有快捷键：%s（下面的“键盘快捷键”按钮可以更改）。窗口中的“质量”可以选快速、均衡或详细；设置 &gt; 配置… 里有其余所有设置，并带搜索框。</p>"
 
-#: firstrun.py:685
+#: firstrun.py:726
 msgid "none set yet"
 msgstr "尚未设置"
 

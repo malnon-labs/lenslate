@@ -3374,7 +3374,9 @@ class Window(QWidget):
             lay.addWidget(note(_("Translates the text of games and other windows on your screen, on your own PC."),
                                420))
             lay.addWidget(note(_("lenslate: GPL-3.0. Each model's, voice's and dictionary's licence is in "
-                                 "Tools > Downloads. What lenslate sends where: docs/PRIVACY.md."), 420))
+                                 "Tools > Downloads."), 420))
+            import firstrun
+            lay.addWidget(firstrun.privacy_notice())
             row = QHBoxLayout()
             check = set_role(QPushButton(_("Check for updates")), "secondary")
             check.clicked.connect(lambda: (self.say(_("Checking for updates…")), self.check_for_updates(by_hand=True)))

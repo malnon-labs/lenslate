@@ -5,6 +5,9 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 ## Unreleased
 
+- A privacy notice on the first page of the setup and in Help > About lenslate: lenslate can see anything private in
+  the area you choose, everything stays on the PC unless you turn on an online translator, and where to delete saved
+  translations.
 - One window (design B, docs/SPEC.md and docs/adr/0002, being built step by step):
   - The settings and the tools are pages of the main window: Play, Pictures, Games, Saved, Downloads, and Settings
     at the bottom of a sidebar.

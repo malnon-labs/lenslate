@@ -152,6 +152,45 @@ class Setup(QWizard):
         super().reject()
 
 
+PRIVACY_URL = "https://github.com/malnon-labs/lenslate/blob/master/docs/PRIVACY.md"
+
+
+class PrivacyNotice(QLabel):
+    """What lenslate can see and what leaves the PC (first page of the setup, Help > About): nothing to tick.
+    The two parts that matter most are bold and red."""
+
+    def __init__(self):
+        super().__init__()
+        self.setObjectName("privacy_notice")
+        self.setTextFormat(Qt.RichText)
+        self.setWordWrap(True)
+        self.setOpenExternalLinks(True)
+        set_role(self, "message", kind="privacy")
+        self.fill()
+
+    def fill(self):
+        strong = "<b style='color:%s'>%%s</b>" % theme.color("danger_text_on_tint")
+        text = " ".join((
+            strong % _("lenslate reads the window or area you choose, so it can see anything private shown there: chats, "
+                       "e-mails, passwords."),
+            _("Reading and translating happen on this computer."),
+            strong % _("Only if you turn on an online translator, even just as a backup, is the text sent to that company"),
+            _("(never the picture)."),
+            _("Translations are remembered on this computer; you can delete them on the Saved page."),
+            "<a href='%s'>%s</a>" % (PRIVACY_URL, _("More about privacy"))))
+        if text != self.text():
+            self.setText(text)
+
+    def changeEvent(self, ev):
+        super().changeEvent(ev)
+        if ev.type() in (QEvent.PaletteChange, QEvent.StyleChange):     # light <-> dark: the red is written in the text
+            self.fill()
+
+
+def privacy_notice():
+    return PrivacyNotice()
+
+
 # ------------------------------------------------------------------------------------------------ 1. languages
 LANG_HELP = {
     "ja": N_("Japanese games, visual novels, manga, video subtitles."),
@@ -223,6 +262,8 @@ class LanguagesPage(QWizardPage):
         pl.setContentsMargins(12, 10, 12, 10)
         pl.addWidget(self.plan)
         lay = QVBoxLayout(self)
+        lay.addWidget(privacy_notice())
+        lay.addSpacing(8)
         warning = layershell_warning()
         if warning:
             box = set_role(QFrame(), "card")

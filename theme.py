@@ -85,6 +85,7 @@ QFrame[role="tip"] QLabel { background: transparent; color: $text; }
 QLabel[role="message"][kind="warning"] { background: $warning_tint; color: $text; border-left-color: $warning_text; }
 QLabel[role="message"][kind="error"]   { background: $danger_tint; color: $danger_text_on_tint;
                                          border-left-color: $danger; }
+QLabel[role="message"][kind="privacy"] { background: $danger_tint; color: $text; border-left-color: $danger; }
 
 QFrame[role="error"] { border-radius: $r_btn; background: $danger_tint; border-left: 4px solid $danger; }
 QFrame[role="error"] QLabel { background: transparent; color: $danger_text_on_tint; }

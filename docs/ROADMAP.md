@@ -163,6 +163,10 @@ read at once only when the same game is in front). Tried on a real Cinnamon desk
   remembered per game; possibly also noticing by itself that a line has not changed since the last reading.
 - **Pictures in the setup window** (owner's request, 2026-12-10). A screenshot on each setup step showing what it is
   about, above all on the last page: where the four buttons are and what picking a window looks like.
+- **A short privacy notice** (built 2026-12-23): on the first page of the setup and in Help > About lenslate, with the
+  two important parts in bold red. lenslate can see anything private in the chosen area; the text leaves the PC only
+  with an online translator, the picture never. Shown once, nothing to tick. Still to do: keep it on the Welcome page
+  when the five-step setup is built.
 - **Open the debug folders from the app** (owner's request, 2026-12-10). Buttons in the settings window that open the
   debug recordings, the debug logs and the testbench output, ideally showing how much disk space each takes. Today you
   have to know they are in `~/.cache/lenslate/`.
