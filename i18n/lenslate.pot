@@ -4011,7 +4011,7 @@ msgid "PipeWire stream: %s"
 msgstr ""
 
 #: hotkeys.py:32
-msgid "pick the area to translate"
+msgid "choose the area to translate"
 msgstr ""
 
 #: hotkeys.py:33

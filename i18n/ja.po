@@ -4033,7 +4033,7 @@ msgid "PipeWire stream: %s"
 msgstr "PipeWire ストリーム：%s"
 
 #: hotkeys.py:32
-msgid "pick the area to translate"
+msgid "choose the area to translate"
 msgstr "翻訳する範囲を選ぶ"
 
 #: hotkeys.py:33

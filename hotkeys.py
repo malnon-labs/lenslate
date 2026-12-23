@@ -29,7 +29,7 @@ import time
 import plat
 from i18n import N_, later, reason
 
-ACTIONS = [("select", N_("pick the area to translate")),
+ACTIONS = [("select", N_("choose the area to translate")),
            ("now", N_("translate the area again")),
            ("auto", N_("auto refresh on / off")),
            ("toggle", N_("hide / show the translations"))]
