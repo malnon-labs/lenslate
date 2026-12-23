@@ -227,6 +227,16 @@ def apply(app=None):
     app.setStyleSheet(qss)
 
 
+def shown(w, on):
+    """setVisible for a part of a page. A widget that is not in a page yet would come up as a window of its own (on
+    Windows dozens of them flashed up while the settings were built): it only stops being hidden, and shows with
+    its page."""
+    if on and isinstance(w, QWidget) and w.isWindow():
+        w.setAttribute(Qt.WA_WState_ExplicitShowHide, False)
+    else:
+        w.setVisible(bool(on))
+
+
 def set_role(w, role=None, **props):
     """Give a widget a style role (and e.g. kind=, state=, pos=); re-polish so the QSS applies at once."""
     if role is not None:

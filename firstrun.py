@@ -526,12 +526,12 @@ class PcPage(Step):
         self.use_note.setText(_(p["summary"]))
         self.problems = hwcheck.check(values, self.wiz.info, self.wiz.sources(), self.wiz.target(), llm=self.wiz.llm())
         self.warn.setText("<br>".join("⚠ " + html.escape(_(t)) for t in self.problems))
-        self.warn.setVisible(bool(self.problems))
+        theme.shown(self.warn, bool(self.problems))
         if self.problems and self.isVisible():        # on a small screen it is below what fits
             area = self.findChild(QScrollArea)
             QTimer.singleShot(0, lambda: area.ensureWidgetVisible(self.use_rec if self.use_rec.isVisible() else self.warn))
         other = self.recommended is not None and (level, use) != (self.rec_level, self.recommended)
-        self.use_rec.setVisible(bool(self.problems) and other)
+        theme.shown(self.use_rec, bool(self.problems) and other)
         if other:
             self.use_rec.setText(_("Use %s instead") % self._names(self.rec_level, self.recommended))
 
@@ -658,7 +658,7 @@ class DownloadsPage(Step):
         end = (_("<span style='%s'>✓ installed</span>") % _c("success_text") if it["installed"] else
                self.failed.get(key) or it["about"])
         it["info"].setText(_("%.1f GB · %s") % (it["gb"], end))
-        it["bar"].setVisible(a is not None)
+        theme.shown(it["bar"], a is not None)
         if a is not None:
             it["bar"].setRange(0, 1000 if a["value"] is not None or key in self.queue else 0)
             it["bar"].setValue(int(a["value"] or 0))
@@ -677,7 +677,7 @@ class DownloadsPage(Step):
         self.total.setText(_("<b><span style='%s'>%sSelected: %.1f GB · free disk space: %s</span></b>") % (
             _c("warning_text") if low else "", _("⚠ Not enough disk space. ") if low else "", gb,
             "%.0f GB" % free if free is not None else "?"))
-        self.total.setVisible(bool(left) or not self.active)
+        theme.shown(self.total, bool(left) or not self.active)
         # Next downloads what is ticked (pressing Next without downloading left people with no translator)
         if not hasattr(self, "next_text"):
             self.next_text = self.wiz.buttonText(QWizard.NextButton)
@@ -697,7 +697,7 @@ class DownloadsPage(Step):
             self.queue.append(it["key"])
             self._tell(it["key"])
             self._draw(it["key"])
-        self.stop_btn.setVisible(self.running())
+        theme.shown(self.stop_btn, self.running())
         if self.job is None:
             self.next_item()
         self.update_total()
@@ -885,7 +885,7 @@ class KeysPage(Step):
         # the AppImage adds nothing to the app menu by itself (install.sh makes its own entry)
         self.menu = QCheckBox(_("Add lenslate to the app menu"))
         self.menu.setChecked(True)
-        self.menu.setVisible(bool(appmenu.appimage()) and appmenu.state() is None)
+        theme.shown(self.menu, bool(appmenu.appimage()) and appmenu.state() is None)
         wiz.explain(self.menu, "Puts lenslate in your desktop's app menu, with its icon. The entry starts this "
                     "AppImage file where it is now: after moving the file, add it again (Settings > System).")
         lay.addWidget(self.menu)
@@ -918,9 +918,9 @@ class KeysPage(Step):
         self.by_hand.setText(_("lenslate cannot add keys on this desktop itself. Paste these lines where the first line "
                                "says, then test the keys.") if by_hand else
                              _("No key is set yet: press Change keys…, then Save."))
-        self.by_hand.setVisible(by_hand or none)
-        self.paste.setVisible(by_hand)
-        self.copy_btn.setVisible(by_hand)
+        theme.shown(self.by_hand, by_hand or none)
+        theme.shown(self.paste, by_hand)
+        theme.shown(self.copy_btn, by_hand)
         if by_hand:
             text = []
             for head, body in hotkeys.lines(self.desk, keys={a: k for a, k in keys.items() if k} or None):
@@ -938,7 +938,7 @@ class KeysPage(Step):
         lab = self.rows[action]["state"]
         lab.setText(text)
         set_role(lab, "chip" if kind else "", kind=kind)
-        lab.setVisible(bool(kind))
+        theme.shown(lab, bool(kind))
 
     def test(self, action):
         if self.waiting is not None:

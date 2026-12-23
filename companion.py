@@ -212,7 +212,7 @@ class Panel(QMainWindow):
         self.share_act = t.addAction(_("Choose what to share…"), lambda: self.say(
             self.send("share") or _("lenslate is not running.")))
         self.share_act.setVisible(False)          # (only where the desktop asks which window lenslate may see)
-        t.aboutToShow.connect(lambda: self.share_act.setVisible((self.status or {}).get("capture") == "portal"))
+        t.aboutToShow.connect(lambda: theme.shown(self.share_act, (self.status or {}).get("capture") == "portal"))
         v = mb.addMenu(_("&View"))
         for i, (name, _icons, _emoji) in enumerate(PAGES):     # the pages, Alt+1 ... Alt+6
             a = v.addAction(_(name), lambda n=name: self.show_page(n))
@@ -733,11 +733,11 @@ class Panel(QMainWindow):
         narrow = self.width() < NARROW
         if narrow != self.narrow:
             self.narrow = narrow
-            self.sidebar.setVisible(not narrow)
-            self.side_line.setVisible(not narrow)
+            theme.shown(self.sidebar, not narrow)
+            theme.shown(self.side_line, not narrow)
             self.menuBar().setVisible(not narrow)
-            self.tabs.setVisible(narrow)
-            self.page_title.setVisible(narrow)
+            theme.shown(self.tabs, narrow)
+            theme.shown(self.page_title, narrow)
         page_w = self.width() - (0 if narrow else self.sidebar.width() + 1)
         wide_play = page_w >= WIDE_PLAY
         if wide_play != self.wide_play:
@@ -775,15 +775,15 @@ class Panel(QMainWindow):
         if st is not None:
             self._stopped = False
         stopped = st is None and self._stopped and bool(self._recent())
-        self.stale_box.setVisible(bool(st and st.get("stale")))
-        self.empty_state.setVisible(not picked and not stopped)
-        self.start_box.setVisible(stopped)
-        self.actions_box.setVisible(picked)
-        self.area_row.setVisible(picked)
-        self.lines_box.setVisible(picked)
+        theme.shown(self.stale_box, bool(st and st.get("stale")))
+        theme.shown(self.empty_state, not picked and not stopped)
+        theme.shown(self.start_box, stopped)
+        theme.shown(self.actions_box, picked)
+        theme.shown(self.area_row, picked)
+        theme.shown(self.lines_box, picked)
         for a in self.running_acts:
-            a.setVisible(picked)          # menu entries appear when they work (not greyed out before)
-        self.stop_act.setVisible(st is not None)     # (also while running with no area: it frees the memory)
+            theme.shown(a, picked)          # menu entries appear when they work (not greyed out before)
+        theme.shown(self.stop_act, st is not None)     # (also while running with no area: it frees the memory)
         self._mark_level()
         self._mark_target()
         self._show_missing()
@@ -807,7 +807,7 @@ class Panel(QMainWindow):
                                            _("working…") if st.get("busy") else "") if t)
         self.state_line.setText(state)
         self.area_label.setText(_("Area: %d×%d on %s") % (w, h, st.get("screen") or _("the screen")))
-        self.tip.setVisible(bool(cfgmod.get("overlay.reading_tip")))
+        theme.shown(self.tip, bool(cfgmod.get("overlay.reading_tip")))
         r = self.send("lines", 400)
         try:
             lines = json.loads(r) if r else None
@@ -829,7 +829,7 @@ class Panel(QMainWindow):
             self._missing = (time.monotonic(), got)
         self.download_text.setText(_("Your settings need a download: %s.") % ", ".join(
             "%s (%.1f GB)" % (_(t), gb) for t, gb in got))
-        self.download_banner.setVisible(bool(got))
+        theme.shown(self.download_banner, bool(got))
 
     def line_rows(self):
         return [self.lines_list.itemWidget(self.lines_list.item(i)) for i in range(self.lines_list.count())]
@@ -866,12 +866,12 @@ class Panel(QMainWindow):
         ls.blockSignals(False)
         self._line_selected(ls.currentRow())
         ls.verticalScrollBar().setValue(scroll)
-        self.no_lines.setVisible(not lines)
-        ls.setVisible(bool(lines))
+        theme.shown(self.no_lines, not lines)
+        theme.shown(ls, bool(lines))
 
     def _line_selected(self, i):
         for j, row in enumerate(self.line_rows()):
-            row.buttons.setVisible(j == i)
+            theme.shown(row.buttons, j == i)
         self._fit_rows()
 
     def _fit_rows(self):
@@ -957,7 +957,7 @@ class Panel(QMainWindow):
     def say(self, text, kind="info", button=None):
         """A message in the status bar for a few seconds (errors and warnings marked, and shown longer; also one with
         a `button`: (its text, what it does))."""
-        self.message_btn.setVisible(button is not None)
+        theme.shown(self.message_btn, button is not None)
         if button is not None:
             self.message_btn.setText(button[0])
             self._message_act = button[1]
@@ -1030,7 +1030,7 @@ class Panel(QMainWindow):
             b.clicked.connect(lambda _c=False, e=e: self.pick_recent(e))
             self.recent_list.addWidget(b, 0, Qt.AlignHCenter)
             self.recent_buttons.append(b)
-        self.recent_box.setVisible(bool(got))
+        theme.shown(self.recent_box, bool(got))
 
     def pick_recent(self, e):
         x, y, w, h = e["rect"]
@@ -1293,7 +1293,7 @@ class LineRow(QFrame):
         self.line.update(line)
         self.orig.setText(line.get("orig", ""))
         self.reading.setText(line.get("reading", ""))
-        self.reading.setVisible(bool(line.get("reading")))
+        theme.shown(self.reading, bool(line.get("reading")))
         self.tr.setText(line.get("tr", ""))
         set_role(self.tr, "muted" if line.get("hidden") else "")
         self.tr.setToolTip(_("Its box is hidden until you choose another area.") if line.get("hidden") else "")
@@ -1360,7 +1360,7 @@ class ReportDialog(QDialog):
         self.about = QLabel("%s\n%s" % (line.get("orig", ""), line.get("tr", "")) if line else "")
         self.about.setTextFormat(Qt.PlainText)
         self.about.setWordWrap(True)
-        self.about.setVisible(bool(line))
+        theme.shown(self.about, bool(line))
         v.addWidget(self.about)
         ask = QLabel(_("What went wrong? (optional)"))
         self.note = QLineEdit()

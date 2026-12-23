@@ -182,7 +182,7 @@ class MessageStrip(QFrame):
     def show_message(self, text, kind="info", button=None):
         """button: (its text, what it does); such a message stays twice as long."""
         self.kind = kind
-        self.button.setVisible(button is not None)
+        theme.shown(self.button, button is not None)
         self.act = button[1] if button is not None else None
         if button is not None:
             self.button.setText(button[0])
@@ -351,7 +351,7 @@ def language_picker(combo):
         if other not in lines:                  # also in the picked language: that is the one the user reads
             lines.append(other)
         note.setText("<span style='color:%s'>%s</span>" % (theme.color("danger_text"), "<br>".join(lines)))
-        note.setVisible(True)
+        theme.shown(note, True)
     combo.currentIndexChanged.connect(update)
     combo.setAccessibleName(_("Window language"))      # (the form names the box around it)
     update()
@@ -963,7 +963,7 @@ class ToolWindow(QWidget):
             fit_forms(self.body, narrow)
         if self.embedded:          # (a narrow main window has the page's name under its tabs already)
             import companion
-            self.heading.setVisible(self.window().width() >= companion.NARROW)
+            theme.shown(self.heading, self.window().width() >= companion.NARROW)
 
     # as the main window's sidebar calls them
     PAGE_NAMES = {"gametools": N_("Games"), "pictures": N_("Pictures")}
@@ -1180,7 +1180,7 @@ class Window(QWidget):
             return self.find(self._today(q))
         self.search_none.setText(_("This setting is on the <a href='games'>Games page</a>.") if elsewhere else
                                  _("No setting matches.") if q and not found else "")
-        self.search_none.setVisible(bool(q and not found))
+        theme.shown(self.search_none, bool(q and not found))
         if q and found:
             self.show_index(max(found, key=lambda i: score[i]))
         for i in range(self.pages.count()):
@@ -1396,8 +1396,8 @@ class Window(QWidget):
         if mode == self.nav_mode:
             return
         self.nav_mode = mode
-        self.nav_side.setVisible(mode != "narrow")
-        self.topbar.setVisible(mode == "narrow")
+        theme.shown(self.nav_side, mode != "narrow")
+        theme.shown(self.topbar, mode == "narrow")
         self.nav.setFixedWidth(200 if mode == "wide" else 170)
         self.nav.setIconSize(QSize(18, 18))
         self.fit_forms()
@@ -1691,8 +1691,8 @@ class Window(QWidget):
         if text and self._hidden_panel():
             self.panel.say(text, kind="warning")
         self.notice_text.setText(text or "")
-        self.notice_undo.setVisible(undo is not None)
-        self.notice_bar.setVisible(bool(text))
+        theme.shown(self.notice_undo, undo is not None)
+        theme.shown(self.notice_bar, bool(text))
 
     def _notice_undo(self):
         undo, self._undo = self._undo, None
@@ -1729,11 +1729,11 @@ class Window(QWidget):
                 "share`). lenslate must be running.", f)
         choose.clicked.connect(lambda: self.say(send("share") or _("The overlay is not running: start it first.")))
         choose.setMaximumWidth(max(220, choose.sizeHint().width()))
-        choose.setVisible(use.isChecked())
+        theme.shown(choose, use.isChecked())
 
         def switched(on):
             save("capture.backend", "portal" if on else "auto", self.error)
-            choose.setVisible(on)
+            theme.shown(choose, on)
             if send("status", 400) is not None:     # it takes effect when lenslate starts
                 send("quit")
                 QTimer.singleShot(1200, lambda: run_lenslate("translator"))
@@ -2086,8 +2086,8 @@ class Window(QWidget):
                 right.addLayout(seg)
             how = hint("<br><br>".join(texts))
             how.setMaximumWidth(16777215)   # a width cap made the layout plan too few lines (text cut off)
-            how.setVisible(key in self._help_open)
-            q.toggled.connect(lambda on, k=key, how=how: (how.setVisible(on), self._help_open.add(k) if on
+            theme.shown(how, key in self._help_open)
+            q.toggled.connect(lambda on, k=key, how=how: (theme.shown(how, on), self._help_open.add(k) if on
                                                           else self._help_open.discard(k)))
             right.addWidget(how)
             if key == "translator.kind" and extra is not None:
@@ -2419,7 +2419,7 @@ class Window(QWidget):
         try:
             for b in buttons:
                 b.setEnabled(st is None)
-            bar.setVisible(st is not None)
+            theme.shown(bar, st is not None)
             if st is None:
                 return
             if st["value"] is None:
@@ -2441,8 +2441,8 @@ class Window(QWidget):
         if bar is None or lab is None:
             return
         try:
-            bar.setVisible(st is not None)
-            lab.setVisible(st is not None)
+            theme.shown(bar, st is not None)
+            theme.shown(lab, st is not None)
             if st is None:
                 return
             bar.setValue(int(st["value"]))
@@ -2522,7 +2522,7 @@ class Window(QWidget):
 
         only = langs.sources(cfgmod.get("translator.sources")) == {langs.target_code(cfgmod.get("translator.language"))}
         self.same_lang = message(_("You translate from and into the same language, so nothing is translated."), "warning")
-        self.same_lang.setVisible(only)
+        theme.shown(self.same_lang, only)
         box = self._wrap(form([("Translate from", self.src_combo), ("Translate into", target),
                                ("Ready-made menu translations",
                                 setting_widget("translator.seed_packs", f, self.error))]))
@@ -2534,7 +2534,7 @@ class Window(QWidget):
         f = self.flt
         current = cfgmod.get("translator.kind")
         self.online_warn = message(_("⚠ Online: the text on screen is sent to the online service."), "warning")
-        self.online_warn.setVisible(current == "online")
+        theme.shown(self.online_warn, current == "online")
 
         import models
         self.llm_combo = QComboBox()
@@ -2582,8 +2582,8 @@ class Window(QWidget):
 
         provider = setting_widget("translator.online_provider", f, self.error)
         self.deepl_row = self._wrap(small_form([(N_("DeepL API key"), setting_widget("translator.deepl_key", f, self.error))]))
-        provider.currentIndexChanged.connect(lambda _i: self.deepl_row.setVisible(provider.currentData() == "deepl"))
-        self.deepl_row.setVisible(cfgmod.get("translator.online_provider") == "deepl")
+        provider.currentIndexChanged.connect(lambda _i: theme.shown(self.deepl_row, provider.currentData() == "deepl"))
+        theme.shown(self.deepl_row, cfgmod.get("translator.online_provider") == "deepl")
         service = self._wrap(small_form([(N_("Online service"), provider)]))
         explain(service, "Google, Bing and Yandex need no account but can stop working or limit you at any time; "
                 "DeepL needs a free API key. The text on screen is SENT TO THAT COMPANY.", f)
@@ -2622,12 +2622,12 @@ class Window(QWidget):
             def toggled(v):
                 save("translator.online_fallback", bool(v), self.error)
                 for x in (service, warn):
-                    x.setVisible(bool(v))
-                self.deepl_row.setVisible(bool(v) and cfgmod.get("translator.online_provider") == "deepl")
+                    theme.shown(x, bool(v))
+                theme.shown(self.deepl_row, bool(v) and cfgmod.get("translator.online_provider") == "deepl")
             fb.toggled.connect(toggled)
-        warn.setVisible(on)
-        service.setVisible(on)
-        self.deepl_row.setVisible(on and cfgmod.get("translator.online_provider") == "deepl")
+        theme.shown(warn, on)
+        theme.shown(service, on)
+        theme.shown(self.deepl_row, on and cfgmod.get("translator.online_provider") == "deepl")
         el.addWidget(warn)
         el.addWidget(service)
         el.addWidget(self.deepl_row)
@@ -2770,7 +2770,7 @@ class Window(QWidget):
         self.download_place.setText(_("Free disk space: %s · models are stored in %s") % (
             _("%.0f GB") % free if free is not None else "?", cfgmod.models_dir().replace("\\", "\\\u200b")))     # (so that a Windows path can wrap)
         self.needed = self._needed_or_none()
-        self.download_all.setVisible(bool(self.needed))
+        theme.shown(self.download_all, bool(self.needed))
         self.download_all.setText(_("↓ Download all needed (%.1f GB)") % sum(self.needed.values()))
         self.download_all.setEnabled(any(k not in self.tasks for k in self.needed))
         self._filter_downloads(getattr(self, "download_filter", "all"))
@@ -2787,14 +2787,14 @@ class Window(QWidget):
         shown = set()
         for key, row in self.download_rows.items():
             on = what == "all" or (key in self.needed if what == "needed" else self._is_downloaded(key))
-            row.setVisible(on)
+            theme.shown(row, on)
             if on:
                 shown.add(key)
         for title, keys in self.download_groups:
-            title.setVisible(bool(shown & set(keys)))
+            theme.shown(title, bool(shown & set(keys)))
         for w in self.download_notes:         # explanations and other help lines: with the whole list
-            w.setVisible(what == "all")
-        self.download_none.setVisible(not shown)
+            theme.shown(w, what == "all")
+        theme.shown(self.download_none, not shown)
         self.download_none.setText(_("Your settings need nothing more.") if what == "needed" else
                                    _("Nothing is downloaded yet."))
 
@@ -2871,7 +2871,7 @@ class Window(QWidget):
         btn.setText(_("Remove") if own else _("↓ Download %.1f GB") % m.size_gb)
         set_role(btn, "danger" if own else "download")
         if m.name in getattr(self, "model_chips", {}):
-            self.model_chips[m.name].setVisible(own)
+            theme.shown(self.model_chips[m.name], own)
         explain(btn, (_("Delete this model from lenslate's folder (%s).") % m.path) if own else
                 (_("Download this model (%.1f GB) from Hugging Face, plus lenslate's model runner the first time.")
                  if m.kind == "llm" else _("Download this model (%.1f GB) from Hugging Face.")) % m.size_gb, self.flt)
@@ -2955,7 +2955,7 @@ class Window(QWidget):
 
         def prog(done, total, text):
             try:
-                bar.setVisible(True)
+                theme.shown(bar, True)
                 bar.setRange(0, 1000)
                 bar.setValue(int(1000 * done / total) if total else 0)
                 bar.setFormat(text[:40])
@@ -3216,7 +3216,7 @@ class Window(QWidget):
         self.timing_about.setText(
             _("Choose a game first.") if not gs["id"] else _(cfgmod.PROFILES[now]["summary"]) if now in cfgmod.PROFILES
             else _("No timing of its own: what is set under Settings > Timing applies."))
-        self.timing_note.setVisible(bool(tid) and tid != gs["id"])
+        theme.shown(self.timing_note, bool(tid) and tid != gs["id"])
         self.timing_note.setText(_("This game's program has a common name (%s): every game whose program is called that gets "
                                    "the same timing.") % tid)
 
@@ -3229,7 +3229,7 @@ class Window(QWidget):
             log = _("Working on %s…") % st.get("name", "")
         try:
             self.game_log.setPlainText(log)
-            self.game_log.setVisible(bool(log) and not quiet)
+            theme.shown(self.game_log, bool(log) and not quiet)
             # as tall as what it says, up to five lines (then it scrolls)
             self.game_log.setFixedHeight(min(5, log.count("\n") + 1 + (len(log) > 60)) *
                                          self.game_log.fontMetrics().lineSpacing() + 18)
@@ -3239,7 +3239,7 @@ class Window(QWidget):
                 self.show_task(st if st.get("bar") and not quiet else None, self.game_bar)
                 for b in (self.b_install, self.b_remove, self.b_pre, self.b_names):
                     b.setEnabled(False)
-            self.b_pre_stop.setVisible(bool(st and st.get("bar")))
+            theme.shown(self.b_pre_stop, bool(st and st.get("bar")))
             self.b_pre_stop.setEnabled(not gs["stop"])
         except RuntimeError:      # the page was just replaced
             pass
@@ -3308,7 +3308,7 @@ class Window(QWidget):
                 _("This works for RPG Maker MV and MZ games only. This one: %s.") % eng)
             self.b_names.setEnabled(True)
             self.names_info.setText("")
-        self.names_info.setVisible(bool(self.names_info.text()))
+        theme.shown(self.names_info, bool(self.names_info.text()))
         self._mark_timing()
         self._show_game_task()
 
@@ -3587,10 +3587,10 @@ class Window(QWidget):
             self.error(_("Could not start: %s") % proc.errorString()), end(1)))
         self._files_stopped = False
         self.files_log.clear()
-        self.files_log.setVisible(True)
+        theme.shown(self.files_log, True)
         self.files_bar.setRange(0, 0)            # (busy until the first picture)
         self.files_bar.setFormat("")
-        self.files_bar.setVisible(True)
+        theme.shown(self.files_bar, True)
         self.files_proc = proc
         self.files_ran = self.files_dir.text().strip()
         self._files_state()
@@ -3640,7 +3640,7 @@ class Window(QWidget):
                 b.clicked.connect(lambda _c=False, p=path: plat.open_path(p))
                 row.addWidget(b)
             self.preview_flow.addWidget(self._wrap(row))
-        self.files_preview.setVisible(bool(self.preview_pairs))
+        theme.shown(self.files_preview, bool(self.preview_pairs))
 
     def _browser_box(self):
         """Set up / remove the link between Firefox and lenslate (nativehost.py), and how Chrome gets it."""
@@ -3810,7 +3810,7 @@ class Window(QWidget):
         self.fix_file.clear()
         files = [os.path.basename(f) for f in tf.cache_files(folder, stem)]   # young caches have only a journal
         if hasattr(self, "fix_empty"):
-            self.fix_empty.setVisible(not files)
+            theme.shown(self.fix_empty, not files)
         for fn in files:
             tag = fn[len(stem):-5].lstrip("-") or "qwen3-vl 4B (first default)"
             tag = {"mt": _("Lightest (quickmt)"), "sugoi": _("Visual novel (quickmt + Sugoi)")}.get(tag, re.sub(r"_", "-", tag))
@@ -4080,7 +4080,7 @@ class Window(QWidget):
             self._name_row(*row)
         self.names_shown = (game, disk)
         if hasattr(self, "names_empty"):
-            self.names_empty.setVisible(self.name_table.rowCount() == 0)
+            theme.shown(self.names_empty, self.name_table.rowCount() == 0)
         self._filter_names()
 
     def _filter_names(self):
@@ -4437,7 +4437,7 @@ def make_tray(app, panel):
         words, where = panel.status_words()
         state.setText(words)
         area.setText(where)
-        area.setVisible(bool(where))
+        theme.shown(area, bool(where))
         tray.setToolTip("lenslate\n" + words)
     menu.aboutToShow.connect(update)
     menu.addSeparator()
