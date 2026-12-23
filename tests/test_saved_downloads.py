@@ -218,7 +218,7 @@ class Downloads(Pages):
         keys = self.shown(win)
         self.assertLessEqual({"model:" + m.name for m in models.CATALOG}, keys)
         self.assertLessEqual({"voice:" + c for c in voices.VOICES} | {"dict:zh", "dict:ja"}, keys)
-        self.assertIn(cfgmod.models_dir(), win.download_place.text())
+        self.assertIn(cfgmod.models_dir(), win.download_place.text().replace("\u200b", ""))
         self.assertEqual([b.text().removeprefix("✓ ") for b in win.download_show.values()],
                          ["All", "Installed", "Needed by your settings"])
 
@@ -279,6 +279,17 @@ class Narrow(Pages):
                 self.app.processEvents()
             area = t.body.findChild(QScrollArea)
             self.assertLessEqual(area.widget().minimumSizeHint().width(), area.viewport().width(), key)
+
+    def test_a_long_windows_folder_can_wrap(self):
+        """Text breaks after / by itself, but not after \\."""
+        import config as cfgmod
+        long = "C:\\Users\\Somebody\\AppData\\Local\\lenslate-with-a-long-name\\cache\\models"
+        with mock.patch.object(cfgmod, "models_dir", lambda *a: long):
+            win = self.window("downloads")
+            t = win.open_tool("downloads")
+            t.resize(340, 600)
+            self.app.processEvents()
+        self.assertLessEqual(win.download_place.minimumSizeHint().width(), 200)
 
 
 if __name__ == "__main__":

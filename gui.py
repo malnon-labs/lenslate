@@ -2752,7 +2752,7 @@ class Window(QWidget):
         import hwcheck
         free = hwcheck.disk_free_gb()
         self.download_place.setText(_("Free disk space: %s · models are stored in %s") % (
-            _("%.0f GB") % free if free is not None else "?", cfgmod.models_dir()))
+            _("%.0f GB") % free if free is not None else "?", cfgmod.models_dir().replace("\\", "\\\u200b")))     # (so that a Windows path can wrap)
         self.needed = self._needed_or_none()
         self.download_all.setVisible(bool(self.needed))
         self.download_all.setText(_("↓ Download all needed (%.1f GB)") % sum(self.needed.values()))
