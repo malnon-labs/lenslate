@@ -1208,7 +1208,7 @@ class OcrPipeline(QThread):
             churn = self.mem["churn"] >= CHURN_HITS
 
         def best_reading(cs):
-            return steady_readings(self.history[0][1], cs) if churn else cs
+            return steady_readings(self.history[0][1], cs) if steady else cs
         if not self.force and self.history:
             # small spots that keep changing by themselves (a spinning "next" mark after the line) are no change
             self.mem["blink"] = tf.note_blinks(self.mem.get("blink"), since_last)
@@ -1223,7 +1223,7 @@ class OcrPipeline(QThread):
         # take turns
         went_back = base_i not in (None, 0) and not mask.any()
         self.mem["back"] = self.mem.get("back", 0.0) * tf.BLINK_DECAY + went_back
-        churn = churn or self.mem["back"] >= CHURN_HITS
+        steady = churn or (bool(self.history) and self.mem["back"] >= CHURN_HITS)     # (churn also skips the second look)
         if base_i is not None and not mask.any():
             dbg("unchanged vs frame %d" % base_i)
             same = base_i != 0 and self.same_but_animated(self.history[0][0], self.history[base_i][0])

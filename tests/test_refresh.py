@@ -591,6 +591,22 @@ class PulsingRow(unittest.TestCase):
         shown = self.play(lambda step: ("ME音量", "ME 音量", "ME音量")[step % 3])
         self.assertEqual({tuple(x) for x in shown[-9:]}, {("ME 音量",)}, shown)
 
+    def test_a_new_scene_after_the_pulsing_still_gets_its_second_look(self):
+        """Only the choice between two readings knows about the going back and forth: a new screen is looked at twice."""
+        history, mem = [], {"back": 3.0}
+        w = self.Pulse(self.ROWS, history)
+        w.phase, w.mem, w.shade = 0, mem, 0
+        w._run()
+        ls.remember_frame(history, *w.result)
+        looks = []
+        w = self.Pulse([([300, 100 + 90 * i, 1500, 150 + 90 * i], "新しい場面の%d行目です。" % i) for i in range(10)], history)
+        w.phase, w.mem, w.shade = 1, dict(w.mem, back=3.0), 200
+        find = w.detect_rect
+        w.detect_rect = lambda crop, rect, side=1280, careful=False: (
+            looks.append(rect) if careful else None, find(crop, rect, side))[1]
+        w._run()
+        self.assertTrue(looks)
+
     def test_going_back_to_another_text_still_shows_it(self):
         texts = ("音量 10", "音量 20", "音量 30")        # really another text in each remembered picture
         shown = self.play(lambda step: texts[step % 3])
