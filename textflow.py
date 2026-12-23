@@ -606,7 +606,8 @@ def ultrafast_wanted(got, enabled, reading, script, mem, area_h):
     # (nothing Japanese read at all is the case it is for: on a WOLF RPG title screen with a 10 px pixel font the
     # normal reader found only the two English lines, "Presented by ..." and a label; Ultrafast read all eight)
     hs = sorted(ln["box"][3] - ln["box"][1] for ln in read)
-    return area_h >= 2.5 * (len(read) + 1) * hs[len(hs) // 2]
+    # (lines of numbers take room too: a settings menu's OFF / 100% column is full, not sparse)
+    return area_h >= 2.5 * (len(got) + 1) * hs[len(hs) // 2]
 
 
 def _chars(lines):

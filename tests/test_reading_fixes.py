@@ -89,6 +89,13 @@ class UltrafastFallback(unittest.TestCase):
         self.assertFalse(self.want([ln("はじめから", 10), ln("つづきから", 40)], area_h=70))  # no room for more
         self.assertFalse(self.want([]))
 
+    def test_a_full_column_of_numbers_is_not_sparse(self):
+        """リゲル's settings (2026-12-23): of OFF OFF ON 100% 100% 100% 100% only three lines have letters, so the column
+        looked empty; the second reader started for it, and every card of the menu waited 4 to 11 s for nothing."""
+        column = [ln(t, 10 + 76 * i, 45) for i, t in enumerate(("OFF", "OFF", "ON", "100%", "100%", "100%", "100%"))]
+        self.assertFalse(self.want(column, area_h=558))
+        self.assertTrue(self.want(column[:3], area_h=558))          # three lines and nothing under them: there is room
+
     def test_memory_of_the_region(self):
         mem = {}
         got = [ln("はじめから", 10)]

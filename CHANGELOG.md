@@ -21,6 +21,8 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 - Fixed: two short menu rows with the same left edge became one box (コマンド記憶 / タッチUI).
 - Fixed: a row of a menu whose highlight pulses could flip between two translations every second (リゲル's settings: "The
   volume of me" / "The volume of ME"). Going back and forth between pictures seen a moment ago counts as an animation now.
+- Fixed: a settings menu with a column of numbers could take 4 to 11 s: a second reader was started for that column, and
+  every box waited for it (リゲル; 0.7 s now on my PC).
 - Fixed: every command (the window asks for the status every 1.5 s) left its connection open: about 3 handles each on
   Windows, and a little memory everywhere.
 - One window (design B, docs/SPEC.md and docs/adr/0002, being built step by step):
