@@ -2749,8 +2749,13 @@ class Daemon(QObject):
         self.server.newConnection.connect(self.on_conn)
         if WIN:              # nobody else starts `lenslate select` there: the keys are held here (or by the window)
             import hotkeys
-            self.hotkey.connect(self.handle)
+            self.hotkey.connect(self.hotkey_pressed)
             self.holder = hotkeys.Holder(self.hotkey.emit).start()
+
+    def hotkey_pressed(self, action):
+        import keytest
+        if not keytest.taken(action):        # (the setup is testing the keys)
+            self.handle(action)
 
     def _warm_ocr(self):
         try:
@@ -4124,6 +4129,9 @@ def main():
     QGuiApplication.setDesktopFileName(APP_ID)
     if WIN:
         xb.app_id()
+    import keytest
+    if keytest.taken(cmd):       # the setup is testing the keys: it only shows that this one arrived
+        return 0
     reply = send(cmd)
     if reply is not None:
         print(reply); return 0

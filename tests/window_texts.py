@@ -42,7 +42,7 @@ def collect(lang):
         for w in [root] + root.findChildren(QWidget):
             add(w.toolTip(), where)
             add(w.property("help"), where)
-            if isinstance(w, QLabel):
+            if isinstance(w, QLabel) and not w.property("proper_names"):     # (the processor's name)
                 add(w.text(), where)
             if isinstance(w, QAbstractButton):
                 add(w.text(), where)
