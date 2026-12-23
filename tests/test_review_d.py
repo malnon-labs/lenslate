@@ -87,6 +87,14 @@ class PlayPage(unittest.TestCase):
             self.assertEqual(len(p.line_rows()), 2, late)
             p.send = o.send = real
 
+    def test_a_late_first_answer_does_not_show_every_state_at_once(self):
+        o = FakeOverlay(dict(RUNNING), LINES)
+        o.send = lambda cmd, timeout=0: ""
+        p = self.make(o)
+        self.assertTrue(p.start_box.isHidden())
+        self.assertTrue(p.actions_box.isHidden())
+        self.assertNotEqual(p.state_line.text(), "")
+
     def test_the_wheel_over_into_does_not_change_the_language(self):
         p = self.make(FakeOverlay(dict(RUNNING), LINES))
         p.into.clearFocus()
@@ -133,7 +141,9 @@ class Bar(unittest.TestCase):
     def test_the_bar_is_not_in_a_whole_screen_picture(self):
         props, calls = {}, []
         d = types.SimpleNamespace(overlay=types.SimpleNamespace(set=lambda k, v: props.__setitem__(k, v)),
-                                  bar_hide=lambda: calls.append("bar hidden"), selecting=False, _shooting=False)
+                                  bar_hide=lambda: calls.append("bar hidden"), selecting=False, _shooting=False,
+                                  bar=None, bar_follow=types.SimpleNamespace(editing=False))
+        d.picture_taken = lambda: ls.Daemon.picture_taken(d)
         ls.Daemon.cards_away(d)
         self.assertEqual((props, calls, d._shooting), ({"showCards": False}, ["bar hidden"], True))
         ls.Daemon.on_captured(d)
@@ -146,7 +156,21 @@ class Bar(unittest.TestCase):
                                   screen=types.SimpleNamespace(geometry=lambda: QRect(0, 0, 99, 99)),
                                   bar_follow=types.SimpleNamespace(step=lambda p, cards, bar: steps.append(cards)))
         ls.Daemon._bar_pointer(d, QPoint(5, 5))
-        self.assertEqual(steps, [[]])
+        self.assertEqual(steps, [])
+
+    def test_a_correction_being_typed_is_not_lost_to_a_picture(self):
+        """The bar only turns see-through for the picture: it keeps its card, its text and the keyboard."""
+        seen, calls = [], []
+        item = types.SimpleNamespace(setOpacity=seen.append)
+        d = types.SimpleNamespace(overlay=types.SimpleNamespace(set=lambda k, v: None), selecting=False, _shooting=False,
+                                  bar=types.SimpleNamespace(root=types.SimpleNamespace(contentItem=lambda: item)),
+                                  bar_hide=lambda: calls.append("bar hidden"),
+                                  bar_follow=types.SimpleNamespace(editing=True))
+        d.picture_taken = lambda: ls.Daemon.picture_taken(d)
+        ls.Daemon.cards_away(d)
+        self.assertEqual((seen, calls), ([0], []))
+        ls.Daemon.on_captured(d)
+        self.assertEqual((seen, d._shooting), ([0, 1], False))
 
     def test_x11_asks_who_really_has_the_keyboard(self):
         """The bar's window is left alone by the window manager, so _NET_ACTIVE_WINDOW never names it: the game."""

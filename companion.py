@@ -71,6 +71,7 @@ class Panel(QMainWindow):
             self.keys = {}
         self._missing = (0.0, [])   # (when, the downloads the settings need): looked at every few seconds
         self._stopped = False       # the user pressed Stop (not a fresh start, nor lenslate gone by itself)
+        self._drawn = False         # a status has been shown (see _refresh)
         self._actions()
         self._menus()
         self.play = self._play_page()
@@ -681,8 +682,11 @@ class Panel(QMainWindow):
         if r is not None:
             try:
                 st = json.loads(r)
-            except ValueError:
-                return             # the answer is late (lenslate is busy) or cut short: keep what is shown
+            except ValueError:     # the answer is late (lenslate is busy) or cut short: keep what is shown
+                if self._drawn:
+                    return
+                st = {}
+        self._drawn = True         # (the first time there is nothing to keep: the page is built with every state shown)
         self.status = st
         picked = bool(st and st.get("region"))
         if st is not None:

@@ -3296,7 +3296,7 @@ class Daemon(QObject):
         if self.worker is not None or self.region.isEmpty():
             return
         if gen != self.gen or self.selecting:   # cleared / new region / picker opened during the 160 ms wait
-            self._shooting = False
+            self.picture_taken()
             if not self.selecting:
                 self.overlay.set("showCards", True)
             return
@@ -3319,11 +3319,19 @@ class Daemon(QObject):
         it is taken (on_captured)."""
         self._shooting = True
         self.overlay.set("showCards", False)
-        self.bar_hide()
+        if self.bar_follow.editing and self.bar is not None:     # a correction is being typed: only see-through
+            self.bar.root.contentItem().setOpacity(0)
+        else:
+            self.bar_hide()
+
+    def picture_taken(self):
+        if self._shooting and self.bar is not None:
+            self.bar.root.contentItem().setOpacity(1)
+        self._shooting = False
 
     def on_captured(self):
         dbg("captured")
-        self._shooting = False
+        self.picture_taken()
         if not self.selecting:
             self.overlay.set("showCards", True)
 
@@ -3498,6 +3506,8 @@ class Daemon(QObject):
         self._bar_pointer(p)
 
     def _bar_pointer(self, p):
+        if getattr(self, "_shooting", False):       # the picture first; the bar stays as it is
+            return
         if p is None:       # this desktop does not say where the pointer is (or did not this time)
             self._bar_misses += 1
             if self._bar_misses >= self.BAR_BLIND_AFTER:
@@ -3509,7 +3519,7 @@ class Daemon(QObject):
             return
         # only the cards that are drawn: none while they are put away or an area is being picked, and none under
         # another window in front of the game
-        drawn = [] if (self._parked or getattr(self, "_shooting", False) or getattr(self, "selecting", False)) else uncovered(self.cards, self.cover)
+        drawn = [] if (self._parked or getattr(self, "selecting", False)) else uncovered(self.cards, self.cover)
         bar = (self.bar.root.property("barRect").toAlignedRect() if self.bar is not None and self.bar_card is not None
                else QRect())
         r = self.bar_follow.step(p - self.screen.geometry().topLeft(), drawn, bar)
@@ -3736,7 +3746,7 @@ class Daemon(QObject):
 
     def on_finished(self):
         self.worker = None
-        self._shooting = False      # (also when the picture could not be taken)
+        self.picture_taken()        # (also when it could not be taken)
         self.reload_config()   # settings changed during the refresh (they waited for it)
         nxt, self.pending = self.pending, None
         if nxt is not None:
