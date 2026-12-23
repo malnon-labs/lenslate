@@ -160,17 +160,21 @@ class Bar(unittest.TestCase):
 
     def test_a_correction_being_typed_is_not_lost_to_a_picture(self):
         """The bar only turns see-through for the picture: it keeps its card, its text and the keyboard."""
-        seen, calls = [], []
-        item = types.SimpleNamespace(setOpacity=seen.append)
+        from PySide6.QtQml import QQmlApplicationEngine
+        calls = []
+        with mock.patch.object(ls, "X11", True):
+            engine = QQmlApplicationEngine()
+            self.addCleanup(engine.deleteLater)
+            bar = ls.QmlWindow(engine, "cardbar.qml")          # the real one
         d = types.SimpleNamespace(overlay=types.SimpleNamespace(set=lambda k, v: None), selecting=False, _shooting=False,
-                                  bar=types.SimpleNamespace(root=types.SimpleNamespace(contentItem=lambda: item)),
+                                  bar=bar,
                                   bar_hide=lambda: calls.append("bar hidden"),
                                   bar_follow=types.SimpleNamespace(editing=True))
         d.picture_taken = lambda: ls.Daemon.picture_taken(d)
         ls.Daemon.cards_away(d)
-        self.assertEqual((seen, calls), ([0], []))
+        self.assertEqual((bar.root.property("barOpacity"), calls), (0, []))
         ls.Daemon.on_captured(d)
-        self.assertEqual((seen, d._shooting), ([0, 1], False))
+        self.assertEqual((bar.root.property("barOpacity"), d._shooting), (1, False))
 
     def test_x11_asks_who_really_has_the_keyboard(self):
         """The bar's window is left alone by the window manager, so _NET_ACTIVE_WINDOW never names it: the game."""

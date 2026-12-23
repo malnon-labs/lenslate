@@ -29,6 +29,7 @@ Window {
     property alias labels: bar.labels
     property alias family: bar.family
     property alias barRect: bar.barRect
+    property alias barOpacity: bar.opacity     // 0 while a picture of the whole screen is taken
     signal act(string name)
     signal fixed(string text)
 

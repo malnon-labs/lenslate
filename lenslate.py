@@ -3320,13 +3320,13 @@ class Daemon(QObject):
         self._shooting = True
         self.overlay.set("showCards", False)
         if self.bar_follow.editing and self.bar is not None:     # a correction is being typed: only see-through
-            self.bar.root.contentItem().setOpacity(0)
+            self.bar.root.setProperty("barOpacity", 0)
         else:
             self.bar_hide()
 
     def picture_taken(self):
         if self._shooting and self.bar is not None:
-            self.bar.root.contentItem().setOpacity(1)
+            self.bar.root.setProperty("barOpacity", 1)
         self._shooting = False
 
     def on_captured(self):
