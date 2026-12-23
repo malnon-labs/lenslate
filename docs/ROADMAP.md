@@ -325,12 +325,19 @@ Later:
   - *Missing:* finding a word from its changed form (食べた → 食べる), better word splitting, the place of each word in
     the picture (the reader gives whole lines), more than one meaning per word, and clicks: the overlay lets them
     through to the game today.
-  - *First version:* Japanese and Chinese. A hotkey freezes the picture; the words can then be clicked and the game
-    gets no clicks until it is closed. A small card shows the word, its reading and its meanings.
+  - *First version (owner, 2026-12-23):* the easier languages, Russian and Portuguese (spaces between the words). A hotkey
+    freezes the picture; a click on a word shows a small card with its dictionary form, its translation and a one-line
+    definition. The game gets no clicks until it is closed.
+  - *Where the meaning comes from:* a general language model gets the word and its sentence, instead of a dictionary. So
+    no changed-form rules are needed, and it picks the meaning that fits. Tried 2026-12-23 on 14 words (6 Russian,
+    6 Portuguese, 2 Japanese), answers in English: Qwen3.5 4B had all 14 meanings right (2 wrong dictionary forms),
+    about 1.0 s; Gemma 4 E2B 12, 0.6 s; Hy-MT2 1.8B about 10; PLaMo 2B none (it only translates the request itself). A wrong
+    answer sounds as sure as a right one: say on the card that a model wrote it, and check against a real dictionary
+    where there is one.
   - *Language of the meanings:* the user's own language by default, English where there is no entry (marked as
     English). A dictionary in the text's own language (Japanese explained in Japanese) as a choice for advanced learners.
-  - *Later:* other languages (Wiktionary data is a candidate; check size, quality and licence), the meaning that fits the
-    sentence picked by a language model, a list of saved words, export to Anki.
+  - *Later:* other languages (Wiktionary data is a candidate; check size, quality and licence), Japanese and Chinese (no spaces between
+    the words), a list of saved words, export to Anki.
 - **Browser integration** (first version written 2026-11-29: `nativehost.py` + `browser-extension/`; the host is tested end to end, the extension's script is tested under node with a mocked API and the native-messaging path in a real Firefox 161 (the right-click menu and Chromium browsers not yet), not packaged for any store) for pictures on web pages (manga, images): an extension that hands the picture to
   lenslate over native messaging and shows the result on the page. To learn from: Easydict (native messaging to
   a desktop OCR app), Budou OCR Scanlator (overlay inside the page), MangoTL (extension + local server). Text on
