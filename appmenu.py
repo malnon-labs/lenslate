@@ -8,6 +8,8 @@ import os
 import shutil
 import subprocess
 
+from i18n import later
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 MARK = "X-lenslate-AppImage=true"
 LAUNCHER = os.path.expanduser("~/.local/bin/lenslate")
@@ -84,9 +86,9 @@ def install(path=None):
     """Write the menu entry for the AppImage at `path` (default: the one running). Returns the entry's path."""
     path = path or appimage()
     if not path:
-        raise RuntimeError("lenslate is not running from an AppImage")
+        raise RuntimeError(later("lenslate is not running from an AppImage"))
     if state() == "installed":
-        raise RuntimeError("lenslate's installer already made an app menu entry")
+        raise RuntimeError(later("lenslate's installer already made an app menu entry"))
     os.makedirs(apps_dir(), exist_ok=True)
     os.makedirs(os.path.dirname(icon_path()), exist_ok=True)
     shutil.copyfile(os.path.join(HERE, "packaging", "lenslate.svg"), icon_path())

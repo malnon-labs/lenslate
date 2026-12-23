@@ -18,6 +18,7 @@ import urllib.request
 import uuid
 
 import config as cfgmod
+from i18n import later
 
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"}
 LANG_CODES = {"english": "en", "russian": "ru", "german": "de", "french": "fr", "spanish": "es", "italian": "it",
@@ -52,10 +53,10 @@ def _req(url, data=None, headers=None, timeout=15):
             return r.read().decode("utf-8", "ignore")
     except urllib.error.HTTPError as e:
         if e.code in (429, 403):
-            raise OnlineError("rate limited (HTTP %d)" % e.code, e.code) from e
+            raise OnlineError(later("rate limited (HTTP %d)", e.code), e.code) from e
         raise OnlineError("HTTP %d" % e.code, e.code) from e
     except (OSError, http.client.HTTPException) as e:    # (the second: a reply cut off half way)
-        raise OnlineError("network: %s" % e) from e
+        raise OnlineError(later("network: %s", e)) from e
 
 
 # lenslate's language codes -> each service's own (Chinese: Simplified for targets; a Chinese source may be either)
@@ -78,7 +79,7 @@ def _bing_tokens(refresh=False):
             iid = re.search(r'data-iid="([^"]+)"', page).group(1)
             key, token = re.search(r'params_AbusePreventionHelper\s*=\s*\[(\d+),"([^"]+)"', page).groups()
         except AttributeError as e:
-            raise OnlineError("Bing changed its page (no token found)") from e
+            raise OnlineError(later("Bing changed its page (no token found)")) from e
         _bing.update(ig=ig, iid=iid, key=key, token=token, at=time.time())
     return _bing
 
@@ -95,7 +96,7 @@ def bing(text, src, dst):
             return json.loads(body)[0]["translations"][0]["text"]
         except (ValueError, KeyError, IndexError, TypeError):
             continue   # expired token: fetch a new one once
-    raise OnlineError("Bing gave no translation")
+    raise OnlineError(later("Bing gave no translation"))
 
 
 def yandex(text, src, dst):
@@ -111,7 +112,7 @@ def yandex(text, src, dst):
 def deepl(text, src, dst):
     key = cfgmod.get("translator.deepl_key")
     if not key:
-        raise OnlineError("DeepL needs an API key ([translator] deepl_key; free at deepl.com)")
+        raise OnlineError(later("DeepL needs an API key ([translator] deepl_key; free at deepl.com)"))
     host = "api-free.deepl.com" if key.endswith(":fx") else "api.deepl.com"   # free keys end in :fx
     dst = {"en": "EN-US", "pt": "PT-BR", "zh": "ZH-HANS"}.get(dst, dst.upper())
     req = {"text": [text], "target_lang": dst}
@@ -123,9 +124,9 @@ def deepl(text, src, dst):
                                {"Content-Type": "application/json", "Authorization": "DeepL-Auth-Key " + key}))
     except OnlineError as e:    # DeepL's own meanings of these
         if e.status == 403:
-            raise OnlineError("DeepL refused the API key ([translator] deepl_key)", 403) from e
+            raise OnlineError(later("DeepL refused the API key ([translator] deepl_key)"), 403) from e
         if e.status == 456:
-            raise OnlineError("DeepL's monthly quota is used up", 456) from e
+            raise OnlineError(later("DeepL's monthly quota is used up"), 456) from e
         raise
     return body["translations"][0]["text"]
 
@@ -139,7 +140,7 @@ def translate(text, provider=None, src=None, dst=None):
     if provider not in FUNCS:
         raise OnlineError("unknown online translator %r" % provider)
     if _blocked.get(provider, 0) > time.time():
-        raise OnlineError("%s is rate limited or unreachable; skipped for a while" % provider)
+        raise OnlineError(later("%s is rate limited or unreachable; skipped for a while", provider))
     dst = dst or lang_code(cfgmod.get("translator.language"))
     if src is None:
         import langs
@@ -153,7 +154,7 @@ def translate(text, provider=None, src=None, dst=None):
             _blocked[provider] = time.time() + NET_COOLDOWN
         raise
     except (ValueError, KeyError, IndexError, TypeError, AttributeError) as e:   # the service changed its answer
-        raise OnlineError("%s gave an answer lenslate cannot read (%s)" % (provider, type(e).__name__)) from e
+        raise OnlineError(later("%s gave an answer lenslate cannot read (%s)", provider, type(e).__name__)) from e
     if not out:
-        raise OnlineError("%s returned nothing" % provider)
+        raise OnlineError(later("%s returned nothing", provider))
     return out

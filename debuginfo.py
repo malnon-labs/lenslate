@@ -131,6 +131,9 @@ def _literal(node):
         return _literal(node.left) + _literal(node.right)
     if isinstance(node, ast.JoinedStr):
         return "".join(_literal(v) for v in node.values)
+    if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "later" and node.args:      # i18n.later(text, ...)
+        text = _literal(node.args[0])
+        return _PLACEHOLDER.sub("\0", text) if len(node.args) > 1 else text
     return "\0"
 
 
@@ -149,10 +152,12 @@ def _own_messages():
             for node in ast.walk(tree):
                 if not (isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call) and node.exc.args):
                     continue
-                parts = _literal(node.exc.args[0]).split("\n")[0].split("\0")
-                words = sum(c.isalpha() for c in "".join(parts))
-                if words >= 4:
-                    found[".*?".join(map(re.escape, parts))] = ("…".join(parts), words)
+                first = node.exc.args[0]
+                for message in ([first.body, first.orelse] if isinstance(first, ast.IfExp) else [first]):
+                    parts = _literal(message).split("\n")[0].split("\0")
+                    words = sum(c.isalpha() for c in "".join(parts))
+                    if words >= 4:
+                        found[".*?".join(map(re.escape, parts))] = ("…".join(parts), words)
         _OWN.extend((re.compile(k), v[0]) for k, v in sorted(found.items(), key=lambda kv: -kv[1][1]))
     return _OWN
 

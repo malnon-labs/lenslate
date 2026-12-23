@@ -17,7 +17,7 @@ import re
 
 import captureinfo
 import config as cfgmod
-from i18n import N_, _, ngettext, listed
+from i18n import N_, _, ngettext, listed, shown_text
 import hotkeys
 import hwcheck
 import keytest
@@ -169,7 +169,7 @@ class Setup(QWizard):
             try:
                 appmenu.install()
             except (OSError, RuntimeError) as e:
-                QMessageBox.warning(self, _("App menu"), _("Could not add lenslate to the app menu: %s") % e)
+                QMessageBox.warning(self, _("App menu"), _("Could not add lenslate to the app menu: %s") % shown_text(e))
         if self.downloads.running():       # they go on; there is nothing to measure before they are done
             self.finished_open, self.measure = True, False
             _KEPT.append(self)
@@ -486,7 +486,7 @@ class PcPage(Step):
                else _("no graphics card found"))
         threads = ngettext("%d thread", "%d threads", i["threads"]) % i["threads"]
         free = i.get("disk_free_gb")
-        rows = ((_("Processor"), "%s (%s)" % (i["cpu"], threads), True), (_("Graphics card"), gpu, own),
+        rows = ((_("Processor"), "%s (%s)" % (_(i["cpu"]), threads), True), (_("Graphics card"), gpu, own),
                 (_("Memory"), _("%.0f GB") % i["ram_gb"], i["ram_gb"] >= 8),
                 (_("Free disk space"), _("%.0f GB") % free if free is not None else "?", free is None or free >= 5))
         while self.found.count():

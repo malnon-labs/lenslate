@@ -151,6 +151,76 @@ class Catalogs(unittest.TestCase):
         with mock.patch.object(i18n, "_windows_language", return_value=""):
             self.assertEqual(i18n.system_language({}), "en")
 
+class LaterTexts(unittest.TestCase):
+    """Errors and progress texts are English for the command line and the logs, and in the window language in a
+    window: "download incomplete" and "checking FILE" stayed English in a Russian window (2026-12-23)."""
+
+    # raised where no window shows them (the command line, a wrong value in the code), or not lenslate's own words
+    NOT_SHOWN = {"%s is not an installed processor translator (lenslate models get %s)", "unknown online translator %r",
+                 "no voice for %r (known: %s)", "translator must be one of: "}
+    # a program's name in front of what that program answered
+    ONLY_NAMES = {"Ollama: ", ": ", "Yandex: %s", "HTTP %d"}
+
+    @staticmethod
+    def plain(node):
+        """The literal text of an expression, unless it is inside a call (later(...), _(...))."""
+        import ast
+        if isinstance(node, ast.Constant):
+            return [node.value] if isinstance(node.value, str) and re.search("[A-Za-z]{2}", node.value) else []
+        if isinstance(node, (ast.Call, ast.Subscript)):
+            return []
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod):
+            return LaterTexts.plain(node.left)
+        return [t for c in ast.iter_child_nodes(node) for t in LaterTexts.plain(c)]
+
+    def test_errors_a_window_shows_can_be_translated(self):
+        import ast
+        found = []
+        for fn in ("models.py", "llm.py", "ocrgpu.py", "voices.py", "dictionary.py", "online.py", "unityloader.py",
+                   "hooks.py", "appmenu.py", "portalcap.py", "textflow.py"):
+            for node in ast.walk(ast.parse(open(os.path.join(ROOT, fn), encoding="utf-8").read())):
+                if isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call) and node.exc.args \
+                        and getattr(node.exc.func, "id", "") in ("RuntimeError", "ValueError", "OnlineError", "PortalError"):
+                    found += ["%s:%d %s" % (fn, node.lineno, t) for t in self.plain(node.exc.args[0])
+                              if t not in self.NOT_SHOWN | self.ONLY_NAMES]
+        self.assertEqual(found, [])
+
+    def test_progress_texts_can_be_translated(self):
+        import ast
+        found = []
+        for fn in ("models.py", "llm.py"):
+            for node in ast.walk(ast.parse(open(os.path.join(ROOT, fn), encoding="utf-8").read())):
+                if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "progress" and len(node.args) == 3:
+                    found += [t for t in self.plain(node.args[2]) if t not in ("llama.cpp %s (%s)", "checking ", "adding ")
+                              or (t == "checking " and "dest" in ast.dump(node))]
+        self.assertEqual(found, [])
+
+    def test_a_later_text_is_english_until_a_window_shows_it(self):
+        e = RuntimeError(i18n.later("%s: broken (%s)", "a.gguf", i18n.later("the file is gone")))
+        words = {"%s: broken (%s)": "%s: сломан (%s)", "the file is gone": "файла нет"}
+        with mock.patch.object(i18n, "catalog", return_value=words):
+            self.assertEqual(str(e), "a.gguf: broken (the file is gone)")
+            self.assertEqual("%s" % e, "a.gguf: broken (the file is gone)")
+            self.assertEqual(i18n.shown_text(e), "a.gguf: сломан (файла нет)")
+            self.assertEqual(i18n.shown_text(e.args[0]), "a.gguf: сломан (файла нет)")
+        self.assertEqual(i18n.shown_text(OSError(2, "No such file")), "[Errno 2] No such file")
+        self.assertEqual(i18n.shown_text("model.gguf"), "model.gguf")
+
+    def test_the_texts_are_in_the_catalog_template(self):
+        known = set(i18n.extract())
+        for text in ("%s: download incomplete (%d of %d bytes); try again to resume", "checking %s", "already installed",
+                     "this does not look like a Unity game (no <Game>_Data folder)", "rate limited (HTTP %d)",
+                     "%s does not match its known checksum (got %s): refused", "Could not save %s: %s",
+                     "poor (lenslate sends menus to quickmt)", "Load offline pack", "Runner", "Reading mode",
+                     "needs Ctrl, Alt or Super (a key alone would fire while you type)"):
+            self.assertIn(text, known)
+
+    def test_words_with_two_meanings_have_a_context(self):
+        known = set(i18n.extract())
+        for ctx, text in (("picture", "Original"), ("downloads", "All"), ("saved translations", "All")):
+            self.assertIn(ctx + i18n.CTX + text, known)
+            self.assertIn(text, known)           # the other meaning keeps the plain entry
+
 
 if __name__ == "__main__":
     unittest.main()

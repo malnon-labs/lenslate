@@ -17,6 +17,7 @@ import threading
 import time
 
 import config as cfgmod
+from i18n import later
 
 TOKEN_PATH = os.path.join(cfgmod.CONFIG_DIR, "portal-token")
 MONITOR, WINDOW = 1, 2
@@ -35,9 +36,9 @@ def missing():
         from gi.repository import Gst
         Gst.init(None)
         if Gst.ElementFactory.find("pipewiresrc") is None:
-            return "GStreamer's PipeWire plugin (package gstreamer1-plugin-pipewire / gst-plugin-pipewire / gstreamer1.0-pipewire)"
+            return later("GStreamer's PipeWire plugin (package gstreamer1-plugin-pipewire / gst-plugin-pipewire / gstreamer1.0-pipewire)")
     except (ImportError, ValueError):
-        return "python3-gobject with GStreamer (packages python3-gobject, gstreamer1)"
+        return later("python3-gobject with GStreamer (packages python3-gobject, gstreamer1)")
     return ""
 
 
@@ -120,12 +121,12 @@ class Stream:
                 if not got:
                     # also what a failed share looks like: niri nested in another desktop (no GBM device) stops the
                     # cast after the user picked a window, and the portal then sends no answer at all (2026-11-13)
-                    raise PortalError("screen sharing did not start: no answer from the desktop. If you did pick "
-                                      "something, the desktop's screen sharing failed - try `lenslate share` again, "
-                                      "or log out and back in")
+                    raise PortalError(later("screen sharing did not start: no answer from the desktop. If you did pick "
+                                            "something, the desktop's screen sharing failed - try `lenslate share` again, "
+                                            "or log out and back in"))
                 code, results = got[0]
                 if code != 0:
-                    raise PortalError("screen sharing was not allowed" if code == 1 else "screen sharing ended")
+                    raise PortalError(later("screen sharing was not allowed") if code == 1 else later("screen sharing ended"))
                 return results
 
             res = request("CreateSession", "(a{sv})", (),
@@ -147,7 +148,7 @@ class Stream:
                 _save_token(res["restore_token"])       # single use: the new one replaces the old
             streams = res.get("streams") or []
             if not streams:
-                raise PortalError("the desktop shared nothing")
+                raise PortalError(later("the desktop shared nothing"))
             node, props = streams[0]
             self.kind = int(props.get("source_type", MONITOR))
             self.size = tuple(props["size"]) if props.get("size") else None
@@ -159,7 +160,7 @@ class Stream:
             fd = self._fd = fds.get(ret.unpack()[0])
         except GLib.Error as e:
             self.stop()
-            raise PortalError("screen-sharing portal: %s" % e.message) from None
+            raise PortalError(later("screen-sharing portal: %s", e.message)) from None
         except PortalError:
             self.stop()         # also takes the desktop's dialog away when nobody answered it
             raise
@@ -178,7 +179,7 @@ class Stream:
             self.pipeline = Gst.parse_launch(desc)
         except Exception as e:  # noqa: BLE001 - GLib.Error
             self.stop()          # the desktop's share stayed open, its descriptor too
-            raise PortalError("PipeWire stream: %s" % e) from None
+            raise PortalError(later("PipeWire stream: %s", e)) from None
         self.sink = self.pipeline.get_by_name("sink")
         self.sink.connect("new-sample", self._on_sample)
         self.pipeline.set_state(Gst.State.PLAYING)

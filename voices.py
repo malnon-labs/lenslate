@@ -25,6 +25,7 @@ import urllib.request
 
 import config as cfgmod
 import plat
+from i18n import later
 
 DIR = os.path.join(cfgmod.DATA_DIR, "voices")
 PIPER_URL = ("https://github.com/rhasspy/piper/releases/download/2023.11.14-2/"
@@ -115,7 +116,7 @@ def _get(url, dest, opener, limit, sha256=None):
             while chunk := r.read(1 << 20):
                 size += len(chunk)
                 if size > limit:
-                    raise ValueError("download is larger than expected")
+                    raise ValueError(later("download is larger than expected"))
                 h.update(chunk)
                 f.write(chunk)
     except BaseException:
@@ -124,7 +125,8 @@ def _get(url, dest, opener, limit, sha256=None):
         raise
     if sha256 and h.hexdigest() != sha256:
         os.remove(tmp)
-        raise ValueError("%s does not match its known checksum (got %s): refused" % (url.rsplit("/", 1)[-1], h.hexdigest()[:16]))
+        raise ValueError(later("%s does not match its known checksum (got %s): refused",
+                               url.rsplit("/", 1)[-1], h.hexdigest()[:16]))
     plat.replace(tmp, dest)
     return h.hexdigest()
 
@@ -135,13 +137,13 @@ def check_members(tar):
     for m in tar.getmembers():
         parts = m.name.split("/")
         if m.name.startswith("/") or ".." in parts:
-            raise ValueError("unsafe name in the archive: %r" % m.name)
+            raise ValueError(later("unsafe name in the archive: %r", m.name))
         if m.isdir() or m.isreg():
             continue
         if m.issym() and "/" not in m.linkname and m.linkname not in ("", ".", ".."):
             continue
-        raise ValueError("the archive has a %s (%r) that lenslate does not accept" % (
-            "link" if m.issym() or m.islnk() else "special file", m.name))
+        raise ValueError(later("the archive has a link (%r) that lenslate does not accept", m.name) if m.issym() or m.islnk() else
+                         later("the archive has a special file (%r) that lenslate does not accept", m.name))
 
 
 def install(code, base=None, opener=urllib.request.urlopen, say=print, pins=None):
@@ -160,14 +162,14 @@ def install(code, base=None, opener=urllib.request.urlopen, say=print, pins=None
                 with zipfile.ZipFile(tgz) as z:
                     for n in z.namelist():
                         if ".." in re.split(r"[/\\]", n) or n.startswith(("/", "\\")) or ":" in n:
-                            raise ValueError("the Piper download has a file outside its folder: %r" % n)
+                            raise ValueError(later("the Piper download has a file outside its folder: %r", n))
                     z.extractall(base)
             else:
                 with tarfile.open(tgz) as t:
                     check_members(t)
                     t.extractall(base, filter="data")   # no absolute paths, no links out of the folder
         if not piper_path(base):
-            raise ValueError("the Piper download has no 'piper' program")
+            raise ValueError(later("the Piper download has no 'piper' program"))
     name, path = VOICES[code]
     for ext in (".onnx", ".onnx.json"):
         url = HF + path + name + ext

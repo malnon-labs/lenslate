@@ -12,6 +12,7 @@ import time
 
 import config as cfgmod
 import plat
+from i18n import N_, later
 
 ENGINE_PY = os.path.join(cfgmod.DATA_DIR, "engine", *(("Scripts", "python.exe") if plat.WIN else ("bin", "python")))
 GPU_PKG = "onnxruntime-gpu[cuda,cudnn]==1.23.2"     # tested with RapidOCR 3.10 on an RTX 4060
@@ -58,10 +59,10 @@ def has_nvidia():
 
 _OLD = [None]   # asked once: the card does not change while lenslate runs
 
-DECLINED = ("This graphics card is from before the GTX 16 / RTX 20 series: reading on the processor is the better "
-            "choice for it. To try the graphics card anyway (experimental), turn on 'Graphics-card reading on older cards' "
-            "in Settings > Quality (under Advanced: reading), or set old_gpu = true under [ocr] in "
-            "~/.config/lenslate/config.toml.")
+DECLINED = N_("This graphics card is from before the GTX 16 / RTX 20 series: reading on the processor is the better "
+              "choice for it. To try the graphics card anyway (experimental), turn on 'Graphics-card reading on older cards' "
+              "in Settings > Quality (under Advanced: reading), or set old_gpu = true under [ocr] in "
+              "~/.config/lenslate/config.toml.")
 
 
 def allowed():
@@ -107,9 +108,9 @@ def _swap(old, new_pkgs, old_pkgs):
 def install(turn_on=True):
     """turn_on: False leaves the setting to the caller (the setup, where another choice may be made meanwhile)."""
     if not has_nvidia():
-        raise RuntimeError("no NVIDIA graphics card found (nvidia-smi missing); GPU OCR needs one")
+        raise RuntimeError(later("no NVIDIA graphics card found (nvidia-smi missing); GPU OCR needs one"))
     if not allowed():
-        raise RuntimeError(DECLINED)
+        raise RuntimeError(later(DECLINED))
     _swap("onnxruntime", gpu_packages(), [CPU_PKG])
     _INSTALLED[0] = None
     cfgmod.set("ocr.gpu", "reader" if turn_on and cfgmod.get("ocr.gpu") == "off" else cfgmod.get("ocr.gpu"))

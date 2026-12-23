@@ -132,7 +132,7 @@ def summary(max_age=5.0):
 
 def _summary():
     total, avail = ram_gb()
-    cpu = "unknown processor"
+    cpu = N_("unknown processor")
     for line in (_read("/proc/cpuinfo") or "").splitlines():
         if line.startswith("model name"):
             cpu = line.split(":", 1)[1].strip()

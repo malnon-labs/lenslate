@@ -25,6 +25,7 @@ import zipfile
 
 import config as cfgmod
 import plat
+from i18n import later
 
 DIR = os.path.join(cfgmod.DATA_DIR, "dict")
 PATH = os.path.join(DIR, "cedict_ts.u8")
@@ -41,7 +42,7 @@ def _gunzip(raw, cap=600 << 20):
     with gzip.GzipFile(fileobj=io.BytesIO(raw)) as f:
         data = f.read(cap + 1)
     if len(data) > cap:
-        raise ValueError("the download unpacks to something larger than a dictionary")
+        raise ValueError(later("the download unpacks to something larger than a dictionary"))
     return data
 
 
@@ -296,7 +297,7 @@ def install_ja(opener=urllib.request.urlopen, dest=None):
     xml = (_gunzip(raw) if raw[:2] == b"\x1f\x8b" else raw).decode("utf-8")
     lines = parse_jmdict(xml)
     if len(lines) < 10:
-        raise ValueError("the download is not a JMdict file")
+        raise ValueError(later("the download is not a JMdict file"))
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     tmp = dest + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -325,7 +326,7 @@ def install(opener=urllib.request.urlopen, dest=None):
     else:
         text = raw
     if not parse(text.decode("utf-8")):
-        raise ValueError("the download is not a CC-CEDICT file")
+        raise ValueError(later("the download is not a CC-CEDICT file"))
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     tmp = dest + ".tmp"
     with open(tmp, "wb") as f:

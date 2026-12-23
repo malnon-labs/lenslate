@@ -65,7 +65,7 @@ msgid "Language model"
 msgstr "언어 모델"
 
 #: gui.py:302 gui.py:305 gui.py:309 gui.py:680
-#: gui.py:2292 firstrun.py:489
+#: gui.py:912 gui.py:2292 firstrun.py:489
 msgid "Processor"
 msgstr "프로세서"
 
@@ -85,8 +85,8 @@ msgstr "자동"
 msgid "Built-in (llama.cpp)"
 msgstr "내장(llama.cpp)"
 
-#: gui.py:305 gui.py:309 gui.py:682 gui.py:2292
-#: firstrun.py:489
+#: gui.py:305 gui.py:309 gui.py:682 gui.py:912
+#: gui.py:2292 firstrun.py:489
 msgid "Graphics card"
 msgstr "그래픽 카드"
 
@@ -154,7 +154,7 @@ msgstr "밝게"
 msgid "High contrast"
 msgstr "고대비"
 
-#: gui.py:316 gui.py:2757 gui.py:3792
+#: gui.py:316
 msgid "All"
 msgstr "모두"
 
@@ -166,6 +166,11 @@ msgstr "마우스로 가리킨 상자만"
 msgid "System font"
 msgstr "시스템 글꼴"
 
+#: gui.py:369
+#, python-format
+msgid " (Locked: set by the environment variable %s.)"
+msgstr " (잠김: 환경 변수 %s로 설정되어 있습니다.)"
+
 #: gui.py:377
 msgid "Restart lenslate to use the new language: choose Quit in its tray menu, then start it again."
 msgstr "새 언어를 사용하려면 lenslate를 다시 시작하세요. 트레이 메뉴에서 '끝내기'를 선택한 뒤 다시 실행하세요."
@@ -173,6 +178,11 @@ msgstr "새 언어를 사용하려면 lenslate를 다시 시작하세요. 트레
 #: gui.py:405 gui.py:4332 config.py:general.ui_language
 msgid "Window language"
 msgstr "표시 언어"
+
+#: gui.py:421
+#, python-format
+msgid "Could not save %s: %s"
+msgstr "%s 저장 실패: %s"
 
 #: gui.py:663 config.py:ocr.reading
 msgid "Reading"
@@ -294,9 +304,204 @@ msgstr "제안"
 msgid "rejected"
 msgstr "거부"
 
+#: gui.py:873
+#, python-format
+msgid "%s gets each line with a short instruction and writes a natural translation; it keeps names right and fixes small reading mistakes."
+msgstr "%s: 각 줄을 짧은 지시와 함께 받아 자연스러운 번역을 씁니다. 이름을 정확히 유지하고 사소한 읽기 오류도 고칩니다."
+
+#: gui.py:876
+#, python-format
+msgid "Your model file %s"
+msgstr "내 모델 파일 %s"
+
+#: gui.py:877
+msgid "Its speed and memory depend on the model (Measure again shows the speed)."
+msgstr "속도와 메모리는 모델에 따라 다릅니다(‘다시 측정’을 누르면 속도를 볼 수 있습니다)."
+
+#: gui.py:879
+#, python-format
+msgid "Your Ollama model %s"
+msgstr "내 Ollama 모델 %s"
+
+#: gui.py:880
+msgid "Its speed and graphics memory depend on the model (Measure again shows the speed)."
+msgstr "속도와 GPU 메모리는 모델에 따라 다릅니다(‘다시 측정’을 누르면 속도를 볼 수 있습니다)."
+
+#: gui.py:882
+#, python-format
+msgid "%.1f GB of normal memory."
+msgstr "일반 메모리 %.1f GB."
+
+#: gui.py:882
+msgid "Normal memory."
+msgstr "일반 메모리를 씁니다."
+
+#: gui.py:883
+#, python-format
+msgid "%s on the processor"
+msgstr "프로세서에서 실행하는 %s"
+
+#: gui.py:884
+#, python-format
+msgid "%.1f GB of graphics memory."
+msgstr "GPU 메모리 %.1f GB."
+
+#: gui.py:884
+msgid "Its own memory."
+msgstr "그래픽 카드 자체 메모리를 씁니다."
+
+#: gui.py:885
+msgid "~0.15 s a line."
+msgstr "한 줄에 약 0.15초."
+
+#: gui.py:886
+#, python-format
+msgid "%s on the graphics card"
+msgstr "그래픽 카드에서 실행하는 %s"
+
+#: gui.py:912 gui.py:2123 config.py:translator.device
+msgid "Runs on"
+msgstr "실행 위치"
+
+#: gui.py:912
+msgid "Internet"
+msgstr "인터넷"
+
+#: gui.py:913 firstrun.py:490
+msgid "Memory"
+msgstr "메모리"
+
+#: gui.py:913
+msgid "0.5 GB RAM"
+msgstr "RAM 0.5GB"
+
+#: gui.py:913
+msgid "1.1 GB RAM"
+msgstr "RAM 1.1GB"
+
+#: gui.py:913
+msgid "1.7 GB GPU"
+msgstr "GPU 1.7GB"
+
+#: gui.py:913 gui.py:914 gui.py:3412 companion.py:110
+msgid "none"
+msgstr "없음"
+
+#: gui.py:914
+msgid "Download"
+msgstr "다운로드"
+
+#: gui.py:914
+msgid "included"
+msgstr "포함됨"
+
+#: gui.py:914
+msgid "1.1 GB"
+msgstr "1.1GB"
+
+#: gui.py:914
+msgid "3.1 GB"
+msgstr "3.1GB"
+
+#: gui.py:915
+msgid "Per new line"
+msgstr "새 줄마다"
+
+#: gui.py:916
+msgid "Menus / UI"
+msgstr "메뉴 / UI"
+
+#: gui.py:916
+msgid "good, literal"
+msgstr "좋음, 직역"
+
+#: gui.py:916
+msgid "poor (lenslate sends menus to quickmt)"
+msgstr "나쁨(lenslate가 메뉴는 quickmt로 보냄)"
+
+#: gui.py:916 gui.py:917
+msgid "good"
+msgstr "좋음"
+
+#: gui.py:917 gui.py:3154
+msgid "Dialogue"
+msgstr "대사"
+
+#: gui.py:917
+msgid "weakest"
+msgstr "가장 약함"
+
+#: gui.py:917
+msgid "good (also adult)"
+msgstr "좋음(성인물 포함)"
+
+#: gui.py:917
+msgid "best"
+msgstr "가장 좋음"
+
+#: gui.py:918
+msgid "Names, context, OCR typos"
+msgstr "이름, 문맥, OCR 오타"
+
+#: gui.py:918
+msgid "no"
+msgstr "아니요"
+
+#: gui.py:918
+msgid "yes"
+msgstr "예"
+
+#: gui.py:919 gui.py:1073 firstrun.py:290
+msgid "Languages"
+msgstr "언어"
+
+#: gui.py:919
+msgid "one model per pair"
+msgstr "언어 쌍마다 모델 하나"
+
+#: gui.py:919 models.py:quickmt-ja-en
+msgid "Japanese → English"
+msgstr "일본어 → 영어"
+
+#: gui.py:919
+msgid "any pair"
+msgstr "모든 언어 쌍"
+
+#: gui.py:920
+msgid "Privacy"
+msgstr "개인정보"
+
+#: gui.py:920
+msgid "local"
+msgstr "로컬"
+
+#: gui.py:920
+msgid "text sent to the company"
+msgstr "텍스트를 회사로 전송"
+
+#: gui.py:921
+msgid "Licence"
+msgstr "라이선스"
+
+#: gui.py:921 models.py:sugoi-v4-ja-en
+msgid "NTT non-commercial"
+msgstr "NTT 비상업용"
+
+#: gui.py:921
+msgid "Gemma terms"
+msgstr "Gemma 약관"
+
+#: gui.py:921
+msgid "service terms"
+msgstr "서비스 약관"
+
 #: gui.py:925
 msgid "Compare translation methods"
 msgstr "번역 방식 비교"
+
+#: gui.py:928
+msgid "Online (Google…)"
+msgstr "온라인(Google…)"
 
 #: gui.py:969
 #, python-format
@@ -314,10 +519,6 @@ msgstr "이미지"
 #: gui.py:1047
 msgid "lenslate settings"
 msgstr "lenslate 설정"
-
-#: gui.py:1073 firstrun.py:290
-msgid "Languages"
-msgstr "언어"
 
 #: gui.py:1074
 msgid "Which languages your games are in, and the language to translate into."
@@ -693,6 +894,10 @@ msgstr "두 가지를 고릅니다. 글자를 읽는 방식(CPU와 GPU 중 어�
 #: gui.py:2110
 msgid "Show or hide how the chosen option works."
 msgstr "선택한 옵션의 작동 방식을 보이거나 숨깁니다."
+
+#: gui.py:2118
+msgid "Reading mode"
+msgstr "읽기 모드"
 
 #: gui.py:2174
 msgid "Older graphics card"
@@ -1084,9 +1289,21 @@ msgstr "Google, Bing, Yandex는 계정이 필요 없지만 언제든 서비스�
 msgid "If the local translator fails on a line, send that line to an online service"
 msgstr "로컬 번역이 실패한 줄을 온라인 서비스로 보내기"
 
+#: gui.py:2653
+msgid "Online already translates every line."
+msgstr "온라인 서비스가 이미 모든 줄을 번역합니다."
+
 #: gui.py:2660
 msgid "⚠ With this on, lines the local translator cannot do leave this computer."
 msgstr "⚠ 이 옵션을 켜면 로컬 번역기가 번역하지 못한 줄이 이 컴퓨터 밖으로 전송됩니다."
+
+#: gui.py:2684
+msgid "Model"
+msgstr "모델"
+
+#: gui.py:2686
+msgid "Runner"
+msgstr "실행기"
 
 #: gui.py:2710
 #, python-format
@@ -1128,6 +1345,11 @@ msgstr "번역 모델 폴더를 엽니다. 음성과 사전은 lenslate의 데�
 #: gui.py:2751 companion.py:1116
 msgid "Open folder"
 msgstr "폴더 열기"
+
+#: gui.py:2757
+msgctxt "downloads"
+msgid "All"
+msgstr "모두"
 
 #: gui.py:2757 gui.py:3336
 msgid "Installed"
@@ -1248,6 +1470,14 @@ msgstr "이 컴퓨터에서 %s을(를) 삭제할까요?"
 msgid "%s is installed."
 msgstr "%s 설치됨."
 
+#: gui.py:2996
+msgid "Load offline pack"
+msgstr "오프라인 팩 불러오기"
+
+#: gui.py:2997
+msgid "lenslate offline pack (*.tar);;All files (*)"
+msgstr "lenslate 오프라인 팩 (*.tar);;모든 파일 (*)"
+
 #: gui.py:3023
 #, python-format
 msgid "Offline pack: %s"
@@ -1351,10 +1581,6 @@ msgstr "캐릭터 이름과 게임 용어. 매번 같은 방식으로 번역되�
 #: gui.py:3154
 msgid "Not set"
 msgstr "설정 안 함"
-
-#: gui.py:3154
-msgid "Dialogue"
-msgstr "대사"
 
 #: gui.py:3154
 msgid "Menus"
@@ -1512,10 +1738,6 @@ msgstr "완료: %d개 번역, %d개 실패."
 msgid "Names suggested: %s"
 msgstr "제안된 이름: %s"
 
-#: gui.py:3412 companion.py:110
-msgid "none"
-msgstr "없음"
-
 #: gui.py:3413
 msgid "Check them in the list: lenslate uses a name once its state is used."
 msgstr "목록에서 확인하세요. 상태가 '사용'인 이름만 쓰입니다."
@@ -1645,10 +1867,10 @@ msgstr "완료되었습니다."
 msgid "Could not start: %s"
 msgstr "시작하지 못했습니다: %s"
 
-#: gui.py:3683 gui.py:3740 gui.py:3796 companion.py:1301
-#: companion.py:1328 lenslate.py:3611
+#: gui.py:3683
+msgctxt "picture"
 msgid "Original"
-msgstr "원문"
+msgstr "원본"
 
 #: gui.py:3683
 msgid "Translated"
@@ -1697,6 +1919,11 @@ msgstr "어느 게임의 목록을 볼지 정합니다. '모든 게임'은 모�
 #: gui.py:3739
 msgid "Names && terms"
 msgstr "이름과 용어"
+
+#: gui.py:3740 gui.py:3796 companion.py:1301 companion.py:1328
+#: lenslate.py:3613
+msgid "Original"
+msgstr "원문"
 
 #: gui.py:3740 gui.py:3796
 msgctxt "table column"
@@ -1764,6 +1991,11 @@ msgid "Search originals and translations…"
 msgstr "원문과 번역 검색…"
 
 #: gui.py:3792
+msgctxt "saved translations"
+msgid "All"
+msgstr "모두"
+
+#: gui.py:3792
 msgid "My corrections"
 msgstr "내가 고친 것"
 
@@ -1798,6 +2030,11 @@ msgstr "수정 내용을 저장합니다. 실행 중인 오버레이나 플러�
 #: gui.py:3827 gui.py:3979 gui.py:4043
 msgid "No saved translations yet: they appear here after lenslate has translated something."
 msgstr "아직 저장된 번역이 없습니다. lenslate가 무언가를 번역하면 여기에 나타납니다."
+
+#: gui.py:3868
+#, python-format
+msgid "%s (first default)"
+msgstr "%s(처음의 기본 모델)"
 
 #: gui.py:3910
 #, python-format
@@ -2147,12 +2384,12 @@ msgid "Downloading %s…"
 msgstr "%s 다운로드하는 중…"
 
 #: gui.py:4503 companion.py:211 companion.py:464 firstrun.py:901
-#: lenslate.py:3611
+#: lenslate.py:3613
 msgid "Copy"
 msgstr "복사"
 
 #: gui.py:4504 companion.py:212 companion.py:468 companion.py:1266
-#: lenslate.py:3611
+#: lenslate.py:3613
 msgid "Read aloud"
 msgstr "소리 내어 읽기"
 
@@ -2557,11 +2794,11 @@ msgstr "더 보기"
 msgid "More for this line"
 msgstr "이 줄의 다른 동작"
 
-#: companion.py:1278 lenslate.py:3612
+#: companion.py:1278 lenslate.py:3614
 msgid "Hide this box"
 msgstr "이 상자 숨기기"
 
-#: companion.py:1279 lenslate.py:3612
+#: companion.py:1279 lenslate.py:3614
 msgid "Report this line"
 msgstr "이 줄의 문제 신고"
 
@@ -2831,10 +3068,6 @@ msgid "%d thread"
 msgid_plural "%d threads"
 msgstr[0] "스레드 %d개"
 
-#: firstrun.py:490
-msgid "Memory"
-msgstr "메모리"
-
 #: firstrun.py:491
 msgid "Free disk space"
 msgstr "디스크 여유 공간"
@@ -3091,6 +3324,10 @@ msgstr "아무것도 바꾸지 않았습니다: %s"
 msgid "Saved: %s."
 msgstr "저장함: %s."
 
+#: hwcheck.py:135
+msgid "unknown processor"
+msgstr "알 수 없는 프로세서"
+
 #: hwcheck.py:211
 msgid "Japanese into English: the most natural dialogue, little GPU memory"
 msgstr "일본어 → 영어: 대사가 가장 자연스럽고 GPU 메모리를 적게 씀"
@@ -3189,23 +3426,52 @@ msgstr "전용 메모리가 있는 그래픽 카드를 찾지 못함"
 msgid "Your desktop now asks what lenslate may see. %s"
 msgstr "이제 데스크톱이 lenslate가 무엇을 볼 수 있는지 묻습니다. %s"
 
+#: lenslate.py:273
+#, python-format
+msgid "screen capture needs %s"
+msgstr "화면 캡처에 필요: %s"
+
+#: lenslate.py:304
+msgid "screen sharing stopped (lenslate share to start it again)"
+msgstr "화면 공유가 중지되었습니다(다시 시작: lenslate share)"
+
 #: lenslate.py:306
 msgid "Screen sharing stopped. Run `lenslate share` to start it again."
 msgstr "화면 공유가 중지되었습니다. 다시 시작하려면 `lenslate share`를 실행하세요."
 
-#: lenslate.py:585
+#: lenslate.py:315
+msgid "answer your desktop's screen-sharing question first"
+msgstr "먼저 데스크톱의 화면 공유 질문에 답하세요"
+
+#: lenslate.py:316
+msgid "screen sharing is not running (lenslate share)"
+msgstr "화면 공유가 실행 중이 아닙니다(lenslate share)"
+
+#: lenslate.py:319
+msgid "no picture from the shared window yet"
+msgstr "공유한 창의 화면이 아직 없습니다"
+
+#: lenslate.py:320
+msgid "no picture from the shared screen yet"
+msgstr "공유한 화면의 영상이 아직 없습니다"
+
+#: lenslate.py:348 lenslate.py:365
+msgid "screen capture failed"
+msgstr "화면 캡처 실패"
+
+#: lenslate.py:587
 msgid "Click the game once, so lenslate knows which window to read"
 msgstr "게임을 한 번 클릭하세요. 그러면 lenslate가 어느 창을 읽을지 압니다"
 
-#: lenslate.py:826
+#: lenslate.py:828
 msgid "The shared window does not fill the screen. Your desktop does not tell lenslate where a window is, so make the game fullscreen or borderless - or run `lenslate share` and share the whole screen (the boxes then blink while lenslate reads)."
 msgstr "공유한 창이 화면 전체를 채우지 않습니다. 데스크톱은 창의 위치를 lenslate에 알려 주지 않으므로, 게임을 전체 화면이나 테두리 없는 창으로 하거나 `lenslate share`를 실행해 화면 전체를 공유하세요(그러면 lenslate가 읽는 동안 상자가 깜박입니다)."
 
-#: lenslate.py:2731
+#: lenslate.py:2733
 msgid "The language model is not downloaded, so lenslate translates with the fast processor translator (machine-like wording). Download it in lenslate (Downloads page) for better translations."
 msgstr "언어 모델이 다운로드되지 않아 lenslate가 프로세서의 빠른 번역기로 번역합니다(기계적인 표현). 더 나은 번역을 원하면 lenslate의 다운로드 페이지에서 다운로드하세요."
 
-#: lenslate.py:2737
+#: lenslate.py:2739
 #, python-format
 msgid ""
 "New names to check: %s\n"
@@ -3214,95 +3480,99 @@ msgstr ""
 "확인할 새 이름: %s\n"
 "lenslate names %s"
 
-#: lenslate.py:2739
+#: lenslate.py:2741
 msgid "OCR helper not installed (ocr-venv); using the vision model"
 msgstr "OCR 도우미(ocr-venv)가 설치되지 않아 이미지 모델을 사용합니다"
 
-#: lenslate.py:2746 lenslate.py:2899
+#: lenslate.py:2748 lenslate.py:2901
 #, python-format
 msgid "Screen sharing: %s"
 msgstr "화면 공유: %s"
 
-#: lenslate.py:2834
+#: lenslate.py:2836
 msgid "auto on"
 msgstr "자동 켜짐"
 
-#: lenslate.py:2834
+#: lenslate.py:2836
 msgid "auto off"
 msgstr "자동 꺼짐"
 
-#: lenslate.py:2877
+#: lenslate.py:2879
 #, python-format
 msgid "translator: %s"
 msgstr "번역기: %s"
 
-#: lenslate.py:3111
+#: lenslate.py:2982
+msgid "no report was started"
+msgstr "시작된 보고가 없습니다"
+
+#: lenslate.py:3113
 msgid "Translating the whole shared window. To read only part of it, choose an area again."
 msgstr "공유한 창 전체를 번역합니다. 일부만 읽으려면 영역을 다시 고르세요."
 
-#: lenslate.py:3126
+#: lenslate.py:3128
 msgid "Click a window to translate all of it, or drag a box around the text  ·  Esc or right-click to cancel"
 msgstr "창을 클릭하면 창 전체를, 글자 둘레로 상자를 끌어 그리면 그 부분을 번역합니다  ·  Esc 또는 오른쪽 클릭으로 취소"
 
-#: lenslate.py:3127
+#: lenslate.py:3129
 msgid "Click to translate this window"
 msgstr "클릭하여 이 창 번역"
 
-#: lenslate.py:3163
+#: lenslate.py:3165
 msgid "No window found there. Drag a box around the text instead."
 msgstr "거기에서 창을 찾지 못했습니다. 대신 글자가 들어가도록 마우스로 끌어 상자를 그리세요."
 
-#: lenslate.py:3178
+#: lenslate.py:3180
 #, python-format
 msgid "Capture failed: %s"
 msgstr "캡처 실패: %s"
 
-#: lenslate.py:3332
+#: lenslate.py:3334
 msgid "The monitors changed since last time: choose the area again."
 msgstr "지난번 이후 모니터가 바뀌었습니다. 영역을 다시 고르세요."
 
-#: lenslate.py:3344
+#: lenslate.py:3346
 msgid "The area from last time: click the game to read it, or choose a new area"
 msgstr "지난번 영역입니다. 게임을 클릭하면 읽고, 새 영역을 고를 수도 있습니다"
 
-#: lenslate.py:3356 lenslate.py:3360
+#: lenslate.py:3358 lenslate.py:3362
 msgid "translating…"
 msgstr "번역 중…"
 
-#: lenslate.py:3416
+#: lenslate.py:3418
 msgid "auto needs a shared window, not a whole screen (lenslate share)"
 msgstr "자동 번역에는 화면 전체가 아니라 공유한 창이 필요합니다(lenslate share)"
 
-#: lenslate.py:3611
+#: lenslate.py:3613
 msgid "Correct"
 msgstr "고치기"
 
-#: lenslate.py:3613
+#: lenslate.py:3615
 msgid "Enter saves your wording, Esc cancels"
 msgstr "Enter로 저장, Esc로 취소"
 
-#: lenslate.py:3818
+#: lenslate.py:3820
 msgid "Report saved: File > Open reports folder in lenslate's window"
 msgstr "보고서 저장됨: lenslate 창의 파일 > 보고서 폴더 열기"
 
-#: lenslate.py:3826
+#: lenslate.py:3828
 msgid "Copied"
 msgstr "복사됨"
 
-#: lenslate.py:3833
+#: lenslate.py:3835
 msgid "No voice found: install speech-dispatcher (spd-say) or espeak-ng"
 msgstr "음성을 찾지 못했습니다. speech-dispatcher(spd-say)나 espeak-ng를 설치하세요"
 
-#: lenslate.py:3855
+#: lenslate.py:3857
 msgid "This desktop does not tell where the mouse pointer is: all boxes are shown"
 msgstr "이 데스크톱은 마우스 포인터의 위치를 알려 주지 않습니다. 모든 상자를 표시합니다"
 
-#: lenslate.py:3987
+#: lenslate.py:3989
 #, python-format
 msgid "error: %s"
 msgstr "오류: %s"
 
-#: lenslate.py:3993
+#: lenslate.py:3995
 msgid "Another window is in front of the game"
 msgstr "게임 앞에 다른 창이 있습니다"
 
@@ -3369,7 +3639,7 @@ msgstr "4줄 번역 중: Sugoi(프로세서)"
 msgid "Translating 4 lines: language model (graphics card; loading it can take a while)"
 msgstr "4줄 번역 중: 언어 모델(그래픽 카드, 불러오는 데 시간이 걸릴 수 있음)"
 
-#: bench.py:272
+#: bench.py:272 models.py:424 models.py:537 llm.py:136
 msgid "done"
 msgstr "완료"
 
@@ -3395,6 +3665,36 @@ msgstr "%s: 준비 중(화면마다 측정 없이 한 번씩 읽음)"
 #, python-format
 msgid "%s: %s (%d of %d)"
 msgstr "%s: %s(%d/%d)"
+
+#: textflow.py:110
+#, python-format
+msgid "%s helper crashed; trying again in %d s"
+msgstr "%s 도우미가 비정상 종료됨; %d초 후 다시 시도"
+
+#: textflow.py:132
+#, python-format
+msgid "%s helper failed to start"
+msgstr "%s 도우미를 시작하지 못했습니다"
+
+#: textflow.py:145
+#, python-format
+msgid "%s helper did not answer within %d s (stopped; it starts again on the next request)"
+msgstr "%s 도우미가 %d초 안에 응답하지 않았습니다(중지됨, 다음 요청 때 다시 시작)"
+
+#: textflow.py:234
+#, python-format
+msgid "%s helper was stopped"
+msgstr "%s 도우미가 중지되었습니다"
+
+#: textflow.py:237
+#, python-format
+msgid "%s helper keeps dying"
+msgstr "%s 도우미가 계속 종료됩니다"
+
+#: textflow.py:1177
+#, python-format
+msgid "PLaMo 3 Translate cannot translate into %s: choose another language model"
+msgstr "PLaMo 3 Translate는 다음 언어로 번역할 수 없습니다: %s. 다른 언어 모델을 고르세요"
 
 #: textflow.py:1826
 #, python-format
@@ -3423,6 +3723,398 @@ msgstr "%s이(가) 다운로드되지 않아 지금은 프로세서용 빠른 �
 #, python-format
 msgid "%s; staying on %s"
 msgstr "%s. %s을(를) 계속 사용합니다"
+
+#: textflow.py:1967
+msgid "a correction cannot be empty"
+msgstr "수정 내용은 비워 둘 수 없습니다"
+
+#: textflow.py:2041
+#, python-format
+msgid "%s is not downloaded (lenslate models get %s)"
+msgstr "%s: 다운로드하지 않음(lenslate models get %s)"
+
+#: models.py:310
+#, python-format
+msgid "%s is already being downloaded (by another lenslate window)"
+msgstr "%s: 이미 다운로드 중(다른 lenslate 창)"
+
+#: models.py:332
+#, python-format
+msgid "%s: download incomplete (%d of %d bytes); try again to resume"
+msgstr "%s: 다운로드가 끝나지 않음(%d / %d바이트). 다시 시도하면 이어서 받습니다"
+
+#: models.py:335
+#, python-format
+msgid "checking %s"
+msgstr "%s 검사 중"
+
+#: models.py:338
+#, python-format
+msgid "%s: the downloaded file is damaged (checksum differs); try again"
+msgstr "%s: 다운로드한 파일이 손상되었습니다(체크섬이 다름). 다시 시도하세요"
+
+#: models.py:399
+msgid "already installed"
+msgstr "이미 설치됨"
+
+#: models.py:404
+#, python-format
+msgid "Ollama is not running (needed for %s)."
+msgstr "Ollama가 실행 중이 아닙니다(%s에 필요)."
+
+#: models.py:478
+#, python-format
+msgid "%s is not a lenslate offline pack (%s)"
+msgstr "%s: lenslate 오프라인 팩이 아닙니다(%s)"
+
+#: models.py:480
+#, python-format
+msgid "this offline pack is from a newer lenslate (format %r)"
+msgstr "이 오프라인 팩은 더 새로운 lenslate에서 만든 것입니다(형식 %r)"
+
+#: models.py:493
+#, python-format
+msgid "the pack holds %r, which is not one of lenslate's processor translators"
+msgstr "팩에 %r이(가) 있지만 lenslate의 프로세서 번역기가 아닙니다"
+
+#: models.py:495
+#, python-format
+msgid "the pack's %s is from another version of the model (%s@%s); this lenslate uses %s@%s"
+msgstr "팩의 %s은(는) 다른 버전의 모델입니다(%s@%s). 이 lenslate는 %s@%s을(를) 씁니다"
+
+#: models.py:498
+#, python-format
+msgid "the pack's %s does not hold the expected files"
+msgstr "팩의 %s에 필요한 파일이 없습니다"
+
+#: models.py:514
+#, python-format
+msgid "the pack's %s/%s is damaged (size differs)"
+msgstr "팩의 %s/%s 파일이 손상되었습니다(크기가 다름)"
+
+#: models.py:531
+#, python-format
+msgid "the pack's %s/%s is damaged (checksum differs)"
+msgstr "팩의 %s/%s 파일이 손상되었습니다(체크섬이 다름)"
+
+#: models.py:573
+#, python-format
+msgid "could not get the checksum of %s from Hugging Face (busy or offline): try again later"
+msgstr "%s의 체크섬을 Hugging Face에서 가져오지 못했습니다(혼잡 또는 오프라인). 나중에 다시 시도하세요"
+
+#: models.py:582
+msgid "reused Ollama's copy"
+msgstr "Ollama의 사본을 사용함"
+
+#: llm.py:79
+#, python-format
+msgid "the model runner is in use: quit lenslate and try again (%s)"
+msgstr "모델 실행기가 사용 중입니다. lenslate를 종료하고 다시 시도하세요(%s)"
+
+#: llm.py:111
+#, python-format
+msgid "llama.cpp download incomplete (%d of %d bytes); try again"
+msgstr "llama.cpp 다운로드가 끝나지 않았습니다(%d / %d바이트). 다시 시도하세요"
+
+#: llm.py:121
+#, python-format
+msgid "llama.cpp %s: the downloaded file is not the one lenslate was tested with (checksum differs); nothing was installed"
+msgstr "llama.cpp %s: 다운로드한 파일이 lenslate에서 시험한 파일과 다릅니다(체크섬이 다름). 아무것도 설치하지 않았습니다"
+
+#: llm.py:135
+msgid "llama-server not found in the downloaded build"
+msgstr "다운로드한 빌드에 llama-server가 없습니다"
+
+#: llm.py:162
+#, python-format
+msgid "%s is not downloaded yet (lenslate models get %s)"
+msgstr "%s: 아직 다운로드하지 않음(lenslate models get %s)"
+
+#: llm.py:221
+#, python-format
+msgid "another user's program holds port %d; pick another with [translator] runner_port"
+msgstr "다른 사용자의 프로그램이 포트 %d을(를) 쓰고 있습니다. [translator] runner_port에서 다른 포트를 고르세요"
+
+#: llm.py:235
+msgid "the built-in model runner is not installed (lenslate models runtime)"
+msgstr "내장 모델 실행기가 설치되지 않았습니다(lenslate models runtime)"
+
+#: llm.py:260
+msgid "llama-server exited (see ~/.cache/lenslate/llama-server.log)"
+msgstr "llama-server가 종료되었습니다(~/.cache/lenslate/llama-server.log 참고)"
+
+#: llm.py:268
+msgid "llama-server did not start within 60 s"
+msgstr "llama-server가 60초 안에 시작되지 않았습니다"
+
+#: ocrgpu.py:62
+msgid "This graphics card is from before the GTX 16 / RTX 20 series: reading on the processor is the better choice for it. To try the graphics card anyway (experimental), turn on 'Graphics-card reading on older cards' in Settings > Quality (under Advanced: reading), or set old_gpu = true under [ocr] in ~/.config/lenslate/config.toml."
+msgstr "이 그래픽 카드는 GTX 16 / RTX 20 시리즈보다 오래된 것이라 프로세서로 읽는 것이 더 좋습니다. 그래도 그래픽 카드를 써 보려면(실험적) 설정 > 품질의 '고급: 읽기'에서 '구형 그래픽 카드에서 GPU로 읽기'를 켜거나, ~/.config/lenslate/config.toml의 [ocr] 아래에 old_gpu = true를 넣으세요."
+
+#: ocrgpu.py:111
+msgid "no NVIDIA graphics card found (nvidia-smi missing); GPU OCR needs one"
+msgstr "NVIDIA 그래픽 카드가 없습니다(nvidia-smi 없음). GPU로 읽으려면 필요합니다"
+
+#: voices.py:119
+msgid "download is larger than expected"
+msgstr "다운로드 크기가 예상보다 큽니다"
+
+#: voices.py:128
+#, python-format
+msgid "%s does not match its known checksum (got %s): refused"
+msgstr "%s: 알려진 체크섬과 다릅니다(결과: %s). 거부했습니다"
+
+#: voices.py:140
+#, python-format
+msgid "unsafe name in the archive: %r"
+msgstr "압축 파일에 안전하지 않은 이름이 있습니다: %r"
+
+#: voices.py:145
+#, python-format
+msgid "the archive has a link (%r) that lenslate does not accept"
+msgstr "압축 파일에 lenslate가 허용하지 않는 링크(%r)가 있습니다"
+
+#: voices.py:146
+#, python-format
+msgid "the archive has a special file (%r) that lenslate does not accept"
+msgstr "압축 파일에 lenslate가 허용하지 않는 특수 파일(%r)이 있습니다"
+
+#: voices.py:165
+#, python-format
+msgid "the Piper download has a file outside its folder: %r"
+msgstr "Piper 다운로드에 폴더 밖을 가리키는 파일이 있습니다: %r"
+
+#: voices.py:172
+msgid "the Piper download has no 'piper' program"
+msgstr "Piper 다운로드에 'piper' 프로그램이 없습니다"
+
+#: dictionary.py:45
+msgid "the download unpacks to something larger than a dictionary"
+msgstr "다운로드의 압축을 풀면 사전치고는 너무 큽니다"
+
+#: dictionary.py:300
+msgid "the download is not a JMdict file"
+msgstr "다운로드한 파일이 JMdict 파일이 아닙니다"
+
+#: dictionary.py:329
+msgid "the download is not a CC-CEDICT file"
+msgstr "다운로드한 파일이 CC-CEDICT 파일이 아닙니다"
+
+#: online.py:56
+#, python-format
+msgid "rate limited (HTTP %d)"
+msgstr "요청 한도 초과(HTTP %d)"
+
+#: online.py:59
+#, python-format
+msgid "network: %s"
+msgstr "네트워크: %s"
+
+#: online.py:82
+msgid "Bing changed its page (no token found)"
+msgstr "Bing 페이지가 바뀌었습니다(토큰을 찾을 수 없음)"
+
+#: online.py:99
+msgid "Bing gave no translation"
+msgstr "Bing이 번역을 주지 않았습니다"
+
+#: online.py:115
+msgid "DeepL needs an API key ([translator] deepl_key; free at deepl.com)"
+msgstr "DeepL에는 API 키가 필요합니다([translator] deepl_key, deepl.com에서 무료)"
+
+#: online.py:127
+msgid "DeepL refused the API key ([translator] deepl_key)"
+msgstr "DeepL이 API 키를 거부했습니다([translator] deepl_key)"
+
+#: online.py:129
+msgid "DeepL's monthly quota is used up"
+msgstr "DeepL의 월간 사용량을 모두 썼습니다"
+
+#: online.py:143
+#, python-format
+msgid "%s is rate limited or unreachable; skipped for a while"
+msgstr "%s: 요청이 제한되었거나 연결할 수 없어 잠시 건너뜁니다"
+
+#: online.py:157
+#, python-format
+msgid "%s gave an answer lenslate cannot read (%s)"
+msgstr "%s: lenslate가 읽을 수 없는 응답을 받았습니다(%s)"
+
+#: online.py:159
+#, python-format
+msgid "%s returned nothing"
+msgstr "%s: 아무것도 돌려주지 않았습니다"
+
+#: unityloader.py:96
+msgid "this does not look like a Unity game (no <Game>_Data folder)"
+msgstr "Unity 게임이 아닌 것 같습니다(<Game>_Data 폴더 없음)"
+
+#: unityloader.py:101
+msgid "32-bit IL2CPP Unity games are not supported by BepInEx 6 builds yet"
+msgstr "32비트 IL2CPP Unity 게임은 아직 BepInEx 6에서 지원하지 않습니다"
+
+#: unityloader.py:127
+#, python-format
+msgid "download of %s did not match its checksum; nothing was installed"
+msgstr "%s 다운로드가 체크섬과 다릅니다. 아무것도 설치하지 않았습니다"
+
+#: hooks.py:138
+msgid "js/plugins.js has an unexpected format; not changed"
+msgstr "js/plugins.js의 형식이 예상과 달라 바꾸지 않았습니다"
+
+#: hooks.py:304
+msgid "no game/ folder in this Ren'Py game"
+msgstr "이 Ren'Py 게임에 game/ 폴더가 없습니다"
+
+#: hooks.py:336
+#, python-format
+msgid "no game plugin for this game yet (engine: %s). Use the screen overlay (lenslate select)."
+msgstr "이 게임용 플러그인은 아직 없습니다(엔진: %s). 화면의 상자를 사용하세요(lenslate select)."
+
+#: hooks.py:337 hooks.py:365
+msgid "unknown"
+msgstr "알 수 없음"
+
+#: hooks.py:364
+#, python-format
+msgid "pre-translation is available for RPG Maker MV/MZ games (this one: %s)"
+msgstr "미리 번역은 RPG Maker MV/MZ 게임에서 쓸 수 있습니다(이 게임: %s)"
+
+#: hooks.py:382
+#, python-format
+msgid "%s (%s): %d texts, %d already translated, %d to do with %s"
+msgstr "%s(%s): 텍스트 %d개, 번역됨 %d개, 남음 %d개, 사용: %s"
+
+#: hooks.py:407
+#, python-format
+msgid "done: %d translated, %d failed, %.0f s"
+msgstr "완료: %d개 번역, %d개 실패, %.0f초"
+
+#: appmenu.py:89
+msgid "lenslate is not running from an AppImage"
+msgstr "lenslate가 AppImage로 실행되지 않았습니다"
+
+#: appmenu.py:91
+msgid "lenslate's installer already made an app menu entry"
+msgstr "lenslate 설치 프로그램이 이미 앱 메뉴 항목을 만들었습니다"
+
+#: portalcap.py:39
+msgid "GStreamer's PipeWire plugin (package gstreamer1-plugin-pipewire / gst-plugin-pipewire / gstreamer1.0-pipewire)"
+msgstr "GStreamer의 PipeWire 플러그인(패키지 gstreamer1-plugin-pipewire / gst-plugin-pipewire / gstreamer1.0-pipewire)"
+
+#: portalcap.py:41
+msgid "python3-gobject with GStreamer (packages python3-gobject, gstreamer1)"
+msgstr "GStreamer가 포함된 python3-gobject(패키지 python3-gobject, gstreamer1)"
+
+#: portalcap.py:124
+msgid "screen sharing did not start: no answer from the desktop. If you did pick something, the desktop's screen sharing failed - try `lenslate share` again, or log out and back in"
+msgstr "화면 공유가 시작되지 않았습니다. 데스크톱이 응답하지 않습니다. 이미 무언가를 골랐다면 데스크톱의 화면 공유가 실패한 것입니다. `lenslate share`를 다시 실행하거나 로그아웃한 뒤 다시 로그인하세요"
+
+#: portalcap.py:129
+msgid "screen sharing was not allowed"
+msgstr "화면 공유가 허용되지 않았습니다"
+
+#: portalcap.py:129
+msgid "screen sharing ended"
+msgstr "화면 공유가 끝났습니다"
+
+#: portalcap.py:151
+msgid "the desktop shared nothing"
+msgstr "데스크톱이 아무것도 공유하지 않았습니다"
+
+#: portalcap.py:163
+#, python-format
+msgid "screen-sharing portal: %s"
+msgstr "화면 공유 포털: %s"
+
+#: portalcap.py:182
+#, python-format
+msgid "PipeWire stream: %s"
+msgstr "PipeWire 스트림: %s"
+
+#: hotkeys.py:32
+msgid "pick the area to translate"
+msgstr "번역할 영역 고르기"
+
+#: hotkeys.py:33
+msgid "translate the area again"
+msgstr "영역 다시 번역"
+
+#: hotkeys.py:34
+msgid "auto refresh on / off"
+msgstr "자동 새로 고침 켜기 / 끄기"
+
+#: hotkeys.py:35
+msgid "hide / show the translations"
+msgstr "번역 숨기기 / 표시"
+
+#: hotkeys.py:38
+msgid "number the boxes, then O, R, C or E for one line"
+msgstr "상자에 번호를 매긴 뒤 O, R, C, E로 한 줄 조작"
+
+#: hotkeys.py:209
+msgid "empty shortcut"
+msgstr "단축키가 비어 있습니다"
+
+#: hotkeys.py:222
+#, python-format
+msgid "unknown modifier %r in %r"
+msgstr "알 수 없는 보조 키 %r(%r)"
+
+#: hotkeys.py:233
+#, python-format
+msgid "unknown key %r in %r"
+msgstr "알 수 없는 키 %r(%r)"
+
+#: hotkeys.py:254
+msgid "needs Ctrl, Alt or Super (a key alone would fire while you type)"
+msgstr "Ctrl, Alt 또는 Super가 필요합니다(키 하나만 쓰면 입력하는 동안 작동합니다)"
+
+#: hotkeys.py:366
+msgid "the shortcut settings read back differently from what was written (is XDG_CONFIG_HOME different from the desktop's?); nothing was changed"
+msgstr "다시 읽은 단축키 설정이 기록한 것과 다릅니다(XDG_CONFIG_HOME이 데스크톱과 다른가요?). 아무것도 바꾸지 않았습니다"
+
+#: hotkeys.py:538
+#, python-format
+msgid "also given to \"%s\""
+msgstr "'%s'에도 지정됨"
+
+#: hotkeys.py:544
+msgid "another program"
+msgstr "다른 프로그램"
+
+#: hotkeys.py:622
+#, python-format
+msgid "%s: %s is already used by %s"
+msgstr "%s: %s은(는) 이미 %s에서 사용 중"
+
+#: hotkeys.py:630
+msgid "lenslate uses the new keys at once"
+msgstr "새 키가 바로 적용됩니다"
+
+#: hotkeys.py:647
+#, python-format
+msgid "KDE did not take the new key for: %s"
+msgstr "KDE가 새 키를 받아들이지 않았습니다: %s"
+
+#: hotkeys.py:648
+msgid "saved in KDE's shortcuts"
+msgstr "KDE 단축키에 저장됨"
+
+#: hotkeys.py:650
+#, python-format
+msgid "lenslate cannot change shortcuts on %s itself"
+msgstr "lenslate는 %s의 단축키를 직접 바꿀 수 없습니다"
+
+#: hotkeys.py:662
+#, python-format
+msgid "saved in %s"
+msgstr "%s에 저장됨"
+
+#: names.py:350
+#, python-format
+msgid "game %s: %d text runs, %d candidates (seen %d+ times), speaker ids: %s"
+msgstr "게임 %s: 텍스트 %d개, 후보 %d개(%d회 이상 나옴), 화자 ID: %s"
 
 #: i18n.py:EXTRA
 msgid "Spanish"
@@ -3619,10 +4311,6 @@ msgstr "모델 실행기"
 #: config.py:translator.llm_backend
 msgid "What runs the language model. builtin = lenslate's own runner (llama.cpp, downloaded by lenslate; nothing else to install). ollama = an Ollama server you installed yourself. auto = the built-in runner when the model is downloaded in lenslate, otherwise Ollama."
 msgstr "언어 모델을 실행하는 것. builtin = lenslate 내장 실행기(llama.cpp, lenslate가 다운로드함; 따로 설치할 것 없음). ollama = 직접 설치한 Ollama 서버. auto = lenslate에서 다운로드한 모델이면 내장 실행기, 아니면 Ollama."
-
-#: config.py:translator.device
-msgid "Runs on"
-msgstr "실행 위치"
 
 #: config.py:translator.device
 msgid "Where the language model runs. gpu = the graphics card (fastest with a graphics card of its own: PLaMo 0.8B 0.06 s a line on an RTX 4060, 0.24 s on a GTX 1050). cpu = the processor and normal memory, leaving the graphics card to the game (0.4-0.6 s a line on a 6-core processor for PLaMo 0.8B, about twice that for Gemma). auto = the graphics card when the PC has one of its own, otherwise the processor: integrated graphics were 5x slower than the processor in tests."
@@ -4000,10 +4688,6 @@ msgstr "quickmt 일본어 → 영어"
 msgid "Small translation model on the processor. Fast (~25 ms a line), literal, no GPU memory. Good for menus, weaker on casual dialogue. Installed when Japanese is one of your languages."
 msgstr "프로세서에서 실행되는 작은 번역 모델입니다. 빠르고(줄당 약 25ms) 직역에 가까우며 GPU 메모리를 쓰지 않습니다. 메뉴에는 좋지만 일상 대사에는 약합니다. 일본어를 고르면 설치됩니다."
 
-#: models.py:quickmt-ja-en
-msgid "Japanese → English"
-msgstr "일본어 → 영어"
-
 #: models.py:quickmt-zh-en
 msgid "quickmt Chinese → English"
 msgstr "quickmt 중국어 → 영어"
@@ -4155,10 +4839,6 @@ msgstr "Sugoi v4 일본어 → 영어"
 #: models.py:sugoi-v4-ja-en
 msgid "Translation model trained on visual novels, on the processor (~50 ms a line), no GPU memory. Best CPU choice for dialogue, including adult content; poor on menus (turns labels into sentences)."
 msgstr "비주얼 노벨로 학습한 번역 모델입니다. 프로세서에서 실행되며(줄당 약 50ms) GPU 메모리를 쓰지 않습니다. 성인용 내용을 포함한 대사에는 프로세서용 모델 중 가장 좋지만, 메뉴에는 약합니다(라벨을 문장으로 바꿈)."
-
-#: models.py:sugoi-v4-ja-en
-msgid "NTT non-commercial"
-msgstr "NTT 비상업용"
 
 #: models.py:sugoi-v4-ja-en
 msgid "Japanese → English (dialogue)"

@@ -1068,7 +1068,7 @@ class Panel(QMainWindow):
             self.say(_("Saved. lenslate uses your wording for this line from now on."))
             self.lines = [dict(ln, tr=tr) if ln.get("orig") == orig else ln for ln in self.lines]
             return True
-        self.say(_("Could not save the correction: %s") % (r or _("lenslate is not running.")), kind="error")
+        self.say(_("Could not save the correction: %s") % (_(r.removeprefix("error: ")) if r else _("lenslate is not running.")), kind="error")
         return False
 
     def report(self, line=None):
@@ -1105,7 +1105,7 @@ class Panel(QMainWindow):
         elif r.startswith("error: nothing is translated"):
             self.say(_("Nothing is translated on screen yet."), kind="error")
         else:
-            self.say(_("The report could not be saved: %s") % r, kind="error")
+            self.say(_("The report could not be saved: %s") % _(r.removeprefix("error: ")), kind="error")
 
     def _reported(self, r):
         folder = (r or "").removeprefix("saved: ")

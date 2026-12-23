@@ -20,6 +20,7 @@ import time
 import config as cfgmod
 import names as nm
 import rpgm
+from i18n import later, reason
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MARK = ".lenslate-hook"     # in the game folder: which hook is installed (a launcher can start the server for it)
@@ -103,7 +104,7 @@ def _unity_state(folder):
     try:
         st["missing"] = unityloader.needed(folder)
     except RuntimeError as e:
-        st["missing"], st["problem"] = [], str(e)
+        st["missing"], st["problem"] = [], reason(e)      # (shown in the window)
     return st
 
 
@@ -134,7 +135,7 @@ def _with_plugin(text):
     """plugins.js with our entry as the last one of the $plugins array (it must load after every other plugin)."""
     i = text.rstrip().rfind("];")
     if i < 0:
-        raise RuntimeError("js/plugins.js has an unexpected format; not changed")
+        raise RuntimeError(later("js/plugins.js has an unexpected format; not changed"))
     head = text[:i].rstrip()
     sep = "," if head.endswith("}") else ""
     return head + sep + "\n" + PLUGIN_LINE + "\n" + text[i:]
@@ -300,7 +301,7 @@ def _remove_unity(folder):
 def _renpy_game_dir(folder):
     d = os.path.join(folder, "game")
     if not os.path.isdir(d):
-        raise RuntimeError("no game/ folder in this Ren'Py game")
+        raise RuntimeError(later("no game/ folder in this Ren'Py game"))
     return d
 
 
@@ -332,7 +333,8 @@ def install(folder):
     elif eng == "renpy":
         _install_renpy(folder, game)
     else:
-        raise RuntimeError("no hook for this game yet (engine: %s). Use the screen overlay (lenslate select)." % (eng or "unknown"))
+        raise RuntimeError(later("no game plugin for this game yet (engine: %s). Use the screen overlay (lenslate select).",
+                                 eng or later("unknown")))
     _mark(folder, {"engine": eng, "game": game, "installed": time.strftime("%Y-%m-%d %H:%M")})
     return eng, game
 
@@ -359,7 +361,8 @@ def pretranslate(folder, progress=print, stop=lambda: False):
     folder = os.path.abspath(os.path.expanduser(folder))
     eng, game = detect(folder), game_id(folder)
     if eng not in ("rpgm-mv", "rpgm-mz"):
-        raise RuntimeError("pre-translation is available for RPG Maker MV/MZ games (this one: %s)" % (eng or "unknown"))
+        raise RuntimeError(later("pre-translation is available for RPG Maker MV/MZ games (this one: %s)",
+                                 eng or later("unknown")))
     items = rpgm.extract(folder)
     keys, seen = [], set()
     for kind, raw in items:
@@ -376,8 +379,8 @@ def pretranslate(folder, progress=print, stop=lambda: False):
         return 0, 0
     todo = [k for k in keys if t.get(k) is None]
     t.dialogue = []     # looking up what is done already "showed" those lines, the last of the game included
-    progress("%s (%s): %d texts, %d already translated, %d to do with %s"
-             % (game, eng, len(keys), len(keys) - len(todo), len(todo), t.label()))
+    progress(later("%s (%s): %d texts, %d already translated, %d to do with %s",
+                   game, eng, len(keys), len(keys) - len(todo), len(todo), t.label()))
     t0, done, failed, last_save = time.time(), 0, 0, time.time()
     batch = 16 if t.kind in ("mt", "sugoi") else 1
     for i in range(0, len(todo), batch):
@@ -401,7 +404,7 @@ def pretranslate(folder, progress=print, stop=lambda: False):
     t.stop()
     import llm
     llm.RUNNER.stop()
-    progress("\ndone: %d translated, %d failed, %.0f s" % (done, failed, time.time() - t0))
+    progress(later("\n%s", later("done: %d translated, %d failed, %.0f s", done, failed, time.time() - t0)))
     return done, failed
 
 

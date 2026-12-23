@@ -23,6 +23,7 @@ import zipfile
 
 import config as cfgmod
 import plat
+from i18n import later
 
 GH = "https://github.com/"
 PACKAGES = {
@@ -92,12 +93,12 @@ def needed(folder):
     """Package names to install (empty: nothing missing). Raises RuntimeError when it cannot be done."""
     st = state(folder)
     if st["flavor"] is None:
-        raise RuntimeError("this does not look like a Unity game (no <Game>_Data folder)")
+        raise RuntimeError(later("this does not look like a Unity game (no <Game>_Data folder)"))
     out = []
     if st["bepinex"] is None:
         if st["flavor"] == "il2cpp":
             if st["arch"] != "x64":
-                raise RuntimeError("32-bit IL2CPP Unity games are not supported by BepInEx 6 builds yet")
+                raise RuntimeError(later("32-bit IL2CPP Unity games are not supported by BepInEx 6 builds yet"))
             out.append("bepinex6-il2cpp-x64")
         else:
             out.append("bepinex5-%s" % (st["arch"] or "x64"))
@@ -123,7 +124,7 @@ def _fetch(name, progress):
             f.write(b)
     if _sha(dest + ".part") != sha:
         os.remove(dest + ".part")
-        raise RuntimeError("download of %s did not match its checksum; nothing was installed" % name)
+        raise RuntimeError(later("download of %s did not match its checksum; nothing was installed", name))
     plat.replace(dest + ".part", dest)
     return dest
 

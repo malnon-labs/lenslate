@@ -22,7 +22,7 @@ import time
 import numpy as np
 
 import config as cfgmod
-from i18n import _
+from i18n import _, later
 import ocrgpu
 import plat
 import seeds
@@ -107,7 +107,7 @@ class HelperClient:
             self.stop()      # it exited: reap it
         wait = self.retry_at - time.time()
         if wait > 0:
-            raise RuntimeError("%s helper crashed; trying again in %d s" % (self.NAME, math.ceil(wait)))
+            raise RuntimeError(later("%s helper crashed; trying again in %d s", self.NAME, math.ceil(wait)))
         self.started_env = self._env()
         proc = subprocess.Popen(self.cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                 env=self._launch_env(self.started_env),
@@ -129,7 +129,7 @@ class HelperClient:
             ln = self._next_line(self.START_TIMEOUT)
             if ln is None:
                 self._crashed()
-                raise RuntimeError(self.NAME + " helper failed to start")
+                raise RuntimeError(later("%s helper failed to start", self.NAME))
             try:
                 if json.loads(ln).get("ready"):
                     return
@@ -142,8 +142,8 @@ class HelperClient:
             return self.lines.get(timeout=timeout)
         except queue.Empty:
             self.stop()
-            raise RuntimeError("%s helper did not answer within %d s (stopped; it starts again on the next request)"
-                               % (self.NAME, timeout)) from None
+            raise RuntimeError(later("%s helper did not answer within %d s (stopped; it starts again on the next request)",
+                                     self.NAME, timeout)) from None
 
     def _crashed(self):
         self.stop()
@@ -231,10 +231,10 @@ class HelperClient:
                             break                        # (an answer without "id" = an older helper: take it)
                 except (BrokenPipeError, OSError, AttributeError):   # (AttributeError: stop() took self.proc away)
                     if self.epoch != epoch:              # stop() was called while this request ran: no restart
-                        raise RuntimeError(self.NAME + " helper was stopped") from None
+                        raise RuntimeError(later("%s helper was stopped", self.NAME)) from None
                     self._crashed()
                     if attempt:
-                        raise RuntimeError(self.NAME + " helper keeps dying") from None
+                        raise RuntimeError(later("%s helper keeps dying", self.NAME)) from None
                     self.retry_at = 0.0                  # the first restart is immediate (the helper may just be old)
                     continue
                 self.fails = 0
@@ -1174,7 +1174,7 @@ def plamo_messages(lang, text, names, context=()):
     history"), the text alone as the last user message."""
     target = PLAMO_TARGETS.get(langs.target_code(lang))
     if target is None:
-        raise RuntimeError("PLaMo 3 Translate cannot translate into %s: choose another language model" % lang)
+        raise RuntimeError(later("PLaMo 3 Translate cannot translate into %s: choose another language model", later(lang)))
     head = ["[plamo-translate]", "target_lang=" + target]
     src = src_lang(text)
     if src in PLAMO_TARGETS and src != "zh":          # Chinese: left to the model (Simplified and Traditional are separate codes)
@@ -1964,7 +1964,7 @@ class Translator:
         trimmed; the overlay shows it the next time the line appears."""
         tr = (tr or "").strip()
         if not tr:
-            raise ValueError("a correction cannot be empty")
+            raise ValueError(later("a correction cannot be empty"))
         cache, key = self._cache(), self._key(text)
         cache.put(key, tr)
         cache.mark_fixed(key)
@@ -2038,7 +2038,7 @@ class Translator:
                         continue   # no CPU model for this pair (the online fallback may still take it)
                     gone = [h for h in hops if not self._client(h).available()]
                     if gone:   # not downloaded: say so (instead of "MT helper failed to start" on every refresh)
-                        error = RuntimeError("%s is not downloaded (lenslate models get %s)" % (gone[0], gone[0]))
+                        error = RuntimeError(later("%s is not downloaded (lenslate models get %s)", gone[0], gone[0]))
                         continue
                     # a line inside “ ” goes to the models without them (quickmt zh -> en added '"I" "' to such
                     # lines); they are put back around the translation

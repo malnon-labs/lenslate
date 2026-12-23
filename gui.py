@@ -166,9 +166,9 @@ class Job(QThread):
 
     def run(self):
         try:
-            self.finished_ok.emit(self.fn(lambda d, t, s="": self.progress.emit(float(d), float(t), str(s))))
+            self.finished_ok.emit(self.fn(lambda d, t, s="": self.progress.emit(float(d), float(t), i18n.shown_text(s))))
         except Exception as e:  # noqa: BLE001 - shown to the user
-            self.failed.emit(str(e))
+            self.failed.emit(i18n.shown_text(e))
 
 
 # ------------------------------------------------------------------------------------------------ messages
@@ -366,7 +366,7 @@ def setting_widget(key, flt, on_error):
     help_text = "%s: %s" % (_(s.label), _(s.help))
     if cfgmod.overridden(key):
         w.setEnabled(False)
-        help_text += " (Locked: set by the environment variable %s.)" % s.env
+        help_text += _(" (Locked: set by the environment variable %s.)") % s.env
     explain(w, help_text, flt)
     w.setting_key = key           # which setting it changes (a test checks every setting has one place)
     if key == "general.ui_language":
@@ -418,7 +418,7 @@ def save(key, value, on_error):
     try:
         cfgmod.set(key, value)
     except Exception as e:  # noqa: BLE001
-        on_error("Could not save %s: %s" % (key, e))
+        on_error(_("Could not save %s: %s") % (key, e))
         try:
             with open(os.path.join(cfgmod.CACHE_DIR, "gui-clicks.log"), "a", encoding="utf-8") as fh:
                 fh.write("  SAVE FAILED %s=%r: %s\n" % (key, "(hidden)" if "key" in key else value, e))
@@ -869,21 +869,21 @@ def llm_description():
     import models
     name = cfgmod.get("translator.llm_model")
     m = models.find(name)
-    what = ("gets each line with a short instruction and writes a natural translation; it keeps names right and "
-            "fixes small reading mistakes.")
     import hwcheck
+    what = _("%s gets each line with a short instruction and writes a natural translation; it keeps names right and "
+             "fixes small reading mistakes.")
     if m is None and name.lower().endswith(".gguf"):
-        return ("Your model file %s %s Its speed and memory depend on the model (Measure again shows the speed)."
-                % (os.path.basename(name), what))
+        return "%s %s" % (what % (_("Your model file %s") % os.path.basename(name)),
+                          _("Its speed and memory depend on the model (Measure again shows the speed)."))
     if m is None:
-        return ("Your Ollama model %s %s Its speed and graphics memory depend on the model (Measure again shows "
-                "the speed)." % (name, what))
+        return "%s %s" % (what % (_("Your Ollama model %s") % name),
+                          _("Its speed and graphics memory depend on the model (Measure again shows the speed)."))
     if not hwcheck.model_on_card():
-        cost = "%.1f GB of normal memory" % m.vram_gb if m.vram_gb else "normal memory"
-        return "%s on the processor %s %s." % (short_title(m.title), what, cost[0].upper() + cost[1:])
-    cost = "%.1f GB of graphics memory" % m.vram_gb if m.vram_gb else "its own memory"
-    speed = " ~0.15 s a line." if m.name == "gemma-4-e2b" else ""
-    return "%s on the graphics card %s%s %s." % (short_title(m.title), what, speed, cost[0].upper() + cost[1:])
+        cost = _("%.1f GB of normal memory.") % m.vram_gb if m.vram_gb else _("Normal memory.")
+        return "%s %s" % (what % (_("%s on the processor") % _(short_title(m.title))), cost)
+    cost = _("%.1f GB of graphics memory.") % m.vram_gb if m.vram_gb else _("Its own memory.")
+    speed = _("~0.15 s a line.") + " " if m.name == "gemma-4-e2b" else ""
+    return "%s %s%s" % (what % (_("%s on the graphics card") % _(short_title(m.title))), speed, cost)
 
 
 class CpuMeter:
@@ -909,27 +909,27 @@ class CpuMeter:
 
 class Compare(QDialog):
     """Every translation method side by side (measured numbers, docs/ROADMAP.md)."""
-    ROWS = [("Runs on", "Processor", "Processor", "Graphics card", "Internet"),
-            ("Memory", "0.5 GB RAM", "1.1 GB RAM", "1.7 GB GPU", "none"),
-            ("Download", "included", "1.1 GB", "3.1 GB", "none"),
-            ("Per new line", "~0.03 s", "~0.05-0.3 s", "~0.12-0.15 s", "~0.2-0.5 s"),
-            ("Menus / UI", "good, literal", "poor (lenslate sends menus to quickmt)", "good", "good"),
-            ("Dialogue", "weakest", "good (also adult)", "best", "good"),
-            ("Names, context, OCR typos", "no", "no", "yes", "no"),
-            ("Languages", "one model per pair", "Japanese → English", "any pair", "any pair"),
-            ("Privacy", "local", "local", "local", "text sent to the company"),
-            ("Licence", "CC-BY 4.0", "NTT non-commercial", "Gemma terms", "service terms")]
+    ROWS = [(N_("Runs on"), N_("Processor"), N_("Processor"), N_("Graphics card"), N_("Internet")),
+            (N_("Memory"), N_("0.5 GB RAM"), N_("1.1 GB RAM"), N_("1.7 GB GPU"), N_("none")),
+            (N_("Download"), N_("included"), N_("1.1 GB"), N_("3.1 GB"), N_("none")),
+            (N_("Per new line"), "~0.03 s", "~0.05-0.3 s", "~0.12-0.15 s", "~0.2-0.5 s"),
+            (N_("Menus / UI"), N_("good, literal"), N_("poor (lenslate sends menus to quickmt)"), N_("good"), N_("good")),
+            (N_("Dialogue"), N_("weakest"), N_("good (also adult)"), N_("best"), N_("good")),
+            (N_("Names, context, OCR typos"), N_("no"), N_("no"), N_("yes"), N_("no")),
+            (N_("Languages"), N_("one model per pair"), N_("Japanese → English"), N_("any pair"), N_("any pair")),
+            (N_("Privacy"), N_("local"), N_("local"), N_("local"), N_("text sent to the company")),
+            (N_("Licence"), "CC-BY 4.0", N_("NTT non-commercial"), N_("Gemma terms"), N_("service terms"))]
 
     def __init__(self, parent):
         super().__init__(parent)
         self.setWindowTitle(_("Compare translation methods"))
         self.resize(940, 380)
         t = QTableWidget(len(self.ROWS), 4)
-        t.setHorizontalHeaderLabels(["quickmt", "Sugoi", "Gemma 4 E2B", "Online (Google…)"])
-        t.setVerticalHeaderLabels([r[0] for r in self.ROWS])
+        t.setHorizontalHeaderLabels(["quickmt", "Sugoi", "Gemma 4 E2B", _("Online (Google…)")])
+        t.setVerticalHeaderLabels([_(r[0]) for r in self.ROWS])
         for i, r in enumerate(self.ROWS):
             for j, v in enumerate(r[1:]):
-                t.setItem(i, j, QTableWidgetItem(v))
+                t.setItem(i, j, QTableWidgetItem(_(v)))
         t.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         t.setEditTriggers(QTableWidget.NoEditTriggers)
         QVBoxLayout(self).addWidget(t)
@@ -1298,7 +1298,7 @@ class Window(QWidget):
                 appmenu.install()
                 self.say(_("lenslate is in the app menu now."))
         except (OSError, RuntimeError) as e:
-            self.error(_("Could not change the app menu entry: %s") % e)
+            self.error(_("Could not change the app menu entry: %s") % i18n.shown_text(e))
         self.rebuild_pages()
 
     # the tool windows (docs/SPEC-0.6-settings.md chunk 3): (key, title, about, builder method), opened from the main window's menus
@@ -2115,12 +2115,12 @@ class Window(QWidget):
             seg = FlowLayout(hspacing=0, vspacing=6)
             for b in buttons:
                 seg.addWidget(b)
-            texts = [titled("Reading mode" if key == "ocr.reading" else title, now_label, now)]
+            texts = [titled(_("Reading mode") if key == "ocr.reading" else title, now_label, now)]
             if key == "ocr.reading":
                 g = cfgmod.get("ocr.gpu")
                 g = "off" if g == "reader" else g      # (reader-only is an Advanced setting: reads like CPU here)
                 sw, gtext, glabel = segment("ocr.gpu", where[2], g, short={"off": "CPU", "all": "GPU"})
-                texts.append(titled("Runs on", "%s (%s)" % (glabel, "GPU" if g == "all" else "CPU"), gtext))
+                texts.append(titled(_("Runs on"), "%s (%s)" % (glabel, "GPU" if g == "all" else "CPU"), gtext))
                 holder = QWidget()
                 holder.setLayout(seg)
                 swl = QHBoxLayout()
@@ -2274,7 +2274,7 @@ class Window(QWidget):
         hw = bench.hardware()
         g = hwcheck.best_gpu()
         rl.addWidget(set_role(QLabel(_("Your PC")), "section"))
-        rl.addWidget(explain(hint(_("%s<br>%s") % (hw["cpu"], (_("%s, %.0f GB") % (g["name"], g["vram_mb"] / 1024))
+        rl.addWidget(explain(hint(_("%s<br>%s") % (_(hw["cpu"]), (_("%s, %.0f GB") % (g["name"], g["vram_mb"] / 1024))
                                                  if g and g["dedicated"] else (_("integrated %s graphics") % g["vendor"])
                                                  if g else _("no graphics card found"))),
                              "The processor and graphics card lenslate found. Live graphics-card usage below needs "
@@ -2650,7 +2650,7 @@ class Window(QWidget):
         fb_text.setWordWrap(True)     # (a checkbox's own text cannot wrap and kept the page wide)
         for w_ in (fb, fb_text):
             explain(w_, cfgmod.BY_KEY["translator.online_fallback"].help if current != "online" else
-                    "Online already translates every line.", f)
+                    N_("Online already translates every line."), f)
         fb_text.mousePressEvent = lambda _e: fb.isEnabled() and fb.toggle()
         fbr = QHBoxLayout()
         fbr.setSpacing(8)
@@ -2681,9 +2681,9 @@ class Window(QWidget):
         el.addWidget(service)
         el.addWidget(self.deepl_row)
         if current == "llm":
-            el.addWidget(self._wrap(small_form([("Model", self.llm_combo),
+            el.addWidget(self._wrap(small_form([(N_("Model"), self.llm_combo),
                                                 ("Runs on", setting_widget("translator.device", f, self.error)),
-                                                ("Runner", setting_widget("translator.llm_backend", f, self.error)),
+                                                (N_("Runner"), setting_widget("translator.llm_backend", f, self.error)),
                                                 ("Show translation as it is written",
                                                  setting_widget("translator.stream", f, self.error))])))
         # always there, so it can be found; greyed out with a translator that takes no context
@@ -2754,7 +2754,7 @@ class Window(QWidget):
         place.addWidget(self.download_place, 1)
         place.addWidget(folder, 0, Qt.AlignTop)
         filters, self.download_show = self._show_row(
-            (("all", N_("All")), ("installed", N_("Installed")), ("needed", N_("Needed by your settings"))),
+            (("all", pgettext("downloads", "All")), ("installed", N_("Installed")), ("needed", N_("Needed by your settings"))),
             getattr(self, "download_filter", "all"), self._filter_downloads)
         self.download_all = explain(set_role(QPushButton(), "download"), "Download everything your settings need and this PC "
                                     "does not have yet.", self.flt)
@@ -2993,14 +2993,14 @@ class Window(QWidget):
 
     def _load_pack(self):
         import models
-        path, _f = QFileDialog.getOpenFileName(self._host(), "Load offline pack", os.path.expanduser("~/Downloads"),
-                                               "lenslate offline pack (*.tar);;All files (*)")
+        path, _f = QFileDialog.getOpenFileName(self._host(), _("Load offline pack"), os.path.expanduser("~/Downloads"),
+                                               _("lenslate offline pack (*.tar);;All files (*)"))
         if not path:
             return
         try:
             names = sorted(models.read_pack(path)["models"])
         except RuntimeError as e:
-            self.error(str(e))
+            self.error(i18n.shown_text(e))
             return
         job = self.start_job(Job(lambda progress: models.import_pack(path, progress)), "pack")
         bar = self.pack_bar
@@ -3340,7 +3340,7 @@ class Window(QWidget):
                     "There is no game plugin for this engine: use the boxes on the screen instead.")))
             u = st.get("unity")
             if u and u.get("problem"):
-                lines.append(u["problem"])
+                lines.append(i18n.shown_text(u["problem"]))
             elif u and u["missing"] and not st["installed"]:
                 lines.append(_("Install also downloads %s (about %.0f MB).") % (
                     " + ".join("BepInEx" if m.startswith("bepinex") else "XUnity.AutoTranslator" for m in u["missing"]),
@@ -3396,17 +3396,17 @@ class Window(QWidget):
                 return _("The game plugin is removed and the original files are back.")
             if what == "pretranslate":
                 def p(*a, **_k):
-                    text = " ".join(str(x) for x in a).strip()
+                    text = " ".join(str(x) for x in a).strip()        # (English: the numbers are read from it)
                     m = re.search(r"(\d+) / (\d+)", text)
                     if m:
                         progress(int(m.group(1)), int(m.group(2)), text)
                     else:
-                        log.append(text)
+                        log.append(" ".join(i18n.shown_text(x) for x in a).strip())
                 done, failed = hooks.pretranslate(d, p, stop=lambda: gs["stop"])
                 return "\n".join(log + [(_("Stopped: %d translated, %d failed. The next run goes on from there.") if gs["stop"]
                                          else _("Done: %d translated, %d failed.")) % (done, failed)])
             game, found, _ids = nm.scan(d, cfgmod.get("translator.llm_model"), cfgmod.get("translator.ollama_url"),
-                                        log=lambda s: log.append(s))
+                                        log=lambda s: log.append(i18n.shown_text(s)))
             added = nm.append_entries(game, found, " from game files")
             good = ["%s = %s" % (jp, en) for jp, en in added if en != "-"]
             return "\n".join(log + [_("Names suggested: %s") % (", ".join(good) or _("none")),
@@ -3680,7 +3680,7 @@ class Window(QWidget):
         for pair in self.preview_pairs:
             row = QHBoxLayout()
             row.setContentsMargins(0, 0, 0, 0)
-            for path, what in zip(pair, (_("Original"), _("Translated"))):
+            for path, what in zip(pair, (pgettext("picture", "Original"), _("Translated"))):
                 pic = QPixmap(path)
                 b = QToolButton()
                 b.setAutoRaise(True)
@@ -3789,7 +3789,7 @@ class Window(QWidget):
         self.fix_file.currentIndexChanged.connect(lambda _i: self.load_fixes())
         self.fix_filter = getattr(self, "fix_filter", "all")
         show, self.fix_show = self._show_row(
-            (("all", N_("All")), ("mine", N_("My corrections")), ("machine", N_("Machine"))), self.fix_filter,
+            (("all", pgettext("saved translations", "All")), ("mine", N_("My corrections")), ("machine", N_("Machine"))), self.fix_filter,
             self._filter_fixes)
         self.fix_table = QTableWidget(0, 3)
         self.fix_table.setAccessibleName(_("Saved"))
@@ -3865,7 +3865,7 @@ class Window(QWidget):
         if hasattr(self, "fix_empty"):
             theme.shown(self.fix_empty, not files)
         for fn in files:
-            tag = fn[len(stem):-5].lstrip("-") or "qwen3-vl 4B (first default)"
+            tag = fn[len(stem):-5].lstrip("-") or _("%s (first default)") % "qwen3-vl 4B"
             tag = {"mt": _("Lightest (quickmt)"), "sugoi": _("Visual novel (quickmt + Sugoi)")}.get(tag, re.sub(r"_", "-", tag))
             self.fix_file.addItem(tag, os.path.join(folder, fn))
         i = self.fix_file.findData(current)

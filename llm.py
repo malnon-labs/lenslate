@@ -22,6 +22,7 @@ import urllib.request
 
 import config as cfgmod
 import plat
+from i18n import later
 
 LLAMA_BUILD = "b12110"   # pinned: the version lenslate was tested with
 RELEASE = "https://github.com/ggml-org/llama.cpp/releases/download/%s/llama-%s-bin-%s" + (".zip" if plat.WIN else ".tar.gz")
@@ -75,7 +76,7 @@ def swap_in(new, folder):
             os.rename(folder, old)
     except OSError as e:
         shutil.rmtree(new, ignore_errors=True)
-        raise RuntimeError("the model runner is in use: quit lenslate and try again (%s)" % e) from e
+        raise RuntimeError(later("the model runner is in use: quit lenslate and try again (%s)", e)) from e
     try:
         plat.replace(new, folder)
     except OSError:
@@ -107,7 +108,7 @@ def install_runtime(progress=None, flavor=None):
             progress(done, total, "llama.cpp %s (%s)" % (LLAMA_BUILD, flavor))
     if total and done != total:
         shutil.rmtree(tmp, ignore_errors=True)
-        raise RuntimeError("llama.cpp download incomplete (%d of %d bytes); try again" % (done, total))
+        raise RuntimeError(later("llama.cpp download incomplete (%d of %d bytes); try again", done, total))
     want = RELEASE_SHA256.get(flavor)
     if want:
         import hashlib
@@ -117,8 +118,8 @@ def install_runtime(progress=None, flavor=None):
                 h.update(chunk)
         if h.hexdigest() != want:
             shutil.rmtree(tmp, ignore_errors=True)
-            raise RuntimeError("llama.cpp %s: the downloaded file is not the one lenslate was tested with "
-                               "(checksum differs); nothing was installed" % LLAMA_BUILD)
+            raise RuntimeError(later("llama.cpp %s: the downloaded file is not the one lenslate was tested with "
+                                     "(checksum differs); nothing was installed", LLAMA_BUILD))
     if plat.WIN:
         import zipfile
         with zipfile.ZipFile(archive) as z:       # (extractall drops drive letters and ..)
@@ -131,8 +132,8 @@ def install_runtime(progress=None, flavor=None):
         json.dump({"build": LLAMA_BUILD, "flavor": flavor}, f)
     swap_in(tmp, RUNTIME_DIR)
     if not server_binary():
-        raise RuntimeError("llama-server not found in the downloaded build")
-    progress(1, 1, "done")
+        raise RuntimeError(later("llama-server not found in the downloaded build"))
+    progress(1, 1, later("done"))
     return flavor
 
 
@@ -158,7 +159,7 @@ def resolve(model):
         if m.ollama and pref != "builtin":
             return "ollama", m.ollama
         if pref == "builtin" or not m.ollama:
-            raise RuntimeError("%s is not downloaded yet (lenslate models get %s)" % (m.title, m.name))
+            raise RuntimeError(later("%s is not downloaded yet (lenslate models get %s)", later(m.title), m.name))
     if model.lower().endswith(".gguf") and os.path.isfile(os.path.expanduser(model)):
         return "builtin", os.path.expanduser(model)
     return "ollama", model
@@ -217,8 +218,8 @@ class Runner:
     def ensure(self, gguf):
         with self.lock:
             if not port_ours(self.port):   # it would get the text from your screen
-                raise RuntimeError("another user's program holds port %d; pick another with [translator] runner_port"
-                                   % self.port)
+                raise RuntimeError(later("another user's program holds port %d; pick another with [translator] runner_port",
+                                         self.port))
             serving = self._serving()
             layers = gpu_layers()
             same = serving is not None and (serving == "?" or os.path.realpath(serving) == os.path.realpath(gguf))
@@ -231,7 +232,7 @@ class Runner:
                 self._stop_locked(force_foreign=True)
             binary = server_binary()
             if not binary:
-                raise RuntimeError("the built-in model runner is not installed (lenslate models runtime)")
+                raise RuntimeError(later("the built-in model runner is not installed (lenslate models runtime)"))
             os.makedirs(cfgmod.CACHE_DIR, exist_ok=True)
             log = open(os.path.join(cfgmod.CACHE_DIR, "llama-server.log"), "a")
             cmd = [binary, "-m", gguf, "--host", "127.0.0.1", "--port", str(self.port),
@@ -256,7 +257,7 @@ class Runner:
             self.model, self.layers = gguf, layers
             for _ in range(600):   # loading a 3 GB model onto the GPU takes a few seconds
                 if self.proc.poll() is not None:
-                    raise RuntimeError("llama-server exited (see ~/.cache/lenslate/llama-server.log)")
+                    raise RuntimeError(later("llama-server exited (see ~/.cache/lenslate/llama-server.log)"))
                 try:
                     with urllib.request.urlopen(self._url("/health"), timeout=1) as r:
                         if json.load(r).get("status") == "ok":
@@ -264,7 +265,7 @@ class Runner:
                 except (OSError, ValueError):
                     pass
                 time.sleep(0.1)
-            raise RuntimeError("llama-server did not start within 60 s")
+            raise RuntimeError(later("llama-server did not start within 60 s"))
 
     def _stop_locked(self, force_foreign=False):
         if self.proc is not None and self.proc.poll() is None:

@@ -3,6 +3,7 @@
     _("Pick area…")  ->  "Selecionar área…" when the window language is Portuguese (Brazil)
     ngettext("Saved %d correction.", "Saved %d corrections.", n) % n      a count: the language's plural forms
     pgettext("verb", "Remove")                                            the same English, another meaning
+    raise RuntimeError(later("%s is damaged", name))                      English until a window shows it: shown_text(e)
 
 Catalogs: i18n/<code>.po (gettext; template i18n/lenslate.pot). msgid is the English text exactly as written in the
 code (a template like "Hotkey: %s." is translated before it is filled in); a text missing from a catalog, or marked
@@ -241,6 +242,41 @@ def N_(text):
     return text
 
 
+class Later(str):
+    """An English text that a window can still show in its own language (made with later())."""
+
+    def __new__(cls, text, args=()):
+        args = tuple(reason(a) if isinstance(a, BaseException) else a for a in args)
+        self = super().__new__(cls, text % args if args else text)
+        self.text, self.values = text, args
+        return self
+
+    def shown(self):
+        text = _(self.text)
+        return text % tuple(a.shown() if isinstance(a, Later) else a for a in self.values) if self.values else text
+
+
+def later(text, *values):
+    """The text of an error or of a progress step: English where the command line prints it, a log keeps it or the code
+    compares it; shown_text() gives it in the window language. later("%s is damaged", name), not later("..." % name).
+
+        raise RuntimeError(later("%s is damaged", name))         str(e): English; shown_text(e): the window language
+    """
+    return Later(text, values)
+
+
+def reason(e):
+    """Why something failed, to keep or to pass on: the error's later() text as it is, else its plain text."""
+    first = e.args[0] if e.args else None
+    return first if isinstance(first, Later) else str(e)
+
+
+def shown_text(what):
+    """An error or a text as a window shows it: a later() text in the window language, anything else as it is."""
+    text = reason(what) if isinstance(what, BaseException) else what
+    return text.shown() if isinstance(text, Later) else str(text)
+
+
 def direction(code=None):
     """"rtl" for a language written right to left, else "ltr"."""
     return "rtl" if (code or language()) in RTL else "ltr"
@@ -267,11 +303,12 @@ def install_qt(app):
 
 # ------------------------------------------------------------------------------------------------- tools
 # functions whose first text argument is shown in a window (besides _ itself)
-SHOWN = {"_", "N_", "QAction", "explain", "section_label", "note", "hint", "chip", "message", "QPushButton", "QLabel", "QCheckBox",
+SHOWN = {"_", "N_", "later", "QAction", "explain", "section_label", "note", "hint", "chip", "message", "QPushButton", "QLabel", "QCheckBox",
          "QRadioButton", "setTitle", "setSubTitle", "setWindowTitle", "setText", "setPlaceholderText", "say",
          "_label", "addItem"}
 FILES = ("gui.py", "companion.py", "firstrun.py", "shortcutsdialog.py", "hwcheck.py", "lenslate.py", "config.py",
-         "bench.py", "textflow.py")
+         "bench.py", "textflow.py", "models.py", "llm.py", "ocrgpu.py", "voices.py", "dictionary.py", "online.py",
+         "unityloader.py", "hooks.py", "appmenu.py", "portalcap.py", "hotkeys.py", "names.py")
 TABLES = {"STEPS", "PLAIN"}
 # shown, but kept in tuples and dicts the extractor does not follow (language names, a suffix)
 EXTRA = ["Spanish", "Portuguese (Brazil)", "Chinese (Simplified)", "%s only", "%s (and English)", "Japanese", "Chinese", "Chinese (Simplified and Traditional)", "English", "Korean", "Russian",
@@ -375,6 +412,8 @@ def data_texts(with_refs=False):
 
 NOT_TEXT = {"warning", "success", "__other__", "__gguf__", "lenslate", "lenslate %s",
             "(described for the chosen model: llm_description)",    # markers and names, not words to translate
+            # what `lenslate voice install` prints (voices.install)
+            "Downloading Piper (MIT) from %s", "  sha256 %s", "Downloading %s%s\n  licence: %s",
             # model and licence names: the same in every language
             "CC-BY-4.0", "Apache-2.0", "Gemma 4 E2B", "Qwen3.5 4B uncensored", "PLaMo 3 Translate 0.8B",
             "PLaMo 3 Translate 2B", "Hy-MT2 1.8B", "LFM2 350M EN-JP", "Qwen3-VL 4B", "PLaMo Community License",

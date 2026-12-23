@@ -27,14 +27,15 @@ import threading
 import time
 
 import plat
+from i18n import N_, later, reason
 
-ACTIONS = [("select", "pick the area to translate"),
-           ("now", "translate the area again"),
-           ("auto", "auto refresh on / off"),
-           ("toggle", "hide / show the translations")]
+ACTIONS = [("select", N_("pick the area to translate")),
+           ("now", N_("translate the area again")),
+           ("auto", N_("auto refresh on / off")),
+           ("toggle", N_("hide / show the translations"))]
 # In the Keyboard shortcuts dialog too, without a key until the user gives it one: numbers on the boxes, then a key for
 # what to do with that line.
-OPTIONAL = [("actions", "number the boxes, then O, R, C or E for one line")]
+OPTIONAL = [("actions", N_("number the boxes, then O, R, C or E for one line"))]
 ALL = ACTIONS + OPTIONAL
 # Optional extra commands (never installed by default and never written by `install` / `set`): `lenslate hotkeys extra`
 # prints the lines for them. Their suggested keys are not checked against the desktop's own shortcuts.
@@ -205,7 +206,7 @@ def parse(text):
     """"Ctrl+Alt+Z" / "<Primary><Alt>z" / "ctrl+alt+f9" -> (("Ctrl", "Alt"), "Z"). Raises ValueError."""
     t = (text or "").strip()
     if not t:
-        raise ValueError("empty shortcut")
+        raise ValueError(later("empty shortcut"))
     if t.startswith("<"):
         parts = [p for p in t.replace(">", ">\x00").split("\x00") if p]
         mods_raw, key = [p.strip("<>") for p in parts[:-1]], parts[-1]
@@ -218,7 +219,7 @@ def parse(text):
     for m in mods_raw:
         name = _MOD_ALIASES.get(m.strip().lower())
         if name is None:
-            raise ValueError("unknown modifier %r in %r" % (m, text))
+            raise ValueError(later("unknown modifier %r in %r", m, text))
         if name not in mods:
             mods.append(name)
     key = key.strip()
@@ -229,7 +230,7 @@ def parse(text):
     elif len(key) == 1:
         key = key.upper()
     else:
-        raise ValueError("unknown key %r in %r" % (key, text))
+        raise ValueError(later("unknown key %r in %r", key, text))
     return tuple(m for m in MODS if m in mods), key
 
 
@@ -248,9 +249,9 @@ def usable(text):
     try:
         mods, key = parse(text)
     except ValueError as e:
-        return str(e)
+        return reason(e)
     if not (set(mods) & {"Ctrl", "Alt", "Super"}) and not key.startswith("F"):
-        return "needs Ctrl, Alt or Super (a key alone would fire while you type)"
+        return later("needs Ctrl, Alt or Super (a key alone would fire while you type)")
     return None
 
 
@@ -362,8 +363,8 @@ def check_store(spec, gs=_gs):
         except RuntimeError:
             pass
     if back != token:
-        raise RuntimeError("the shortcut settings read back differently from what was written (is XDG_CONFIG_HOME "
-                           "different from the desktop's?); nothing was changed")
+        raise RuntimeError(later("the shortcut settings read back differently from what was written (is XDG_CONFIG_HOME "
+                                 "different from the desktop's?); nothing was changed"))
 
 
 def _write_entry(spec, ids, action, what, cmd, binding, gs):
@@ -534,13 +535,13 @@ def conflicts(desk, keys, gs=_gs, bus=_bus):
             continue
         n = normal(k)
         if n in seen:
-            out[a] = "also given to \"%s\"" % dict(ALL)[seen[n]]
+            out[a] = later("also given to \"%s\"", later(dict(ALL)[seen[n]]))
         seen.setdefault(n, a)
     if desk == "windows":
         have = set(_win_keys().values())        # (held by lenslate itself: Windows calls those taken too)
         for a, k in keys.items():
             if k and a not in out and normal(k) not in have and not _win_free(normal(k)):
-                out[a] = "another program"
+                out[a] = later("another program")
     if desk == "kde":
         ours = {f for fs in KDE_FILES.values() for f in fs}
         for a, k in keys.items():
@@ -607,19 +608,26 @@ def _kde_desktop_file(action, f, cmd, real=True):
         subprocess.run(["kbuildsycoca6"], capture_output=True, timeout=60)
 
 
+def _listed(texts, between=", "):
+    """Several later() texts as one."""
+    return later(between.join(["%s"] * len(texts)), *texts)
+
+
 def apply(desk, keys, gs=_gs, bus=_bus, cmd=None):
     """Set lenslate's keys on the desktop: keys = {action: "Ctrl+Alt+Z" or "" (no key)}. Checks first; nothing is
     changed when a key is unusable or taken (RuntimeError says which). Returns a short report."""
     bad = conflicts(desk, keys, gs, bus)
     if bad:
-        raise RuntimeError("; ".join("%s: %s is %s" % (dict(ALL)[a], keys[a], w if is_reason(w) else "already used by " + w) for a, w in bad.items()))
+        raise RuntimeError(_listed([later("%s: %s %s", later(dict(ALL)[a]), keys[a], w) if is_reason(w) else
+                                    later("%s: %s is already used by %s", later(dict(ALL)[a]), keys[a], w)
+                                    for a, w in bad.items()], "; "))
     if desk == "windows":
         want = dict(_win_keys(), **{a: normal(k) if k else None for a, k in keys.items()})
         os.makedirs(os.path.dirname(WIN_FILE), exist_ok=True)
         with open(WIN_FILE + ".tmp", "w", encoding="utf-8") as f:
             json.dump(want, f, indent=1)
         plat.replace(WIN_FILE + ".tmp", WIN_FILE)
-        return "lenslate uses the new keys at once"
+        return later("lenslate uses the new keys at once")
     cmd = cmd or command()
     if desk == "kde":
         for a, _w in ALL:
@@ -636,10 +644,10 @@ def apply(desk, keys, gs=_gs, bus=_bus, cmd=None):
         got = current(desk, gs, bus) or {}
         wrong = [a for a in keys if keys[a] and got.get(a) != normal(keys[a])]
         if wrong:
-            raise RuntimeError("KDE did not take the new key for: %s" % ", ".join(dict(ALL)[a] for a in wrong))
-        return "saved in KDE's shortcuts"
+            raise RuntimeError(later("KDE did not take the new key for: %s", _listed([later(dict(ALL)[a]) for a in wrong])))
+        return later("saved in KDE's shortcuts")
     if desk not in GS:
-        raise RuntimeError("lenslate cannot change shortcuts on %s itself" % NAMES.get(desk, desk))
+        raise RuntimeError(later("lenslate cannot change shortcuts on %s itself", NAMES.get(desk, desk)))
     spec = GS[desk]
     check_store(spec, gs)
     have = current(desk, gs) or {}
@@ -651,7 +659,7 @@ def apply(desk, keys, gs=_gs, bus=_bus, cmd=None):
             continue
         _write_entry(spec, ids, a, what, cmd, gtk_key(*parse(want[a])), gs)
     gs("set", spec["schema"], spec["list"], str(ids))
-    return "saved in %s" % spec["where"]
+    return later("saved in %s", spec["where"])
 
 
 # ------------------------------------------------------------------------------------------------ Windows

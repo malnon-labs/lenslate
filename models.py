@@ -18,6 +18,7 @@ import urllib.request
 
 import config as cfgmod
 import plat
+from i18n import later
 
 HF = "https://huggingface.co"
 UA = {"User-Agent": "lenslate-model-downloader"}
@@ -306,7 +307,7 @@ def _download(url, dest, progress, done_before, total, size=0, sha=None):
         plat.lock(lock, wait=False)
     except OSError:
         lock.close()
-        raise RuntimeError("%s is already being downloaded (by another lenslate window)" % os.path.basename(dest))
+        raise RuntimeError(later("%s is already being downloaded (by another lenslate window)", os.path.basename(dest)))
     try:
         return _download_locked(url, dest, progress, done_before, total, size, sha)
     finally:
@@ -328,14 +329,14 @@ def _download_locked(url, dest, progress, done_before, total, size, sha):
     if size and have != size:
         if have > size:   # not resumable: start over next time
             os.remove(part)
-        raise RuntimeError("%s: download incomplete (%d of %d bytes); try again to resume"
-                           % (os.path.basename(dest), have, size))
+        raise RuntimeError(later("%s: download incomplete (%d of %d bytes); try again to resume",
+                                 os.path.basename(dest), have, size))
     if sha:
-        progress(done_before + have, total, "checking " + os.path.basename(dest))
+        progress(done_before + have, total, later("checking %s", os.path.basename(dest)))
         if _sha256(part) != sha:
             os.remove(part)
-            raise RuntimeError("%s: the downloaded file is damaged (checksum differs); try again"
-                               % os.path.basename(dest))
+            raise RuntimeError(later("%s: the downloaded file is damaged (checksum differs); try again",
+                                     os.path.basename(dest)))
     plat.replace(part, dest)
     return have
 
@@ -395,12 +396,12 @@ def download(name, progress=None):
     progress = progress or (lambda *a: None)
     builtin = m.kind == "llm" and m.gguf and cfgmod.get("translator.llm_backend") != "ollama"
     if (m.gguf_installed() if builtin else m.installed()):
-        progress(1, 1, "already installed")
+        progress(1, 1, later("already installed"))
         return m
     if m.kind == "llm":
         if cfgmod.get("translator.llm_backend") == "ollama" or not m.gguf:
             if not ollama_running():
-                raise RuntimeError("Ollama is not running (needed for %s)." % m.title)
+                raise RuntimeError(later("Ollama is not running (needed for %s).", later(m.title)))
             ollama_pull(m.ollama, progress)
             _OLLAMA.clear()
             return m
@@ -420,7 +421,7 @@ def download(name, progress=None):
         done += sizes.get(f, 0)
     with open(os.path.join(m.path, ".complete"), "w") as f:
         f.write(json.dumps({"repo": m.repo, "revision": revision(m.repo), "files": m.files}))
-    progress(total, total, "done")
+    progress(total, total, later("done"))
     return m
 
 
@@ -474,9 +475,9 @@ def read_pack(path):
             f = tar.extractfile(PACK_MANIFEST)
             manifest = json.load(f)
     except (OSError, KeyError, ValueError, tarfile.TarError) as e:
-        raise RuntimeError("%s is not a lenslate offline pack (%s)" % (os.path.basename(path), e)) from None
+        raise RuntimeError(later("%s is not a lenslate offline pack (%s)", os.path.basename(path), e)) from None
     if manifest.get("format") != 1:
-        raise RuntimeError("this offline pack is from a newer lenslate (format %r)" % manifest.get("format"))
+        raise RuntimeError(later("this offline pack is from a newer lenslate (format %r)", manifest.get("format")))
     return manifest
 
 
@@ -489,12 +490,12 @@ def import_pack(path, progress=None, only_missing=True):
     for n, info in manifest["models"].items():
         m = BY_NAME.get(n)
         if m is None or m.kind not in ("mt", "sugoi"):
-            raise RuntimeError("the pack holds %r, which is not one of lenslate's processor translators" % n)
+            raise RuntimeError(later("the pack holds %r, which is not one of lenslate's processor translators", n))
         if info.get("repo") != m.repo or info.get("revision") != revision(m.repo):
-            raise RuntimeError("the pack's %s is from another version of the model (%s@%s); this lenslate uses %s@%s"
-                               % (n, info.get("repo"), str(info.get("revision"))[:10], m.repo, revision(m.repo)[:10]))
+            raise RuntimeError(later("the pack's %s is from another version of the model (%s@%s); this lenslate uses %s@%s",
+                                     n, info.get("repo"), str(info.get("revision"))[:10], m.repo, revision(m.repo)[:10]))
         if set(info.get("files", {})) != set(m.files):
-            raise RuntimeError("the pack's %s does not hold the expected files" % n)
+            raise RuntimeError(later("the pack's %s does not hold the expected files", n))
         plan[n] = info
     installed, skipped = [], []
     total = sum(sz for info in plan.values() for sz, _sha in info["files"].values())
@@ -510,7 +511,7 @@ def import_pack(path, progress=None, only_missing=True):
             for f, (size, sha) in info["files"].items():
                 member = tar.getmember("models/%s/%s" % (n, f))
                 if not member.isfile() or member.size != size:
-                    raise RuntimeError("the pack's %s/%s is damaged (size differs)" % (n, f))
+                    raise RuntimeError(later("the pack's %s/%s is damaged (size differs)", n, f))
                 dest = os.path.join(m.path, f)
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
                 part = dest + ".part"
@@ -527,13 +528,13 @@ def import_pack(path, progress=None, only_missing=True):
                         progress(done, total, "%s/%s" % (n, f))
                 if h.hexdigest() != sha:
                     os.remove(part)
-                    raise RuntimeError("the pack's %s/%s is damaged (checksum differs)" % (n, f))
+                    raise RuntimeError(later("the pack's %s/%s is damaged (checksum differs)", n, f))
                 plat.replace(part, dest)
             with open(os.path.join(m.path, ".complete"), "w") as f:
                 f.write(json.dumps({"repo": m.repo, "revision": revision(m.repo), "files": m.files,
                                     "from_pack": os.path.basename(path)}))
             installed.append(n)
-    progress(total, total, "done")
+    progress(total, total, later("done"))
     return installed, skipped
 
 
@@ -569,8 +570,8 @@ def _download_gguf(m, progress):
     sizes = _sizes_of(tree)
     size, sha = tree.get(fname, (0, None))
     if not sha:     # several GB taken on trust, and marked complete: no
-        raise RuntimeError("could not get the checksum of %s from Hugging Face (busy or offline): try again later"
-                           % fname)
+        raise RuntimeError(later("could not get the checksum of %s from Hugging Face (busy or offline): try again later",
+                                 fname))
     same = (os.path.basename(blob).replace("sha256-", "").replace("sha256:", "") == sha) if (blob and sha) else \
         (blob and (not sizes.get(fname) or os.path.getsize(blob) == sizes[fname]))
     if blob and same:
@@ -578,7 +579,7 @@ def _download_gguf(m, progress):
         if os.path.lexists(dest):
             os.remove(dest)
         os.symlink(blob, dest)
-        progress(1, 1, "reused Ollama's copy")
+        progress(1, 1, later("reused Ollama's copy"))
     else:
         url = file_url(repo, fname)
         _download(url, dest, progress, 0, size, size=size, sha=sha)

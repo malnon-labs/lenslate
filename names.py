@@ -20,6 +20,7 @@ import threading
 import time
 
 import plat
+from i18n import later
 
 NAMES_DIR = os.path.join(plat.folder("config"), "names")
 HEADER = ("# lenslate names for {game}: original<TAB>translation. Lines starting with ? are suggestions (not used yet):\n"
@@ -346,8 +347,8 @@ def scan(folder, model, chat_url, min_count=3, log=print):
             ids[sid] = ids.get(sid, 0) + 1
     words = [w for w, k in sorted(counts.items(), key=lambda x: -x[1]) if k >= min_count][:60]
     speaker_ids = [s for s, k in sorted(ids.items(), key=lambda x: -x[1]) if k >= 5][:20]
-    log("game %s: %d text runs, %d candidates (seen %d+ times), speaker ids: %s"
-        % (game, n, len(words), min_count, ", ".join(speaker_ids) or "-"))
+    log(later("game %s: %d text runs, %d candidates (seen %d+ times), speaker ids: %s",
+              game, n, len(words), min_count, ", ".join(speaker_ids) or "-"))
     known = set(read_file(_path(game))) | set(read_file(_path("global")))
     words = [w for w in words if w not in known]
     if not words:

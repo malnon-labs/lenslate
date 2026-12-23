@@ -123,7 +123,7 @@ else:
 os.environ.setdefault("QT_QUICK_BACKEND", "software")
 import debuginfo  # noqa: E402
 import version
-from i18n import N_, _
+from i18n import N_, _, later, reason, shown_text
 
 # Settings that need a restart are read once here; the rest are read where used (see config.py for all of them).
 # Screen-sharing portal + PipeWire (portalcap.py): the capture path of Wayland desktops other than KDE, or chosen
@@ -270,12 +270,12 @@ class Shared:
             try:
                 gone = portalcap.missing()
                 if gone:
-                    raise portalcap.PortalError("screen capture needs " + gone)
+                    raise portalcap.PortalError(later("screen capture needs %s", gone))
                 cls.stream = portalcap.Stream().start()
                 dbg("portal: sharing a %s, size %s" % ("window" if cls.stream.kind == portalcap.WINDOW else "screen",
                                                        cls.stream.size))
             except Exception as e:  # noqa: BLE001 - shown to the user
-                cls.error = str(e)
+                cls.error = reason(e)
                 if on_error:
                     on_error(cls.error)
             finally:
@@ -301,7 +301,7 @@ class Shared:
             if st is not None and st.ended():
                 dbg("portal:", st.error)
                 cls.stop()
-                cls.error = "screen sharing stopped (lenslate share to start it again)"
+                cls.error = later("screen sharing stopped (lenslate share to start it again)")
                 cls.dropped = True
                 notify(_("Screen sharing stopped. Run `lenslate share` to start it again."))
 
@@ -311,11 +311,13 @@ class Shared:
         cls.check()
         st = cls.stream
         if st is None:
-            raise RuntimeError(cls.error or ("answer your desktop's screen-sharing question first" if cls.starting
-                                             else "screen sharing is not running (lenslate share)"))
+            raise RuntimeError(cls.error or (
+                later("answer your desktop's screen-sharing question first") if cls.starting else
+                later("screen sharing is not running (lenslate share)")))
         img = x_image(st.frame(newer_than=time.time() - 0.05 if fresh else 0.0, wait=0.7 if fresh else 2.0))
         if img.isNull():
-            raise RuntimeError("no picture from the shared %s yet" % ("window" if cls.is_window() else "screen"))
+            raise RuntimeError(later("no picture from the shared window yet") if cls.is_window() else
+                               later("no picture from the shared screen yet"))
         return img
 
     @classmethod
@@ -343,7 +345,7 @@ def _capture_all():
     if X11:
         img = x_image(xb.grab_root())
         if img.isNull():
-            raise RuntimeError("screen capture failed")
+            raise RuntimeError(later("screen capture failed"))
         bounds = QRect()
         for s in QGuiApplication.screens():
             bounds = bounds.united(s.geometry())
@@ -360,7 +362,7 @@ def _capture_all():
         except OSError:
             pass
     if img.isNull():
-        raise RuntimeError("screen capture failed")
+        raise RuntimeError(later("screen capture failed"))
     bounds = QRect()
     for s in QGuiApplication.screens():
         bounds = bounds.united(s.geometry())
@@ -1136,7 +1138,7 @@ class Pipeline(QThread):
         except plat.Covered:
             self.covered.emit()
         except Exception as e:  # noqa: BLE001
-            self.failed.emit(str(e)[:120])
+            self.failed.emit(shown_text(e)[:120])
 
 
 def rect_box(r):
@@ -1178,7 +1180,7 @@ class OcrPipeline(QThread):
         except Exception as e:  # noqa: BLE001
             if LOG is not None:   # a debug recording shows the refreshes that failed too, with the reason
                 LOG.record({"kind": "failed", "forced": self.force, "error": "%s: %s" % (type(e).__name__, str(e)[:300])})
-            self.failed.emit(str(e)[:120])
+            self.failed.emit(shown_text(e)[:120])
 
     def _run(self):
         t0 = time.time()
@@ -1437,7 +1439,7 @@ class OcrPipeline(QThread):
                                                on_partial if stream else None)
                 except Exception as e:  # noqa: BLE001 - shown like before: the failure ends this refresh
                     dbg("translation failed: %s" % e)
-                    tr_errors.append(str(e))
+                    tr_errors.append(reason(e))
                 finally:
                     work.task_done()
         if stale:   # the cards without the vanished ones, now (the rest follows area by area)
@@ -2743,7 +2745,7 @@ class Daemon(QObject):
         self.gen = 0               # bumped by new region / clear: results of older runs are dropped
         self._smooth = cfgmod.get("ocr.pixel_font")
         if PORTAL:                 # the desktop asks which window or screen to share (once; then remembered)
-            Shared.start(lambda e: notify(_("Screen sharing: %s") % e))
+            Shared.start(lambda e: notify(_("Screen sharing: %s") % shown_text(e)))
         if notif.enabled(cfgmod.get) and not notif.WATCH.start():   # desktop notifications inside the area
             dbg("dbus-monitor not found: notifications are only left out where the desktop says where they are")
         self.pending = None        # run requested while busy: None, False (auto) or True (forced)
@@ -2896,7 +2898,7 @@ class Daemon(QObject):
             Shared.stop()
             portalcap.forget()
             Shared.told = False
-            Shared.start(lambda e: notify(_("Screen sharing: %s") % e))
+            Shared.start(lambda e: notify(_("Screen sharing: %s") % shown_text(e)))
             return "asking your desktop what to share"
         if cmd == "status":   # for the GUI: one line of JSON
             return json.dumps({"auto": self.auto.isActive(), "hidden": self.hidden,
@@ -2977,7 +2979,7 @@ class Daemon(QObject):
         if opts.get("held"):
             held, self.held_report = self.held_report, None
             if held is None:
-                return "error: no report was started"
+                return "error: " + N_("no report was started")
             lines, shot, label = held
             return "saved: " + report.save(lines, shot if opts.get("screenshot", True) else None, label,
                                            note=str(opts.get("note", "")).strip())
@@ -3175,7 +3177,7 @@ class Daemon(QObject):
         try:
             img, bounds = capture_all()
         except Exception as e:  # noqa: BLE001
-            notify(_("Capture failed: %s") % e)
+            notify(_("Capture failed: %s") % shown_text(e))
             self.selecting = False; self.overlay.set("showCards", True); return
         self._shot = (img, bounds)
         t = time.time()

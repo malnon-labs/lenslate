@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QApplication, QDialog, QGridLayout, QHBoxLayout, 
 
 import hotkeys as hk
 import theme
-from i18n import N_, _
+from i18n import N_, _, shown_text
 
 
 def _role(w, role):
@@ -139,11 +139,11 @@ class ShortcutsDialog(QDialog):
                 {a: w for a, w in hk.conflicts("other", keys).items()}
         except Exception as e:  # noqa: BLE001
             bad = {}
-            self.status.setText(_("Could not check the keys: %s") % e)
+            self.status.setText(_("Could not check the keys: %s") % shown_text(e))
         for a, note in self.notes.items():
             w = bad.get(a)
             if w:
-                note.setText(w if hk.is_reason(w) else _("taken by %s") % w)
+                note.setText(shown_text(w) if hk.is_reason(w) else _("taken by %s") % shown_text(w))
                 note.setProperty("state", "error")
             else:
                 note.setText("" if keys[a] else _("no key"))
@@ -166,11 +166,11 @@ class ShortcutsDialog(QDialog):
         try:
             msg = hk.apply(self.desk, self.chosen())
         except (RuntimeError, ValueError) as e:
-            self.status.setText(_("Nothing was changed: %s") % e)
+            self.status.setText(_("Nothing was changed: %s") % shown_text(e))
             return
         finally:
             QApplication.restoreOverrideCursor()
             self._asked.clear()                 # the desktop's keys may be others now
-        self.status.setText(_("Saved: %s.") % msg)
+        self.status.setText(_("Saved: %s.") % shown_text(msg))
         if self.on_saved:
             self.on_saved(self.chosen())

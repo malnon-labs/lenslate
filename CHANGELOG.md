@@ -14,6 +14,9 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   automatic choice: in a short test PLaMo made mistakes into Russian and from Spanish).
 - Every translation of the windows was read and rewritten where it was stiff or wrong, 270 to 400 texts per language, by
   two AI editors one after the other. No native speaker has read them yet.
+- Fixed: errors (downloads, offline packs, the model runner, online services, game plugins), progress texts, the table
+  under Compare all… and a few labels stayed English in a window in another language. The command line and the logs stay
+  English on purpose.
 - Fixed: opening the settings for the first time flashed dozens of empty, see-through windows on Windows (parts of the
   Downloads, Saved and Games pages came up before they were in the window).
 - The bar that appeared when the mouse pointer rested on a card is off by default: it got in the way of the game's own
