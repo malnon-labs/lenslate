@@ -23,22 +23,22 @@ def platform():
     return "kwin"
 
 
-PORTAL_CHOICE = ("Game fills the screen (fullscreen or borderless)? Share the game WINDOW: the cards stay up and "
+PORTAL_CHOICE = ("Game fills the screen (fullscreen or borderless)? Share the game WINDOW: the boxes stay up and "
                  "automatic translation works. Game in a smaller window? Share the whole SCREEN: a shared window "
-                 "that is smaller than the screen puts the cards in the wrong place.")
+                 "that is smaller than the screen puts the boxes in the wrong place.")
 
 GUIDES = {
     "windows": {
         "title": "Windows window capture",
-        "summary": "lenslate reads the game window directly (its own picture: the cards are never in it, and other "
-                   "windows on top do not matter).",
+        "summary": "lenslate reads the game window directly (its own picture: the boxes are never in it, and "
+                   "other windows on top do not matter).",
         "tips": [
-            "Play windowed or borderless. Over a game in exclusive fullscreen Windows shows no other window, so the "
-            "cards would stay out of sight.",
+            "Play windowed or borderless. Over a game in exclusive fullscreen Windows shows no other window, so "
+            "the boxes would stay out of sight.",
             "After dragging a box, click the game once, so lenslate knows which window the box belongs to. "
             "Clicking the game in the picker needs nothing more.",
-            "Some games give no picture of their own: lenslate then reads the screen where the game is, only while "
-            "nothing covers it. The cards are missing from screenshots and recordings meanwhile.",
+            "Some games give no picture of their own: lenslate then reads the screen where the game is, only "
+            "while nothing covers it. The boxes are missing from screenshots and recordings meanwhile.",
             "A game that runs as administrator is read from the screen in the same way.",
             "A minimised game cannot be read.",
         ],
@@ -46,7 +46,7 @@ GUIDES = {
     "kwin": {
         "title": "KDE window capture",
         "summary": "lenslate reads the game window directly through KDE (about 20 ms, also when the window is "
-                   "not focused; the cards are never in the picture).",
+                   "not focused; the boxes are never in the picture).",
         "tips": [
             "Any window size works: windowed, borderless or fullscreen.",
             "After dragging a box, click the game once, so lenslate knows which window the box belongs to. "
@@ -57,13 +57,13 @@ GUIDES = {
     },
     "x11": {
         "title": "X11 window capture",
-        "summary": "lenslate reads the game window through the X server (its own picture: the cards are never "
-                   "in it, and other windows on top do not matter).",
+        "summary": "lenslate reads the game window through the X server (its own picture: the boxes are never in "
+                   "it, and other windows on top do not matter).",
         "tips": [
             "Any window size works: windowed, borderless or fullscreen.",
             "After dragging a box, click the game once, so lenslate knows which window the box belongs to. "
             "Clicking the game in the picker needs nothing more.",
-            "Without a compositor (some lightweight desktops) the cards are solid instead of see-through.",
+            "Without a compositor (some lightweight desktops) the boxes are solid instead of see-through.",
             "A minimised game cannot be read.",
         ],
     },
@@ -73,14 +73,14 @@ GUIDES = {
                    "The desktop does not tell lenslate WHERE a shared window is, so what you share matters:",
         "tips": [
             PORTAL_CHOICE,
-            "Shared screen: the cards switch off for a moment whenever lenslate reads (they would be read "
-            "otherwise), and automatic translation is not offered - press the Translate now hotkey when the "
-            "text changes.",
-            "Several monitors: share the monitor the game is on, and pick the area on that monitor.",
+            "Shared screen: the boxes switch off for a moment whenever lenslate reads (they would be read "
+            "otherwise), and automatic translation is not offered - press the Translate now hotkey when the text "
+            "changes.",
+            "Several monitors: share the monitor the game is on, and choose the area on that monitor.",
             "Picked the wrong thing, or changed how the game is shown? Choose again: the button here, or "
             "`lenslate share`.",
-            "Needs a desktop with layer-shell for the cards (Hyprland, Sway, niri, KDE). GNOME has none: the "
-            "cards cannot be shown there yet.",
+            "Needs a desktop with layer-shell for the boxes (Hyprland, Sway, niri, KDE). GNOME has none: the "
+            "boxes cannot be shown there yet.",
         ],
     },
 }

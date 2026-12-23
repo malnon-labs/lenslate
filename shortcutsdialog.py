@@ -36,8 +36,8 @@ def key_text(action, keys=None):
 
 
 # each command as the dialog names it (hotkeys.ACTIONS keeps the lower-case English the desktops' lists show)
-LABELS = {"select": N_("Pick the area to translate"), "now": N_("Translate the area again"),
-          "auto": N_("Auto refresh on / off"), "toggle": N_("Hide / show the translations")}
+LABELS = {"select": N_("Choose area"), "now": N_("Translate now"),
+          "auto": N_("Auto on / off"), "toggle": N_("Show / hide boxes")}
 
 
 class ShortcutsDialog(QDialog):

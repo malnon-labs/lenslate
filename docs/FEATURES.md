@@ -6,7 +6,7 @@ The [README](../README.md) is the short tour. This is the full list. How to use 
 ## In pictures
 
 Real screenshots taken with lenslate 0.1 on Linux (KDE Plasma, Wayland). The left picture is the original, the right
-one is the same screen with lenslate's cards on top.
+one is the same screen with lenslate's boxes on top.
 
 | Original | With lenslate |
 | :---: | :---: |
@@ -20,19 +20,19 @@ one is the same screen with lenslate's cards on top.
 | *Menu: 🇬🇧 → 🇨🇳, Gemma 4 E2B* | |
 | <img src="../screenshots/sts-stats-en.png" width="400" alt="Statistics screen in English"> | <img src="../screenshots/sts-stats-en-pt.png" width="400" alt="The same screen in Portuguese"> |
 | *Status screen: 🇬🇧 → 🇧🇷, Gemma 4 E2B* | |
-| <img src="../screenshots/video-ja.jpg" width="400" alt="Film frame with Japanese subtitles"> | <img src="../screenshots/video-ja-en.jpg" width="400" alt="The same frame with English cards"> |
+| <img src="../screenshots/video-ja.jpg" width="400" alt="Film frame with Japanese subtitles"> | <img src="../screenshots/video-ja-en.jpg" width="400" alt="The same frame with English boxes"> |
 | *Video with subtitles in the picture: 🇯🇵 → 🇬🇧, PLaMo 3 Translate* | |
 
 **While a video plays.** Three moments from Sintel playing with Japanese subtitles and auto refresh on: each new
-subtitle got its English card about 1 second after it appeared (0.6–1.0 s per read on an RTX 4060), and old cards
+subtitle got its English box about 1 second after it appeared (0.6–1.0 s per read on an RTX 4060), and old boxes
 went away when the subtitle changed.
 
 <p align="center"><img src="../screenshots/video-live-strip.jpg" width="640" alt="Three moments of a playing film, each with the current subtitle translated"></p>
 
 What these pictures (from 0.1) also show, honestly: text that wraps over several lines in a speech bubble or a
-centred panel was translated line by line, and every card kept the height of its original line, so cards differed
-in size. Since then wrapped text in bubbles and centred panels becomes one card (0.2), and texts of the same size get
-cards of about the same size (0.3).
+centred panel was translated line by line, and every box kept the height of its original line, so boxes differed
+in size. Since then wrapped text in bubbles and centred panels becomes one box (0.2), and texts of the same size get
+boxes of about the same size (0.3).
 
 <sub>Game names and art belong to their owners and are shown only to illustrate lenslate: Risk of Rain 2
 (Hopoo Games / Gearbox), Slay the Spire 2 (Mega Crit), リゲルと3つの魔魂石 (Chie, <a href="https://www.freem.ne.jp/win/game/35454">Freem</a>).
@@ -40,24 +40,24 @@ Pepper&amp;Carrot by David Revoy (CC-BY 4.0, <a href="https://www.peppercarrot.c
 Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</a>), Japanese subtitles from the Durian project.</sub>
 
 ## Translating the screen
-- **Cards over the text.** Each piece of text gets a card with its translation, in the same place and about
-  the same size. The cards are click-through, so the game still gets your mouse.
+- **Boxes over the text.** Each piece of text gets a box with its translation, in the same place and about
+  the same size. The boxes are click-through, so the game still gets your mouse.
 - **Pick the game once.** Click its window to translate all of it (the window under the pointer lights up first, on
   every monitor), or drag a box over just the text. If the game window moves or is resized, the area moves with
-  it, and cards under another window in front of the game step aside (X11 and KDE).
+  it, and boxes under another window in front of the game step aside (X11 and KDE).
 - **Auto refresh**, about once a second. Only the parts of the screen that changed are read again, and
   animated backgrounds and moving sprites are mostly ignored.
 - **Instant for lines it has seen.** Every translation is cached, so menus you've opened before show up at once.
 - **Static and film-grain filters.** A game that draws moving noise over its picture does not make the translation
   flip between readings of the same line.
 - **Spinning marks ignored.** A turning "next" triangle at the end of a line does not make lenslate read again.
-- **Typewriter text.** Dialogue that types out letter by letter keeps its card with "…" until the line is done.
+- **Typewriter text.** Dialogue that types out letter by letter keeps its box with "…" until the line is done.
 - **Hide / show** with one key. Hiding also pauses auto refresh.
-- **Card look:** solid or see-through background. Cards stay inside the game's text box: text that doesn't fit
-  takes another line or is made smaller, and cards avoid covering each other and other text. Colours from the game, dark, light or high contrast; bigger or smaller text; any font;
-  new cards fade in (can be turned off).
-- **Three card styles:** a card over the text; *replace the text* (the original is painted over with the colours
-  around it and the translation drawn in its place, no card); or *above the text*, a smaller translation next to
+- **Box look:** solid or see-through background. Boxes stay inside the game's text box: text that doesn't fit
+  takes another line or is made smaller, and boxes avoid covering each other and other text. Colours from the game, dark, light or high contrast; bigger or smaller text; any font;
+  new boxes fade in (can be turned off).
+- **Three box styles:** a box over the text; *replace the text* (the original is painted over with the colours
+  around it and the translation drawn in its place, no box); or *above the text*, a smaller translation next to
   the original for learning the language.
 - **Only under the mouse pointer** (optional): the game stays untouched until you point at a text (KDE, X11,
   Hyprland).
@@ -108,7 +108,7 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
   for you to confirm.
 - **Fix a translation once** and your version is used from then on.
 
-## Inside the game (optional hooks)
+## Inside the game (optional game plugins, also called hooks)
 - **RPG Maker MV / MZ:** a plugin that translates messages, choices, menus and items inside the game, and can
   translate the whole game ahead of time.
 - **Ren'Py 7 / 8:** a script that translates dialogue and menus before they are shown.
@@ -123,11 +123,11 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
 - **Command line** for everything (`lenslate help`).
 - **Hotkeys** set up on KDE, Cinnamon and GNOME. Lines to paste for Hyprland, Sway, i3, niri, Xfce and MATE.
 - **Testbench:** try every preset on test screens or your own screenshots, with timings and a preview.
-- **Debug recordings** for bug reports (every reading, where each card went, the commands given), and
+- **Debug recordings** for bug reports (every reading, where each box went, the commands given), and
   `lenslate selftest` to check each part in one line.
 
 ## Desktops (Linux first)
-- **KDE Plasma 6 (Wayland):** the main platform. The cards sit above fullscreen games.
+- **KDE Plasma 6 (Wayland):** the main platform. The boxes sit above fullscreen games.
 - **X11 desktops** (tested on Linux Mint Cinnamon).
 - **Hyprland, Sway, niri:** through screen sharing. niri partly tested (nested in KDE); Hyprland and Sway not tried yet.
 - **GNOME (Wayland):** not yet (no way to place the overlay there).

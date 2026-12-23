@@ -823,8 +823,8 @@ def capture_window(target, global_region):
         if abs(shape - target.rect.width() / max(1, target.rect.height())) > 0.03 and not Shared.told:
             Shared.told = True
             notify(_("The shared window does not fill the screen. Your desktop does not tell lenslate where a "
-                     "window is, so make the game fullscreen or borderless - or run `lenslate share` and share the "
-                     "whole screen (the cards then blink while lenslate reads)."))
+                     "window is, so make the game fullscreen or borderless - or run `lenslate share` and share "
+                     "the whole screen (the boxes then blink while lenslate reads)."))
     elif X11:
         img = x_image(xb.grab_window(int(target.uuid)))     # the window's own picture (Composite): no cards in it
         if img.isNull():
@@ -3061,7 +3061,7 @@ class Daemon(QObject):
             if win is not None:
                 screen = QGuiApplication.screenAt(win.rect.center()) or QGuiApplication.primaryScreen()
                 self.choose_window(win.rect.center(), screen)
-                notify(_("Translating the whole shared window. To read only part of it, pick an area again."))
+                notify(_("Translating the whole shared window. To read only part of it, choose an area again."))
                 return
         self.selecting = True
         self.overlay.set("showCards", False)
@@ -3282,7 +3282,7 @@ class Daemon(QObject):
         sc = next((s for s in QGuiApplication.screens() if s.name() == e["screen"]), None)
         if sc is None or list(sc.geometry().getRect()) != e["screen_rect"]:
             dbg("last area not used: the monitors changed")
-            notify(_("The monitors changed since last time: pick the area again."))
+            notify(_("The monitors changed since last time: choose the area again."))
             return False
         self.screen = sc
         rect, read = QRect(*e["rect"]), False
@@ -3294,7 +3294,7 @@ class Daemon(QObject):
         dbg("last area restored: %s on %s (read now: %s)" % (rect.getRect(), sc.name(), read))
         self.on_chosen(rect, read=read, restored=True)
         if not read:
-            self.badge(_("The area from last time: click the game to read it, or pick a new area"), 8000)
+            self.badge(_("The area from last time: click the game to read it, or choose a new area"), 8000)
         return True
 
     # -- translate the chosen region
@@ -3556,8 +3556,8 @@ class Daemon(QObject):
         return out
 
     # ------------------------------------------------------------------------- the bar on the cards (cardbar.py)
-    BAR_LABELS = {"again": N_("Again"), "auto": N_("Auto"), "original": N_("Original"), "copy": N_("Copy"),
-                  "speak": N_("Read aloud"), "fix": N_("Fix"), "hide": N_("Hide"),
+    BAR_LABELS = {"again": N_("Translate now"), "auto": N_("Auto"), "original": N_("Original"), "copy": N_("Copy"),
+                  "speak": N_("Read aloud"), "fix": N_("Correct"), "hide": N_("Hide"),
                   "fixhint": N_("Enter saves your wording, Esc cancels")}
 
     def bar_sync(self):
@@ -3730,7 +3730,7 @@ class Daemon(QObject):
         if p is None:     # this desktop does not say where the pointer is: every card, and say so once
             if not self._ptr_told:
                 self._ptr_told = True
-                self.badge(_("This desktop does not tell where the mouse pointer is: all cards are shown"), 5000)
+                self.badge(_("This desktop does not tell where the mouse pointer is: all boxes are shown"), 5000)
             shown = self.cards
         else:
             shown = under_pointer(self.cards, p - self.screen.geometry().topLeft())

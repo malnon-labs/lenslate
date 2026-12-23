@@ -102,21 +102,21 @@ class Panel(QMainWindow):
 
     def _actions(self):
         k = lambda a: self.keys.get(a) or _("none")   # noqa: E731
-        self.pick_act = self._act(N_("Pick…"), self.pick_area, (("crosshairs", "edit-select"), "⌖"), "Ctrl+P",
+        self.pick_act = self._act(N_("Choose area…"), self.pick_area, (("crosshairs", "edit-select"), "⌖"), "Ctrl+P",
                                   _("Click a window to translate all of it, or drag a box around the text. In a "
                                     "game: %s.") % k("select"))
-        self.again_act = self._act(N_("Again"), lambda: self._cmd("now"), (("view-refresh",), "↻"), "F5",
+        self.again_act = self._act(N_("Translate now"), lambda: self._cmd("now"), (("view-refresh",), "↻"), "F5",
                                    _("Read the whole area again. In a game: %s.") % k("now"))
         self.auto = self._act(N_("Auto"), lambda: self._cmd("auto"), (("media-playlist-repeat",), "⟳"), None,
                               _("Keep translating new text as it appears. In a game: %s.") % k("auto"), True)
-        self.cards = self._act(N_("Cards"), lambda: self._cmd("toggle"), (("view-visible",), "▭"), None,
+        self.cards = self._act(N_("Show boxes"), lambda: self._cmd("toggle"), (("view-visible",), "▭"), None,
                                _("Show the translations on the game screen, or hide them. In a game: %s.")
                                % k("toggle"), True)
         self.stop_act = self._act(N_("Stop"), self.stop_all, (("media-playback-stop",), "■"), None,
                                   _("Stop translating and free the memory lenslate uses."))
-        self.config_act = self._act(N_("Configure lenslate…"), lambda: self.open_settings(), (("configure",), "⚙"),
+        self.config_act = self._act(N_("Settings…"), lambda: self.open_settings(), (("configure",), "⚙"),
                                     "Ctrl+,", _("All of lenslate's settings."))
-        self.config_act.setIconText(_("Configure"))      # (the toolbar: a short word under the gear)
+        self.config_act.setIconText(_("Settings"))      # (the toolbar: a short word under the gear)
         self.running_acts = (self.again_act, self.auto, self.cards, self.stop_act)
 
     def _menus(self):
@@ -135,7 +135,7 @@ class Panel(QMainWindow):
                                                         "study")):
             e.addAction(_(label), lambda w=what: self._cmd("copy " + w))
         e.addSeparator()
-        e.addAction(_("Saved translations…"), lambda: self.open_tool("saved"))
+        e.addAction(_("Saved…"), lambda: self.open_tool("saved"))
         t = mb.addMenu(_("&Translate"))
         for a in self.running_acts:
             t.addAction(a)

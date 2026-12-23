@@ -19,7 +19,7 @@ choose your own (below).
 Change them in the settings window (Overlay page > Keyboard shortcuts > Change…) or with
 `lenslate hotkeys set select=Ctrl+Alt+Z now=Ctrl+Alt+X auto=Ctrl+Alt+C toggle=Ctrl+Alt+V`: lenslate checks every
 key for clashes first and writes them to KDE, Cinnamon or GNOME itself. The installer adds these hotkeys on KDE. On other desktops run `lenslate hotkeys`: it prints the lines to paste for Hyprland, Sway, i3, niri, Xfce and MATE, and `lenslate hotkeys install` writes the shortcuts on Cinnamon and GNOME (with keys that are still free there). Also: `lenslate gui`
-(settings window and tray icon), `lenslate opacity [0.1-1]` (card background, default 1 = solid; below 0.95 the text gets
+(settings window and tray icon), `lenslate opacity [0.1-1]` (box background, default 1 = solid; below 0.95 the text gets
 a thin outline so it stays readable), `lenslate reset` (hide and forget the current screen; `clear` is an alias of
 `toggle`, because KDE keeps running a hotkey's old command until KWin restarts), `lenslate region X Y W H
 [SCREEN]`, `lenslate status`, `lenslate quit`. `lenslate help` lists everything.
@@ -46,7 +46,7 @@ language) are skipped, so a stopped run resumes. Options: `--out DIR`, `--text-o
 the lists you corrected, without reading again), `--force`, `--preview [N]` (N pictures spread over the folder into
 `<out>/preview`), `--reading accurate|fast|ultrafast` and `--translator mt|sugoi|llm|online` (for this run only),
 `--game NAME` (that game's name list and corrections), `--inpaint` (fill the old text in from its surroundings: for
-gradient and soft textures; patterned or transparent art keeps the solid card). The settings window's **Pictures** page
+gradient and soft textures; patterned or transparent art keeps the solid box). The settings window's **Pictures** page
 runs the same with Preview 3 / Translate folder / Stop. Ctrl+C or the Stop button finishes the picture being read.
 If a picture looks like it is in a language you have not chosen, the run says which.
 
@@ -178,11 +178,11 @@ leads to the Downloads page. The window uses `lenslate lines`, `lenslate line AC
 *Graphics card use* (on Languages & quality; `lenslate preset nogpu|balanced|fastest`) is separate: the processor
 only, the language model on the card, or reading on the card too.
 
-**The bar on the cards** (off by default, because it can cover the game's own buttons; turn it on with Settings > Boxes >
-*Bar on the cards*). Rest the mouse pointer on a card for half a second: a bar shows above it with Again,
-Auto, Original (shows the text the card was translated from), Copy (this card), Read aloud (this card), Fix (type
+**The box buttons** (off by default, because they can cover the game's own buttons; turn them on with Settings > Boxes >
+*Box buttons*). Rest the mouse pointer on a box for half a second: a bar shows above it with Translate now,
+Auto, Original (shows the text the box was translated from), Copy (this box), Read aloud (this box), Correct (type
 your wording; Enter saves, Esc cancels) and Hide. Its window takes clicks only on the bar itself, so the game gets
-every other click; it goes about ¾ s after the pointer leaves the card and the bar. It needs a desktop that tells
+every other click; it goes about ¾ s after the pointer leaves the box and the bar. It needs a desktop that tells
 where the pointer is (KDE through kdotool, X11, Hyprland).
 
 Everything is in the main window, one page at a time: **Play**, **Pictures**, **Games**, **Saved**, **Downloads** and
@@ -207,9 +207,9 @@ The other pages (and their `--page=` names):
 | Page | Menu | What it does |
 | --- | --- | --- |
 | Downloads (`downloads`, `models`, `extras`) | Tools > Downloads… | translation models (and offline packs), Piper voices for Read aloud, the Chinese and Japanese dictionaries |
-| Games (`games`, `names`, `hooks`) | Tools > Game tools… | hooks, translate a game's text in advance, find character names, the Names & terms list, the hook port and the profile per game |
+| Games (`games`, `names`, `hooks`) | Tools > Game tools… | game plugins (hooks), translate a game's text in advance, find character names, the Names & terms list, the plugin port and the profile per game |
 | Pictures (`pictures`, `files`) | File > Translate pictures… | translate a folder of pictures |
-| Saved (`saved`, `fixes`) | Edit > Saved translations… | every remembered translation: correct or delete |
+| Saved (`saved`, `fixes`) | Edit > Saved… | every remembered translation: correct or delete |
 
 Help > About lenslate shows the version, a check for updates and the licences.
 
@@ -244,7 +244,7 @@ Russian on top) and the localization industry's priority targets (Spanish, Brazi
   quickmt's own en-pt writes European Portuguese); other pairs go through English (ja -> en -> es). Sugoi is
   Japanese -> English only (then on to Spanish/Portuguese). Going through English loses some meaning on single words.
 - OCR (PP-OCRv6 small) reads Japanese, Simplified and Traditional Chinese and English with one model. Every crop gets a
-  margin (text near the edge was missed), rows in different languages stay separate cards.
+  margin (text near the edge was missed), rows in different languages stay separate boxes.
 - Korean and Russian (new 2026-11-11): pick "Korean (and English)" or "Russian (and English)" in Translate from
   (config: `sources = "ko,en"` / `"ru,en"`). The main reader has no Hangul or Cyrillic, so the OCR helper loads
   PaddleOCR's PP-OCRv5 reader for that script (a few MB, fetched on first use). Processor translators: quickmt
@@ -324,18 +324,18 @@ tests -t .` from the project folder.
 - Areas that keep changing but hold nothing to translate (an animated sprite next to pixel-art signs) are ignored
   for 30 s. Big changes use the fast detector at full resolution (never a full OCR pass over the frame).
 - Typewriter wait: experimental, off by default ([refresh] settle_step).
-- Card looks ([overlay]): style = cover | erase (paint the original text over and draw the translation there; ~0.1-0.5 s
+- Box looks ([overlay]): style = cover | erase (paint the original text over and draw the translation there; ~0.1-0.5 s
   of processor time per read) | above (smaller translation above, below or beside the original, for learners);
   colors = game | dark | light | contrast; text_size 0.8-1.5; font (any installed font); show = all | pointer (only
-  the card under the mouse pointer: KDE, X11, Hyprland); fade (new cards fade in, on by default).
+  the box under the mouse pointer: KDE, X11, Hyprland); fade (new boxes fade in, on by default).
 - Optional: [overlay] remember_area (start with the area picked last time; not when the monitors changed, and read
-  at once only when the same game is in front again, moved along with its window), [overlay] placeholder ("…" card at once), [translator] stream (language-model text fills the card as
+  at once only when the same game is in front again, moved along with its window), [overlay] placeholder ("…" box at once), [translator] stream (language-model text fills the box as
   it is written), [ocr] gpu (`lenslate ocr-gpu install`, 3.4 GB, NVIDIA): `reader` = line reading on the card
   (+0.4 GB GPU memory); `all` = finding and reading on the card (~1.6 GB): the processor stays almost idle
   (0.07 s of processor work per dialogue box instead of 3.5 s). The **Fastest** preset uses `all`.
 
 ## Troubleshooting / contributing
-`lenslate selftest` checks screen capture, the window the cards are drawn in, the text reader, the translator and the
+`lenslate selftest` checks screen capture, the window the boxes are drawn in, the text reader, the translator and the
 command socket, one line each, without showing anything. Paste its output into a bug report.
 
 Debug recording: set `enabled = true` under [debug] in config.toml (or run with LENSLATE_DEBUG=1, or
@@ -345,8 +345,8 @@ read. runs.jsonl is the whole session in time order, one JSON record per event (
 - `session`: lenslate version, desktop, screens, translator and every setting (never the DeepL key);
 - `read` / `unchanged` / `history` / `gated` / `failed`: each refresh - what changed (and how many cells were an
   animation, such as a spinning "next" mark), the text boxes and their read text with the reader's confidence, the
-  translations with their times, the translator, the cards, and the picture (`image`);
-- `drawn`: the cards as shown - original, translation, where the original text was, where its card went, font size,
+  translations with their times, the translator, the boxes, and the picture (`image`);
+- `drawn`: the boxes as shown - original, translation, where the original text was, where its box went, font size,
   and which ones a window in front hides;
 - `picker`: the area picker - the monitors and windows it offered, then the click (which window) or the box drawn;
   `area` / `area_window`: the area that was chosen, and the game window it is on;
@@ -394,28 +394,28 @@ Character names (`names.py`, `lenslate names ...`)
   (Names & terms) or with `lenslate names ok GAME all`.
 
 Typewriter text
-- A line that grows keeps its old card with "…" until it stops. A cached line that a later line (within 15 s)
+- A line that grows keeps its old box with "…" until it stops. A cached line that a later line (within 15 s)
   extends is removed from the cache (it was caught half-typed).
 - Settle wait, experimental and off by default (`[refresh] settle_step`, e.g. 0.15): lenslate re-captures until
   nothing new is drawn in those rows, then reads once.
 
 ## How a refresh works (`textflow.py`)
 1. The area is captured (see Platforms) and turned into a grid of 16 px cells.
-2. It is compared with the last 5 frames. Identical to a remembered frame -> its cards are shown again, nothing is
+2. It is compared with the last 5 frames. Identical to a remembered frame -> its boxes are shown again, nothing is
    read. A small spot that keeps changing by itself (a spinning "next" mark) is not counted as a change. Otherwise a fast text finder (PP-OCRv6 tiny detector) looks at the changed parts; only text whose own
    pixels changed is read again. Animated backgrounds and moving sprites next to unchanged text cost ~0.1-0.5 s.
    Areas that keep changing but hold nothing to translate are ignored for 30 s.
 3. Found lines go to the reader (Standard: the finder's boxes straight to the recogniser; small text is read again at
    2x). Pieces on one row are merged; a row continues the block above only when that row is full and does not end
-   a sentence (real wrapped text). Menus, labels and separate dialogue lines stay separate cards. Implausible
+   a sentence (real wrapped text). Menus, labels and separate dialogue lines stay separate boxes. Implausible
    "text" (a sprite read as one huge character) is dropped; rows in different languages never merge.
 4. Each block's exact text is looked up in the cache; misses are translated one block per request and appear
    area by area as they finish. A reply that is still mostly in the source language is retried once and never
    cached; a line that failed is not asked again for 60 s.
-5. Card layout (`layout_cards` / `fit_card` in lenslate.py): the card starts on the original block, at about the
+5. Box layout (`layout_cards` / `fit_card` in lenslate.py): the box starts on the original block, at about the
    original text size. It stays inside the text box the line was read from (a dialogue window, a panel: its edges
    are found in the picture): it first widens along its line into free room, then takes more lines downwards (upwards
-   when below is taken), and only then shrinks the font. It avoids other cards and other text, and only as a last
+   when below is taken), and only then shrinks the font. It avoids other boxes and other text, and only as a last
    resort covers them. Positions are in logical pixels at any display scale.
 
 ## Platforms
@@ -429,7 +429,7 @@ Typewriter text
 - **KDE Plasma 6, Wayland** (main platform). The overlay is a layer-shell surface on the overlay layer, so it sits
   above fullscreen games, and it uses Qt's *software* renderer on purpose (the GPU renderer silently draws nothing
   when the game and a model fill the graphics memory). Capture: KWin's window capture (~20 ms, works when the
-  window is not focused, never contains the cards). Up to Plasma 6.7, KWin allows that interface only for programs
+  window is not focused, never contains the boxes). Up to Plasma 6.7, KWin allows that interface only for programs
   listed in a desktop file (6.8 allows every program), so the installer builds lenslate a small program of its own
   (`~/.local/libexec/lenslate/lenslate-python`, `net.local.lenslate-capture.desktop`, for the AppImage `net.local.lenslate-appimage-capture.desktop`, with
   `X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2`) that runs lenslate and nothing else. It needs gcc;
@@ -438,20 +438,20 @@ Typewriter text
   only the focused window, auto-refresh pauses when unfocused). After a Python update it is made again by itself.
 - **X11 sessions** (new 2026-11-11; tested on Linux Mint 22.3 Cinnamon with 125 % scaling, windowed and fullscreen
   test windows, Slay the Spire 2 fullscreen, and on a bare nested X server). `x11.py` takes the window you clicked
-  in the picker (or, after a drawn box, the window on top of the area) and captures it through the Composite extension (the window's own picture: no cards in it, also when covered). The
-  overlay is an unmanaged window cut to the cards and raised again every second; without a compositing manager the
-  cards are opaque. Not yet tried: several monitors on X11, Proton games on X11. Live-test helpers:
+  in the picker (or, after a drawn box, the window on top of the area) and captures it through the Composite extension (the window's own picture: no boxes in it, also when covered). The
+  overlay is an unmanaged window cut to the boxes and raised again every second; without a compositing manager the
+  boxes are opaque. Not yet tried: several monitors on X11, Proton games on X11. Live-test helpers:
   `tests/scripts/x11_live/`.
 - **Other Wayland desktops with layer-shell (Hyprland, Sway ...)** (new 2026-11-11; untested there). Capture goes
   through the screen-sharing portal and PipeWire (`portalcap.py`; `[capture] backend = "portal"` forces it on KDE
   too). The desktop asks once which window or screen to share and remembers it; `lenslate share` asks again. The
   portal does not say where a window is, so a shared window must fill its monitor (fullscreen / borderless). A
-  shared screen works anywhere but contains the cards: they blink around every read and auto-refresh is not
+  shared screen works anywhere but contains the boxes: they blink around every read and auto-refresh is not
   offered. GNOME has no layer-shell: the overlay cannot be placed there yet.
 - `LENSLATE_PLATFORM=x11|wayland` forces a backend for a test.
 - What to share, which window sizes work and what to expect on each desktop: **[CAPTURE.md](CAPTURE.md)**, or `lenslate capture`.
 
-Which monitor? The picker opens on every monitor at once, each showing its own frozen frame; the cards go on the
+Which monitor? The picker opens on every monitor at once, each showing its own frozen frame; the boxes go on the
 monitor of the chosen area. (KWin ignores the requested screen on a surface's very first map, so lenslate
 checks 250 ms later and re-maps once.)
 
@@ -467,6 +467,6 @@ checks 250 ms later and re-maps once.)
 - A new area or `toggle` cancels the running translation and drops its late results. `now` while a refresh is
   running is queued, not lost.
 - Only one lenslate can run (lock file); bad commands get an error reply. `lenslate <command>` with nothing running
-  starts lenslate and stays in the foreground. Stop it with `lenslate quit` (`toggle` / `reset` only hide the cards).
+  starts lenslate and stays in the foreground. Stop it with `lenslate quit` (`toggle` / `reset` only hide the boxes).
 - After editing lenslate's files, `lenslate quit` first: the running one keeps the old code.
 

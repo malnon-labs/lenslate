@@ -17,7 +17,7 @@
 
 <p align="center">🇬🇧 <b>English</b> · 🇨🇳 <a href="README.zh-CN.md">简体中文</a> · 🇧🇷 <a href="README.pt-BR.md">Português (Brasil)</a></p>
 
-<p align="center"><img src="screenshots/hero.png" alt="A Japanese RPG Maker game's dialogue, and the same screen with lenslate's English cards on top" width="900"></p>
+<p align="center"><img src="screenshots/hero.png" alt="A Japanese RPG Maker game's dialogue, and the same screen with lenslate's English boxes on top" width="900"></p>
 <p align="center"><sub><a href="https://www.freem.ne.jp/win/game/35454">リゲルと3つの魔魂石</a> (a free Japanese-only RPG), translated on the PC by PLaMo 3 Translate.</sub></p>
 
 lenslate is for games that aren't translated into your language: 🇯🇵 Japanese-only indie and doujin games,
@@ -27,9 +27,9 @@ Click the game once (or draw a box around just the text) and lenslate keeps it t
 descriptions show up in your language in the same place, a bit like Google Lens but live.
 
 **Made for Linux first**, now also for Windows. Windows already has several tools like this. lenslate is built for Linux desktops
-(KDE Plasma on Wayland and X11 desktops so far) and draws its cards above fullscreen games, also on Wayland.
+(KDE Plasma on Wayland and X11 desktops so far) and draws its boxes above fullscreen games, also on Wayland.
 
-- **The translation sits on the text.** No second window and no subtitle bar. Each piece of text gets a card
+- **The translation sits on the text.** No second window and no subtitle bar. Each piece of text gets a box
   with its translation, in the same place and about the same size.
 - **Private, runs on your PC.** Reading and translating happen on your own computer, with no account and no
   internet needed once it is set up. Online translators (Google, DeepL and others) are there if you want them,
@@ -43,7 +43,7 @@ descriptions show up in your language in the same place, a bit like Google Lens 
 - **Pictures on web pages too.** An experimental Firefox add-on translates the text in manga pages, comics and
   banners in your browser, with the same local translators.
   [How to set it up](docs/USAGE.md#browser-extension-experimental).
-- **Optional game hooks.** For Unity, RPG Maker MV/MZ and Ren'Py games, lenslate can also translate inside the
+- **Optional game plugins (hooks).** For Unity, RPG Maker MV/MZ and Ren'Py games, lenslate can also translate inside the
   game itself instead of over the screen.
 - **Your languages:** 🇯🇵 🇨🇳 🇬🇧 🇰🇷 🇷🇺 in, 🇬🇧 🇨🇳 🇪🇸 🇧🇷 out. See [Languages](#languages).
 
@@ -56,7 +56,7 @@ descriptions show up in your language in the same place, a bit like Google Lens 
 | **New: Windows 10 / 11** | tried on one PC (Windows 11, Radeon RX 580) with a test game, windowed; a real game's picture was read, but not yet played with lenslate |
 | **Partly tested** | niri (nested in KDE, with a test picture) · screen sharing on other Wayland desktops (tried on KDE only) · game hooks (test game folders, not real games) · the browser add-on (Firefox on Fedora only) · the installer (clean Fedora, Debian, Ubuntu, Arch and openSUSE containers) |
 | **Not tried yet** | Hyprland · Sway · games in exclusive fullscreen |
-| **Does not work yet** | GNOME on Wayland (it can't show the cards) |
+| **Does not work yet** | GNOME on Wayland (it can't show the boxes) |
 
 ## Languages
 
@@ -80,28 +80,28 @@ descriptions show up in your language in the same place, a bit like Google Lens 
 ## All kinds of text
 
 Not only dialogue: menus, status screens, item descriptions, comics and videos with subtitles in the picture get
-their cards too.
+their boxes too.
 
 <table>
   <tr><th>Original</th><th>With lenslate</th></tr>
   <tr>
     <td align="center" valign="middle"><img src="screenshots/sts-stats-en.png" width="400" alt="A statistics screen in English"></td>
-    <td align="center" valign="middle"><img src="screenshots/sts-stats-en-zh.png" width="400" alt="The same screen with Chinese cards"></td>
+    <td align="center" valign="middle"><img src="screenshots/sts-stats-en-zh.png" width="400" alt="The same screen with Chinese boxes"></td>
   </tr>
   <tr><td colspan="2" align="center">Status screen: 🇬🇧 English → 🇨🇳 Chinese<br><sub>Gemma 4 E2B (graphics card)</sub></td></tr>
   <tr>
     <td align="center" valign="middle"><img src="screenshots/sts-settings-en.png" width="400" alt="A settings menu in English"></td>
-    <td align="center" valign="middle"><img src="screenshots/sts-settings-en-pt.png" width="400" alt="The same menu with Portuguese cards"></td>
+    <td align="center" valign="middle"><img src="screenshots/sts-settings-en-pt.png" width="400" alt="The same menu with Portuguese boxes"></td>
   </tr>
   <tr><td colspan="2" align="center">Menu: 🇬🇧 English → 🇧🇷 Portuguese (Brazil)<br><sub>OPUS on the processor, no graphics card</sub></td></tr>
   <tr>
     <td align="center" valign="middle"><img src="screenshots/comic-ja.jpg" width="400" alt="A comic page in Japanese"></td>
-    <td align="center" valign="middle"><img src="screenshots/comic-ja-en.jpg" width="400" alt="The same page with English cards"></td>
+    <td align="center" valign="middle"><img src="screenshots/comic-ja-en.jpg" width="400" alt="The same page with English boxes"></td>
   </tr>
   <tr><td colspan="2" align="center">Comic: 🇯🇵 Japanese → 🇬🇧 English<br><sub>PLaMo 3 Translate (graphics card). <a href="https://www.peppercarrot.com">Pepper&amp;Carrot</a> by David Revoy, CC-BY 4.0</sub></td></tr>
   <tr>
     <td align="center" valign="middle"><img src="screenshots/video-ja.jpg" width="400" alt="A film frame with Japanese subtitles"></td>
-    <td align="center" valign="middle"><img src="screenshots/video-ja-en.jpg" width="400" alt="The same frame with English cards"></td>
+    <td align="center" valign="middle"><img src="screenshots/video-ja-en.jpg" width="400" alt="The same frame with English boxes"></td>
   </tr>
   <tr><td colspan="2" align="center">Video, while it plays: 🇯🇵 Japanese subtitles → 🇬🇧 English, about 1 second behind<br><sub>PLaMo 3 Translate (graphics card). <a href="https://durian.blender.org">Sintel</a> © Blender Foundation, CC-BY 3.0</sub></td></tr>
 </table>
@@ -143,7 +143,7 @@ works where: [docs/CAPTURE.md](docs/CAPTURE.md).
 1. Start **lenslate** from your app menu. The first time, a setup window asks which languages you read and
    which one you want, suggests a preset for your PC, and shows every download with its size before anything
    is fetched.
-2. Open your game, then click **Pick window or area…** in lenslate's window (or in its tray icon's menu). Click the game to
+2. Open your game, then click **Choose area…** in lenslate's window (or in its tray icon's menu). Click the game to
    translate all of it (the translations follow the window if it moves), or drag a box around just the text you want.
 3. The translation appears on top. Tick **Keep translating automatically** to keep it updating as you play,
    and use **Show / hide** to hide it.
@@ -160,7 +160,7 @@ are set up for you on KDE; for other desktops see [hotkeys in the full guide](do
   </tr>
   <tr>
     <td align="center"><img src="screenshots/names.png" alt="Names and terms" width="380"><br>Character names, translated the same way every time</td>
-    <td align="center"><img src="screenshots/game.png" alt="A game with cards" width="380"><br>Story text over the map, translated in place</td>
+    <td align="center"><img src="screenshots/game.png" alt="A game with boxes" width="380"><br>Story text over the map, translated in place</td>
   </tr>
 </table>
 
@@ -181,7 +181,7 @@ lenslate doesn't touch the game at all. Use it when the engine isn't supported, 
 change the game's files, or for things that aren't games. The price is that reading and translating run while
 you play, on your processor or graphics card.
 
-lenslate can also work the other way for a few engines: its optional **game hooks** translate *inside* the game
+lenslate can also work the other way for a few engines: its optional **game plugins** (hooks) translate *inside* the game
 for **Unity** (through XUnity.AutoTranslator), **RPG Maker MV / MZ** and **Ren'Py 7 / 8**. RPG Maker games can
 even be translated ahead of time, so nothing runs while you play. The hooks back up every file they change, and
 `lenslate hook remove` puts them back. See [Game hooks](docs/USAGE.md#hooks-translation-inside-the-game-no-screen-reading).

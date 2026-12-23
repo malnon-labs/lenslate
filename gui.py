@@ -244,7 +244,7 @@ CHOICE_LABELS = {
     "ocr.gpu": {"off": N_("Processor"), "reader": N_("Reader on the graphics card"), "all": N_("Graphics card")},
     "ocr.big_text": {"normal": N_("Normal"), "half": N_("Half size")},
     "capture.backend": {"auto": N_("Automatic"), "portal": N_("Screen sharing (portal)")},
-    "overlay.style": {"cover": N_("Card over the text"), "erase": N_("Replace the text"),
+    "overlay.style": {"cover": N_("Box over the text"), "erase": N_("Replace the text"),
                       "above": N_("Above the text (learning)")},
     "overlay.colors": {"game": N_("Game colours"), "dark": N_("Dark"), "light": N_("Light"),
                        "contrast": N_("High contrast")},
@@ -604,10 +604,12 @@ STEPS = (
          "look). Whole 1080p screens in ~0.5-1.2 s on the processor, ~0.2-0.4 s on the graphics card. Read 98% "
          "of the test screens; about 1 small line in 14 and some very big titles are missed."),
         ("accurate", "Extra careful", "A much bigger finder model looks at the whole area at full size, then the "
-         "reader reads every line it found; small text is read again enlarged. Read every small line and pixel "
-         "font in tests, where Standard missed about 1 in 14. MUCH SLOWER: whole 1080p screens took 3-5 s on a "
-         "desktop processor (Ryzen 5 5500), ~15-20 s on a laptop one (i7-8750H) and 0.2-7 s on the "
-         "graphics card (RTX 4060); its cards appear only when the whole area is done. A one-time 62 MB download."))),
+                                      "reader reads every line it found; small text is read again enlarged. Read "
+                                      "every small line and pixel font in tests, where Standard missed about 1 "
+                                      "in 14. MUCH SLOWER: whole 1080p screens took 3-5 s on a desktop processor "
+                                      "(Ryzen 5 5500), ~15-20 s on a laptop one (i7-8750H) and 0.2-7 s on the "
+                                      "graphics card (RTX 4060); its boxes appear only when the whole area is "
+                                      "done. A one-time 62 MB download."))),
     ("Reading runs on", "ocr.gpu", (
         ("off", "Processor", "The finder and the reader run on the processor (3 threads). No graphics memory; the "
          "game shares the processor while text is read."),
@@ -1123,6 +1125,14 @@ class Window(QWidget):
 
     ON_GAMES_PAGE = ("hook.port", "general.game_profiles")     # settings of one game: on the Games page (chunk 2)
 
+    @staticmethod
+    def _today(q):
+        """A search with a name from before 0.6 (card font, hook mode port), in today's words."""
+        for old, new in ((r"\bcard(s?)\b", lambda m: "boxes" if m.group(1) else "box"), (r"\bhook mode\b", "game plugin"),
+                         (r"\bhook(s?)\b", r"plugin\1"), (r"\bfix\b", "correct"), (r"\bpick\b", "choose")):
+            q = re.sub(old, new, q)
+        return q
+
     def find(self, query):
         """Show only the pages that have the words and open the one where most of them can be seen; mark the
         matching settings there and open the folds they are in. An empty search shows everything again."""
@@ -1141,6 +1151,8 @@ class Window(QWidget):
         found = [i for i, n in score.items() if n]
         elsewhere = q and not found and any(q in ("%s %s" % (_(cfgmod.BY_KEY[k].label), _(cfgmod.BY_KEY[k].help))).lower()
                                             for k in self.ON_GAMES_PAGE)
+        if q and not found and not elsewhere and self._today(q) != q:
+            return self.find(self._today(q))
         self.search_none.setText(_("This setting is on the <a href='games'>Games page</a>.") if elsewhere else
                                  _("No setting matches.") if q and not found else "")
         self.search_none.setVisible(bool(q and not found))
@@ -1223,11 +1235,12 @@ class Window(QWidget):
         ("pictures", N_("Translate pictures"),
          N_("Translate a folder of pictures (screenshots, comics, UI art) instead of the screen. The originals are "
             "never changed: translated copies go to a new folder next to them."), "page_pictures"),
-        ("saved", N_("Saved translations"),
+        ("saved", N_("Saved"),
          N_("Every translation lenslate remembers, so a line is never translated twice. Correct one, or delete it "
             "to have it translated again."), "section_fixes"),
         ("gametools", N_("Game tools"),
-         N_("Translate inside a game (hooks), prepare its text in advance, and keep its character names right."),
+         N_("Translate inside a game (game plugins), prepare its text in advance, and keep its character names "
+            "right."),
          "page_games"))
 
     def open_tool(self, key):
@@ -1741,13 +1754,13 @@ class Window(QWidget):
         orow.addWidget(self.opacity)
         orow.addWidget(self.opacity_label)
         orow.addStretch(1)
-        look = form([("Card style", setting_widget("overlay.style", f, self.error)),
-                     ("Card colours", setting_widget("overlay.colors", f, self.error)),
-                     ("Card text size", setting_widget("overlay.text_size", f, self.error)),
-                     ("Card opacity", self._wrap(orow)),
-                     ("Show cards", setting_widget("overlay.show", f, self.error)),
-                     ("Placeholder cards", setting_widget("overlay.placeholder", f, self.error)),
-                     ("Bar on the cards", setting_widget("overlay.card_bar", f, self.error))])
+        look = form([("Box style", setting_widget("overlay.style", f, self.error)),
+                     ("Box colours", setting_widget("overlay.colors", f, self.error)),
+                     ("Box text size", setting_widget("overlay.text_size", f, self.error)),
+                     ("Box opacity", self._wrap(orow)),
+                     ("Show boxes", setting_widget("overlay.show", f, self.error)),
+                     ("Placeholder boxes", setting_widget("overlay.placeholder", f, self.error)),
+                     ("Box buttons", setting_widget("overlay.card_bar", f, self.error))])
         return page(look, self.fold(N_("Advanced"), ("overlay.font", "overlay.fade", "overlay.reading_tip")))
 
     def page_timing(self):
@@ -2812,11 +2825,11 @@ class Window(QWidget):
         prow.addWidget(self.game_path, 1)
         prow.addWidget(browse)
         self.game_info = note(_("Choose a game folder to enable these actions."), CONTENT_W)
-        self.b_install = explain(QPushButton(_("Install hook")), "Put lenslate inside the game, so it translates "
+        self.b_install = explain(QPushButton(_("Install game plugin")), "Put lenslate inside the game, so it translates "
                                  "the game's own text: no screen reading, no misread characters. Every file it "
                                  "changes is backed up. Works for RPG Maker MV/MZ, Ren'Py and Unity (with XUnity).",
                                  f)
-        self.b_remove = explain(QPushButton(_("Remove hook")), "Take lenslate out of the game and restore the "
+        self.b_remove = explain(QPushButton(_("Remove game plugin")), "Take lenslate out of the game and restore the "
                                 "backed-up files.", f)
         self.b_pre = explain(QPushButton(_("Translate all text now")), "Read every line of the game from its files "
                              "and translate it ahead of time, so everything appears instantly while you play "
@@ -2848,9 +2861,9 @@ class Window(QWidget):
         self.game_log.setVisible(False)
         explain(self.game_log, "What the last game action did.", f)
         gsec = section_label("Game")
-        explain(gsec, "While you play a hooked game, lenslate's translation server must run: start "
-                "it with `lenslate serve` (some game launchers do it for you). Games without a hook (Wolf RPG, RPG Maker VX Ace, KiriKiri …) use the "
-                "screen overlay.", f)
+        explain(gsec, "While you play a game with the plugin (also called a hook), lenslate's translation server "
+                      "must run: start it with `lenslate serve` (some game launchers do it for you). Games "
+                      "without a plugin (Wolf RPG, RPG Maker VX Ace, KiriKiri …) use the screen overlay.", f)
         gs = getattr(self, "game_state", None)
         if gs:                              # the page was built again: same folder, log and running job
             self.game_path.setText(gs["path"])
@@ -3120,8 +3133,8 @@ class Window(QWidget):
         b_add.clicked.connect(lambda: self._name_row("", "", "used"))
         b_ok = explain(QPushButton(_("Use all suggestions")), "Mark every suggestion as used.", f)
         b_ok.clicked.connect(self.confirm_all_names)
-        b_save = explain(QPushButton(_("Save")), "Write the list. The overlay and hook server pick it up within "
-                         "a few seconds.", f)
+        b_save = explain(QPushButton(_("Save")), "Write the list. The overlay and the plugin server pick it up "
+                                                 "within a few seconds.", f)
         b_save.clicked.connect(self.save_names)
         self.name_table.setAlternatingRowColors(True)
         row = FlowLayout(hspacing=8, vspacing=8)
@@ -3156,7 +3169,7 @@ class Window(QWidget):
         self.fix_timer.timeout.connect(self.load_fixes)
         self.fix_file.currentIndexChanged.connect(lambda _i: self.load_fixes())
         self.fix_table = QTableWidget(0, 2)
-        self.fix_table.setAccessibleName(_("Fix translations"))
+        self.fix_table.setAccessibleName(_("Saved"))
         self.fix_table.setHorizontalHeaderLabels([_("Original"), pgettext("table column", "Translation")])
         self.fix_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.fix_table.setMinimumHeight(330)
@@ -3166,8 +3179,8 @@ class Window(QWidget):
         b_del = explain(QPushButton(_("Delete selected")), "Forget the selected translations: they are translated "
                         "again the next time they appear (useful after changing a name or the model).", f)
         b_del.clicked.connect(self.delete_fixes)
-        b_save = explain(QPushButton(_("Save")), "Keep your corrections. A running overlay or hook server uses them "
-                         "within a few seconds.", f)
+        b_save = explain(QPushButton(_("Save")), "Keep your corrections. A running overlay or plugin server uses "
+                                                 "them within a few seconds.", f)
         b_save.clicked.connect(self.save_fixes)
         self.fix_table.setAlternatingRowColors(True)
         self.fix_pending = {}      # cache path -> {key: corrected text} not saved yet; survives a search or reload
@@ -3623,10 +3636,10 @@ def make_tray(app, panel):
     menu = QMenu()
     acts = [(N_("Open lenslate"), lambda: show(panel)),
             (None, None),
-            (N_("Pick…"), lambda: send("select") or run_lenslate("select")),
-            (N_("Again"), lambda: send("now")),
+            (N_("Choose area…"), lambda: send("select") or run_lenslate("select")),
+            (N_("Translate now"), lambda: send("now")),
             (N_("Auto"), lambda: send("auto")),
-            (N_("Cards"), lambda: send("toggle")),
+            (N_("Show boxes"), lambda: send("toggle")),
             (N_("Copy translations"), lambda: send("copy")),
             (N_("Read aloud"), lambda: send("speak")),
             (None, None)]
@@ -3647,7 +3660,7 @@ def make_tray(app, panel):
         a.setData(k)
     # the settings can change elsewhere: the tick shows what is set when the menu opens
     sub.aboutToShow.connect(lambda: [a.setChecked(a.data() == cfgmod.current_level()) for a in grp.actions()])
-    a = QAction(_("Configure lenslate…"), menu)
+    a = QAction(_("Settings…"), menu)
     a.triggered.connect(lambda: panel.open_settings())
     menu.addAction(a)
     menu.addSeparator()

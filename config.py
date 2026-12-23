@@ -99,11 +99,12 @@ class S:
 SECTIONS = {
     "general": "The preset: several settings chosen together.",
     "translator": "Who translates the text, and how.",
-    "overlay": "How the translation cards look.",
+    "overlay": "How the translation boxes look.",
     "refresh": "When lenslate looks at the screen again.",
     "ocr": "Reading text from the screen.",
     "capture": "How lenslate takes the picture of the screen it reads.",
-    "hook": "Hook mode: games that hand their text to lenslate directly (no screen reading).",
+    "hook": "Game plugins (also called hooks): games that hand their text to lenslate directly (no screen "
+            "reading).",
     "paths": "Where lenslate keeps its files.",
     "appearance": "How lenslate's own windows look (View > Appearance in the window).",
     "debug": "Troubleshooting.",
@@ -175,15 +176,16 @@ SCHEMA = [
       "computer."),
     S("translator.seed_packs", True, "LENSLATE_SEED_PACKS", "Ready-made menu translations",
       "Use lenslate's lists of common game menu words and short lines (New Game, Inventory, Settings, Save...) "
-      "with their usual translation, instead of asking the translator. Small translators often get a lone "
-      "word wrong because it has no context (Inventory -> 产品目录). Only whole lines are matched, so dialogue "
-      "is not affected. Your own fixes (Fix translations) always win."),
+      "with their usual translation, instead of asking the translator. Small translators often get a lone word "
+      "wrong because it has no context (Inventory -> 产品目录). Only whole lines are matched, so dialogue is not "
+      "affected. Your own corrections (the Saved page) always win."),
     S("translator.deepl_key", "", "LENSLATE_DEEPL_KEY", "DeepL API key",
       "Your DeepL API key (free plan: 500,000 characters a month, sign up at deepl.com). Only needed for the "
       "deepl online translator."),
     S("translator.stream", False, "LENSLATE_STREAM", "Show translation as it is written",
-      "Language model only: the card fills in word by word while the model writes the translation, instead of "
-      "appearing when it is finished. The finished translation is the same; it only appears sooner. Off by default."),
+      "Language model only: the box fills in word by word while the model writes the translation, instead of "
+      "appearing when it is finished. The finished translation is the same; it only appears sooner. Off by "
+      "default."),
     S("translator.context", True, "LENSLATE_USE_CONTEXT", "Use earlier lines as context",
       "Language model only: a new line of dialogue is translated together with the lines before it, so the model "
       "knows who is speaking and what 'it' refers to. A little slower per line. Lines translated before keep their "
@@ -212,59 +214,60 @@ SCHEMA = [
       lo=1, hi=64),
     # (default 0.6 until 2026-11-12, then 0.9; 1.0 since 2026-11-13 by my choice: in a real game the
     #  original showed through and both texts were hard to read; a saved setting is not touched)
-    S("overlay.opacity", 1.0, "LENSLATE_OPACITY", "Card opacity",
-      "How solid the translation cards are: 1 hides the original text completely, lower values let it show "
+    S("overlay.opacity", 1.0, "LENSLATE_OPACITY", "Box opacity",
+      "How solid the translation boxes are: 1 hides the original text completely, lower values let it show "
       "through (the text gets an outline so it stays readable).", lo=0.1, hi=1.0),
     S("overlay.reading_tip", True, "", "Reading tip",
       "Show the tip about game settings (solid text-box background, bigger text, standard font) on the Overlay "
       "page while lenslate runs. 'Got it' turns it off."),
-    S("overlay.placeholder", False, "LENSLATE_PLACEHOLDER", "Placeholder cards",
-      "Show a card with … on new text the moment it is read, before its translation is ready, so you see at once "
+    S("overlay.placeholder", False, "LENSLATE_PLACEHOLDER", "Placeholder boxes",
+      "Show a box with … on new text the moment it is read, before its translation is ready, so you see at once "
       "that lenslate is working on it. If you see empty boxes or flicker before the text appears, above all with "
       "text that types itself out, turn this off. Off by default."),
-    S("overlay.style", "cover", "LENSLATE_STYLE", "Card style",
-      "cover: a card with the translation sits on the original text (the default). erase: the original text is "
-      "painted over with the colours around it and the translation is drawn on that, without a card - it looks part "
-      "of the game on plain or gradient backgrounds, costs about 0.1-0.5 s of processor time per read, and is shown "
-      "after the whole area is read. above: the translation in smaller text just above the original (or below or "
-      "beside it), which stays readable - for learning the language; where there is no room next to a line, its "
-      "card covers the original as usual.", choices=("cover", "erase", "above")),
-    S("overlay.colors", "game", "LENSLATE_COLORS", "Card colours",
-      "game: each card takes the colour around its text, with dark or light text to match. dark: dark cards with "
-      "light text. light: light cards with dark text. contrast: black cards with white text, always solid (the "
+    S("overlay.style", "cover", "LENSLATE_STYLE", "Box style",
+      "cover: a box with the translation sits on the original text (the default). erase: the original text is "
+      "painted over with the colours around it and the translation is drawn on that, without a box - it looks "
+      "part of the game on plain or gradient backgrounds, costs about 0.1-0.5 s of processor time per read, and "
+      "is shown after the whole area is read. above: the translation in smaller text just above the original (or "
+      "below or beside it), which stays readable - for learning the language; where there is no room next to a "
+      "line, its box covers the original as usual.", choices=("cover", "erase", "above")),
+    S("overlay.colors", "game", "LENSLATE_COLORS", "Box colours",
+      "game: each box takes the colour around its text, with dark or light text to match. dark: dark boxes with "
+      "light text. light: light boxes with dark text. contrast: black boxes with white text, always solid (the "
       "highest contrast, for low vision).", choices=("game", "dark", "light", "contrast")),
-    S("overlay.text_size", 1.0, "LENSLATE_TEXT_SIZE", "Card text size",
+    S("overlay.text_size", 1.0, "LENSLATE_TEXT_SIZE", "Box text size",
       "How big the translations are drawn, compared with the original text: 1 = about the same size. Bigger text "
-      "makes cards take more room; it still shrinks where a card is crowded.", lo=0.8, hi=1.5),
-    S("overlay.font", "", "LENSLATE_FONT", "Card font",
+      "makes boxes take more room; it still shrinks where a box is crowded.", lo=0.8, hi=1.5),
+    S("overlay.font", "", "LENSLATE_FONT", "Box font",
       "The font of the translations. Empty: the system font (for Chinese, a Simplified Chinese font). A font that "
       "is not installed is ignored."),
-    S("overlay.show", "all", "LENSLATE_SHOW", "Show cards",
-      "all: every translation in the area. pointer: only the translation under the mouse pointer, the rest of the "
-      "screen stays as the game drew it (works on KDE, X11 desktops and Hyprland; elsewhere all cards are shown).",
+    S("overlay.show", "all", "LENSLATE_SHOW", "Show boxes",
+      "all: every translation in the area. pointer: only the translation under the mouse pointer, the rest of "
+      "the screen stays as the game drew it (works on KDE, X11 desktops and Hyprland; elsewhere all boxes are "
+      "shown).",
       choices=("all", "pointer")),
-    S("overlay.card_bar", False, "LENSLATE_CARD_BAR", "Bar on the cards",
-      "Rest the mouse pointer on a card for half a second and a small bar shows above it: Again, Auto, Original "
-      "(the text it was translated from), Copy, Read aloud, Fix (correct it right there) and Hide. Only the bar "
-      "takes clicks; it goes when the pointer leaves. Needs a desktop that tells where the pointer is (KDE, X11, "
-      "Hyprland)."),
-    S("overlay.fade", True, "LENSLATE_FADE", "Fade in new cards",
+    S("overlay.card_bar", False, "LENSLATE_CARD_BAR", "Box buttons",
+      "Rest the mouse pointer on a box for half a second and a small bar shows above it: Translate now, Auto, "
+      "Original (the text it was translated from), Copy, Read aloud, Correct (type it right there) and Hide. "
+      "Only the bar takes clicks; it goes when the pointer leaves. Needs a desktop that tells where the pointer "
+      "is (KDE, X11, Hyprland)."),
+    S("overlay.fade", True, "LENSLATE_FADE", "Fade in new boxes",
       "New translations fade in over a tenth of a second instead of appearing at once. Turn it off to have no "
       "motion at all."),
     S("overlay.remember_area", False, "", "Remember the area",
-      "Start with the area picked last time instead of asking again (Pick area still chooses a new one). Not used "
-      "when the monitors changed since; when the game it was on is not in front, lenslate waits until you click "
-      "it. Off by default."),
+      "Start with the area picked last time instead of asking again (Choose area still chooses a new one). Not "
+      "used when the monitors changed since; when the game it was on is not in front, lenslate waits until you "
+      "click it. Off by default."),
     S("refresh.interval", 1.0, "LENSLATE_INTERVAL", "Auto-refresh interval (s)",
       "In auto mode, how often lenslate checks the screen for new text. Only changed areas are read again, so "
       "short intervals cost little while nothing changes.", lo=0.2, hi=30.0),
     S("refresh.settle_step", 0.0, "LENSLATE_SETTLE", "Typewriter wait (optional)",
-      "Off by default (0), meant for visual novels and other slow games. Off: text is read while it is still being "
-      "typed out, so you can start reading at once; the line's card keeps its last translation (marked …) while "
-      "the longer line is translated, and half-typed lines are never kept in the cache. On (e.g. 0.15 = check every "
-      "0.15 s): lenslate waits until the text stops being typed before reading it, so each line is read and "
-      "translated once, but it appears later. Leave it off for games where dialogue is part of the action or gets "
-      "cut off (interruptions, timed choices).",
+      "Off by default (0), meant for visual novels and other slow games. Off: text is read while it is still "
+      "being typed out, so you can start reading at once; the line's box keeps its last translation (marked …) "
+      "while the longer line is translated, and half-typed lines are never kept in the cache. On (e.g. 0.15 = "
+      "check every 0.15 s): lenslate waits until the text stops being typed before reading it, so each line is "
+      "read and translated once, but it appears later. Leave it off for games where dialogue is part of the "
+      "action or gets cut off (interruptions, timed choices).",
       lo=0.0, hi=2.0),
     S("refresh.settle_max", 0.8, "LENSLATE_SETTLE_MAX", "Typewriter longest wait",
       "Only used when the typewriter wait is on: the longest lenslate waits for text that is still being typed. "
@@ -321,8 +324,8 @@ SCHEMA = [
       choices=("normal", "half")),
     S("ocr.vlm_model", "qwen3-vl:4b-instruct", "LENSLATE_VLM_MODEL", "Image model (vlm)",
       "The Ollama model used when the screen reading method is vlm. It must be able to read images."),
-    S("hook.port", 14366, "LENSLATE_HOOK_PORT", "Hook mode port",
-      "The local port games in hook mode send their text to (only this computer can reach it).",
+    S("hook.port", 14366, "LENSLATE_HOOK_PORT", "Game plugin port",
+      "The local port games with a plugin send their text to (only this computer can reach it).",
       lo=1024, hi=65535),
     S("paths.cache", "", "LENSLATE_CACHE", "Translation cache file",
       "Where finished translations are kept so the same line is never translated twice. Empty = "
@@ -349,12 +352,12 @@ SCHEMA = [
       "The colour of the main buttons, chosen items and links, as #rrggbb. Text on it stays white, so pick a colour "
       "dark enough to read white text on."),
     S("appearance.corners", "slight", "", "Corners",
-      "square, slight (the default) or round: the corners of buttons, boxes and cards.", choices=("square", "slight", "round")),
+      "square, slight (the default) or round: the corners of buttons and boxes.", choices=("square", "slight", "round")),
     S("appearance.density", "normal", "", "Spacing",
       "compact, normal or roomy: the height of buttons and the room around them.",
       choices=("compact", "normal", "roomy")),
     S("appearance.text", "normal", "", "Text size",
-      "smaller, normal or bigger: the text in lenslate's windows (the cards over the game have their own size in "
+      "smaller, normal or bigger: the text in lenslate's windows (the boxes over the game have their own size in "
       "Settings > Boxes).", choices=("smaller", "normal", "bigger")),
     S("debug.enabled", False, "LENSLATE_DEBUG", "Debug log",
       "Print what lenslate does and record every refresh with its screenshot to ~/.cache/lenslate/debug/. "
@@ -784,9 +787,10 @@ PRESET_ORDER = ("nogpu", "balanced", "fastest")
 HELP_WINDOWS = {
     "overlay.show": ("all: every translation in the area. pointer: only the translation under the mouse pointer, the "
                      "rest of the screen stays as the game drew it."),
-    "overlay.card_bar": ("Rest the mouse pointer on a card for half a second and a small bar shows above it: Again, "
-                           "Auto, Original (the text it was translated from), Copy, Read aloud, Fix (correct it right "
-                           "there) and Hide. Only the bar takes clicks; it goes when the pointer leaves."),
+    "overlay.card_bar": ("Rest the mouse pointer on a box for half a second and a small bar shows above it: "
+                         "Translate now, Auto, Original (the text it was translated from), Copy, Read aloud, "
+                         "Correct (type it right there) and Hide. Only the bar takes clicks; it goes when the "
+                         "pointer leaves."),
     "capture.ignore_notifications": ("A notification that pops up inside the area (a chat message, a download "
                                        "finished) is not read or translated: that spot is covered before reading. Only "
                                        "matters when the area is read from the screen; a game window's own picture "

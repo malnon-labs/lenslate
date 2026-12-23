@@ -215,7 +215,7 @@ class Menus(unittest.TestCase):
         p = self.panel()
         menus = {m.title().replace("&", ""): m for m in p.menus}
         self.assertEqual(self.entries(menus["Tools"]), ["Downloads…", "Game tools…"])
-        self.assertIn("Saved translations…", self.entries(menus["Edit"]))
+        self.assertIn("Saved…", self.entries(menus["Edit"]))
         self.assertIn("Translate pictures…", self.entries(menus["File"]))
         # (since docs/SPEC.md chunk 1 the tools are pages of the main window, not windows of their own)
         for a, page in zip(menus["Tools"].actions(), ("Downloads", "Games")):
@@ -257,8 +257,8 @@ class Menus(unittest.TestCase):
         tray = gui.make_tray(self.app, p)
         self.addCleanup(tray.hide)
         top = self.entries(tray.contextMenu())
-        self.assertEqual(top, ["Open lenslate", "Pick…", "Again", "Auto", "Cards", "Copy translations",
-                               "Read aloud", "Quality", "Configure lenslate…", "Stop lenslate (frees its memory)",
+        self.assertEqual(top, ["Open lenslate", "Choose area…", "Translate now", "Auto", "Show boxes", "Copy translations",
+                               "Read aloud", "Quality", "Settings…", "Stop lenslate (frees its memory)",
                                "Quit"])
         quality = [a.menu() for a in tray.contextMenu().actions() if a.text() == "Quality"][0]
         self.assertEqual(self.entries(quality), ["Quick", "Balanced", "Detailed"])

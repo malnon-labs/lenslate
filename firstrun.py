@@ -211,7 +211,7 @@ def layershell_warning():
     if captureinfo.platform() in ("x11", "windows") or not selftest.layershell_missing():
         return ""
     command = selftest.layershell_install()
-    text = _("<b>One package is missing.</b> This desktop uses Wayland, and the translation cards need the "
+    text = _("<b>One package is missing.</b> This desktop uses Wayland, and the translation boxes need the "
              "layer-shell module there.")
     if command:
         return "%s<br>%s<br><code>%s</code>" % (text, _("Install it with this command, then start lenslate:"), command)
@@ -722,15 +722,14 @@ class DonePage(QWizardPage):
         import bench
         p = cfgmod.PRESETS[self.wiz.preset()]
         self.text.setText(
-            _("<p>Graphics card use: <b>%s</b> · translating %s into <b>%s</b>.</p>"
-            "<p><b>How to use it:</b> lenslate's window opens next. Its toolbar has:</p><ul>"
-            "<li><b>Pick</b>: click your game to translate all of it, or drag a box around just the text</li>"
-            "<li><b>Again</b>: translate that area again</li>"
-            "<li><b>Auto</b>: new text is translated as it appears</li>"
-            "<li><b>Cards</b>: show or hide the translations</li></ul>"
-            "<p>The same four have keyboard shortcuts for use inside a game: %s (the Keyboard shortcuts "
-            "button below changes them). The Quality choice in the window picks Quick, Balanced or Detailed; "
-            "Settings &gt; Configure… has everything else, with a search box.</p>")
+            _("<p>Graphics card use: <b>%s</b> · translating %s into <b>%s</b>.</p><p><b>How to use it:</b> "
+              "lenslate's window opens next. Its Play page has:</p><ul><li><b>Choose area</b>: click your game "
+              "to translate all of it, or drag a box around just the text</li><li><b>Translate now</b>: "
+              "translate that area again</li><li><b>Auto</b>: new text is translated as it "
+              "appears</li><li><b>Show boxes</b>: show or hide the translations</li></ul><p>The same four have "
+              "keyboard shortcuts for use inside a game: %s (the Keyboard shortcuts button below changes them). "
+              "The Quality choice in the window picks Quick, Balanced or Detailed; the Settings page has "
+              "everything else, with a search box.</p>")
             % (_(p["label"]), " / ".join(_(langs.ALL_SOURCES[c]) for c in sorted(langs.sources(self.wiz.sources()))),
                self.wiz.target(), ", ".join(k for k in shortcutsdialog.keys_now().values() if k) or _("none set yet")))
         if not self._asked:   # drawn again after the shortcuts dialog: your choice stays
