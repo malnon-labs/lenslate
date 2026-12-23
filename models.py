@@ -35,11 +35,6 @@ REVISIONS = {
     "quickmt/quickmt-en-pt": "3b4cf7a68fa57a195486da65e112b431b54360de",
     "quickmt/quickmt-ko-en": "5d6841fc859fb40acbf9b90837b72b9becd3b577",
     "quickmt/quickmt-ru-en": "00eb1d00e3157e554c3e0571f0ebf8203befa04e",
-    "quickmt/quickmt-en-ru": "c1d88c45631270d507ec1a5bf6da1a0813f85cc1",
-    "quickmt/quickmt-en-ja": "c09e98b8438a239a8210060114cea19c426c0559",
-    "quickmt/quickmt-en-ko": "a32fa395ebc7b722a0c021e213ca5fec4065c5df",
-    "quickmt/quickmt-es-en": "56dc7a38e1929685ce12302f75cbeb153fe32709",
-    "quickmt/quickmt-pt-en": "8a0cbbfe1a071a975193aad506a038b363440450",
     "ooeoeo/opus-mt-tc-big-en-pt-ct2-float16": "1b42ae200c9d9149b316a043b0b56874abcd62f8",
     "entai2965/sugoi-v4-ja-en-ctranslate2": "71d67eb8e73ec2f5aaefc0689e03a4eb843d3a2b",
     "unsloth/gemma-4-E2B-it-GGUF": "0314792d7f1f7e229411f620751375812bb9faf2",
@@ -120,21 +115,6 @@ CATALOG = [
           "Japanese/Chinese → Portuguese (through English). Writes European Portuguese (tu/tens); lenslate uses "
           "OPUS English → Portuguese (Brazil) instead for the Portuguese (Brazil) target.",
           0.41, "CC-BY-4.0", repo="quickmt/quickmt-en-pt", files=["config.json", "model.bin", "source_vocabulary.json", "target_vocabulary.json", "src.spm.model", "tgt.spm.model"], ram_gb=0.5),
-    Model("quickmt-en-ru", "mt", "quickmt English → Russian",
-          "Small translation model on the processor: English games into Russian, and the second step for every other language → Russian (through English).",
-          0.41, "CC-BY-4.0", repo="quickmt/quickmt-en-ru", files=["config.json", "model.bin", "source_vocabulary.json", "target_vocabulary.json", "src.spm.model", "tgt.spm.model"], ram_gb=0.5),
-    Model("quickmt-en-ja", "mt", "quickmt English → Japanese",
-          "Small translation model on the processor: English games into Japanese, and the second step for every other language → Japanese (through English).",
-          0.41, "CC-BY-4.0", repo="quickmt/quickmt-en-ja", files=["config.json", "model.bin", "source_vocabulary.json", "target_vocabulary.json", "src.spm.model", "tgt.spm.model"], ram_gb=0.5),
-    Model("quickmt-en-ko", "mt", "quickmt English → Korean",
-          "Small translation model on the processor: English games into Korean, and the second step for every other language → Korean (through English).",
-          0.36, "CC-BY-4.0", repo="quickmt/quickmt-en-ko", files=["config.json", "model.bin", "source_vocabulary.json", "target_vocabulary.json", "src.spm.model", "tgt.spm.model"], ram_gb=0.5),
-    Model("quickmt-es-en", "mt", "quickmt Spanish → English",
-          "Small translation model on the processor: Spanish games, and the first step for Spanish → every other language (through English).",
-          0.41, "CC-BY-4.0", repo="quickmt/quickmt-es-en", files=["config.json", "model.bin", "source_vocabulary.json", "target_vocabulary.json", "src.spm.model", "tgt.spm.model"], ram_gb=0.5),
-    Model("quickmt-pt-en", "mt", "quickmt Portuguese → English",
-          "Small translation model on the processor: Portuguese games, and the first step for Portuguese → every other language (through English).",
-          0.41, "CC-BY-4.0", repo="quickmt/quickmt-pt-en", files=["config.json", "model.bin", "source_vocabulary.json", "target_vocabulary.json", "src.spm.model", "tgt.spm.model"], ram_gb=0.5),
     Model("opus-en-ptbr", "mt", "OPUS English → Portuguese (Brazil)",
           "Translation model on the processor (Helsinki-NLP opus-mt-tc-big-en-pt) set to write Brazilian Portuguese "
           "(você, configurações). English games into Portuguese, and the second step for Japanese/Chinese → "
@@ -195,21 +175,16 @@ BY_NAME = {m.name: m for m in CATALOG}
 
 # What each model translates, in one line: shown next to it in the setup window, on the Models page and in
 # `lenslate models` (processor models do one language pair each; pairs not covered go through English).
-_GENERAL = "Any language into any other"
+_GENERAL = "Japanese, Chinese, Korean, Russian, English → English, Spanish, Portuguese (Brazil), Chinese"
 CAN = {
     "quickmt-ja-en": "Japanese → English", "quickmt-zh-en": "Chinese → English",
     "quickmt-ko-en": "Korean → English", "quickmt-ru-en": "Russian → English",
     "quickmt-en-es": "English → Spanish", "quickmt-en-zh": "English → Chinese (Simplified)",
     "quickmt-en-pt": "English → Portuguese (Portugal)", "opus-en-ptbr": "English → Portuguese (Brazil)",
-    "quickmt-en-ru": "English → Russian",
-    "quickmt-en-ja": "English → Japanese",
-    "quickmt-en-ko": "English → Korean",
-    "quickmt-es-en": "Spanish → English",
-    "quickmt-pt-en": "Portuguese → English",
     "sugoi-v4-ja-en": "Japanese → English (dialogue)",
     "gemma-4-e2b": _GENERAL, "gemma-4-e4b": _GENERAL, "qwen3.5-4b-uncensored": _GENERAL, "qwen3-vl-4b": _GENERAL,
-    "plamo-3-translate-0.8b": "Any language into any other, except Portuguese; best at Japanese ↔ English",
-    "plamo-3-translate-2b": "Any language into any other, except Portuguese; best at Japanese ↔ English",
+    "plamo-3-translate-0.8b": "Japanese ↔ English (its strength); Chinese, Korean, Russian → English; English → Spanish, Chinese; no Portuguese",
+    "plamo-3-translate-2b": "Japanese ↔ English; English → Spanish, Chinese; no Portuguese",
     "hy-mt2-1.8b": "33 languages, every source and target lenslate offers",
     "lfm2-350m-enjp": "English ↔ Japanese",
 }
@@ -433,7 +408,7 @@ def download(name, progress=None):
 # one lenslate knows, from the commit lenslate pins), so a pack cannot install anything else.
 PACK_MANIFEST = "lenslate-pack.json"
 PACK_MODELS = ("quickmt-ja-en", "quickmt-zh-en", "quickmt-ko-en", "quickmt-ru-en", "quickmt-en-es", "quickmt-en-zh",
-               "quickmt-en-ru", "quickmt-en-ja", "quickmt-en-ko", "quickmt-es-en", "quickmt-pt-en", "opus-en-ptbr")   # every processor translator lenslate uses (quickmt-en-pt is not: it writes pt-PT)
+               "opus-en-ptbr")   # every processor translator lenslate uses (quickmt-en-pt is not: it writes pt-PT)
 
 
 def make_pack(out, names=None, progress=None):

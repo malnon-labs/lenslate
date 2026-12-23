@@ -66,16 +66,16 @@ descriptions show up in your language in the same place, a bit like Google Lens 
   <tr><td align="center"><img src="screenshots/en-pt.png" width="760" alt="English to Portuguese"><br>🇬🇧 English → 🇧🇷 Portuguese (Brazil)<br><sub>OPUS on the processor, no graphics card</sub></td></tr>
 </table>
 
-| lenslate reads | 🇯🇵 Japanese · 🇨🇳 Chinese (Simplified and Traditional) · 🇬🇧 English · 🇰🇷 Korean · 🇷🇺 Russian · 🇪🇸 Spanish · 🇧🇷 Portuguese |
+| lenslate reads | 🇯🇵 Japanese · 🇨🇳 Chinese (Simplified and Traditional) · 🇬🇧 English · 🇰🇷 Korean · 🇷🇺 Russian |
 | --- | --- |
-| **and translates into** | 🇬🇧 English · 🇨🇳 Chinese (Simplified) · 🇪🇸 Spanish · 🇧🇷 Portuguese (Brazil) · 🇯🇵 Japanese · 🇰🇷 Korean · 🇷🇺 Russian |
+| **and translates into** | 🇬🇧 English · 🇨🇳 Chinese (Simplified) · 🇪🇸 Spanish · 🇧🇷 Portuguese (Brazil) |
 
 - **With the AI model** on your graphics card, or an online translator, every language it reads can be
-  translated into every other. One model covers every pair, not one model per language pair. Gemma, the default,
-  does them all; PLaMo has no Portuguese and is best at Japanese ↔ English.
-- **Without a graphics card,** small processor translators work from and into English for every language; the other
-  pairs go through English in two steps. They are literal and weak on lone words (menus come from ready-made
-  lists); the AI model reads more naturally.
+  translated into every language above (with Gemma, the default AI model; PLaMo is for Japanese ↔ English). One
+  model covers every pair, not one model per language pair.
+- **Without a graphics card,** small processor translators cover the most common pairs: 🇯🇵→🇬🇧, 🇨🇳→🇬🇧,
+  🇬🇧→🇨🇳, 🇬🇧→🇪🇸, 🇬🇧→🇧🇷, 🇰🇷→🇬🇧 and 🇷🇺→🇬🇧. Other pairs go through English. The Korean and Russian ones
+  are literal and weak on lone words (menus come from ready-made lists); the AI model reads more naturally.
 
 ## All kinds of text
 

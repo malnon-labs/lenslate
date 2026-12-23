@@ -42,7 +42,7 @@ class NoStrayWindows(unittest.TestCase):
             self.app.processEvents()
         self.assertEqual(self.watch.seen, [])
         win = p.settings()
-        for kind, src, tgt in (("online", "en", "English"), ("llm", "es", "Russian"), ("sugoi", "ja", "English"), ("mt", "ko,en", "Japanese")):
+        for kind, src, tgt in (("online", "en", "English"), ("llm", "ru,en", "Spanish"), ("sugoi", "ja", "English"), ("mt", "ko,en", "Portuguese (Brazil)")):
             cfgmod.set_many({"translator.kind": kind, "translator.sources": src, "translator.language": tgt})
             win.rebuild_pages()
             self.app.processEvents()

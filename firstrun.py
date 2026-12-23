@@ -258,15 +258,13 @@ class WelcomePage(Step):
 LANG_HELP = {
     "ja": N_("Japanese games, visual novels, manga, video subtitles."),
     "zh": N_("Chinese games and text, Simplified and Traditional characters."),
-    "en": N_("English games and text."),
+    "en": N_("English games and text (useful when you translate into Spanish, Portuguese or Chinese)."),
     "ko": N_("Korean. Read by its own reader model, so it goes together with English only (not with Japanese, "
              "Chinese or Russian). Its processor translator is literal and weak on lone words (menus come from a "
              "ready-made list); the language model translates it better."),
     "ru": N_("Russian. Read by its own reader model, so it goes together with English only (not with Japanese, "
              "Chinese or Korean). Its processor translator is literal and weak on lone words (menus come from a "
              "ready-made list); the language model translates it better."),
-    "es": N_("Spanish. Chosen alone: its letters are the same as English ones, so the two cannot be told apart."),
-    "pt": N_("Portuguese. Chosen alone: its letters are the same as English ones, so the two cannot be told apart."),
 }
 
 

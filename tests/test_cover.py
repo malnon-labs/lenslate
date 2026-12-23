@@ -18,6 +18,7 @@ class Covered(unittest.TestCase):
 
     def daemon(self, windows):
         d = ls.Daemon.__new__(ls.Daemon)
+        d.bar_sync = lambda: None          # (the bar on the cards has its own tests: test_cardbar.py)
         self.shown, self.stopped = [], []
         d.overlay = types.SimpleNamespace(set=lambda k, v: self.shown.append([m["text"] for m in v]))
         d.cover_timer = types.SimpleNamespace(stop=lambda: self.stopped.append(1))

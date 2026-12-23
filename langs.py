@@ -1,25 +1,28 @@
 """Languages lenslate translates from (sources) and into (targets), and per-line language detection.
 
-Any of them into any other (2026-12-23; before: into English, Spanish, Portuguese and Chinese only).
+Sources: Japanese, Chinese (Simplified + Traditional), English. Targets: English, Spanish, Portuguese (Brazil),
+Chinese (Simplified) (2026-11-10: Chinese and Brazilian players reading English games are the biggest audiences
+after English speakers).
 A line's language is recognised from its script: kana -> Japanese; Chinese characters without kana -> Chinese;
-Hangul -> Korean; Cyrillic -> Russian; Latin letters -> English, or Spanish / Portuguese when that is the language
-chosen (the letters are the same, so those two are never told apart from English line by line: see source_of).
-Korean, Russian, Spanish and Portuguese are chosen alone, never part of Auto: the first two need a reader model of
-their own (the main reader has no Hangul or Cyrillic; English on the same screen is still read), the other two the
-reader for Latin letters with accents. Lone words go wrong in the small processor translators, so the seed packs
-carry the menus.
+Latin letters -> English (Spanish/Portuguese lines also look Latin; they are only translated when English is a
+source and the target is not a Latin-script language the line could already be in - see wants()).
+Korean and Russian (2026-11-11) are sources of their own: each needs its own reader model (the main reader has
+no Hangul or Cyrillic), so they are chosen alone ("Korean only"), never part of Auto; English on the same screen
+is still read. Processor translators for them since 2026-11-18 (quickmt ko-en, ru-en: good on sentences, poor on lone
+words, so the seed packs carry the menus).
+Every language into every other, with Spanish and Portuguese as sources, comes after 0.6 (branch any-language); what the
+rules below know of it already does no harm.
 """
 import re
 import time
 
 SOURCES = {"ja": "Japanese", "zh": "Chinese", "en": "English"}          # "Auto": read by the main reader
 OWN_READER = {"ko": "Korean", "ru": "Russian"}                           # chosen alone: their own reader model
-LATIN_ALONE = {"es": "Spanish", "pt": "Portuguese (Brazil)"}             # chosen alone: Latin letters, like English
+LATIN_ALONE = {}      # chosen alone: Latin letters, like English. Spanish and Portuguese come after 0.6 (branch any-language)
 ALONE = dict(OWN_READER, **LATIN_ALONE)
 ALL_SOURCES = dict(SOURCES, **ALONE)
 READER_OF = {"ko": "korean", "ru": "eslav", "es": "latin", "pt": "latin"}   # PaddleOCR reader family per language
-TARGETS = {"en": "English", "es": "Spanish", "pt": "Portuguese (Brazil)", "zh": "Chinese (Simplified)",
-           "ja": "Japanese", "ko": "Korean", "ru": "Russian"}
+TARGETS = {"en": "English", "es": "Spanish", "pt": "Portuguese (Brazil)", "zh": "Chinese (Simplified)"}
 TARGET_CODES = {v.lower(): k for k, v in TARGETS.items()}
 TARGET_CODES.update({"portuguese": "pt", "brazilian portuguese": "pt", "chinese": "zh", "simplified chinese": "zh"})
 

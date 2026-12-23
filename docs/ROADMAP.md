@@ -28,8 +28,21 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
 - **Translations of the interface: a native speaker's look.** Every text in all five languages was checked and made to
   sound natural on 2026-12-23 (two AI editors per language, the second checking the first). Not yet read by a native
   speaker. Unsure ones: Russian page name "Играть", Portuguese "Tempo" (timing), Chinese "游玩" (play), Japanese "文字送り"
-  (typewriter text), Korean "번역문 언어" (translate into). "Original" and "All" each serve two meanings and need a context.
+  (typewriter text), Korean "번역문 언어" (translate into).
   The Windows installer has no Chinese.
+- **After 0.6: more languages** (owner, 2026-12-23).
+  - *Built already, on the branch `any-language`:* seven languages into each other (new targets Japanese, Korean, Russian;
+    new sources Spanish and Portuguese, chosen alone because their letters are English ones). Gemma is the automatic choice
+    for the new pairs: on a handful of game lines PLaMo turned "I'll cover you" into "I'll pay" (Russian).
+  - *One quickmt downloader instead of a list of pairs* (owner's idea): two menus, language 1 and language 2, and it
+    fetches what the pair needs. quickmt has 29 languages to and from English and no pair without English (looked up
+    2026-12-23), so Romanian to Greek is two downloads (ro-en, en-el). A new model's commit has to be pinned like the others.
+  - *One model for many languages:* PLaMo 3 Translate lists 53 languages (no Portuguese, Romanian or Esperanto) and needs
+    no pair downloads, only its language list in the menus. Gemma and the online translators take any language; Gemma's
+    quality in the rarer ones is not measured.
+  - *What decides whether a language works as a source is the reader:* each script needs a reader model (Arabic, Hebrew,
+    Thai, Hindi, Greek ... each to be tried), Arabic and Hebrew cards run right to left, and languages in Latin letters
+    cannot be told from English line by line. As a target a language only needs a translator and a font, so targets come first.
 - **The next UI: one window, design B** (chosen 2026-12-18, docs/adr/0002-one-window-design-b.md).
   - **Where it came from:** two independent designs were made and built as prototypes; the owner picked B, the one
     made from scratch from a feature list.
@@ -412,7 +425,7 @@ Later:
 | 2026-12-02 | The JSON catalogs become gettext `.po` files that the app reads directly (Poedit, Lokalize, Weblate edit the same files). |
 | 2026-12-10 | Cards stay inside the text box they were read from; extra lines grow downward. |
 | 2026-12-17 | Weaker PCs get the small model: setup picks PLaMo 3 Translate 0.8B (0.6 GB of GPU memory, 0.24 s a line on a GTX 1050; close to Gemma, better for Chinese and Russian, a little weaker for Korean and into Spanish) whenever the graphics card has no room for Gemma next to a game, or there is none; Gemma stays for bigger cards and for Portuguese. A 4 GB card now gets the language-model preset. |
-| 2026-12-23 | Any of the seven languages into any other (owner). Spanish and Portuguese are sources chosen alone, because their letters are English ones too. Gemma stays the automatic choice for the new pairs: on a handful of game lines PLaMo turned "I'll cover you" into "I'll pay" (Russian) and "before the sun rises" into "before it sets" (from Spanish). |
+| 2026-12-23 | More languages wait until after 0.6 (owner: not to clutter one version). They are built and reviewed on the branch `any-language`. |
 
 ## Measured facts
 

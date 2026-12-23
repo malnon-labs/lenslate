@@ -1686,9 +1686,7 @@ LEGACY_MODEL = "qwen3-vl:4b-instruct"   # its translations live in the plain tra
 MT_PAIRS = {("ja", "en"): "quickmt-ja-en", ("zh", "en"): "quickmt-zh-en",
             ("ko", "en"): "quickmt-ko-en", ("ru", "en"): "quickmt-ru-en",   # (2026-11-18: sentences good, lone words
                                                                             # weak: the ko-en / ru-en seed packs)
-            ("en", "es"): "quickmt-en-es", ("en", "pt"): "opus-en-ptbr", ("en", "zh"): "quickmt-en-zh",
-            ("en", "ru"): "quickmt-en-ru", ("en", "ja"): "quickmt-en-ja", ("en", "ko"): "quickmt-en-ko",
-            ("es", "en"): "quickmt-es-en", ("pt", "en"): "quickmt-pt-en"}   # quickmt-en-pt writes European Portuguese
+            ("en", "es"): "quickmt-en-es", ("en", "pt"): "opus-en-ptbr", ("en", "zh"): "quickmt-en-zh"}   # quickmt-en-pt writes European Portuguese
 MT_TARGET_TAGS = {"opus-en-ptbr": ">>pob<<"}
 
 

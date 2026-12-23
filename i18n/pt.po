@@ -65,7 +65,7 @@ msgid "Language model"
 msgstr "Modelo de linguagem"
 
 #: gui.py:302 gui.py:305 gui.py:309 gui.py:680
-#: gui.py:912 gui.py:2292 firstrun.py:489
+#: gui.py:912 gui.py:2292 firstrun.py:487
 msgid "Processor"
 msgstr "Processador"
 
@@ -86,7 +86,7 @@ msgid "Built-in (llama.cpp)"
 msgstr "Embutido (llama.cpp)"
 
 #: gui.py:305 gui.py:309 gui.py:682 gui.py:912
-#: gui.py:2292 firstrun.py:489
+#: gui.py:2292 firstrun.py:487
 msgid "Graphics card"
 msgstr "Placa de vídeo"
 
@@ -367,7 +367,7 @@ msgstr "Executar em"
 msgid "Internet"
 msgstr "Internet"
 
-#: gui.py:913 firstrun.py:490
+#: gui.py:913 firstrun.py:488
 msgid "Memory"
 msgstr "Memória"
 
@@ -451,7 +451,7 @@ msgstr "não"
 msgid "yes"
 msgstr "sim"
 
-#: gui.py:919 gui.py:1073 firstrun.py:290
+#: gui.py:919 gui.py:1073 firstrun.py:288
 msgid "Languages"
 msgstr "Idiomas"
 
@@ -525,7 +525,7 @@ msgid "Which languages your games are in, and the language to translate into."
 msgstr "Em quais idiomas estão os seus jogos e para qual idioma traduzir."
 
 #: gui.py:1075 gui.py:1559 companion.py:160 companion.py:446
-#: firstrun.py:443
+#: firstrun.py:441
 msgid "Quality"
 msgstr "Qualidade"
 
@@ -549,7 +549,7 @@ msgstr "Tempo"
 msgid "When lenslate looks at the screen again."
 msgstr "Quando o lenslate verifica a tela de novo."
 
-#: gui.py:1081 firstrun.py:870
+#: gui.py:1081 firstrun.py:868
 msgid "Shortcuts"
 msgstr "Atalhos"
 
@@ -628,7 +628,7 @@ msgstr "O lenslate está no menu de aplicativos agora."
 msgid "Could not change the app menu entry: %s"
 msgstr "Não foi possível mudar a entrada no menu de aplicativos: %s"
 
-#: gui.py:1306 companion.py:39 firstrun.py:151 firstrun.py:561
+#: gui.py:1306 companion.py:39 firstrun.py:151 firstrun.py:559
 msgid "Downloads"
 msgstr "Downloads"
 
@@ -707,7 +707,7 @@ msgstr "Usar %s mesmo assim"
 msgid "Check this preset"
 msgstr "Confira esta predefinição"
 
-#: gui.py:1615 firstrun.py:552
+#: gui.py:1615 firstrun.py:550
 #, python-format
 msgid "Use %s instead"
 msgstr "Usar %s"
@@ -796,7 +796,7 @@ msgstr "Avançado"
 msgid "not set"
 msgstr "não definido"
 
-#: gui.py:1871 firstrun.py:889
+#: gui.py:1871 firstrun.py:887
 msgid "Change keys…"
 msgstr "Alterar teclas…"
 
@@ -821,7 +821,7 @@ msgstr "O método de captura depende do seu ambiente gráfico (“Usar compartil
 msgid "Hotkeys saved: %s"
 msgstr "Atalhos salvos: %s"
 
-#: gui.py:1922 firstrun.py:447 config.py:general.preset
+#: gui.py:1922 firstrun.py:445 config.py:general.preset
 msgid "Graphics card use"
 msgstr "Uso da placa de vídeo"
 
@@ -1015,7 +1015,7 @@ msgstr "%s, %.0f GB"
 msgid "integrated %s graphics"
 msgstr "gráficos integrados %s"
 
-#: gui.py:2279 firstrun.py:486
+#: gui.py:2279 firstrun.py:484
 msgid "no graphics card found"
 msgstr "nenhuma placa de vídeo encontrada"
 
@@ -1372,7 +1372,7 @@ msgstr "Mostrar"
 msgid "Free disk space: %s · models are stored in %s"
 msgstr "Espaço livre em disco: %s · os modelos ficam em %s"
 
-#: gui.py:2820 firstrun.py:490 firstrun.py:491 firstrun.py:702
+#: gui.py:2820 firstrun.py:488 firstrun.py:489 firstrun.py:700
 #, python-format
 msgid "%.0f GB"
 msgstr "%.0f GB"
@@ -1854,7 +1854,7 @@ msgstr "Nenhum jogo"
 msgid "Choose a folder first."
 msgstr "Escolha uma pasta primeiro."
 
-#: gui.py:3630 firstrun.py:816
+#: gui.py:3630 firstrun.py:814
 msgid "Stopped."
 msgstr "Interrompido."
 
@@ -2325,7 +2325,7 @@ msgstr "Leituras e significados para “Copiar > Para estudo” e os cartões de
 msgid "Text reader"
 msgstr "Leitor de texto"
 
-#: gui.py:4383 firstrun.py:621
+#: gui.py:4383 firstrun.py:619
 msgid "Reading on the graphics card (CUDA runtime)"
 msgstr "Leitura na placa de vídeo (runtime CUDA)"
 
@@ -2386,7 +2386,7 @@ msgstr "%s: removido."
 msgid "Downloading %s…"
 msgstr "Baixando %s…"
 
-#: gui.py:4503 companion.py:211 companion.py:464 firstrun.py:901
+#: gui.py:4503 companion.py:211 companion.py:464 firstrun.py:899
 #: lenslate.py:3613
 msgid "Copy"
 msgstr "Copiar"
@@ -2592,7 +2592,7 @@ msgstr "Escolha o que traduzir"
 msgid "Click a game window, or drag a box around the text you want."
 msgstr "Clique na janela de um jogo, ou arraste um retângulo em volta do texto que quiser."
 
-#: companion.py:350 firstrun.py:958 shortcutsdialog.py:40
+#: companion.py:350 firstrun.py:956 shortcutsdialog.py:40
 msgid "Choose area"
 msgstr "Escolher área"
 
@@ -2940,8 +2940,8 @@ msgid "Chinese games and text, Simplified and Traditional characters."
 msgstr "Jogos e textos em chinês, caracteres simplificados e tradicionais."
 
 #: firstrun.py:261
-msgid "English games and text."
-msgstr "Jogos e textos em inglês."
+msgid "English games and text (useful when you translate into Spanish, Portuguese or Chinese)."
+msgstr "Jogos e textos em inglês (útil quando você traduz para espanhol, português ou chinês)."
 
 #: firstrun.py:262
 msgid "Korean. Read by its own reader model, so it goes together with English only (not with Japanese, Chinese or Russian). Its processor translator is literal and weak on lone words (menus come from a ready-made list); the language model translates it better."
@@ -2951,318 +2951,310 @@ msgstr "Coreano. Tem um modelo de leitura próprio, por isso só pode ser combin
 msgid "Russian. Read by its own reader model, so it goes together with English only (not with Japanese, Chinese or Korean). Its processor translator is literal and weak on lone words (menus come from a ready-made list); the language model translates it better."
 msgstr "Russo. Tem um modelo de leitura próprio, por isso só pode ser combinado com o inglês (não com japonês, chinês ou coreano). O tradutor dele no processador é literal e fraco em palavras soltas (os menus vêm de uma lista pronta); o modelo de linguagem traduz melhor."
 
-#: firstrun.py:268
-msgid "Spanish. Chosen alone: its letters are the same as English ones, so the two cannot be told apart."
-msgstr "Espanhol. Escolhido sozinho: as letras são as mesmas do inglês, então não dá para distinguir os dois."
-
-#: firstrun.py:269
-msgid "Portuguese. Chosen alone: its letters are the same as English ones, so the two cannot be told apart."
-msgstr "Português. Escolhido sozinho: as letras são as mesmas do inglês, então não dá para distinguir os dois."
-
-#: firstrun.py:278
+#: firstrun.py:276
 msgid "<b>One package is missing.</b> This desktop uses Wayland, and the translation boxes need the layer-shell module there."
 msgstr "<b>Falta um pacote.</b> Este ambiente gráfico usa Wayland, e nele as caixas de tradução precisam do módulo layer-shell."
 
-#: firstrun.py:281
+#: firstrun.py:279
 msgid "Install it with this command, then start lenslate:"
 msgstr "Instale-o com este comando e depois inicie o lenslate:"
 
-#: firstrun.py:282
+#: firstrun.py:280
 msgid "Install layer-shell-qt and its QML module with your package manager."
 msgstr "Instale o layer-shell-qt e o módulo QML dele com o gerenciador de pacotes."
 
-#: firstrun.py:294
+#: firstrun.py:292
 msgid "<b>Translate from</b>"
 msgstr "<b>Traduzir de</b>"
 
-#: firstrun.py:301
+#: firstrun.py:299
 msgid "Japanese, Chinese, English"
 msgstr "Japonês, chinês, inglês"
 
-#: firstrun.py:306
+#: firstrun.py:304
 msgid "These three are read together: tick the ones you need."
 msgstr "Estes três são lidos juntos: marque os de que você precisa."
 
-#: firstrun.py:325
+#: firstrun.py:323
 msgid "Languages with a button of their own cannot be read together with Japanese or Chinese. You can change this later."
 msgstr "Os idiomas que têm um botão próprio não podem ser lidos junto com japonês ou chinês. Você pode mudar isso depois."
 
-#: firstrun.py:331 config.py:translator.language
+#: firstrun.py:329 config.py:translator.language
 msgid "The language the translations are written in."
 msgstr "O idioma em que as traduções são escritas."
 
-#: firstrun.py:334
+#: firstrun.py:332
 msgid "<b>Translate into</b>"
 msgstr "<b>Traduzir para</b>"
 
-#: firstrun.py:338
+#: firstrun.py:336
 msgid "What these languages need. The processor translators are always installed for them (small, no graphics-card memory, also the backup when the language model is busy or missing). The language model is for the Balanced and Detailed quality (next step)."
 msgstr "O que é necessário para estes idiomas. Os tradutores do processador são sempre instalados para eles (pequenos, não usam memória da placa de vídeo e servem de reserva quando o modelo de linguagem está ocupado ou não está instalado). O modelo de linguagem é para as qualidades Equilibrada e Detalhada (próximo passo)."
 
-#: firstrun.py:387
+#: firstrun.py:385
 #, python-format
 msgid "Text already in %s is left as it is."
 msgstr "Texto que já está no idioma de destino (%s) fica como está."
 
-#: firstrun.py:391
+#: firstrun.py:389
 #, python-format
 msgid "<span style='%s'>Tick at least one language.</span>"
 msgstr "<span style='%s'>Marque pelo menos um idioma.</span>"
 
-#: firstrun.py:401
+#: firstrun.py:399
 #, python-format
 msgid "<b>Always installed</b> (processor, %.1f GB): %s"
 msgstr "<b>Sempre instalado</b> (processador, %.1f GB): %s"
 
-#: firstrun.py:404
+#: firstrun.py:402
 msgid "<b>No processor translator</b> is needed for these languages: only the language model below or an online service."
 msgstr "<b>Nenhum tradutor do processador</b> é necessário para estes idiomas: basta o modelo de linguagem abaixo ou um serviço online."
 
-#: firstrun.py:407
+#: firstrun.py:405
 #, python-format
 msgid "<b>Language model</b>: %s"
 msgstr "<b>Modelo de linguagem</b>: %s"
 
-#: firstrun.py:407 firstrun.py:411 i18n.py:EXTRA
+#: firstrun.py:405 firstrun.py:409 i18n.py:EXTRA
 msgid " (your own choice)"
 msgstr " (sua escolha)"
 
-#: firstrun.py:409
+#: firstrun.py:407
 #, python-format
 msgid "<b>Language model</b> for Balanced quality (%.1f GB download, %.1f GB of memory): %s%s"
 msgstr "<b>Modelo de linguagem</b> para a qualidade Equilibrada (download de %.1f GB, %.1f GB de memória): %s%s"
 
-#: firstrun.py:413
+#: firstrun.py:411
 #, python-format
 msgid "<span style='%s'>PLaMo's licence allows personal and non-commercial use only.</span>"
 msgstr "<span style='%s'>A licença do PLaMo permite só uso pessoal e não comercial.</span>"
 
-#: firstrun.py:427
+#: firstrun.py:425
 msgid "This PC"
 msgstr "Este PC"
 
-#: firstrun.py:437
+#: firstrun.py:435
 msgid "What lenslate found in this PC. The graphics card's own memory decides whether the language model (best translations) fits next to a game."
 msgstr "O que o lenslate encontrou neste PC. É a memória dedicada da placa de vídeo que define se o modelo de linguagem (melhores traduções) cabe junto com um jogo."
 
-#: firstrun.py:469
+#: firstrun.py:467
 #, python-format
 msgid "%s Trade-off: %s"
 msgstr "%s Contrapartida: %s"
 
-#: firstrun.py:482
+#: firstrun.py:480
 #, python-format
 msgid "%s, %.0f GB of its own memory%s"
 msgstr "%s, %.0f GB de memória dedicada%s"
 
-#: firstrun.py:483
+#: firstrun.py:481
 #, python-format
 msgid ", %.1f GB free now"
 msgstr ", %.1f GB livres agora"
 
-#: firstrun.py:485
+#: firstrun.py:483
 #, python-format
 msgid "integrated %s graphics (no memory of its own)"
 msgstr "gráficos integrados %s (sem memória dedicada)"
 
-#: firstrun.py:487
+#: firstrun.py:485
 #, python-format
 msgid "%d thread"
 msgid_plural "%d threads"
 msgstr[0] "%d thread"
 msgstr[1] "%d threads"
 
-#: firstrun.py:491
+#: firstrun.py:489
 msgid "Free disk space"
 msgstr "Espaço livre em disco"
 
-#: firstrun.py:504
+#: firstrun.py:502
 #, python-format
 msgid "★ Recommended: <b>%s</b> (%s)."
 msgstr "★ Recomendado: <b>%s</b> (%s)."
 
-#: firstrun.py:531
+#: firstrun.py:529
 #, python-format
 msgid "Trade-off: %s"
 msgstr "Contrapartida: %s"
 
-#: firstrun.py:536
+#: firstrun.py:534
 #, python-format
 msgid "<br>Language model for your languages: <b>%s</b>."
 msgstr "<br>Modelo de linguagem para os seus idiomas: <b>%s</b>."
 
-#: firstrun.py:539
+#: firstrun.py:537
 #, python-format
 msgid "<br>Language model for your languages: <b>%s</b> (%.1f GB of memory)."
 msgstr "<br>Modelo de linguagem para os seus idiomas: <b>%s</b> (%.1f GB de memória)."
 
-#: firstrun.py:563
+#: firstrun.py:561
 msgid "What your languages and choices need. Nothing is downloaded until you press Download and continue. Everything can also be added or removed later on the Downloads page."
 msgstr "O que é necessário para os idiomas e opções que você escolheu. Nada é baixado até você clicar em “Baixar e continuar”. Depois, você pode adicionar ou remover tudo isso na página Downloads."
 
-#: firstrun.py:571
+#: firstrun.py:569
 msgid "Cancel downloads"
 msgstr "Cancelar downloads"
 
-#: firstrun.py:612
+#: firstrun.py:610
 #, python-format
 msgid "for %s quality"
 msgstr "para a qualidade %s"
 
-#: firstrun.py:622
+#: firstrun.py:620
 msgid "for reading on the graphics card"
 msgstr "para ler na placa de vídeo"
 
-#: firstrun.py:625
+#: firstrun.py:623
 msgid "for menus, and the backup when the language model is missing or busy"
 msgstr "para menus e como reserva quando o modelo de linguagem não está instalado ou está ocupado"
 
-#: firstrun.py:639
+#: firstrun.py:637
 msgid "not needed for these choices"
 msgstr "não é necessário para estas escolhas"
 
-#: firstrun.py:657
+#: firstrun.py:655
 #, python-format
 msgid "Translates: %s."
 msgstr "Traduz: %s."
 
-#: firstrun.py:681
+#: firstrun.py:679
 #, python-format
 msgid "<span style='%s'>✓ installed</span>"
 msgstr "<span style='%s'>✓ instalado</span>"
 
-#: firstrun.py:682
+#: firstrun.py:680
 msgid "already being downloaded"
 msgstr "já está sendo baixado"
 
-#: firstrun.py:683
+#: firstrun.py:681
 #, python-format
 msgid "%.1f GB · %s"
 msgstr "%.1f GB · %s"
 
-#: firstrun.py:688 firstrun.py:741 firstrun.py:746
+#: firstrun.py:686 firstrun.py:739 firstrun.py:744
 msgid "waiting"
 msgstr "aguardando"
 
-#: firstrun.py:700
+#: firstrun.py:698
 #, python-format
 msgid "<b><span style='%s'>%sSelected: %.1f GB · free disk space: %s</span></b>"
 msgstr "<b><span style='%s'>%sSelecionado: %.1f GB · espaço livre em disco: %s</span></b>"
 
-#: firstrun.py:701
+#: firstrun.py:699
 msgid "⚠ Not enough disk space. "
 msgstr "⚠ Espaço em disco insuficiente. "
 
-#: firstrun.py:707
+#: firstrun.py:705
 msgid "Download and continue"
 msgstr "Baixar e continuar"
 
-#: firstrun.py:727 firstrun.py:771
+#: firstrun.py:725 firstrun.py:769
 #, python-format
 msgid "Downloading %s in the background…"
 msgstr "Baixando %s em segundo plano…"
 
-#: firstrun.py:762
+#: firstrun.py:760
 msgid "Stopping…"
 msgstr "Parando…"
 
-#: firstrun.py:799
+#: firstrun.py:797
 msgid "stopped (continues where it left off next time)"
 msgstr "interrompido (continua de onde parou na próxima vez)"
 
-#: firstrun.py:800
+#: firstrun.py:798
 #, python-format
 msgid "<span style='%s'>⚠ failed: %s</span>"
 msgstr "<span style='%s'>⚠ falhou: %s</span>"
 
-#: firstrun.py:817
+#: firstrun.py:815
 msgid "Some downloads failed. To try again, press Download and continue on the Downloads step."
 msgstr "Alguns downloads falharam. Para tentar de novo, volte ao passo Downloads e clique em “Baixar e continuar”."
 
-#: firstrun.py:819
+#: firstrun.py:817
 msgid "All downloads are done."
 msgstr "Todos os downloads terminaram."
 
-#: firstrun.py:832
+#: firstrun.py:830
 #, python-format
 msgid "A download failed: %s. Try again on the Downloads page."
 msgstr "Um download falhou: %s. Tente de novo na página Downloads."
 
-#: firstrun.py:835
+#: firstrun.py:833
 msgid "The setup's downloads are done. Help > Measure this PC's speed shows real numbers for this PC."
 msgstr "Os downloads da configuração inicial terminaram. Use Ajuda > Medir a velocidade deste PC para ver números reais deste PC."
 
-#: firstrun.py:837
+#: firstrun.py:835
 msgid "The setup's downloads are done."
 msgstr "Os downloads da configuração inicial terminaram."
 
-#: firstrun.py:847
+#: firstrun.py:845
 #, python-format
 msgid "<span style='%s'>⚠ Nothing is ticked or installed that can translate your languages, so lenslate could only read the text. Tick a translator above, or press Next again to continue anyway (the Downloads page can download one later, or pick Online in Settings > Quality).</span>"
 msgstr "<span style='%s'>⚠ Nada do que está marcado ou instalado consegue traduzir os seus idiomas, então o lenslate só conseguiria ler o texto. Marque um tradutor acima, ou clique em “Próximo” de novo para continuar mesmo assim (você pode baixar um depois na página Downloads ou escolher Online em Configurações > Qualidade).</span>"
 
-#: firstrun.py:874
+#: firstrun.py:872
 msgid "These keys work while you play, also in full screen. Press Test, then the key."
 msgstr "Estas teclas funcionam enquanto você joga, inclusive em tela cheia. Clique em “Testar” e depois pressione a tecla."
 
-#: firstrun.py:881
+#: firstrun.py:879
 msgid "Test"
 msgstr "Testar"
 
-#: firstrun.py:882
+#: firstrun.py:880
 msgid "Press the key after this: it lights up here and does nothing else. Shows whether your desktop passes the key on to lenslate."
 msgstr "Clique aqui e depois pressione a tecla: ela acende aqui e não faz mais nada. Mostra se o seu ambiente gráfico passa a tecla ao lenslate."
 
-#: firstrun.py:890
+#: firstrun.py:888
 msgid "See and change the hotkeys. lenslate checks that a key is free before it uses it."
 msgstr "Veja e altere os atalhos. O lenslate verifica se a tecla está livre antes de usá-la."
 
-#: firstrun.py:899
+#: firstrun.py:897
 msgid "Lines for your desktop's settings"
 msgstr "Linhas para as configurações do ambiente gráfico"
 
-#: firstrun.py:907
+#: firstrun.py:905
 msgid "Measure this PC's speed now (about 15-40 seconds)"
 msgstr "Medir a velocidade deste PC agora (cerca de 15-40 segundos)"
 
-#: firstrun.py:908
+#: firstrun.py:906
 msgid "Reads and translates a sample dialogue box with each installed method, so the Quality settings can show real numbers for your processor and graphics card. The processor is busy for a moment."
 msgstr "Lê e traduz uma caixa de diálogo de exemplo com cada método instalado, para as configurações de Qualidade mostrarem números reais do seu processador e placa de vídeo. O processador fica ocupado por um momento."
 
-#: firstrun.py:914
+#: firstrun.py:912
 msgid "Add lenslate to the app menu"
 msgstr "Adicionar o lenslate ao menu de aplicativos"
 
-#: firstrun.py:917
+#: firstrun.py:915
 msgid "Puts lenslate in your desktop's app menu, with its icon. The entry starts this AppImage file where it is now: after moving the file, add it again (Settings > System)."
 msgstr "Coloca o lenslate no menu de aplicativos do seu ambiente gráfico, com o ícone. A entrada abre este arquivo AppImage onde ele está agora: se mover o arquivo, adicione de novo (Configurações > Sistema)."
 
-#: firstrun.py:941 shortcutsdialog.py:149
+#: firstrun.py:939 shortcutsdialog.py:149
 msgid "no key"
 msgstr "sem tecla"
 
-#: firstrun.py:946
+#: firstrun.py:944
 msgid "lenslate cannot add keys on this desktop itself. Paste these lines where the first line says, then test the keys."
 msgstr "O lenslate não consegue adicionar teclas por conta própria neste ambiente gráfico. Cole estas linhas onde a primeira linha indica e depois teste as teclas."
 
-#: firstrun.py:948
+#: firstrun.py:946
 msgid "No key is set yet: press Change keys…, then Save."
 msgstr "Nenhuma tecla definida ainda: clique em “Alterar teclas…” e depois em “Salvar”."
 
-#: firstrun.py:957
+#: firstrun.py:955
 #, python-format
 msgid "<b>Try it:</b> press Finish, open your game, press %s and click the game's window. The other buttons are on the Play page of lenslate's window."
 msgstr "<b>Experimente:</b> clique em “Concluir”, abra o jogo, pressione %s e clique na janela do jogo. Os outros botões estão na página Jogar da janela do lenslate."
 
-#: firstrun.py:975
+#: firstrun.py:973
 msgid "Press the key now…"
 msgstr "Pressione a tecla agora…"
 
-#: firstrun.py:981
+#: firstrun.py:979
 msgid "✓ Works"
 msgstr "✓ Funciona"
 
-#: firstrun.py:990
+#: firstrun.py:988
 msgid "Nothing arrived: look at the key in your desktop's settings"
 msgstr "A tecla não chegou: verifique-a nas configurações do ambiente gráfico"
 
@@ -3580,21 +3572,21 @@ msgstr "erro: %s"
 msgid "Another window is in front of the game"
 msgstr "Há outra janela na frente do jogo"
 
-#: config.py:445
+#: config.py:444
 #, python-format
 msgid "Your settings file had a mistake in it, so lenslate went back to the last settings that worked. The file with the mistake was kept as %s."
 msgstr "O arquivo de configurações tinha um erro, então o lenslate voltou para as últimas configurações que funcionavam. O arquivo com o erro foi guardado como %s."
 
-#: config.py:448
+#: config.py:447
 #, python-format
 msgid "Your settings file had a mistake in it and there was no earlier copy, so lenslate started with the standard settings. The file with the mistake was kept as %s."
 msgstr "O arquivo de configurações tinha um erro e não havia uma cópia anterior, então o lenslate começou com as configurações padrão. O arquivo com o erro foi guardado como %s."
 
-#: config.py:587
+#: config.py:586
 msgid "lenslate settings. Lines starting with # are explanations or unchanged defaults: remove the # in front of a setting to change it. lenslate picks up changes while running."
 msgstr "Configurações do lenslate. Linhas que começam com # são explicações ou valores padrão não alterados: tire o # da frente de uma configuração para mudá-la. O lenslate aplica as mudanças enquanto roda."
 
-#: config.py:600
+#: config.py:599
 #, python-format
 msgid "one of: %s"
 msgstr "um de: %s"
@@ -3643,7 +3635,7 @@ msgstr "Traduzindo 4 linhas: Sugoi (processador)"
 msgid "Translating 4 lines: language model (graphics card; loading it can take a while)"
 msgstr "Traduzindo 4 linhas: modelo de linguagem (placa de vídeo; carregá-lo pode demorar um pouco)"
 
-#: bench.py:272 models.py:424 models.py:537 llm.py:136
+#: bench.py:272 models.py:399 models.py:512 llm.py:136
 msgid "done"
 msgstr "concluído"
 
@@ -3700,113 +3692,113 @@ msgstr "o processo auxiliar %s continua caindo"
 msgid "PLaMo 3 Translate cannot translate into %s: choose another language model"
 msgstr "O PLaMo 3 Translate não traduz para %s: escolha outro modelo de linguagem"
 
-#: textflow.py:1826
+#: textflow.py:1824
 #, python-format
 msgid "%s: not downloaded: %s (Downloads page, or: lenslate models get %s)"
 msgstr "%s: não baixado: %s (página Downloads, ou: lenslate models get %s)"
 
-#: textflow.py:1829
+#: textflow.py:1827
 #, python-format
 msgid "%s has no model for %s (%s)"
 msgstr "%s não tem modelo para %s (%s)"
 
-#: textflow.py:1830
+#: textflow.py:1828
 msgid "the online fallback translates those lines"
 msgstr "o tradutor online de reserva traduz essas linhas"
 
-#: textflow.py:1832
+#: textflow.py:1830
 msgid "those lines stay untranslated; the online fallback could take them"
 msgstr "essas linhas ficam sem tradução; o tradutor online de reserva poderia cuidar delas"
 
-#: textflow.py:1863
+#: textflow.py:1861
 #, python-format
 msgid "%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now (Downloads page, or: lenslate models get %s)"
 msgstr "%s não foi baixado, então por enquanto o lenslate usa o tradutor rápido no processador (quickmt) (página Downloads, ou: lenslate models get %s)"
 
-#: textflow.py:1871
+#: textflow.py:1869
 #, python-format
 msgid "%s; staying on %s"
 msgstr "%s; continua com %s"
 
-#: textflow.py:1967
+#: textflow.py:1965
 msgid "a correction cannot be empty"
 msgstr "uma correção não pode ficar vazia"
 
-#: textflow.py:2041
+#: textflow.py:2039
 #, python-format
 msgid "%s is not downloaded (lenslate models get %s)"
 msgstr "%s não foi baixado (lenslate models get %s)"
 
-#: models.py:310
+#: models.py:285
 #, python-format
 msgid "%s is already being downloaded (by another lenslate window)"
 msgstr "%s já está sendo baixado (por outra janela do lenslate)"
 
-#: models.py:332
+#: models.py:307
 #, python-format
 msgid "%s: download incomplete (%d of %d bytes); try again to resume"
 msgstr "%s: download incompleto (%d de %d bytes); tente de novo para continuar"
 
-#: models.py:335
+#: models.py:310
 #, python-format
 msgid "checking %s"
 msgstr "verificando %s"
 
-#: models.py:338
+#: models.py:313
 #, python-format
 msgid "%s: the downloaded file is damaged (checksum differs); try again"
 msgstr "%s: o arquivo baixado está danificado (a soma de verificação é diferente); tente de novo"
 
-#: models.py:399
+#: models.py:374
 msgid "already installed"
 msgstr "já instalado"
 
-#: models.py:404
+#: models.py:379
 #, python-format
 msgid "Ollama is not running (needed for %s)."
 msgstr "O Ollama não está em execução (necessário para %s)."
 
-#: models.py:478
+#: models.py:453
 #, python-format
 msgid "%s is not a lenslate offline pack (%s)"
 msgstr "%s não é um pacote offline do lenslate (%s)"
 
-#: models.py:480
+#: models.py:455
 #, python-format
 msgid "this offline pack is from a newer lenslate (format %r)"
 msgstr "este pacote offline é de um lenslate mais novo (formato %r)"
 
-#: models.py:493
+#: models.py:468
 #, python-format
 msgid "the pack holds %r, which is not one of lenslate's processor translators"
 msgstr "o pacote contém %r, que não é um dos tradutores no processador do lenslate"
 
-#: models.py:495
+#: models.py:470
 #, python-format
 msgid "the pack's %s is from another version of the model (%s@%s); this lenslate uses %s@%s"
 msgstr "o %s do pacote é de outra versão do modelo (%s@%s); este lenslate usa %s@%s"
 
-#: models.py:498
+#: models.py:473
 #, python-format
 msgid "the pack's %s does not hold the expected files"
 msgstr "o %s do pacote não contém os arquivos esperados"
 
-#: models.py:514
+#: models.py:489
 #, python-format
 msgid "the pack's %s/%s is damaged (size differs)"
 msgstr "o arquivo %s/%s do pacote está danificado (o tamanho é diferente)"
 
-#: models.py:531
+#: models.py:506
 #, python-format
 msgid "the pack's %s/%s is damaged (checksum differs)"
 msgstr "o arquivo %s/%s do pacote está danificado (a soma de verificação é diferente)"
 
-#: models.py:573
+#: models.py:548
 #, python-format
 msgid "could not get the checksum of %s from Hugging Face (busy or offline): try again later"
 msgstr "não foi possível obter a soma de verificação de %s no Hugging Face (ocupado ou sem conexão): tente mais tarde"
 
-#: models.py:582
+#: models.py:557
 msgid "reused Ollama's copy"
 msgstr "cópia do Ollama reaproveitada"
 
@@ -4393,8 +4385,8 @@ msgid "Translate from"
 msgstr "Traduzir de"
 
 #: config.py:translator.sources
-msgid "Which languages lenslate translates when it finds them on screen or in a game, separated by commas: ja = Japanese, zh = Chinese (Simplified and Traditional), en = English. Each line's language is recognised automatically; text already in the 'Translate into' language is left alone. Korean (ko) and Russian (ru) have their own reader model, so choose one of them without Japanese or Chinese (ko,en or ru,en). Spanish (es) and Portuguese (pt) are chosen alone: their letters are the same as English ones. The processor translators are literal and weak on lone words; menus come from ready-made lists, and the language model does better on dialogue."
-msgstr "Quais idiomas o lenslate traduz quando os encontra na tela ou num jogo, separados por vírgulas: ja = japonês, zh = chinês (simplificado e tradicional), en = inglês. O idioma de cada linha é reconhecido automaticamente; texto já no idioma de destino fica como está. Coreano (ko) e russo (ru) têm seu próprio modelo de leitura, então escolha um deles sem japonês nem chinês (ko,en ou ru,en). Espanhol (es) e português (pt) são escolhidos sozinhos: as letras são as mesmas do inglês. Os tradutores do processador são literais e fracos com palavras soltas; os menus vêm de listas prontas, e o modelo de linguagem se sai melhor em diálogos."
+msgid "Which languages lenslate translates when it finds them on screen or in a game, separated by commas: ja = Japanese, zh = Chinese (Simplified and Traditional), en = English. Each line's language is recognised automatically; text already in the 'Translate into' language is left alone. Korean (ko) and Russian (ru) have their own reader model, so choose one of them without Japanese or Chinese (ko,en or ru,en). Their processor translators (quickmt ko-en, ru-en) are literal and weak on lone words; menus come from the seed packs, and the language model does better on dialogue."
+msgstr "Quais idiomas o lenslate traduz quando os encontra na tela ou num jogo, separados por vírgulas: ja = japonês, zh = chinês (simplificado e tradicional), en = inglês. O idioma de cada linha é reconhecido automaticamente; texto já no idioma de destino fica como está. Coreano (ko) e russo (ru) têm seu próprio modelo de leitura, então escolha um deles sem japonês nem chinês (ko,en ou ru,en). Os tradutores do processador deles (quickmt ko-en, ru-en) são literais e fracos com palavras soltas; os menus vêm das listas prontas, e o modelo de linguagem se sai melhor em diálogos."
 
 #: config.py:translator.ollama_url
 msgid "Ollama address"
@@ -4764,66 +4756,6 @@ msgstr "Pequeno modelo de tradução no processador: jogos em inglês para portu
 msgid "English → Portuguese (Portugal)"
 msgstr "Inglês → português (Portugal)"
 
-#: models.py:quickmt-en-ru
-msgid "quickmt English → Russian"
-msgstr "quickmt inglês → russo"
-
-#: models.py:quickmt-en-ru
-msgid "Small translation model on the processor: English games into Russian, and the second step for every other language → Russian (through English)."
-msgstr "Pequeno modelo de tradução no processador: jogos em inglês para russo, e a segunda etapa de qualquer outro idioma → russo (passando pelo inglês)."
-
-#: models.py:quickmt-en-ru
-msgid "English → Russian"
-msgstr "Inglês → russo"
-
-#: models.py:quickmt-en-ja
-msgid "quickmt English → Japanese"
-msgstr "quickmt inglês → japonês"
-
-#: models.py:quickmt-en-ja
-msgid "Small translation model on the processor: English games into Japanese, and the second step for every other language → Japanese (through English)."
-msgstr "Pequeno modelo de tradução no processador: jogos em inglês para japonês, e a segunda etapa de qualquer outro idioma → japonês (passando pelo inglês)."
-
-#: models.py:quickmt-en-ja
-msgid "English → Japanese"
-msgstr "Inglês → japonês"
-
-#: models.py:quickmt-en-ko
-msgid "quickmt English → Korean"
-msgstr "quickmt inglês → coreano"
-
-#: models.py:quickmt-en-ko
-msgid "Small translation model on the processor: English games into Korean, and the second step for every other language → Korean (through English)."
-msgstr "Pequeno modelo de tradução no processador: jogos em inglês para coreano, e a segunda etapa de qualquer outro idioma → coreano (passando pelo inglês)."
-
-#: models.py:quickmt-en-ko
-msgid "English → Korean"
-msgstr "Inglês → coreano"
-
-#: models.py:quickmt-es-en
-msgid "quickmt Spanish → English"
-msgstr "quickmt espanhol → inglês"
-
-#: models.py:quickmt-es-en
-msgid "Small translation model on the processor: Spanish games, and the first step for Spanish → every other language (through English)."
-msgstr "Pequeno modelo de tradução no processador: jogos em espanhol, e a primeira etapa de espanhol → qualquer outro idioma (passando pelo inglês)."
-
-#: models.py:quickmt-es-en
-msgid "Spanish → English"
-msgstr "Espanhol → inglês"
-
-#: models.py:quickmt-pt-en
-msgid "quickmt Portuguese → English"
-msgstr "quickmt português → inglês"
-
-#: models.py:quickmt-pt-en
-msgid "Small translation model on the processor: Portuguese games, and the first step for Portuguese → every other language (through English)."
-msgstr "Pequeno modelo de tradução no processador: jogos em português, e a primeira etapa de português → qualquer outro idioma (passando pelo inglês)."
-
-#: models.py:quickmt-pt-en
-msgid "Portuguese → English"
-msgstr "Português → inglês"
-
 #: models.py:opus-en-ptbr
 msgid "OPUS English → Portuguese (Brazil)"
 msgstr "OPUS inglês → português (Brasil)"
@@ -4861,8 +4793,8 @@ msgid "Gemma terms of use"
 msgstr "Termos de uso do Gemma"
 
 #: models.py:gemma-4-e2b models.py:gemma-4-e4b models.py:qwen3.5-4b-uncensored models.py:qwen3-vl-4b
-msgid "Any language into any other"
-msgstr "De qualquer idioma para qualquer outro"
+msgid "Japanese, Chinese, Korean, Russian, English → English, Spanish, Portuguese (Brazil), Chinese"
+msgstr "Japonês, chinês, coreano, russo, inglês → inglês, espanhol, português (Brasil), chinês"
 
 #: models.py:gemma-4-e4b
 msgid "Gemma 4 E4B (language model)"
@@ -4896,9 +4828,9 @@ msgstr "Pequeno modelo só de tradução da Preferred Networks, mais forte entre
 msgid "PLaMo Community License (free for personal and non-commercial use)"
 msgstr "PLaMo Community License (gratuita para uso pessoal e não comercial)"
 
-#: models.py:plamo-3-translate-0.8b models.py:plamo-3-translate-2b
-msgid "Any language into any other, except Portuguese; best at Japanese ↔ English"
-msgstr "De qualquer idioma para qualquer outro, exceto português; melhor em japonês ↔ inglês"
+#: models.py:plamo-3-translate-0.8b
+msgid "Japanese ↔ English (its strength); Chinese, Korean, Russian → English; English → Spanish, Chinese; no Portuguese"
+msgstr "Japonês ↔ inglês (seu ponto forte); chinês, coreano, russo → inglês; inglês → espanhol, chinês; sem português"
 
 #: models.py:plamo-3-translate-2b
 msgid "PLaMo 3 Translate 2B (translation model)"
@@ -4907,6 +4839,10 @@ msgstr "PLaMo 3 Translate 2B (modelo de tradução)"
 #: models.py:plamo-3-translate-2b
 msgid "The larger PLaMo 3 Translate: a little more natural than the 0.8B on Japanese dialogue, better on Spanish and Chinese, ~0.13 s a line, 1.8 GB of graphics-card memory. Same weak points (misread characters, no Portuguese)."
 msgstr "O PLaMo 3 Translate maior: um pouco mais natural que o 0.8B em diálogos japoneses, melhor em espanhol e chinês, ~0,13 s por linha, 1,8 GB de memória da placa de vídeo. Os mesmos pontos fracos (caracteres mal lidos, sem português)."
+
+#: models.py:plamo-3-translate-2b
+msgid "Japanese ↔ English; English → Spanish, Chinese; no Portuguese"
+msgstr "Japonês ↔ inglês; inglês → espanhol, chinês; sem português"
 
 #: models.py:hy-mt2-1.8b
 msgid "Hy-MT2 1.8B (translation model)"
