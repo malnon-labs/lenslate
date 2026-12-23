@@ -269,7 +269,7 @@ class Pictures(Base):
         d = self.pictures()
         win.files_dir.setText(d)
         self.assertEqual(win.files_args(False), ["batch", d])
-        self.assertEqual(win.files_args(True), ["batch", d, "--preview"])
+        self.assertEqual(win.files_args(True), ["batch", d, "--force", "--preview"])
         out = os.path.join(self.root, "out")
         win.files_out.setText(out)
         win.files_text.setChecked(True)
@@ -356,6 +356,120 @@ class Pictures(Base):
         self.assertFalse(win.b_files_stop.isEnabled())
         self.assertIn("2 translated", win.files_log.toPlainText())
         self.assertEqual(win.files_bar.value(), 2)
+
+
+class ReviewNames(Base):
+    """Found in the review of 2026-12-23: edited names were dropped, and names found meanwhile were erased by Save."""
+
+    def lists(self, **games):
+        os.makedirs(nm.NAMES_DIR, exist_ok=True)
+        for g, rows in games.items():
+            nm.write_entries(g, rows)
+            self.addCleanup(lambda g=g: os.path.exists(self.path(g)) and os.remove(self.path(g)))
+
+    @staticmethod
+    def path(game):
+        return os.path.join(nm.NAMES_DIR, game + ".tsv")
+
+    def names(self, win):
+        t = win.name_table
+        return [(t.item(r, 0).text(), t.item(r, 1).text()) for r in range(t.rowCount())]
+
+    def pick(self, win, gid):
+        i = next(i for i in range(win.game_box.count()) if win.game_box.itemData(i)[0] == gid)
+        win.game_box.setCurrentIndex(i)
+
+    def test_edits_survive_another_game_and_are_saved_later(self):
+        self.lists(alpha=[("ユウキ", "Yuki", "used")], beta=[("町", "Town", "used")])
+        win = self.make()
+        win.open_tool("gametools")
+        self.pick(win, "alpha")
+        win.name_table.item(0, 1).setText("Yuuki")
+        win._name_row("魔王", "Demon King", "used")
+        self.pick(win, "beta")
+        self.assertEqual(self.names(win), [("町", "Town")])
+        self.pick(win, "alpha")
+        self.assertEqual(self.names(win), [("ユウキ", "Yuuki"), ("魔王", "Demon King")])
+        self.assertIn("not saved", win.names_info.text())
+        win.save_names()
+        self.assertEqual(nm.read_file(self.path("alpha")), {"ユウキ": ("ok", "Yuuki"), "魔王": ("ok", "Demon King")})
+        self.assertEqual(win.names_info.text(), "")
+
+    def test_names_found_meanwhile_are_kept_and_removed_ones_stay_removed(self):
+        self.lists(alpha=[("ユウキ", "Yuuki", "used"), ("川", "River", "used")])
+        win = self.make()
+        win.open_tool("gametools")
+        self.pick(win, "alpha")
+        nm.append_entries("alpha", {"勇者": "Hero"})
+        win.name_table.item(1, 0).setText("")               # (an emptied original takes the row away)
+        win.save_names()
+        self.assertEqual(nm.read_file(self.path("alpha")), {"ユウキ": ("ok", "Yuuki"), "勇者": ("?", "Hero")})
+        self.assertIn(("勇者", "Hero"), self.names(win))
+
+    def test_new_games_and_names_show_when_the_page_opens_again(self):
+        self.lists(alpha=[("ユウキ", "Yuuki", "used")])
+        win = self.make()
+        win.open_tool("gametools")
+        win.open_tool("pictures")
+        self.pick(win, "alpha")
+        self.lists(gamma=[("町", "Town", "used")])
+        nm.append_entries("alpha", {"勇者": "Hero"})
+        win.open_tool("gametools")
+        self.assertIn("gamma", [win.game_box.itemData(i)[0] for i in range(win.game_box.count())])
+        self.assertEqual(win.game_box.currentData()[0], "alpha")
+        self.assertIn(("勇者", "Hero"), self.names(win))
+        win.open_tool("pictures")
+        self.assertGreaterEqual(win.files_game.findData("gamma"), 0)
+
+
+class ReviewPictures(Base):
+    def test_another_folder_does_not_write_into_the_last_ones_copies(self):
+        a, b, out = self.folder("a", "1.png"), self.folder("b", "1.png"), self.folder("out", "x")
+        win = self.make()
+        win.open_tool("pictures")
+        win.files_out.setText(out)                       # (chosen before the folder: kept)
+        win.files_dir.setText(a)
+        self.assertIn(out, win.files_args(False))
+        with mock.patch.object(self.gui, "lenslate_cmd", lambda *x: ["true"]):
+            win.start_files(False)
+            self.pump(lambda: win.files_proc is None)
+        win.files_dir.setText(b)
+        self.assertEqual(win.files_out.text(), "")
+
+    def test_a_preview_always_shows_the_options_of_now(self):
+        win = self.make()
+        win.open_tool("pictures")
+        self.assertIn("--force", win.files_args(True))
+        self.assertNotIn("--force", win.files_args(False))
+
+    def test_text_only_then_drawn_keeps_the_proofread_list(self):
+        import batch
+        src = self.folder("pics")
+        os.makedirs(src, exist_ok=True)
+        img = QImage(80, 40, QImage.Format_RGB32)
+        img.fill(0xffffff)
+        img.save(os.path.join(src, "p.png"))
+        asked = []
+
+        def translate(_img):
+            from PySide6.QtCore import QRect
+            from PySide6.QtGui import QColor
+            asked.append(1)
+            return batch.entries_from_cards([{"rect": QRect(2, 2, 60, 20), "orig": "はい", "tr": "Yes", "lh": 16,
+                                              "bg": QColor("white"), "fg": QColor("black")}])
+        out = os.path.join(self.root, "o")
+        batch.run([src], out, text_only=True, lang="en", translate=translate, progress=lambda *_a: None)
+        name_img, name_list = batch.output_names("p.png", "en")
+        lst = os.path.join(out, name_list)
+        with open(lst, encoding="utf-8") as f:
+            text = f.read()
+        with open(lst, "w", encoding="utf-8") as f:
+            f.write(text.replace("Yes", "Aye"))
+        r = batch.run([src], out, lang="en", translate=translate, progress=lambda *_a: None)
+        self.assertEqual((r["done"], len(asked)), (1, 1))
+        self.assertTrue(os.path.exists(os.path.join(out, name_img)))
+        with open(lst, encoding="utf-8") as f:
+            self.assertIn("Aye", f.read())
 
 
 if __name__ == "__main__":

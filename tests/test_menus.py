@@ -68,6 +68,36 @@ class Menus(unittest.TestCase):
                 if not a.shortcut().isEmpty():
                     self.assertIn(a, own, a.text())
 
+    def test_hotkeys_changed_in_the_settings_show_in_the_menus(self):
+        import shortcutsdialog
+        p = self.make(dict(RUNNING))
+        new = dict(KEYS, now="Ctrl+Shift+T")
+
+        class Dialog:
+            def __init__(self, _parent, on_saved):
+                self.exec = lambda: on_saved(new)
+        with mock.patch.object(shortcutsdialog, "ShortcutsDialog", Dialog):
+            p.settings().edit_shortcuts()
+        self.assertEqual(p.again_act.shortcut().toString(), "Ctrl+Shift+T")
+
+    def test_an_error_is_seen_with_the_window_closed(self):
+        p = self.make(None)
+        p.tray = mock.Mock()
+        p._cmd("copy translation")
+        self.assertEqual(p.tray.showMessage.call_args[0][1], p.last_message[0])
+
+    def test_quit_asks_while_something_downloads(self):
+        from PySide6.QtWidgets import QMessageBox
+        p = self.make(dict(RUNNING))
+        self.assertTrue(p.may_quit())
+        p.settings().tasks["model:x"] = {"value": None, "text": ""}
+        for answer, quits in ((QMessageBox.Cancel, False), (QMessageBox.Yes, True)):
+            with mock.patch.object(QMessageBox, "question", return_value=answer), \
+                    mock.patch.object(QApplication, "quit") as q:
+                p.quit()
+            self.assertEqual(q.called, quits)
+        p.settings().tasks.clear()
+
     def test_no_key_is_used_twice(self):
         p = self.make(dict(RUNNING))
         used = [s.toString() for a in p.actions() for s in a.shortcuts()]

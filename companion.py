@@ -124,6 +124,8 @@ class Panel(QMainWindow):
         self.keys = dict(keys)
         for show, text, action, none in self._key_texts:
             show(text % (self.keys.get(action) or _(none)))
+        if self._settings is not None:
+            self._settings.rebuild_pages()       # (Settings > Shortcuts lists them)
 
     def _actions(self):
         self._key_texts = []
@@ -257,9 +259,20 @@ class Panel(QMainWindow):
 
     def quit(self):
         from PySide6.QtWidgets import QApplication
-        if getattr(self, "tray", None) is None:
-            self.close()                 # (remembers the window; it was the last one)
-        QApplication.instance().quit()
+        if self.may_quit():
+            self.remember()
+            QApplication.instance().quit()
+
+    def may_quit(self):
+        """Quitting stops the downloads that are running: ask first."""
+        tasks = self._settings.tasks if self._settings is not None else {}
+        if not any(k == "ocrgpu" or k.startswith(("model:", "voice:", "dict:")) for k in tasks):
+            return True
+        from PySide6.QtWidgets import QMessageBox
+        return QMessageBox.question(
+            self if self.isVisible() else None, _("Quit lenslate?"),
+            _("Downloads are still running, and quitting stops them. A model goes on where it left off when you start its "
+              "download again."), QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel) == QMessageBox.Yes
 
     def _play_page(self):
         """The Play page (docs/SPEC.md chunk 3, design B 4.1): what lenslate is doing and on which area, its buttons,
@@ -949,6 +962,8 @@ class Panel(QMainWindow):
             self.message_btn.setText(button[0])
             self._message_act = button[1]
         self.last_message = (text, kind)
+        if kind == "error" and not self.isVisible() and getattr(self, "tray", None) is not None:
+            self.tray.showMessage("lenslate", text)          # (asked for in the tray menu: nobody sees the window)
         mark = "⚠ " if kind in ("error", "warning") else ""
         self.message.setText(mark + text)
         self.message.setToolTip(text)
@@ -1205,6 +1220,8 @@ class Panel(QMainWindow):
         if getattr(self, "tray", None) is not None:   # closing the window keeps the tray icon
             ev.ignore()
             self.hide()
+        elif not self.may_quit():                     # (the last window: closing it ends lenslate's downloads)
+            ev.ignore()
         else:
             super().closeEvent(ev)
 
@@ -1293,6 +1310,7 @@ class CorrectDialog(QDialog):
     def __init__(self, parent, line, save):
         super().__init__(parent)
         self.line, self.save = line, save
+        self.before = line.get("tr")
         self.setWindowTitle(_("Correct this line"))
         self.setMinimumWidth(360)
         v = QVBoxLayout(self)
@@ -1322,7 +1340,7 @@ class CorrectDialog(QDialog):
 
     def accept(self):
         text = self.yours.text().strip()
-        if text and text != self.line.get("tr") and not self.save(self.line.get("orig", ""), text):
+        if text and text != self.before and not self.save(self.line.get("orig", ""), text):
             return            # not saved: the dialog stays, the message says why
         super().accept()
 

@@ -115,13 +115,13 @@ def save_manifest(out, data):
     plat.replace(tmp, os.path.join(out, MANIFEST))   # a crash never leaves half a manifest
 
 
-def is_done(manifest, rel, digest, lang, out):
+def is_done(manifest, rel, digest, lang, out, text_only=True):
     """The image was translated before: same file contents, same language, and its outputs still exist."""
     e = manifest.get(rel)
     if not e or e.get("hash") != digest or e.get("lang") != lang:
         return False
     img, lst = output_names(rel, lang)
-    return os.path.exists(os.path.join(out, lst)) and (e.get("text_only") or os.path.exists(os.path.join(out, img)))
+    return os.path.exists(os.path.join(out, lst)) and ((e.get("text_only") and text_only) or os.path.exists(os.path.join(out, img)))
 
 
 # ------------------------------------------------------------------------------------------------ side list
@@ -352,7 +352,7 @@ def run(paths, out=None, text_only=False, force=False, lang=None, translate=None
                 summary["stopped"] = True
                 break
             digest = file_hash(src)
-            if not force and is_done(manifest, rel, digest, lang, out):
+            if not force and is_done(manifest, rel, digest, lang, out, text_only):
                 summary["skipped"] += 1
                 progress("[%d/%d] %s: already done" % (n, len(files), rel))
                 continue
@@ -365,12 +365,15 @@ def run(paths, out=None, text_only=False, force=False, lang=None, translate=None
             # a picture with transparency keeps it: the translation is drawn on the original, not on the opaque copy
             canvas = orig.convertToFormat(QImage.Format_ARGB32) if orig.hasAlphaChannel() else img
             try:
-                entries = translate(img)
+                # its text was done before (text only): drawn from that list, which may have been proofread
+                listed = not force and is_done(manifest, rel, digest, lang, out)
+                entries = read_list(os.path.join(out, output_names(rel, lang)[1]))[2] if listed else translate(img)
             except Exception as e:  # noqa: BLE001 - one bad image must not stop the folder
                 summary["failed"].append((rel, str(e)))
                 continue
             name_img, name_list = output_names(rel, lang)
-            write_list(os.path.join(out, name_list), lang, rel, entries)
+            if not listed:
+                write_list(os.path.join(out, name_list), lang, rel, entries)
             if not text_only:
                 dst = os.path.join(out, name_img)
                 os.makedirs(os.path.dirname(dst), exist_ok=True)

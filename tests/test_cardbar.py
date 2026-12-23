@@ -182,6 +182,7 @@ class NumbersOnTheScreen(unittest.TestCase):
         Stand = type("Stand", (types.SimpleNamespace,), {})      # (Qt keeps a weak reference to it)
         d = Stand(
             engine=QQmlApplicationEngine(), bar=None, bar_card=None, bar_follow=cardbar.Follow(), numbers=None, cover=[],
+            _parked=False, selecting=False,
             bar_keys=False, hidden=False, cards=[CARD, OTHER], line_flags={}, screen=self.app.primaryScreen(),
             raw_cards=[{"orig": "遅いよ", "tr": "You are late"}, {"orig": "はい", "tr": "Yes"}],
             bar_timer=types.SimpleNamespace(isActive=lambda: False, start=lambda: None, stop=lambda: None),
@@ -247,6 +248,27 @@ class NumbersOnTheScreen(unittest.TestCase):
             close()
             self.assertIsNone(d.numbers)
             self.assertFalse(d.bar.root.property("visible"))
+
+    def test_a_correction_goes_when_its_box_does(self):
+        """Another window over the game, or the area picker: the bar must not hold on to the keyboard."""
+        for gone in (dict(cards=[]), dict(_parked=True), dict(selecting=True), dict(cover=[QRect(0, 0, 1900, 1000)])):
+            d = self.daemon()
+            d.line_keys()
+            d.bar.root.key.emit("1")
+            d.bar.root.key.emit("e")
+            for k, v in gone.items():
+                setattr(d, k, v)
+            d.bar_sync()
+            self.assertFalse(d.bar.root.property("keys"), gone)
+            self.assertFalse(d.bar.root.property("visible"), gone)
+
+    def test_the_hotkey_leaves_a_correction_typed_with_the_mouse_alone(self):
+        d = self.daemon()
+        d._bar_show(CARD)
+        d.bar.root.setProperty("editing", True)
+        d.line_keys()
+        self.assertTrue(d.bar.root.property("editing"))
+        self.assertIsNone(d.numbers)
 
     def test_nothing_on_screen(self):
         d = self.daemon()

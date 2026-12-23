@@ -1276,6 +1276,12 @@ class Window(QWidget):
             t = self.tools[key] = ToolWindow(key, d[1], d[2], getattr(self, d[3]), embedded=self.host is not None)
         elif key == "saved":
             self.reload_fix_files()           # (lines were translated and corrected meanwhile)
+        elif key == "gametools":              # (a game was played meanwhile: new lists, new suggestions)
+            shown = self.name_game.currentData()
+            self.fill_games()
+            self.reload_name_games(shown)
+        elif key == "pictures":
+            self._fill_files_games()
         if self.host is not None:            # a page of the main window
             self.host.show_tool(key, t)
             self._last_window = t
@@ -1846,8 +1852,14 @@ class Window(QWidget):
 
     def edit_shortcuts(self):
         import shortcutsdialog
-        shortcutsdialog.ShortcutsDialog(self, on_saved=lambda keys: self.say(
-            _("Hotkeys saved: %s") % ", ".join("%s %s" % (k, a) for a, k in keys.items() if k))).exec()
+
+        def saved(keys):
+            if self.host is not None:
+                self.host.keys_changed(keys)       # (the menus, the tray and the Play page show them; this page too)
+            else:
+                self.rebuild_pages()
+            self.say(_("Hotkeys saved: %s") % ", ".join("%s %s" % (k, a) for a, k in keys.items() if k))
+        shortcutsdialog.ShortcutsDialog(self, on_saved=saved).exec()
 
     # ------------------------------------------------------------------------------------------- presets page
     def _preset_row(self):
@@ -3487,10 +3499,13 @@ class Window(QWidget):
     def _fill_files_games(self):
         import names as nm
         lists = sorted(f[:-4] for f in os.listdir(nm.NAMES_DIR) if f.endswith(".tsv")) if os.path.isdir(nm.NAMES_DIR) else []
+        cur = self.files_game.currentData()
+        self.files_game.clear()
         self.files_game.addItem(_("No game"), "")
         for g in lists:
             if g != "global":
                 self.files_game.addItem(g, g)
+        self.files_game.setCurrentIndex(max(0, self.files_game.findData(cur or "")))
 
     def files_out_dir(self):
         return self.files_out.text().strip() or os.path.join(
@@ -3499,6 +3514,9 @@ class Window(QWidget):
     def _files_folder(self):
         """Another folder: where its copies go by default, and no preview of the one before."""
         folder = self.files_dir.text().strip()
+        if folder != getattr(self, "files_ran", folder):     # the last run's copies are there: never into the same ones
+            self.files_out.clear()
+            del self.files_ran
         self.files_out.setPlaceholderText(os.path.join(
             folder, "lenslate-" + langs.target_code(cfgmod.get("translator.language"))) if folder else "")
         self.files_preview.setVisible(False)
@@ -3519,8 +3537,8 @@ class Window(QWidget):
             args += ["--out", self.files_out.text().strip()]
         for box, flag in ((self.files_text, "--text-only"), (self.files_force, "--force"),
                           (self.files_inpaint, "--inpaint")):
-            if box.isChecked() and box.isEnabled():
-                args.append(flag)
+            if (box.isChecked() and box.isEnabled()) or (flag == "--force" and preview and not lists):
+                args.append(flag)          # (a preview shows the options of now, not the last one's pictures)
         if self.files_game.currentData() and not lists:
             args += ["--game", self.files_game.currentData()]
         return args + ["--preview"] * (preview and not lists)
@@ -3570,6 +3588,7 @@ class Window(QWidget):
         self.files_bar.setFormat("")
         self.files_bar.setVisible(True)
         self.files_proc = proc
+        self.files_ran = self.files_dir.text().strip()
         self._files_state()
         proc.start()
 
@@ -3764,7 +3783,16 @@ class Window(QWidget):
         self.fix_filter = what
         self.load_fixes()
 
+    def _typing_fix(self, again):
+        """Is a cell being typed in? Then the list is not touched now; `again` runs once that is over."""
+        if self.fix_table.state() != QTableWidget.EditingState or not self.fix_table.isVisible():
+            return False
+        QTimer.singleShot(300, self.fix_table, again)
+        return True
+
     def reload_fix_files(self):
+        if self._typing_fix(self.reload_fix_files):
+            return
         import re
         import textflow as tf
         base = cfgmod.cache_path()
@@ -3789,6 +3817,8 @@ class Window(QWidget):
         self.load_fixes()
 
     def load_fixes(self):
+        if self._typing_fix(self.load_fixes):
+            return
         import textflow as tf
         path = self.fix_file.currentData()
         self.fix_table.blockSignals(True)     # filling the table is not an edit
@@ -3809,7 +3839,7 @@ class Window(QWidget):
         for k, v in rows[-self.FIX_ROWS:][::-1]:   # newest first
             r = self.fix_table.rowCount()
             self.fix_table.insertRow(r)
-            orig = QTableWidgetItem(k.split("\x1f")[0])
+            orig = QTableWidgetItem(tf.line_of(k))
             orig.setFlags(orig.flags() & ~Qt.ItemIsEditable)
             orig.setData(Qt.UserRole, k)
             self.fix_table.setItem(r, 0, orig)
@@ -3862,6 +3892,7 @@ class Window(QWidget):
     def correct_fix(self):
         """Correct…: the Play page's small dialog, for the selected line; saved at once."""
         import companion
+        import textflow as tf
         keys = self._fix_keys()
         if not keys:
             self.say(_("Select a translation first."))
@@ -3870,13 +3901,17 @@ class Window(QWidget):
         pending = self.fix_pending.get(cache.path, {})
 
         def save(_orig, text):
-            if not self._keep_fixes(cache, {key: text}):
+            if text == cache.data.get(key):          # (the stored wording typed back: the unsaved edit goes)
+                pending.pop(key, None)
+            elif not self._keep_fixes(cache, {key: text}):
                 return False
             self.load_fixes()
             return True
-        d = companion.CorrectDialog(self._host(), {"orig": key.split("\x1f")[0], "tr": cache.data.get(key, ""),
+        d = companion.CorrectDialog(self._host(), {"orig": tf.line_of(key), "tr": cache.data.get(key, ""),
                                                    "mine": key in cache.fixed}, save)
-        d.yours.setText(pending.get(key, cache.data.get(key, "")))
+        if key in pending:
+            d.yours.setText(pending[key])
+            d.before = None                    # (an edit not saved yet: Save always means something)
         d.yours.selectAll()
         d.setAttribute(Qt.WA_DeleteOnClose)
         d.open()
@@ -4004,13 +4039,42 @@ class Window(QWidget):
                 "you (not used yet); rejected = not a name, never suggested again.", self.flt)
         self.name_table.setCellWidget(r, 2, c)
 
-    def load_names(self, game):
+    def _name_rows(self):
+        cell = lambda r, c: self.name_table.item(r, c).text() if self.name_table.item(r, c) else ""  # noqa: E731
+        return [(cell(r, 0), cell(r, 1), self.name_table.cellWidget(r, 2).currentData())
+                for r in range(self.name_table.rowCount())]
+
+    @staticmethod
+    def _names_on_disk(game):
         import names as nm
+        return [(jp, en, {"ok": "used", "?": "suggestion", "-": "rejected"}[state])
+                for jp, (state, en) in nm.read_file(os.path.join(nm.NAMES_DIR, game + ".tsv")).items()]
+
+    def _names_with_new(self, game, base, rows):
+        """The edited rows of a list, and what lenslate added to its file since it was shown (base)."""
+        known = {r[0].strip() for r in base} | {r[0].strip() for r in rows}
+        return rows + [r for r in self._names_on_disk(game) if r[0] not in known]
+
+    def load_names(self, game):
+        """Show a game's list. Edits of the list shown until now are kept until Save, and come back with it."""
+        drafts = self.__dict__.setdefault("name_drafts", {})         # game -> (the list as it was read, the rows)
+        old, base = getattr(self, "names_shown", (None, []))
+        if old and self._name_rows() != base:
+            drafts[old] = (base, self._name_rows())
+        self.names_shown = (None, [])
         self.name_table.setRowCount(0)
+        self.names_info.setText("")
         if not game:
             return
-        for jp, (state, en) in nm.read_file(os.path.join(nm.NAMES_DIR, game + ".tsv")).items():
-            self._name_row(jp, en, {"ok": "used", "?": "suggestion", "-": "rejected"}[state])
+        rows = disk = self._names_on_disk(game)
+        if game in drafts:
+            base, rows = drafts.pop(game)
+            rows = self._names_with_new(game, base, rows)
+            if rows != disk:
+                self.names_info.setText(_("Your changes to this list are not saved yet."))
+        for row in rows:
+            self._name_row(*row)
+        self.names_shown = (game, disk)
         if hasattr(self, "names_empty"):
             self.names_empty.setVisible(self.name_table.rowCount() == 0)
         self._filter_names()
@@ -4031,9 +4095,9 @@ class Window(QWidget):
     def save_names(self):
         import names as nm
         game = self.name_game.currentData()
-        cell = lambda r, c: self.name_table.item(r, c).text() if self.name_table.item(r, c) else ""  # noqa: E731
-        n = nm.write_entries(game, [(cell(r, 0), cell(r, 1), self.name_table.cellWidget(r, 2).currentData())
-                                    for r in range(self.name_table.rowCount())])
+        n = nm.write_entries(game, self._names_with_new(game, self.names_shown[1], self._name_rows()))
+        self.names_shown = (None, [])
+        self.load_names(game)
         self.say(ngettext("Saved %s (%d entry).", "Saved %s (%d entries).", n) % (
             _("All games") if game == "global" else game, n))
 
@@ -4386,7 +4450,7 @@ def make_tray(app, panel):
     menu.addAction(_("Show window"), show)
     a = QAction(_("Quit"), menu)
     a.setToolTip(panel.quit_act.toolTip())
-    a.triggered.connect(app.quit)
+    a.triggered.connect(panel.quit)
     menu.addAction(a)
     update(ask=False)
     tray.setContextMenu(menu)

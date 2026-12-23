@@ -178,6 +178,55 @@ class Saved(Pages):
         self.assertIn("新しい", self.rows(win))
 
 
+class SavedReview(Saved):
+    """Found in the review of 2026-12-23."""
+
+    def select(self, win, orig):
+        win.fix_table.selectRow(self.row(win, orig))
+
+    def test_typing_the_stored_wording_back_drops_the_unsaved_edit(self):
+        win = self.window("saved")
+        win.fix_table.item(self.row(win, "宿屋"), 1).setText("Hotel")
+        self.select(win, "宿屋")
+        d = win.correct_fix()
+        self.assertEqual(d.yours.text(), "Hotel")
+        d.yours.setText("Inn")
+        d.accept()
+        self.assertEqual(self.rows(win)["宿屋"], "Inn")
+        self.assertFalse(win.fix_save.isEnabled())
+        self.assertFalse(self.disk().is_fixed("宿屋"))
+
+    def test_the_unsaved_edit_itself_can_be_saved_there(self):
+        win = self.window("saved")
+        win.fix_table.item(self.row(win, "宿屋"), 1).setText("Hotel")
+        self.select(win, "宿屋")
+        win.correct_fix().accept()
+        self.assertEqual(self.disk().get("宿屋"), "Hotel")
+
+    def test_the_names_used_for_a_line_are_not_shown_as_its_text(self):
+        import names as nm
+        c = tf.TextCache(self.path)
+        c.put("勇気だ 行くぞ\x1f" + nm.NameBook.key_suffix([("勇気", "Yuuki"), ("魔王", "Demon King")]), "It's Yuuki, let's go")
+        c.put("a = b", "x")
+        c.save()
+        rows = self.rows(self.window("saved"))
+        self.assertIn("勇気だ 行くぞ", rows)
+        self.assertIn("a = b", rows)
+
+    def test_a_cell_being_typed_in_survives_a_rebuild(self):
+        from PySide6.QtCore import QEvent
+        from PySide6.QtWidgets import QLineEdit
+        win = self.window("saved")
+        win.fix_table.editItem(win.fix_table.item(self.row(win, "宿屋"), 1))
+        self.app.processEvents()
+        ed = win.fix_table.findChild(QLineEdit)
+        ed.setText("Tav")
+        self.assertTrue(win.fix_table.isVisible())
+        win.rebuild_pages()
+        self.app.sendPostedEvents(None, QEvent.DeferredDelete)       # (an editor taken away goes now)
+        self.assertEqual([e.text() for e in win.fix_table.findChildren(QLineEdit)], ["Tav"])
+
+
 class Downloads(Pages):
     MISSING = [("quickmt Japanese → English", 0.41)]
 

@@ -104,14 +104,15 @@ def _swap(old, new_pkgs, old_pkgs):
         raise
 
 
-def install():
+def install(turn_on=True):
+    """turn_on: False leaves the setting to the caller (the setup, where another choice may be made meanwhile)."""
     if not has_nvidia():
         raise RuntimeError("no NVIDIA graphics card found (nvidia-smi missing); GPU OCR needs one")
     if not allowed():
         raise RuntimeError(DECLINED)
     _swap("onnxruntime", gpu_packages(), [CPU_PKG])
     _INSTALLED[0] = None
-    cfgmod.set("ocr.gpu", "reader" if cfgmod.get("ocr.gpu") == "off" else cfgmod.get("ocr.gpu"))
+    cfgmod.set("ocr.gpu", "reader" if turn_on and cfgmod.get("ocr.gpu") == "off" else cfgmod.get("ocr.gpu"))
 
 
 def remove():

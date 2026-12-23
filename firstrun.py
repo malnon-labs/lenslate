@@ -680,10 +680,16 @@ class DownloadsPage(Step):
     def _tell(self, key):
         """The Downloads page of lenslate's window shows the same download (and cannot start it a second time)."""
         win = self.wiz.window_tasks
-        if win is None or key == "ocr-gpu":
+        if win is None:
             return
         import models
         a = self.active.get(key)
+        if key == "ocr-gpu":
+            if a is None:
+                win.tasks.pop("ocrgpu", None)
+            else:
+                win.tasks["ocrgpu"] = {"value": None, "text": _("waiting") if key in self.queue else ""}
+            return
         if a is None:
             win.tasks.pop("model:" + key, None)
         else:
@@ -715,7 +721,7 @@ class DownloadsPage(Step):
         self._draw(key)
         if key == "ocr-gpu":
             import ocrgpu
-            fn = lambda progress: ocrgpu.install()   # noqa: E731 - pip shows no byte progress: busy bar
+            fn = lambda progress: ocrgpu.install(turn_on=False)   # noqa: E731 - pip shows no byte progress: busy bar
         else:
             import models
 

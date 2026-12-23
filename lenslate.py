@@ -3045,6 +3045,7 @@ class Daemon(QObject):
         self.history = []
         self.last_sig = None      # the same picture shared again is read again
         self.overlay.set("cards", [])
+        self.bar_sync()
 
     def hide_overlay(self):
         self.hidden = True
@@ -3086,6 +3087,7 @@ class Daemon(QObject):
     def select(self):
         if self.selecting:
             return
+        self.bar_hide()           # (the picker needs the keyboard)
         if PORTAL and self.region.isEmpty():
             # the first area, and the shared window fills the screen: that window is the area, nothing to drag
             if Shared.starting:                  # the desktop is still asking what to share
@@ -3398,6 +3400,7 @@ class Daemon(QObject):
                 # (seen on the X11 laptop with a tiling helper, 2026-11-21). Put them away until the game is back.
                 self._parked = True
                 self.overlay.set("showCards", False)
+                self.bar_sync()
             if not self._told_focus:
                 # say it once per area: otherwise auto mode looks broken while it waits for the game window
                 self._told_focus = True
@@ -3560,6 +3563,7 @@ class Daemon(QObject):
         if cover == self.cover:
             return
         self.cover = cover
+        self.bar_sync()
         self._ptr_shown = None
         if cfgmod.get("overlay.show") == "pointer":
             self.follow_pointer()
@@ -3609,8 +3613,8 @@ class Daemon(QObject):
             self.bar_timer.stop()
         if self.bar_keys:          # (the hotkey's numbers do not need the pointer: they stay while their boxes do)
             mine = self.numbers.cards if self.numbers is not None else [self.bar_card or {}]
-            there = {c.get("orig") for c in self.cards}
-            if self.hidden or not all(c.get("orig") in there for c in mine):
+            there = {c.get("orig") for c in uncovered(self.cards, self.cover)}
+            if self.hidden or self._parked or self.selecting or not all(c.get("orig") in there for c in mine):
                 self.bar_hide()
         elif not want:
             self.bar_hide()
@@ -3664,7 +3668,7 @@ class Daemon(QObject):
     def line_keys(self):
         """The Line actions hotkey (`lenslate actions`): numbers on the boxes for 5 s; a number, then O, R, C or E does
         that line's Original, Read aloud, Copy or Correct. Pressed again: away with them."""
-        if self.bar_keys:
+        if self.bar_keys or self.bar_follow.editing:
             if self.numbers is not None:         # (never throws away a correction being typed)
                 self.bar_hide()
             return "ok"
@@ -3859,6 +3863,10 @@ class Daemon(QObject):
         not taken as seen, so the next check (every 2 s, and right after the refresh ends) applies them."""
         m = self._config_mtime()
         if m == self._cfg_mtime:
+            waits = self.cache.waits_for
+            if waits is not None and self.worker is None and waits.installed():      # its download has ended
+                dbg("the language model is here now: %s" % self.cache.set_kind(*wanted_translator(), force=True))
+                threading.Thread(target=self.cache.warm, daemon=True).start()
             return
         if LOG is not None and LOG.on:
             now = settings_snapshot()

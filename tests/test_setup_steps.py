@@ -230,6 +230,44 @@ class Downloads(Base):
         self.assertEqual(len(parent.said), 1)
         self.assertIn("done", parent.said[0])
 
+    def test_the_card_reader_is_known_to_the_window_and_changes_no_setting(self):
+        import types
+        import ocrgpu
+        w = self.at_downloads()
+        page = w.currentPage()
+        w.window_tasks = types.SimpleNamespace(tasks={})
+        page.active["ocr-gpu"] = {"title": "x", "gb": 3.4, "value": None, "text": ""}
+        page._tell("ocr-gpu")
+        self.assertIn("ocrgpu", w.window_tasks.tasks)
+        page.active.pop("ocr-gpu")
+        page._tell("ocr-gpu")
+        self.assertEqual(w.window_tasks.tasks, {})
+        w.window_tasks = None
+        self.addCleanup(cfgmod.set, "ocr.gpu", cfgmod.get("ocr.gpu"))
+        cfgmod.set("ocr.gpu", "off")
+        with mock.patch.multiple(ocrgpu, has_nvidia=lambda: True, allowed=lambda: True, _swap=lambda *a: None):
+            ocrgpu.install(turn_on=False)
+        self.assertEqual(cfgmod.get("ocr.gpu"), "off")
+
+    def test_a_running_overlay_takes_the_model_when_its_download_ends(self):
+        """config.toml did not change meanwhile: the overlay stayed on the small translator."""
+        import lenslate as ls
+        import textflow as tf
+        name = "gemma-4-e2b"
+        cfgmod.set_many({"translator.kind": "llm", "translator.llm_model": name})
+        with mock.patch.object(tf.Translator, "missing_models", lambda s, k: ([], [])):
+            t = tf.Translator(ROOT, os.path.join(cfgmod.DATA_DIR, "late.json"), "English", name, "http://127.0.0.1:9",
+                              "llm", False)
+            self.assertEqual(t.kind, "mt")
+            d = types.SimpleNamespace(cache=t, worker=None, _cfg_mtime=1, _config_mtime=lambda: 1)
+            with mock.patch.object(t, "warm"):
+                ls.Daemon.reload_config(d)
+                self.assertEqual(t.kind, "mt")
+                self.have.add(name)
+                ls.Daemon.reload_config(d)
+        self.assertEqual(t.kind, "llm")
+        self.assertIsNone(t.waits_for)
+
     def test_a_download_that_fails_after_finish_is_said(self):
         parent = Window()
         w = self.at_downloads(parent)

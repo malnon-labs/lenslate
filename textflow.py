@@ -829,6 +829,12 @@ def wants_translation(text):
 
 
 # ------------------------------------------------------------------------------ text cache
+def line_of(key):
+    """The original line of a TextCache key, without the names used for it (Translator._key; key() turned the mark
+    between them into a space)."""
+    return re.sub(r"[\x1f ][^\s=;]+=[^=;]*(?:;[^=;]+=[^=;]*)*$", "", key) if "=" in key else key
+
+
 class TextCache:
     """Exact original text -> translation. Same line always gets the same wording.
 
@@ -1726,6 +1732,7 @@ class Translator:
         # start the GPU). The note says what is missing; the caller shows it to the user. The one exception, an
         # earlier decision (2026-11-05): the language model not downloaded -> quickmt, with a notice.
         self.kind = kind if kind in TRANSLATORS else "llm"
+        self.waits_for = None            # the chosen language model, while its download is missing
         self.notice = self.set_kind(kind, model, force=True)
 
     def set_game(self, game):
@@ -1835,6 +1842,7 @@ class Translator:
             m = models.find(model or self.default_model)
             if m is not None and not m.installed():
                 fallback = self.set_kind("mt") if self.kind != "mt" else ""
+                self.waits_for = m                   # (the overlay looks whether its download has ended)
                 return ("%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now "
                         "(Downloads page, or: lenslate models get %s)%s" % (m.title, m.name, "; " + fallback if fallback else ""))
         note = ""
@@ -1844,7 +1852,7 @@ class Translator:
             if missing and not force:
                 return note + "; staying on " + self.label()
         old_kind, old_model = self.kind, self.model
-        self.kind = kind
+        self.kind, self.waits_for = kind, None
         self.failed.clear()   # lines another translator could not do are tried at once with this one
         if kind == "llm":
             self.model = model or self.default_model
@@ -2138,7 +2146,7 @@ def stale_entries(kind, target):
         moved = {name for name, rev in pins_b.items() if pins_a.get(name) != rev}     # a new name counts too
 
         def stale(key):
-            line = key.split("\x1f")[0]                      # without the names used for it
+            line = line_of(key)
             via = "mt" if kind == "sugoi" and is_ui_text(line) else kind      # as _translate_batch chooses
             src = langs.detect(line)
             if src is None:
