@@ -118,10 +118,11 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
 ## Setup and settings
 - **Setup window:** tick the languages you read, and only what they need is downloaded. Every download shows
   its size and licence first.
-- **Presets** (No GPU, Balanced, Fastest) with a hardware check that suggests one for your PC.
-- **Settings window and tray icon** (pick window or area, translate now, auto refresh and hide are buttons there too), plus a config file where every setting is explained.
+- **Quality levels** (Quick, Balanced, Detailed) with a hardware check that suggests one for your PC, and a separate choice
+  of how much the graphics card does.
+- **Settings window and tray icon** (choose an area, translate now, Auto and Show boxes are buttons there too), plus a config file where every setting is explained.
 - **Command line** for everything (`lenslate help`).
-- **Hotkeys** set up on KDE, Cinnamon and GNOME. Lines to paste for Hyprland, Sway, i3, niri, Xfce and MATE.
+- **Hotkeys** set up on Windows, KDE, Cinnamon and GNOME. Lines to paste for Hyprland, Sway, i3, niri, Xfce and MATE.
 - **Testbench:** try every preset on test screens or your own screenshots, with timings and a preview.
 - **Debug recordings** for bug reports (every reading, where each box went, the commands given), and
   `lenslate selftest` to check each part in one line.

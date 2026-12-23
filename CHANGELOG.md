@@ -5,52 +5,14 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-23
+
+### New and changed
+
 - **Windows 10 / 11** (docs/SPEC-windows.md, docs/adr/0003): the same lenslate, with a per-user installer
   (`lenslate-<version>-setup.exe`). Reads the game window's own picture, holds its hotkeys itself, runs language models
   through Vulkan, speaks with Windows' voices or Piper, and follows Windows' language and light/dark setting.
-- Every translation of the windows was read and rewritten where it was stiff or wrong, 270 to 400 texts per language, by
-  two AI editors one after the other. No native speaker has read them yet.
-- Fixed: errors (downloads, offline packs, the model runner, online services, game plugins), progress texts, the table
-  under Compare all… and a few labels stayed English in a window in another language. The command line and the logs stay
-  English on purpose.
-- Fixed: opening the settings for the first time flashed dozens of empty, see-through windows on Windows (parts of the
-  Downloads, Saved and Games pages came up before they were in the window).
-- The bar that appeared when the mouse pointer rested on a card is off by default: it got in the way of the game's own
-  buttons. It can be turned on under Settings > Boxes, *Box buttons*, and holds only that line's actions now: Original,
-  Read aloud, Correct, Copy, and ⋯ with Hide this box and Report this line.
-- Line actions, an optional hotkey: numbers show on the boxes; press one, then O, R, C or E for that line.
-- The steps of the speed measurement and the translator's notes (a model that is not downloaded) are translated: they
-  were English in every window language.
-- Setup: "Download and continue" goes on at once and downloads in the background (it waited on the page until everything
-  was downloaded, and a second button did the same). The last step says how the downloads are going.
-- Setup: Japanese / Chinese / English, Korean, or Russian is one choice now, instead of ticks that undid each other.
-- Fixed: after a correction was deleted, the line's next machine translation counted as your own.
-- Fixed: new lines could stay untranslated for up to 30 seconds when they appeared where a moment before (between two
-  pages of dialogue) nothing was found. Only the very same spot is left alone now, not the whole area around it.
-- Fixed: on a big area (a full-screen game) a short word could stay untranslated for as long as it did not change
-  (セーブ on a menu). Once the boxes of a big read are up, a more careful finder looks once more for text that was missed.
-- Fixed: セーブ was sometimes read with a hyphen (セ-ブ) and became "Seb", and a 一 that opens a line could get lost
-  (一緒に read as 緒に).
-- Fixed: the box of a text that faded out (a map's name) could stay up for good when lenslate took the scenery behind it
-  for doubtful letters. It is kept now only while the text is still in the picture, as on a button that lights up.
-- Fixed: two short menu rows with the same left edge became one box (コマンド記憶 / タッチUI).
-- Fixed: a row of a menu whose highlight pulses could flip between two translations every second (リゲル's settings: "The
-  volume of me" / "The volume of ME"). Going back and forth between pictures seen a moment ago counts as an animation now.
-- Fixed: a settings menu with a column of numbers could take 4 to 11 s: a second reader was started for that column, and
-  every box waited for it (リゲル; 0.7 s now on my PC).
-- Fixed: every command (the window asks for the status every 1.5 s) left its connection open: about 3 handles each on
-  Windows, and a little memory everywhere.
-- A privacy notice on the first page of the setup and in Help > About lenslate: lenslate can see anything private in
-  the area you choose, everything stays on the PC unless you turn on an online translator, and where to delete saved
-  translations.
-- Fixed, from a review of the one-window branch:
-  - *Run setup again* works with a language model file of your own.
-  - A late answer from a busy lenslate no longer empties the Play page; scrolling over *Into* no longer changes the language.
-  - Changing to Portuguese replaces PLaMo, which has no Portuguese (Undo puts it back).
-  - A corrected translation stays when an earlier screen comes back, and *Fix* pressed again starts from the correction.
-  - X11: the game gets the keyboard back after a fix is typed. The bar on the cards is never in a picture of the whole screen.
-  - The banner on the Play page no longer asks for a download that the text reader does by itself.
-- One window (design B, docs/SPEC.md and docs/adr/0002, being built step by step):
+- **One new window** for everything (docs/SPEC.md, docs/adr/0002), made to sit beside the game:
   - Four menus instead of seven (File, Translate, View, Help), each entry in one place, with the in-game hotkey beside
     it. The tray menu starts with what lenslate is doing, shows what is on, and has Quality, Translate into and Copy.
   - Games: choose a game, then In-game, Names, Timing or Whole game (which can be stopped now). Pictures: where to save,
@@ -68,7 +30,8 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
     at the bottom of a sidebar.
   - In a thin window (under 600 px), a row of icon tabs replaces the sidebar, and a ☰ button holds the menus.
   - View lists the pages (Alt+1 … Alt+6).
-  - The separate settings window and tool windows are gone. The old `--page=` names open the matching page.
+  - The separate settings window and tool windows are gone, and so is the help bar: a control explains itself when
+    the pointer rests on it or Tab reaches it. The old `--page=` names open the matching page.
   - Settings in seven categories: Languages, Quality, Boxes, Timing, Shortcuts, Appearance, System. A thin window
     shows a drop-down of the categories under the search. Rarely used settings are in folds named Advanced. The
     hook port and the game profiles are on the Games page (a search for them says so); the browser add-on is under
@@ -81,39 +44,34 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
     900 px.
   - Compact mode (View > Compact, Ctrl+Shift+M): only the status line and Translate now, Auto, Boxes and ⤢ (back),
     in a strip of about 360 × 110 px. Back gives the window its size and page again.
-- A new main window made to sit beside the game (the 0.6 redesign, to try out), in the classic desktop layout: a menu
-  bar, a toolbar (Pick, Again, Auto, Cards, Stop, Configure) and a status bar
-  that says what lenslate is doing. Before an area is picked it asks one thing, *Pick what to translate*; after, it
-  shows the quality and a table of the lines on screen. Double-click a translation (or press *Fix*) to correct it
-  right there; lenslate keeps your wording from then on. Settings > Translate into changes the language at once.
-- Settings and menus redesigned (docs/SPEC-0.6-settings.md, docs/adr/0001): the settings window holds only settings, in six
-  pages with their names always shown: Languages & quality, Cards, Timing & keys, Appearance, Games & browser and
-  System, with a search box. The tools are their own windows from the main window's menus: Tools > Downloads (models,
-  voices and dictionaries, in tabs), Tools > Game tools (hooks, translating a game ahead of time, character names),
-  File > Translate pictures, Edit > Saved translations, and Help > About lenslate. The main window's menus follow the
-  usual order (File, Edit, Translate, View, Tools, Settings, Help) and every entry is in one place only; the tray menu
-  matches it, with the quality level instead of the translator. No help bar any more: a control explains itself when
-  the pointer rests on it or when Tab reaches it, and messages show at the bottom of the window only when there is
-  one. Old page names still work with `--page=` and open the window that has their contents now.
-- The reading mode once called *Quick* is now **Standard** (Extra careful / Standard / Ultrafast), so it is not
-  mistaken for the Quick quality level.
-- Quality levels instead of the presets (the roadmap's redesign): **Quick** (quickmt, with Sugoi for Japanese; on
+- Quality levels instead of the presets: **Quick** (quickmt, with Sugoi for Japanese; on
   the processor), **Balanced** (PLaMo 3 Translate 0.8B; Gemma 4 E2B where PLaMo lacks your language) and
   **Detailed** (Gemma 4 E4B with Extra careful reading; PLaMo for Chinese). Pick one in the window's Quality list or
-  on Languages & quality; `lenslate level NAME` from the command line. A model that is not downloaded yet is
+  in Settings > Quality; `lenslate level NAME` from the command line. A model that is not downloaded yet is
   offered first. The old presets now only say how much the graphics card is used (*Graphics card use*: Processor
   only, Card translates, Card does everything) and no longer change the translator; their names still work in old
   config files and in `lenslate preset`.
+- Box buttons (off by default, Settings > Boxes): rest the mouse pointer on a box and a small bar shows above it with
+  Original, Read aloud, Correct, Copy, and ⋯ with Hide this box and Report this line. Only the bar takes clicks,
+  everything else goes to the game. Needs a desktop that tells where the pointer is (Windows, KDE, X11, Hyprland).
+- Every translation of the windows was read and rewritten where it was stiff or wrong, 270 to 400 texts per language, by
+  two AI editors one after the other. No native speaker has read them yet.
+- Line actions, an optional hotkey: numbers show on the boxes; press one, then O, R, C or E for that line.
+- The steps of the speed measurement and the translator's notes (a model that is not downloaded) are translated: they
+  were English in every window language.
+- Setup: "Download and continue" goes on at once and downloads in the background (it waited on the page until everything
+  was downloaded, and a second button did the same). The last step says how the downloads are going.
+- Setup: Japanese / Chinese / English, Korean, or Russian is one choice now, instead of ticks that undid each other.
+- A privacy notice on the first page of the setup and in Help > About lenslate: lenslate can see anything private in
+  the area you choose, everything stays on the PC unless you turn on an online translator, and where to delete saved
+  translations.
+- The reading mode once called *Quick* is now **Standard** (Extra careful / Standard / Ultrafast), so it is not
+  mistaken for the Quick quality level.
 - Gemma 4 E4B (5.0 GB download, 3.2 GB of graphics memory) is in the model list: the best translations in the
   2026-12-17 tests.
-- Recent areas: the last five areas picked are offered again (File > Recent areas, and under *Pick* while nothing is
-  picked), with the game's name once lenslate saw it. Only the monitor, the rectangle and the game's id are kept;
+- Recent areas: the last five areas picked are offered again (File > Recent areas, and under *Choose area* while nothing is
+  chosen), with the game's name once lenslate saw it. Only the monitor, the rectangle and the game's id are kept;
   *Forget area* and *Clear recent areas* delete them.
-- The bar on the cards: rest the mouse pointer on a card for half a second and a small bar shows above it: Again,
-  Auto, Original (the text it was translated from), Copy, Read aloud, Fix (type your wording right there, Enter
-  saves) and Hide. Only the bar takes clicks, everything else goes to the game, and it goes when the pointer leaves.
-  Needs a desktop that tells where the pointer is (KDE, X11, Hyprland); Cards & timing > *Bar on the cards* turns it
-  off.
 - New Appearance page (also View > Appearance…): light, dark or follow the system; the accent colour (eight or any
   other); square, slightly round or round corners; compact, normal or roomy spacing; smaller, normal or bigger text.
   Every change shows at once.
@@ -122,15 +80,15 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   On Linux Mint (Cinnamon), which does not tell programs it is dark, lenslate reads Mint's own dark setting and theme.
 - New commands (used by the panel): `lenslate lines` lists the lines on screen; `lenslate fix '{"orig": ..., "tr": ...}'`
   saves a correction.
-- Quick reading no longer leaves the end off the first line of dialogue ("「えっ、" for "「えっ、まだですか……」", "Mayb"
+- Standard reading (once called Quick) no longer leaves the end off the first line of dialogue ("「えっ、" for "「えっ、まだですか……」", "Mayb"
   for "Maybe the blacksmith..."; it happened in every language): a newer text finder (PP-OCRv6 tiny) finds whole
   lines, and finding text takes about a third less time and processor work. It is downloaded once (1.8 MB) on the
   first read.
 - Careful reading is back, as *Extra careful*: a much bigger finder model (PP-OCRv6 medium) finds every
-  small line and pixel font of the test screens, where Quick misses about 1 small line in 14. It is MUCH slower
+  small line and pixel font of the test screens, where Standard misses about 1 small line in 14. It is MUCH slower
   (3-5 s a 1080p screen on a desktop processor, ~15-20 s on a laptop one, 0.2-7 s on the graphics card) and downloads
-  62 MB once. Quick stays the default.
-- Choose where the language model runs: Translation page → Runs on: Automatic, Graphics card or Processor.
+  62 MB once. Standard stays the default.
+- Choose where the language model runs: Settings > Quality > Runs on: Automatic, Graphics card or Processor.
   Automatic uses the graphics card only when the PC has one of its own; on integrated graphics the model now runs
   on the processor, which was 5x faster in tests. "Model layers on the GPU" left the window (config file only).
 - Any third-party translation model: the model list has "Model file (GGUF)…" next to "Other Ollama model…".
@@ -144,6 +102,38 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 - Reading uses 3 processor threads instead of 6 (as fast, half the processor work), and context is 5 earlier lines
   instead of 3 (the best value in tests). Settings you changed yourself stay as they are.
 - The explanations of *Model layers on the GPU* and *Read text on the graphics card* say what tests measured.
+
+### Fixed
+
+- Quit (tray icon, File menu) also stops the translation: the boxes stayed on the screen, with no icon left to stop them.
+- Errors (downloads, offline packs, the model runner, online services, game plugins), progress texts, the table
+  under Compare all… and a few labels stayed English in a window in another language. The command line and the logs stay
+  English on purpose.
+- Opening the settings for the first time flashed dozens of empty, see-through windows on Windows (parts of the
+  Downloads, Saved and Games pages came up before they were in the window).
+- After a correction was deleted, the line's next machine translation counted as your own.
+- New lines could stay untranslated for up to 30 seconds when they appeared where a moment before (between two
+  pages of dialogue) nothing was found. Only the very same spot is left alone now, not the whole area around it.
+- On a big area (a full-screen game) a short word could stay untranslated for as long as it did not change
+  (セーブ on a menu). Once the boxes of a big read are up, a more careful finder looks once more for text that was missed.
+- セーブ was sometimes read with a hyphen (セ-ブ) and became "Seb", and a 一 that opens a line could get lost
+  (一緒に read as 緒に).
+- The box of a text that faded out (a map's name) could stay up for good when lenslate took the scenery behind it
+  for doubtful letters. It is kept now only while the text is still in the picture, as on a button that lights up.
+- Two short menu rows with the same left edge became one box (コマンド記憶 / タッチUI).
+- A row of a menu whose highlight pulses could flip between two translations every second (リゲル's settings: "The
+  volume of me" / "The volume of ME"). Going back and forth between pictures seen a moment ago counts as an animation now.
+- A settings menu with a column of numbers could take 4 to 11 s: a second reader was started for that column, and
+  every box waited for it (リゲル; 0.7 s now on my PC).
+- Every command (the window asks for the status every 1.5 s) left its connection open: about 3 handles each on
+  Windows, and a little memory everywhere.
+- From a review of the new window:
+  - *Run setup again* works with a language model file of your own.
+  - A late answer from a busy lenslate no longer empties the Play page; scrolling over *Into* no longer changes the language.
+  - Changing to Portuguese replaces PLaMo, which has no Portuguese (Undo puts it back).
+  - A corrected translation stays when an earlier screen comes back, and *Fix* pressed again starts from the correction.
+  - X11: the game gets the keyboard back after a fix is typed. The bar on the cards is never in a picture of the whole screen.
+  - The banner on the Play page no longer asks for a download that the text reader does by itself.
 
 ## 0.5.0 - 2026-12-16
 

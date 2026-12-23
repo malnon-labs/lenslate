@@ -75,5 +75,9 @@ read, and are never saved or sent anywhere. Turn this off with `ignore_notificat
 
 ## Removing everything
 
-`./install.sh --uninstall`. Then remove `~/.config/lenslate`,
+**Windows:** uninstall lenslate in Windows' Settings > Apps. It asks whether to delete your
+settings, translations and models too; they are in `%APPDATA%\lenslate` and `%LOCALAPPDATA%\lenslate` (the places this
+page calls `~/.config/lenslate`, `~/.cache/lenslate` and `~/.local/share/lenslate`).
+
+**Linux:** `./install.sh --uninstall`. Then remove `~/.config/lenslate`,
 `~/.cache/lenslate` and `~/.local/share/lenslate` to delete settings, caches, models and recordings.

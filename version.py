@@ -8,7 +8,7 @@ import subprocess
 
 import plat
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 

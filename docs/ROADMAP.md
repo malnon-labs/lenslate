@@ -1,7 +1,7 @@
 # lenslate roadmap
 
 Where lenslate is going, what I've decided along the way, and the numbers behind those decisions. The newest
-release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.md](../CHANGELOG.md).
+release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Goals
 
@@ -19,18 +19,16 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
 ## Next
 
 ### In the next update
-- **Settings and the other menus, redesigned** (built 2026-12-18 on the 0.6 branch, docs/SPEC-0.6-settings.md): Settings holds
-  only settings in six pages with their names always shown; the tools have their own windows from the main window's
-  menus (File > Translate pictures…, Edit > Saved translations…, Tools > Downloads…, Tools > Game tools…, Help >
-  About lenslate); standard menu order; no help bar. Still to do: try it on the real desktop (KDE, the laptop's
-  Cinnamon). Owner's review (2026-12-18): good enough for now, but not satisfying; only the main window (menu bar,
-  toolbar, quality, list of lines) is good.
 - **Translations of the interface: a native speaker's look.** Every text in all five languages was checked and made to
   sound natural on 2026-12-23 (two AI editors per language, the second checking the first). Not yet read by a native
   speaker. Unsure ones: Russian page name "Играть", Portuguese "Tempo" (timing), Chinese "游玩" (play), Japanese "文字送り"
   (typewriter text), Korean "번역문 언어" (translate into).
   The Windows installer has no Chinese.
-- **After 0.6: more languages** (owner, 2026-12-23).
+- **Open windows instead of old areas** (owner's request, 2026-12-23). Under *Choose area*, the Play page lists recent
+  areas, which can be days old ("Brave browser · 600×400 on DP-2"). Show the windows that are open right now instead: one
+  click on the game's name starts translating that window. KDE, X11, Hyprland and Windows can list their windows (to be
+  checked one by one); where the desktop does not allow it, keep the recent areas.
+- **More languages** (owner, 2026-12-23).
   - *Built already, on the branch `any-language`:* seven languages into each other (new targets Japanese, Korean, Russian;
     new sources Spanish and Portuguese, chosen alone because their letters are English ones). Gemma is the automatic choice
     for the new pairs: on a handful of game lines PLaMo turned "I'll cover you" into "I'll pay" (Russian).
@@ -43,16 +41,6 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
   - *What decides whether a language works as a source is the reader:* each script needs a reader model (Arabic, Hebrew,
     Thai, Hindi, Greek ... each to be tried), Arabic and Hebrew cards run right to left, and languages in Latin letters
     cannot be told from English line by line. As a target a language only needs a translator and a font, so targets come first.
-- **The next UI: one window, design B** (chosen 2026-12-18, docs/adr/0002-one-window-design-b.md).
-  - **Where it came from:** two independent designs were made and built as prototypes; the owner picked B, the one
-    made from scratch from a feature list.
-  - **Design B:** Play, Pictures, Games, Saved and Downloads in one window, with Settings pinned at the bottom.
-    Below 600 px: icon tabs plus a menu button. Also a compact strip and a 5-step setup that tests the hotkeys.
-  - **Next steps:**
-    - write the SPEC in testable chunks, with the owner's improvements and lenslate's real behaviour;
-    - then build it one page at a time, keeping the app working at each step;
-    - keep the old `--page=` names working.
-  - **Backup:** design A (docs/design/ui-design-a.md).
 - **Redesign of "How it reads and translates"** (owner's request, 2026-12-17; the whole settings window gets a
   redesign in the next release). What is decided so far:
   - Ultrafast is shown only when Japanese (or automatic detection) is among the languages.
@@ -85,8 +73,6 @@ release is **0.5.0** (an early version). Changes per version are in [CHANGELOG.m
   novel gets none, and the other timings follow the kind. Details under "What are you playing?" game kinds below.
 
 ### Bugs to fix
-- **lenslate doesn't close from the tray icon** (seen 2026-12-16): choosing close in the tray icon's menu leaves
-  lenslate running. Not looked into yet.
 - **Cards flicker while they are being made** (seen 2026-12-18): while a translation streams in, the card flickers
   each time a new word is added. What it should look like instead: once a card is placed and nothing on screen has
   moved, the card stays put and the new words type into it (a typewriter effect), with no redraw of the card.
@@ -492,6 +478,9 @@ menus. ~0.03 s a line on the processor, 0.36 / 0.41 GB.
 
 ## Done
 
+- **0.6.0 (2026-12-23):** Windows 10 / 11, one new window for everything (design B, docs/SPEC.md; design A is kept in
+  docs/design/ui-design-a.md), a compact strip, three quality levels, a five-step setup, light / dark / coloured looks, a
+  privacy notice, every text of the interface reviewed, and many reading fixes.
 - **0.5.0 (2026-12-16):** the browser extension translates all pictures on a page and has a settings popup, earlier
   lines as context for the language model (on by default), no more flicker in games with a static filter, no more
   7-12 s freezes on long lines with Vulkan, faster screen updates (part in Rust), and fixes from two code reviews.

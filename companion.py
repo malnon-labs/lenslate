@@ -198,7 +198,7 @@ class Panel(QMainWindow):
         m.aboutToShow.connect(lambda: self.close_act.setText(
             _("Hide window (keep running)") if getattr(self, "tray", None) is not None else _("Close window")))
         self.quit_act = self._act(N_("Quit"), self.quit, key="Ctrl+Q", tip=_(
-            "Close lenslate's windows and the tray icon. A running translation goes on until Stop."))
+            "Close lenslate completely: its windows, the tray icon and the translations on screen."))
         m.addAction(self.close_act)
         m.addAction(self.quit_act)
         t = mb.addMenu(_("&Translate"))
@@ -262,6 +262,7 @@ class Panel(QMainWindow):
         from PySide6.QtWidgets import QApplication
         if self.may_quit():
             self.remember()
+            self.send("quit")          # the translating part is a program of its own: without the tray nobody could stop it
             QApplication.instance().quit()
 
     def may_quit(self):

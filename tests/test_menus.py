@@ -98,6 +98,21 @@ class Menus(unittest.TestCase):
             self.assertEqual(q.called, quits)
         p.settings().tasks.clear()
 
+    def test_quit_also_stops_the_translation(self):
+        """(2026-12-16: after Quit the boxes stayed up, with no tray icon left to stop them.)"""
+        from PySide6.QtWidgets import QMessageBox
+        p = self.make(dict(RUNNING))
+        sent = []
+        p.send = lambda cmd, *a: sent.append(cmd)
+        p.settings().tasks["model:x"] = {"value": None, "text": ""}
+        with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.Cancel), \
+                mock.patch.object(QApplication, "quit"):
+            p.quit()
+            self.assertNotIn("quit", sent)          # not when the question about downloads was answered with Cancel
+            p.settings().tasks.clear()
+            p.quit()
+        self.assertIn("quit", sent)
+
     def test_no_key_is_used_twice(self):
         p = self.make(dict(RUNNING))
         used = [s.toString() for a in p.actions() for s in a.shortcuts()]

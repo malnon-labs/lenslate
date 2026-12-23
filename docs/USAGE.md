@@ -184,7 +184,7 @@ leads to the Downloads page. The window uses `lenslate lines`, `lenslate line AC
 | Balanced | PLaMo 3 Translate 0.8B; Gemma 4 E2B into Portuguese or Spanish, or from Korean | Standard | 0.2-0.4 s a line, 0.5-1.7 GB graphics memory |
 | Detailed | Gemma 4 E4B (PLaMo for Chinese only) | Extra careful | 3.2 GB graphics memory, 5 GB download |
 
-*Graphics card use* (on Languages & quality; `lenslate preset nogpu|balanced|fastest`) is separate: the processor
+*Graphics card use* (in Settings > Quality; `lenslate preset nogpu|balanced|fastest`) is separate: the processor
 only, the language model on the card, or reading on the card too.
 
 **The box buttons** (off by default, because they can cover the game's own buttons; turn them on with Settings > Boxes >
@@ -309,7 +309,7 @@ line (old preset names light/fast still work).
 | Balanced (recommended) | Standard | Processor | Language model |
 | Fastest | Standard | Graphics card (NVIDIA) | Language model |
 
-Presets never change the language model you chose or the typewriter wait (Overlay page). The setup window (or,
+Presets never change the language model you chose or the typewriter wait (Settings > Timing). The setup window (or,
 without a desktop, the installer: `lenslate models get --needed`, then `models pick` / `models use`) offers the
 language model for your languages: declined, cancelled or failed -> No GPU. Picking a preset
 runs a hardware check (graphics-card memory with room left for a game, NVIDIA for Fastest, RAM, disk space);

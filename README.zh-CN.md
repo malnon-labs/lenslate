@@ -23,7 +23,7 @@
 lenslate 适合那些还没有你的语言版本的游戏：🇯🇵 只有日文的独立游戏和同人游戏、🇨🇳 中文游戏，以及给 🇧🇷 巴西和葡语玩家的英文游戏。
 它也能用于漫画和截图。只要点击一次游戏窗口（或只框选文字区域），lenslate 就会在你游玩时持续翻译：菜单、对话和物品说明都会以你的语言显示在原来的位置——有点像 Google Lens，但是实时的。
 
-**Linux 优先。** Windows 上已经有不少同类工具。lenslate 是为 Linux 桌面（目前是 Wayland 下的 KDE Plasma 和 X11 桌面）打造的，即使在 Wayland 下也能把译文卡片显示在全屏游戏之上。
+**Linux 优先**，现在也支持 Windows。Windows 上已经有不少同类工具。lenslate 是为 Linux 桌面（目前是 Wayland 下的 KDE Plasma 和 X11 桌面）打造的，即使在 Wayland 下也能把译文卡片显示在全屏游戏之上。
 
 - **译文就在原文上。** 没有第二个窗口，也没有字幕条。每段文字都会得到一张译文卡片，位置相同、大小相近。
 - **私密，在本机运行。** 识别和翻译都在你自己的电脑上进行，无需账号，设置完成后也不需要联网。如果需要，也可以使用在线翻译（Google、DeepL 等），作为主要翻译器或仅作为备用；它们默认关闭。
@@ -39,6 +39,7 @@ lenslate 适合那些还没有你的语言版本的游戏：🇯🇵 只有日�
 | | 环境 |
 | --- | --- |
 | **已用真实游戏测试** | KDE Plasma 6（Wayland）· X11（Linux Mint 22 Cinnamon）· 双显示器和 125% 显示缩放 |
+| **新增：Windows 10 / 11** | 目前只在一台电脑上试过（Windows 11，Radeon RX 580）：实时翻译了三款日文游戏，包括窗口和全屏模式；尚未在 NVIDIA、Intel 显卡或双显示器上测试 |
 | **部分测试** | niri（嵌套在 KDE 中，使用测试图片）· 其他 Wayland 桌面上的屏幕共享（只在 KDE 上试过）· 游戏钩子（测试用的游戏文件夹，不是真实游戏）· 浏览器扩展（只在 Fedora 的 Firefox 上试过）· 安装程序（干净的 Fedora、Debian、Ubuntu、Arch 和 openSUSE 容器） |
 | **尚未尝试** | Hyprland · Sway · 独占全屏的游戏 |
 | **暂不支持** | GNOME（Wayland）（无法显示卡片） |
@@ -88,7 +89,9 @@ lenslate 适合那些还没有你的语言版本的游戏：🇯🇵 只有日�
 
 ## 下载和安装
 
-从[发布页面](https://github.com/malnon-labs/lenslate/releases/latest)下载 `lenslate-<版本>.tar.gz`（约 6 MB），然后：
+**Windows 10 / 11：** 从[发布页面](https://github.com/malnon-labs/lenslate/releases/latest)下载并运行 `lenslate-<版本>-setup.exe`。它只为当前用户安装，不需要管理员权限。该文件没有代码签名，Windows 可能会询问一次：点击*更多信息* > *仍要运行*。
+
+**Linux：** 从[发布页面](https://github.com/malnon-labs/lenslate/releases/latest)下载 `lenslate-<版本>.tar.gz`（约 6 MB），然后：
 
 ```sh
 tar xf lenslate-*.tar.gz && cd lenslate-*/
@@ -106,18 +109,18 @@ tar xf lenslate-*.tar.gz && cd lenslate-*/
 
 ## 第一次翻译
 
-1. 从应用菜单启动 **lenslate**。第一次启动时，设置窗口会询问你能读哪些语言、想要翻译成哪种语言，为你的电脑推荐一个预设，并在下载任何东西之前列出每个下载及其大小。
-2. 打开游戏，然后在 lenslate 窗口（或托盘图标菜单）中点击 **Pick window or area…**：点击游戏即可翻译整个窗口（窗口移动时译文会跟随），或只框选你想翻译的文字。
-3. 译文会显示在原文上方。勾选 **Keep translating automatically** 让它在游戏过程中持续更新，用 **Show / hide** 隐藏或显示译文。
+1. 从应用菜单启动 **lenslate**。第一次启动时，设置窗口会询问你能读哪些语言、想要翻译成哪种语言，为你的电脑推荐一个质量级别，并在下载任何东西之前列出每个下载及其大小。
+2. 打开游戏，然后在 lenslate 窗口（或托盘图标菜单）中点击**选择区域…**：点击游戏即可翻译整个窗口（窗口移动时译文会跟随），或只框选你想翻译的文字。
+3. 译文会显示在原文上方。打开**自动**让它在游戏过程中持续更新，用**显示文本框**隐藏或显示译文。
 
-<sub>这四个操作在游戏中也有快捷键（Ctrl+Alt+Z、X、C 和 V）。KDE 上会自动设置；其他桌面请参阅[完整指南中的快捷键部分](docs/USAGE.md#hotkeys-and-commands)（英文）。</sub>
+<sub>这四个操作在游戏中也有快捷键（Ctrl+Alt+Z、X、C 和 V）。Windows 和 KDE 上会自动设置；其他桌面请参阅[完整指南中的快捷键部分](docs/USAGE.md#hotkeys-and-commands)（英文）。</sub>
 
 ## 界面一览
 
 <table>
   <tr>
-    <td align="center"><img src="screenshots/home-page.png" alt="主页" width="380"><br>选择窗口或区域、翻译、显示或隐藏：全部都是按钮</td>
-    <td align="center"><img src="screenshots/translation-page.png" alt="Translation 页面" width="380"><br>适合有显卡和没有显卡电脑的预设</td>
+    <td align="center"><img src="screenshots/play-page.png" alt="游玩页面" width="380"><br>游玩时需要的一切：区域、语言、质量和屏幕上的文字</td>
+    <td align="center"><img src="screenshots/quality-page.png" alt="质量设置" width="380"><br>三个质量级别，适合有显卡和没有显卡的电脑</td>
   </tr>
   <tr>
     <td align="center"><img src="screenshots/names.png" alt="名称和术语" width="380"><br>角色名每次都以同样的方式翻译</td>
@@ -125,7 +128,7 @@ tar xf lenslate-*.tar.gz && cd lenslate-*/
   </tr>
 </table>
 
-完整功能列表见 [docs/FEATURES.md](docs/FEATURES.md)（英文）。lenslate 的界面目前只有英文，中文界面已在计划中。
+完整功能列表见 [docs/FEATURES.md](docs/FEATURES.md)（英文）。lenslate 的界面也有中文（尚未经母语者校对）。
 
 <sub>截图中的游戏名称和美术归其所有者所有，仅用于展示 lenslate：Risk of Rain 2（Hopoo Games / Gearbox）、Slay the Spire 2（Mega Crit）和
 <a href="https://www.freem.ne.jp/win/game/35454">リゲルと3つの魔魂石</a>（作者 Chie），其使用条款允许为介绍游戏而使用截图。漫画：Pepper&amp;Carrot，作者 David Revoy（CC-BY 4.0）。影片：Sintel © Blender Foundation（CC-BY 3.0）。</sub>
@@ -143,11 +146,11 @@ lenslate 完全不修改游戏。当引擎不受支持、你不能或不想修�
 - **首次启动需要下载。** 识别模型和翻译器只下载一次（一个语言对约 1 GB）。
 - **装饰性文字**（logo、发光或描边的标题）常常识别错误。普通的菜单和对话文字识别良好。
 - **部分 AI 模型仅限个人使用。** PLaMo 和 Sugoi 可免费用于个人和非商业用途；lenslate 在下载模型前总会说明其许可证。所有许可证见 [NOTICE.md](NOTICE.md)（英文）。
-- **0.5 新增：** AI 模型会参考前几句台词作为上下文；带雪花或胶片颗粒滤镜的游戏不再闪烁；第一句长台词不再长时间卡住；画面更新更快；Firefox 扩展可以一次翻译页面上的所有图片。详见[更新日志](CHANGELOG.md)（英文）。
+- **0.6 新增：** 支持 Windows 10 和 11；所有功能集中在一个新窗口里，也可以缩成小条放在游戏旁边；三个质量级别（快速、均衡、精细）；五步设置向导；浅色、深色和多种强调色；以及许多识别方面的修复。详见[更新日志](CHANGELOG.md)（英文）。
 
 ## 反馈问题
 
-发现了 bug？请[提交 issue](https://github.com/malnon-labs/lenslate/issues/new/choose)，并写明你的 Linux 发行版和桌面环境、lenslate 版本（`lenslate --version`）以及你看到的情况。调试录制最有帮助：[如何录制](docs/USAGE.md#troubleshooting--contributing)（英文）。录制中包含游戏截图，附上之前请先检查一遍。更多内容见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全问题见 [SECURITY.md](SECURITY.md)（英文）。可以用中文提交。
+发现了 bug？请[提交 issue](https://github.com/malnon-labs/lenslate/issues/new/choose)，并写明你的 Linux 发行版和桌面环境（或 Windows 版本）、lenslate 版本（`lenslate --version`）以及你看到的情况。调试录制最有帮助：[如何录制](docs/USAGE.md#troubleshooting--contributing)（英文）。录制中包含游戏截图，附上之前请先检查一遍。更多内容见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全问题见 [SECURITY.md](SECURITY.md)（英文）。可以用中文提交。
 
 ## 更多（英文）
 

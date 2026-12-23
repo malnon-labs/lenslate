@@ -27,7 +27,7 @@ Clique no jogo uma vez (ou desenhe uma caixa só em volta do texto) e o lenslate
 diálogos e descrições de itens aparecem no seu idioma, no mesmo lugar, mais ou menos como o Google Lens, só que
 ao vivo.
 
-**Feito primeiro para Linux.** O Windows já tem várias ferramentas assim. O lenslate foi feito para os desktops
+**Feito primeiro para Linux**, agora também para Windows. O Windows já tem várias ferramentas assim. O lenslate foi feito para os desktops
 Linux (por enquanto KDE Plasma no Wayland e desktops X11) e desenha seus cartões por cima de jogos em tela
 cheia, inclusive no Wayland.
 
@@ -55,6 +55,7 @@ cheia, inclusive no Wayland.
 | | Onde |
 | --- | --- |
 | **Testado** com jogos de verdade | KDE Plasma 6 (Wayland) · X11 (Linux Mint 22 Cinnamon) · dois monitores e escala de tela de 125% |
+| **Novo: Windows 10 / 11** | só um PC até agora (Windows 11, Radeon RX 580): três jogos japoneses traduzidos ao vivo, em janela e em tela cheia; ainda não testado com placa NVIDIA ou Intel nem com dois monitores |
 | **Testado em parte** | niri (dentro do KDE, com uma imagem de teste) · compartilhamento de tela em outros desktops Wayland (testado só no KDE) · ganchos de jogo (pastas de jogo de teste, não jogos de verdade) · a extensão do navegador (só no Firefox do Fedora) · o instalador (contêineres limpos de Fedora, Debian, Ubuntu, Arch e openSUSE) |
 | **Ainda não testado** | Hyprland · Sway · jogos em tela cheia exclusiva |
 | **Ainda não funciona** | GNOME no Wayland (não consegue mostrar os cartões) |
@@ -109,7 +110,11 @@ ganham seus cartões, todos traduzidos para 🇧🇷 português.
 
 ## Baixar e instalar
 
-Baixe `lenslate-<versão>.tar.gz` na [página de versões](https://github.com/malnon-labs/lenslate/releases/latest)
+**Windows 10 / 11:** rode `lenslate-<versão>-setup.exe`, da [página de versões](https://github.com/malnon-labs/lenslate/releases/latest).
+Ele instala só para o seu usuário e não precisa de administrador. O arquivo não tem assinatura digital, então o Windows pode perguntar
+uma vez: *Mais informações* > *Executar assim mesmo*.
+
+**Linux:** baixe `lenslate-<versão>.tar.gz` na [página de versões](https://github.com/malnon-labs/lenslate/releases/latest)
 (uns 6 MB) e depois:
 
 ```sh
@@ -139,23 +144,23 @@ sobreposição. O que funciona onde: [docs/CAPTURE.md](docs/CAPTURE.md) (em ingl
 ## Sua primeira tradução
 
 1. Abra o **lenslate** pelo menu de aplicativos. Na primeira vez, uma janela de configuração pergunta quais
-   idiomas você lê e para qual quer traduzir, sugere uma predefinição para o seu PC e mostra cada download com
+   idiomas você lê e para qual quer traduzir, sugere um nível de qualidade para o seu PC e mostra cada download com
    o tamanho antes de baixar qualquer coisa.
-2. Abra o jogo, clique em **Pick window or area…** na janela do lenslate (ou no menu do ícone da bandeja) e clique
+2. Abra o jogo, clique em **Escolher área…** na janela do lenslate (ou no menu do ícone da bandeja) e clique
    no jogo para traduzir tudo (as traduções acompanham a janela se ela se mover), ou desenhe uma caixa só em volta
    do texto que você quer traduzir.
-3. A tradução aparece por cima. Marque **Keep translating automatically** para ela continuar atualizando
-   enquanto você joga, e use **Show / hide** para esconder ou mostrar.
+3. A tradução aparece por cima. Ative **Automático** para ela continuar atualizando enquanto você joga,
+   e use **Mostrar caixas** para esconder ou mostrar.
 
 <sub>As mesmas quatro ações também têm atalhos de teclado para usar dentro do jogo (Ctrl+Alt+Z, X, C e V). No
-KDE eles são configurados para você; para outros desktops veja [os atalhos no guia completo](docs/USAGE.md#hotkeys-and-commands) (em inglês).</sub>
+Windows e no KDE eles são configurados para você; para outros desktops veja [os atalhos no guia completo](docs/USAGE.md#hotkeys-and-commands) (em inglês).</sub>
 
 ## Uma olhada
 
 <table>
   <tr>
-    <td align="center"><img src="screenshots/home-page.png" alt="A página Início" width="380"><br>Escolher janela ou área, traduzir, mostrar ou ocultar: tudo em botões</td>
-    <td align="center"><img src="screenshots/translation-page.png" alt="A página Translation" width="380"><br>Predefinições para PCs com e sem placa de vídeo</td>
+    <td align="center"><img src="screenshots/play-page.png" alt="A página Jogar" width="380"><br>Tudo enquanto você joga: a área, o idioma, a qualidade e as linhas na tela</td>
+    <td align="center"><img src="screenshots/quality-page.png" alt="As configurações de qualidade" width="380"><br>Três níveis de qualidade, para PCs com e sem placa de vídeo</td>
   </tr>
   <tr>
     <td align="center"><img src="screenshots/names.png" alt="Nomes e termos" width="380"><br>Nomes de personagens, traduzidos sempre do mesmo jeito</td>
@@ -163,8 +168,8 @@ KDE eles são configurados para você; para outros desktops veja [os atalhos no 
   </tr>
 </table>
 
-A lista completa de recursos está em [docs/FEATURES.md](docs/FEATURES.md) (em inglês). Por enquanto as janelas
-do lenslate estão só em inglês; a versão em português está planejada.
+A lista completa de recursos está em [docs/FEATURES.md](docs/FEATURES.md) (em inglês). As janelas do
+lenslate também estão em português (ainda sem revisão de um falante nativo).
 
 <sub>Os nomes e a arte dos jogos nas capturas pertencem aos seus donos e aparecem só para ilustrar o lenslate:
 Risk of Rain 2 (Hopoo Games / Gearbox), Slay the Spire 2 (Mega Crit) e <a href="https://www.freem.ne.jp/win/game/35454">リゲルと3つの魔魂石</a>
@@ -195,14 +200,14 @@ de cada arquivo que alteram, e `lenslate hook remove` devolve tudo como era. Vej
 - **Alguns modelos de IA são só para uso pessoal.** PLaMo e Sugoi são gratuitos para uso pessoal e não
   comercial; o lenslate sempre mostra a licença de um modelo antes de baixá-lo. Todas as licenças:
   [NOTICE.md](NOTICE.md) (em inglês).
-- **Novo na 0.5:** falas anteriores como contexto para o modelo de IA; fim do pisca-pisca em jogos com filtro de
-  estática ou granulação; fim das travadas longas na primeira fala comprida; atualizações de tela mais rápidas; e a
-  extensão do Firefox traduz todas as imagens de uma página. Veja o [changelog](CHANGELOG.md) (em inglês).
+- **Novo na 0.6:** o lenslate roda no Windows 10 e 11; uma janela nova com tudo dentro, que também cabe ao lado do jogo
+  como uma faixa pequena; três níveis de qualidade (Rápida, Equilibrada, Detalhada); uma configuração inicial em cinco
+  passos; visual claro, escuro e com cores; e muitas correções de leitura. Veja o [changelog](CHANGELOG.md) (em inglês).
 
 ## Relatando problemas
 
 Achou um bug? [Abra uma issue](https://github.com/malnon-labs/lenslate/issues/new/choose) e diga sua distribuição
-Linux e desktop, a versão do lenslate (`lenslate --version`) e o que você viu. Uma gravação de depuração ajuda
+Linux e desktop (ou a versão do Windows), a versão do lenslate (`lenslate --version`) e o que você viu. Uma gravação de depuração ajuda
 mais que tudo: [como fazer uma](docs/USAGE.md#troubleshooting--contributing) (em inglês). Ela contém capturas
 do seu jogo, então dê uma olhada antes de anexar. Veja [CONTRIBUTING.md](CONTRIBUTING.md) para mais, e
 [SECURITY.md](SECURITY.md) para problemas de segurança. Pode escrever em português.
