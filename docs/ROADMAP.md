@@ -334,6 +334,9 @@ Later:
     about 1.0 s; Gemma 4 E2B 12, 0.6 s; Hy-MT2 1.8B about 10; PLaMo 2B none (it only translates the request itself). A wrong
     answer sounds as sure as a right one: say on the card that a model wrote it, and check against a real dictionary
     where there is one.
+  - *Speed:* the first word waits for the model to load (5 s for Qwen and 16 s for Gemma in the test). So load it when
+    dictionary mode is chosen, and at start when lenslate opens in that mode; show "getting ready" meanwhile, and give the
+    graphics memory back when the mode is left (owner's idea, 2026-12-23).
   - *Language of the meanings:* the user's own language by default, English where there is no entry (marked as
     English). A dictionary in the text's own language (Japanese explained in Japanese) as a choice for advanced learners.
   - *Later:* other languages (Wiktionary data is a candidate; check size, quality and licence), Japanese and Chinese (no spaces between
