@@ -26,7 +26,7 @@ def keys_now(desk=None):
         cur = hk.current(desk)
     except Exception:  # noqa: BLE001 - reading must never break the window
         cur = None
-    return {a: (cur or {}).get(a) or (None if cur is not None else hk.DEFAULTS[a]) for a, _w in hk.ACTIONS}
+    return {a: (cur or {}).get(a) or (None if cur is not None else hk.DEFAULTS.get(a)) for a, _w in hk.ALL}
 
 
 def key_text(action, keys=None):
@@ -37,7 +37,9 @@ def key_text(action, keys=None):
 
 # each command as the dialog names it (hotkeys.ACTIONS keeps the lower-case English the desktops' lists show)
 LABELS = {"select": N_("Choose area"), "now": N_("Translate now"),
-          "auto": N_("Auto on / off"), "toggle": N_("Show / hide boxes")}
+          "auto": N_("Auto on / off"), "toggle": N_("Show / hide boxes"), "actions": N_("Line actions (optional)")}
+TIPS = {"actions": N_("Numbers show on the boxes. Press a number, then O for the original, R to read it aloud, C to copy or E to "
+                      "correct that line.")}
 
 
 class ShortcutsDialog(QDialog):
@@ -60,8 +62,10 @@ class ShortcutsDialog(QDialog):
         self.edits, self.notes = {}, {}
         self._asked = {}       # the desktop's answers, asked once and not on every key change
         start = keys_now(self.desk)
-        for row, (action, what) in enumerate(hk.ACTIONS):
-            grid.addWidget(QLabel(_(LABELS.get(action, what))), row, 0)
+        for row, (action, what) in enumerate(hk.ALL):
+            name = QLabel(_(LABELS.get(action, what)))
+            name.setToolTip(_(TIPS[action]) if action in TIPS else "")
+            grid.addWidget(name, row, 0)
             e = QKeySequenceEdit()
             if hasattr(e, "setMaximumSequenceLength"):
                 e.setMaximumSequenceLength(1)
@@ -125,7 +129,7 @@ class ShortcutsDialog(QDialog):
 
     def defaults(self):
         for a, e in self.edits.items():
-            e.setKeySequence(QKeySequence(hk.DEFAULTS[a]))
+            e.setKeySequence(QKeySequence(hk.DEFAULTS.get(a, "")))
 
     def check(self):
         keys = self.chosen()

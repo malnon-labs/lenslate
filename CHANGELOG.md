@@ -9,7 +9,9 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   (`lenslate-<version>-setup.exe`). Reads the game window's own picture, holds its hotkeys itself, runs language models
   through Vulkan, speaks with Windows' voices or Piper, and follows Windows' language and light/dark setting.
 - The bar that appeared when the mouse pointer rested on a card is off by default: it got in the way of the game's own
-  buttons. It can be turned on under Settings > Boxes, *Bar on the cards*.
+  buttons. It can be turned on under Settings > Boxes, *Box buttons*, and holds only that line's actions now: Original,
+  Read aloud, Correct, Copy, and ⋯ with Hide this box and Report this line.
+- Line actions, an optional hotkey: numbers show on the boxes; press one, then O, R, C or E for that line.
 - Fixed: new lines could stay untranslated for up to 30 seconds when they appeared where a moment before (between two
   pages of dialogue) nothing was found. Only the very same spot is left alone now, not the whole area around it.
 - Fixed: on a big area (a full-screen game) a short word could stay untranslated for as long as it did not change

@@ -1,5 +1,5 @@
-"""The bar on the cards (direction C): Again, Auto, Original, Copy, Read aloud, Fix, Hide over the card under the
-mouse pointer. It shows after the pointer rests on a card, never takes clicks anywhere else (its window only
+"""The bar on the cards (docs/SPEC.md chunk 10): one line's own buttons (Original, Read aloud, Correct, Copy, ⋯) over
+the card under the mouse pointer. It shows after the pointer rests on a card, never takes clicks anywhere else (its window only
 accepts input on the bar), stays while the pointer is on the card or the bar, and goes when the pointer leaves."""
 import unittest
 
@@ -84,8 +84,9 @@ class Buttons(unittest.TestCase):
         d = types.SimpleNamespace(
             bar=types.SimpleNamespace(root=root), bar_card=CARD, sent=sent, props=props, badges=[],
             raw_cards=[{"orig": "遅いよ", "tr": "You are late"}, {"orig": "はい", "tr": "Yes"}],
-            auto=types.SimpleNamespace(isActive=lambda: True),
-            handle=lambda cmd: (sent.append(cmd), "ok")[1],
+            cards=[CARD, OTHER], _bar_fit=lambda: None,
+            handle=lambda cmd: (sent.append(cmd), {"line original": "original shown", "line report": "saved: /x"}.get(
+                " ".join(cmd.split()[:2]), "ok"))[1],
             badge=lambda text, ms=0: d.badges.append(text))
         d.bar_hide = lambda: sent.append("(bar hidden)")
         d._bar_raw = lambda: ls.Daemon._bar_raw(d)
@@ -93,11 +94,26 @@ class Buttons(unittest.TestCase):
         d.bar_fixed = lambda text: ls.Daemon.bar_fixed(d, text)
         return d
 
-    def test_again_auto_and_hide_are_the_usual_commands(self):
+    def test_only_this_lines_actions(self):
+        """Translate now, Auto and Hide all are for the hotkeys and the tray menu."""
+        import lenslate as ls
+        self.assertEqual(ls.Daemon.BAR_BUTTONS, ["original", "speak", "fix", "copy", "more"])
+        self.assertEqual(ls.Daemon.BAR_MORE, ["hide", "report"])
+        for gone in ("again", "auto"):
+            self.assertNotIn(gone, ls.Daemon.BAR_LABELS)
+
+    def test_original_hide_and_report_are_the_lines_own_commands(self):
+        import json
         d = self.daemon()
-        d.bar_act("again"); d.bar_act("auto"); d.bar_act("hide")
-        self.assertEqual(d.sent, ["now", "auto", "(bar hidden)", "toggle"])
-        self.assertTrue(d.props["autoOn"])
+        line = json.dumps({"orig": "遅いよ"}, ensure_ascii=False)
+        d.bar_act("original")
+        self.assertEqual(d.sent, ["line original " + line])
+        self.assertTrue(d.props["origOn"])
+        d.bar_act("report")
+        self.assertEqual(d.sent[1:], ["line report " + line])
+        self.assertEqual(len(d.badges), 1)
+        d.bar_act("hide")
+        self.assertEqual(d.sent[2:], ["line hide " + line, "(bar hidden)"])
 
     def test_copy_puts_this_cards_translation_on_the_clipboard(self):
         from unittest import mock
@@ -123,6 +139,119 @@ class Buttons(unittest.TestCase):
         d = self.daemon()
         d.bar_fixed("   ")
         self.assertEqual(d.sent, [])
+
+
+class Numbers(unittest.TestCase):
+    """The Line actions hotkey: numbers on the boxes, then a key for the action."""
+
+    def test_a_number_then_an_action(self):
+        n = cardbar.Numbers([CARD, OTHER])
+        self.assertIsNone(n.key("r"))                    # no box chosen yet
+        self.assertEqual(n.key("2"), ("pick", OTHER))
+        self.assertEqual(n.key("r"), ("act", "speak"))
+        self.assertEqual([n.key(k) for k in "oceO"], [("act", "original"), ("act", "copy"), ("act", "fix"),
+                                                      ("act", "original")])
+        self.assertIsNone(n.key("x"))
+        self.assertEqual(n.key("esc"), ("close", None))
+
+    def test_more_than_nine_boxes(self):
+        cards = [dict(CARD, orig=str(i)) for i in range(1, 13)]
+        n = cardbar.Numbers(cards)
+        self.assertEqual(n.key("1"), ("pick", cards[0]))
+        self.assertEqual(n.key("2"), ("pick", cards[11]))    # 12
+        self.assertEqual(n.key("3"), ("pick", cards[2]))     # there is no 123: a new number
+        self.assertIsNone(cardbar.Numbers([CARD]).key("5"))
+        self.assertIsNone(cardbar.Numbers([CARD]).key("0"))
+
+    def test_the_numbers_sit_on_their_boxes_in_reading_order(self):
+        marks = cardbar.Numbers([OTHER, CARD]).marks()
+        self.assertEqual([(m["n"], m["y"]) for m in marks], [(1, 300), (2, 500)])
+
+
+class NumbersOnTheScreen(unittest.TestCase):
+    """The same with the real window (its QML), on a stand-in daemon."""
+
+    def daemon(self):
+        import types
+        from PySide6.QtQml import QQmlApplicationEngine
+        from PySide6.QtWidgets import QApplication
+        self.app = QApplication.instance() or QApplication(["t"])
+        import lenslate as ls
+        self.sent = []
+        real = ls.Daemon
+        Stand = type("Stand", (types.SimpleNamespace,), {})      # (Qt keeps a weak reference to it)
+        d = Stand(
+            engine=QQmlApplicationEngine(), bar=None, bar_card=None, bar_follow=cardbar.Follow(), numbers=None, cover=[],
+            bar_keys=False, hidden=False, cards=[CARD, OTHER], line_flags={}, screen=self.app.primaryScreen(),
+            raw_cards=[{"orig": "遅いよ", "tr": "You are late"}, {"orig": "はい", "tr": "Yes"}],
+            bar_timer=types.SimpleNamespace(isActive=lambda: False, start=lambda: None, stop=lambda: None),
+            badge=lambda *a: None)
+        d.number_timer = types.SimpleNamespace(start=lambda: self.sent.append("(5 s)"), stop=lambda: None)
+        for name in ("_bar", "_bar_mask", "_bar_editing", "_bar_show", "_bar_fit", "bar_hide", "_bar_raw", "bar_act",
+                     "bar_fixed", "bar_sync", "line_keys", "_number_key", "_bar_keyboard"):
+            setattr(d, name, types.MethodType(getattr(real, name), d))
+        for name in ("BAR_LABELS", "BAR_BUTTONS", "BAR_MORE"):
+            setattr(d, name, getattr(real, name))
+        d.handle = lambda cmd: (self.sent.append(cmd), "ok")[1]
+        self.addCleanup(d.engine.deleteLater)
+        self.addCleanup(d.bar_hide)
+        return d
+
+    def setUp(self):
+        import lenslate as ls
+        if not ls.X11:
+            from unittest import mock
+            p = mock.patch.object(ls, "X11", True)       # (the plain window: no layer shell in a test)
+            p.start()
+            self.addCleanup(p.stop)
+            for name, value in (("xb", mock.MagicMock()),):
+                q = mock.patch.object(ls, name, value, create=True)
+                q.start()
+                self.addCleanup(q.stop)
+
+    def test_numbers_then_the_bar_then_gone(self):
+        d = self.daemon()
+        self.assertEqual(d.line_keys(), "ok")
+        root = d.bar.root
+        self.assertTrue(root.property("visible"))
+        self.assertEqual(len(d.numbers.marks()), 2)
+        self.assertTrue(root.property("keys"))
+        root.key.emit("2")
+        self.assertTrue(root.property("shown"))
+        self.assertEqual(d.bar_card["orig"], "はい")
+        root.key.emit("o")
+        self.assertTrue(any(c.startswith("line original") and "はい" in c for c in self.sent), self.sent)
+        self.assertIsNone(d.numbers)
+        self.assertFalse(root.property("visible"))
+        self.assertFalse(root.property("keys"))
+
+    def test_correct_keeps_the_keyboard_until_it_is_saved(self):
+        d = self.daemon()
+        d.line_keys()
+        root = d.bar.root
+        root.key.emit("1")
+        root.key.emit("e")
+        self.assertTrue(root.property("editing"))
+        d.bar_sync()                                      # new boxes were drawn: what is typed stays
+        self.assertTrue(root.property("editing"))
+        self.assertTrue(root.property("visible"))
+        root.fixed.emit("You're late")
+        root.setProperty("editing", False)
+        self.assertTrue(any(c.startswith("fix ") for c in self.sent))
+        self.assertFalse(root.property("visible"))
+
+    def test_the_hotkey_again_or_esc_puts_them_away(self):
+        d = self.daemon()
+        for close in (d.line_keys, lambda: d.bar.root.key.emit("esc")):
+            d.line_keys()
+            close()
+            self.assertIsNone(d.numbers)
+            self.assertFalse(d.bar.root.property("visible"))
+
+    def test_nothing_on_screen(self):
+        d = self.daemon()
+        d.cards = []
+        self.assertTrue(d.line_keys().startswith("error: nothing"))
 
 
 class OffUnlessAsked(unittest.TestCase):

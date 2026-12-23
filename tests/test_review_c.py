@@ -154,7 +154,8 @@ class X11FocusAfterAFix(unittest.TestCase):
         root = types.SimpleNamespace(property=lambda k: props[k], winId=lambda: 77,
                                      requestActivate=lambda: (calls.append("activate"), active.__setitem__(0, 77)))
         d = types.SimpleNamespace(bar=types.SimpleNamespace(root=root), bar_follow=cardbar.Follow(),
-                                  _bar_fit=lambda: None)
+                                  _bar_fit=lambda: None, bar_keys=False,
+                                  _bar_keyboard=lambda on: ls.Daemon._bar_keyboard(d, on))
         fake = types.SimpleNamespace(active_window=lambda: active[0], focus_window=lambda w: calls.append(("focus", w)))
         with mock.patch.object(ls, "X11", True), mock.patch.object(ls, "xb", fake, create=True):
             ls.Daemon._bar_editing(d)
@@ -176,7 +177,8 @@ class X11FocusAfterAFix(unittest.TestCase):
         root = types.SimpleNamespace(property=lambda k: props[k], winId=lambda: 77,
                                      requestActivate=lambda: (calls.append("activate"), active.__setitem__(0, 77)))
         d = types.SimpleNamespace(bar=types.SimpleNamespace(root=root), bar_follow=cardbar.Follow(),
-                                  _bar_fit=lambda: None)
+                                  _bar_fit=lambda: None, bar_keys=False,
+                                  _bar_keyboard=lambda on: ls.Daemon._bar_keyboard(d, on))
         fake = types.SimpleNamespace(active_window=lambda: active[0], focus_window=lambda w: calls.append(("focus", w)))
         with mock.patch.object(ls, "X11", True), mock.patch.object(ls, "xb", fake, create=True):
             ls.Daemon._bar_editing(d)

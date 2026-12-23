@@ -183,6 +183,29 @@ class ExtraHotkeyTests(unittest.TestCase):
         text = "\n".join(l for _h, body in hotkeys.lines("sway", "lenslate") for l in body)
         self.assertNotIn("peek", text)
 
+    def test_line_actions_is_optional(self):
+        """No key unless the user gives it one; then it is kept like the four."""
+        import hotkeys as hk
+        self.assertEqual([a for a, _w in hk.OPTIONAL], ["actions"])
+        self.assertNotIn("actions", hk.DEFAULTS)
+        gs = FakeSettings({(CIN, "custom-list"): "@as []"})
+        hk.apply("cinnamon", dict(hk.DEFAULTS, actions=""), gs, cmd="lenslate")
+        self.assertEqual(hk.current("cinnamon", gs), hk.DEFAULTS)
+        hk.apply("cinnamon", dict(hk.DEFAULTS, actions="Ctrl+Alt+L"), gs, cmd="lenslate")
+        self.assertEqual(hk.current("cinnamon", gs), dict(hk.DEFAULTS, actions="Ctrl+Alt+L"))
+        self.assertEqual(list(hk.conflicts("cinnamon", {"actions": hk.DEFAULTS["now"]}, gs)), ["actions"])
+
+    def test_the_shortcuts_dialog_has_it_without_a_key(self):
+        from unittest import mock
+        from PySide6.QtWidgets import QApplication
+        QApplication.instance() or QApplication(["t"])
+        import shortcutsdialog as sd
+        with mock.patch.object(sd.hk, "current", return_value=None):
+            d = sd.ShortcutsDialog(desk="sway")
+        self.assertEqual(d.chosen()["actions"], "")
+        d.defaults()
+        self.assertEqual(d.chosen()["actions"], "")
+
     def test_extra_keys_do_not_clash_with_the_default_four(self):
         import hotkeys
         self.assertFalse(set(hotkeys.EXTRA_KEYS) & set(hotkeys.KEYS))

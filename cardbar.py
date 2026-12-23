@@ -1,5 +1,5 @@
-"""The bar on the cards (direction C of the 0.6 redesign): Again, Auto, Original, Copy, Read aloud, Fix and Hide,
-shown over the card the mouse pointer rests on. This module decides when it shows and where; lenslate.py draws it
+"""The bar on the cards (docs/SPEC.md chunk 10): one line's own buttons (Original, Read aloud, Correct, Copy, ⋯),
+shown over the card the mouse pointer rests on, or over the one picked by its number (Numbers, the Line actions hotkey). This module decides when it shows and where; lenslate.py draws it
 (cardbar.qml) and does what its buttons ask.
 
 Its window covers the monitor like the overlay but takes clicks only on the bar itself (its input region is the
@@ -30,6 +30,35 @@ def _on(card, p):
         if r.adjusted(-SLACK, -SLACK, SLACK, SLACK).contains(p):
             return True
     return False
+
+
+class Numbers:
+    """The Line actions hotkey: each box gets a number; its number, then a key for what to do with that line. Fed the
+    keys pressed; answers ("pick", card), ("act", button), ("close", None) or None."""
+
+    ACTIONS = {"o": "original", "r": "speak", "e": "fix", "c": "copy"}
+
+    def __init__(self, cards):
+        self.cards = sorted((c for c in cards if c.get("orig")), key=lambda c: (c["y"], c["x"]))
+        self.typed, self.card = "", None
+
+    def key(self, k):
+        k = k.lower()
+        if k == "esc":
+            return ("close", None)
+        if k in self.ACTIONS:
+            return ("act", self.ACTIONS[k]) if self.card is not None else None
+        if not (k.isascii() and k.isdigit()):
+            return None
+        for typed in (self.typed + k, k):            # 1, then 2: box 12 when there is one, else box 2
+            if 1 <= int(typed) <= len(self.cards):
+                self.typed, self.card = typed, self.cards[int(typed) - 1]
+                return ("pick", self.card)
+        return None
+
+    def marks(self):
+        """The numbers as they are drawn: {"n", "x", "y", "on"} at each box's top left corner."""
+        return [{"n": i + 1, "x": c["x"], "y": c["y"], "on": c is self.card} for i, c in enumerate(self.cards)]
 
 
 class Follow:

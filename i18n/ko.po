@@ -12,7 +12,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: gui.py:143 gui.py:3422 shortcutsdialog.py:98
+#: gui.py:143 gui.py:3422 shortcutsdialog.py:102
 msgid "Close"
 msgstr "닫기"
 
@@ -1366,7 +1366,7 @@ msgid "Names && terms"
 msgstr "이름과 용어"
 
 #: gui.py:3127 gui.py:3174 companion.py:1283 companion.py:1309
-#: lenslate.py:3586
+#: lenslate.py:3593
 msgid "Original"
 msgstr "원문"
 
@@ -1403,7 +1403,7 @@ msgstr "모든 제안 사용"
 msgid "Write the list. The overlay and the plugin server pick it up within a few seconds."
 msgstr "목록을 저장합니다. 오버레이와 플러그인 서버가 몇 초 안에 반영합니다."
 
-#: gui.py:3137 gui.py:3183 shortcutsdialog.py:101
+#: gui.py:3137 gui.py:3183 shortcutsdialog.py:105
 msgid "Save"
 msgstr "저장"
 
@@ -1687,7 +1687,7 @@ msgid "The default look is back."
 msgstr "기본 모양으로 돌아왔습니다."
 
 #: gui.py:3541 gui.py:3659 companion.py:209 companion.py:454
-#: companion.py:1248 lenslate.py:3587
+#: companion.py:1248 lenslate.py:3593
 msgid "Read aloud"
 msgstr "소리 내어 읽기"
 
@@ -1747,7 +1747,7 @@ msgstr "%s: 제거했습니다."
 msgid "Downloading %s…"
 msgstr "%s 내려받는 중…"
 
-#: gui.py:3658 companion.py:208 companion.py:450 lenslate.py:3586
+#: gui.py:3658 companion.py:208 companion.py:450 lenslate.py:3593
 msgid "Copy"
 msgstr "복사"
 
@@ -1789,7 +1789,6 @@ msgid "Click a window to translate all of it, or drag a box around the text. In 
 msgstr "창을 클릭하면 창 전체를, 글자 주위로 상자를 끌면 그 부분을 번역합니다. 게임 안에서: %s."
 
 #: companion.py:134 companion.py:386 companion.py:610 shortcutsdialog.py:39
-#: lenslate.py:3586
 msgid "Translate now"
 msgstr "지금 번역"
 
@@ -1798,7 +1797,7 @@ msgstr "지금 번역"
 msgid "Read the whole area again. In a game: %s."
 msgstr "영역 전체를 다시 읽습니다. 게임 안에서: %s."
 
-#: companion.py:136 companion.py:389 companion.py:613 lenslate.py:3586
+#: companion.py:136 companion.py:389 companion.py:613
 msgid "Auto"
 msgstr "자동"
 
@@ -1904,7 +1903,7 @@ msgstr "상태와 지금 번역, 자동, 상자만: 게임 옆의 작은 띠"
 msgid "&Help"
 msgstr "도움말(&H)"
 
-#: companion.py:234 shortcutsdialog.py:49
+#: companion.py:234 shortcutsdialog.py:51
 msgid "Keyboard shortcuts"
 msgstr "키보드 단축키"
 
@@ -2165,11 +2164,11 @@ msgstr "더 보기"
 msgid "More for this line"
 msgstr "이 줄의 다른 동작"
 
-#: companion.py:1260
+#: companion.py:1260 lenslate.py:3594
 msgid "Hide this box"
 msgstr "이 상자 숨기기"
 
-#: companion.py:1261
+#: companion.py:1261 lenslate.py:3594
 msgid "Report this line"
 msgstr "이 줄 보고"
 
@@ -2609,52 +2608,60 @@ msgstr "자동 켜기 / 끄기"
 msgid "Show / hide boxes"
 msgstr "상자 표시 / 숨기기"
 
-#: shortcutsdialog.py:52
+#: shortcutsdialog.py:40
+msgid "Line actions (optional)"
+msgstr "줄 동작(선택)"
+
+#: shortcutsdialog.py:41
+msgid "Numbers show on the boxes. Press a number, then O for the original, R to read it aloud, C to copy or E to correct that line."
+msgstr "상자에 번호가 표시됩니다. 번호를 누른 다음 O는 원문, R은 소리 내어 읽기, C는 복사, E는 그 줄 고치기입니다."
+
+#: shortcutsdialog.py:54
 #, python-format
 msgid "Press a new key combination for a command, then Save. lenslate checks first that nothing else on %s uses it."
 msgstr "명령에 쓸 새 키 조합을 누른 다음 저장하세요. lenslate가 먼저 %s에서 다른 곳이 쓰고 있지 않은지 확인합니다."
 
-#: shortcutsdialog.py:54
+#: shortcutsdialog.py:56
 #, python-format
 msgid "lenslate cannot change shortcuts on %s itself. Choose keys here, then add the lines below to your desktop's settings."
 msgstr "lenslate는 %s의 단축키를 직접 바꿀 수 없습니다. 여기서 키를 고른 다음 아래 줄을 데스크톱 설정에 추가하세요."
 
-#: shortcutsdialog.py:72
+#: shortcutsdialog.py:76
 msgid "No key"
 msgstr "키 없음"
 
-#: shortcutsdialog.py:73
+#: shortcutsdialog.py:77
 msgid "Take the key away from this command"
 msgstr "이 명령에서 키 빼기"
 
-#: shortcutsdialog.py:92
+#: shortcutsdialog.py:96
 msgid "Defaults"
 msgstr "기본값"
 
-#: shortcutsdialog.py:93
+#: shortcutsdialog.py:97
 msgid "Ctrl+Alt+Z, X, C and V: free in the default shortcuts of every desktop lenslate knows"
 msgstr "Ctrl+Alt+Z, X, C, V: lenslate가 아는 모든 데스크톱의 기본 단축키에서 비어 있음"
 
-#: shortcutsdialog.py:137
+#: shortcutsdialog.py:141
 #, python-format
 msgid "Could not check the keys: %s"
 msgstr "키를 확인하지 못했습니다: %s"
 
-#: shortcutsdialog.py:141
+#: shortcutsdialog.py:145
 #, python-format
 msgid "taken by %s"
 msgstr "%s에서 사용 중"
 
-#: shortcutsdialog.py:144
+#: shortcutsdialog.py:148
 msgid "no key"
 msgstr "키 없음"
 
-#: shortcutsdialog.py:164
+#: shortcutsdialog.py:168
 #, python-format
 msgid "Nothing was changed: %s"
 msgstr "아무것도 바꾸지 않았습니다: %s"
 
-#: shortcutsdialog.py:169
+#: shortcutsdialog.py:173
 #, python-format
 msgid "Saved: %s."
 msgstr "저장함: %s."
@@ -2761,28 +2768,28 @@ msgstr "전용 메모리가 있는 그래픽 카드를 찾지 못했습니다"
 msgid "; No GPU runs everything on the processor"
 msgstr "; GPU 없음은 모든 것을 프로세서에서 돌립니다"
 
-#: lenslate.py:268
+#: lenslate.py:269
 #, python-format
 msgid "Your desktop now asks what lenslate may see. %s"
 msgstr "이제 데스크톱이 lenslate가 무엇을 볼 수 있는지 묻습니다. %s"
 
-#: lenslate.py:305
+#: lenslate.py:306
 msgid "Screen sharing stopped. Run `lenslate share` to start it again."
 msgstr "화면 공유가 중지되었습니다. 다시 시작하려면 `lenslate share`를 실행하세요."
 
-#: lenslate.py:584
+#: lenslate.py:585
 msgid "Click the game once, so lenslate knows which window to read"
 msgstr "게임을 한 번 클릭하세요. 그러면 lenslate가 어느 창을 읽을지 압니다"
 
-#: lenslate.py:825
+#: lenslate.py:826
 msgid "The shared window does not fill the screen. Your desktop does not tell lenslate where a window is, so make the game fullscreen or borderless - or run `lenslate share` and share the whole screen (the boxes then blink while lenslate reads)."
 msgstr "공유한 창이 화면 전체를 채우지 않습니다. 데스크톱은 창의 위치를 lenslate에 알려 주지 않으므로, 게임을 전체 화면이나 테두리 없는 창으로 하거나 `lenslate share`를 실행해 화면 전체를 공유하세요(그러면 lenslate가 읽는 동안 상자가 깜박입니다)."
 
-#: lenslate.py:2720
+#: lenslate.py:2722
 msgid "The language model is not downloaded, so lenslate translates with the fast processor translator (machine-like wording). Download it in lenslate (Downloads page) for better translations."
 msgstr "언어 모델이 다운로드되지 않아 lenslate가 프로세서의 빠른 번역기로 번역합니다(기계적인 표현). 더 나은 번역을 원하면 lenslate의 다운로드 페이지에서 다운로드하세요."
 
-#: lenslate.py:2726
+#: lenslate.py:2728
 #, python-format
 msgid ""
 "New names to check: %s\n"
@@ -2791,95 +2798,95 @@ msgstr ""
 "확인할 새 이름: %s\n"
 "lenslate names %s"
 
-#: lenslate.py:2728
+#: lenslate.py:2730
 msgid "OCR helper not installed (ocr-venv); using the vision model"
 msgstr "OCR 도우미(ocr-venv)가 설치되지 않아 이미지 모델을 사용합니다"
 
-#: lenslate.py:2735 lenslate.py:2883
+#: lenslate.py:2737 lenslate.py:2885
 #, python-format
 msgid "Screen sharing: %s"
 msgstr "화면 공유: %s"
 
-#: lenslate.py:2818
+#: lenslate.py:2820
 msgid "auto on"
 msgstr "자동 켜짐"
 
-#: lenslate.py:2818
+#: lenslate.py:2820
 msgid "auto off"
 msgstr "자동 꺼짐"
 
-#: lenslate.py:2861
+#: lenslate.py:2863
 #, python-format
 msgid "translator: %s"
 msgstr "번역기: %s"
 
-#: lenslate.py:3091
+#: lenslate.py:3095
 msgid "Translating the whole shared window. To read only part of it, choose an area again."
 msgstr "공유한 창 전체를 번역합니다. 일부만 읽으려면 영역을 다시 선택하세요."
 
-#: lenslate.py:3106
+#: lenslate.py:3110
 msgid "Click a window to translate all of it, or drag a box around the text  ·  Esc or right-click to cancel"
 msgstr "창을 클릭하면 전체를 번역하고, 드래그하면 글자 영역을 지정합니다  ·  Esc 또는 오른쪽 클릭으로 취소"
 
-#: lenslate.py:3107
+#: lenslate.py:3111
 msgid "Click to translate this window"
 msgstr "클릭하여 이 창 번역"
 
-#: lenslate.py:3143
+#: lenslate.py:3147
 msgid "No window found there. Drag a box around the text instead."
 msgstr "거기에서 창을 찾지 못했습니다. 대신 글자를 드래그로 감싸세요."
 
-#: lenslate.py:3158
+#: lenslate.py:3162
 #, python-format
 msgid "Capture failed: %s"
 msgstr "캡처 실패: %s"
 
-#: lenslate.py:3312
+#: lenslate.py:3316
 msgid "The monitors changed since last time: choose the area again."
 msgstr "지난번 이후 모니터가 바뀌었습니다. 영역을 다시 선택하세요."
 
-#: lenslate.py:3324
+#: lenslate.py:3328
 msgid "The area from last time: click the game to read it, or choose a new area"
 msgstr "지난번 영역입니다. 게임을 클릭하면 읽고, 새 영역을 선택할 수도 있습니다"
 
-#: lenslate.py:3336 lenslate.py:3340
+#: lenslate.py:3340 lenslate.py:3344
 msgid "translating…"
 msgstr "번역 중…"
 
-#: lenslate.py:3395
+#: lenslate.py:3399
 msgid "auto needs a shared window, not a whole screen (lenslate share)"
 msgstr "자동 번역에는 화면 전체가 아니라 공유한 창이 필요합니다 (lenslate share)"
 
-#: lenslate.py:3587
+#: lenslate.py:3593
 msgid "Correct"
 msgstr "고치기"
 
-#: lenslate.py:3587
-msgid "Hide"
-msgstr "숨기기"
-
-#: lenslate.py:3588
+#: lenslate.py:3595
 msgid "Enter saves your wording, Esc cancels"
 msgstr "Enter로 저장, Esc로 취소"
 
-#: lenslate.py:3731
+#: lenslate.py:3800
+msgid "Report saved: File > Open reports folder in lenslate's window"
+msgstr "보고서 저장됨: lenslate 창의 파일 > 보고서 폴더 열기"
+
+#: lenslate.py:3808
 msgid "Copied"
 msgstr "복사됨"
 
-#: lenslate.py:3738
+#: lenslate.py:3815
 msgid "No voice found: install speech-dispatcher (spd-say) or espeak-ng"
 msgstr "음성을 찾지 못했습니다: speech-dispatcher(spd-say)나 espeak-ng를 설치하세요"
 
-#: lenslate.py:3760
+#: lenslate.py:3837
 msgid "This desktop does not tell where the mouse pointer is: all boxes are shown"
 msgstr "이 데스크톱은 마우스 포인터의 위치를 알려 주지 않습니다. 모든 상자를 표시합니다"
 
-#: lenslate.py:3888
+#: lenslate.py:3965
 #, python-format
 msgid "error: %s"
 msgstr "오류: %s"
 
-#: lenslate.py:3894
+#: lenslate.py:3971
 msgid "Another window is in front of the game"
 msgstr "게임 앞에 다른 창이 있습니다"
 
@@ -3263,12 +3270,12 @@ msgid "Box buttons"
 msgstr "상자 버튼"
 
 #: config.py:overlay.card_bar
-msgid "Rest the mouse pointer on a box for half a second and a small bar shows above it: Translate now, Auto, Original (the text it was translated from), Copy, Read aloud, Correct (type it right there) and Hide. Only the bar takes clicks; it goes when the pointer leaves. Needs a desktop that tells where the pointer is (KDE, X11, Hyprland)."
-msgstr "마우스 포인터를 상자 위에 반 초 두면 그 위에 작은 막대가 나타납니다: 지금 번역, 자동, 원문(번역한 원래 글), 복사, 소리 내어 읽기, 고치기(그 자리에서 입력), 숨기기. 클릭은 막대만 받으며 포인터가 떠나면 사라집니다. 포인터 위치를 알려 주는 데스크톱이 필요합니다(KDE, X11, Hyprland)."
+msgid "Rest the mouse pointer on a box for half a second and a small bar shows above it with that line's buttons: Original (the text it was translated from), Read aloud, Correct (type it right there), Copy, and ⋯ to hide the box or report the line. Only the bar takes clicks; it goes when the pointer leaves. Needs a desktop that tells where the pointer is (KDE, X11, Hyprland); everywhere else, give Line actions a key under Shortcuts."
+msgstr "마우스 포인터를 상자 위에 0.5초 두면 그 줄의 버튼이 있는 작은 막대가 위에 나타납니다: 원문(번역한 글), 소리 내어 읽기, 고치기(그 자리에서 입력), 복사, 그리고 상자를 숨기거나 줄을 보고하는 ⋯. 막대만 클릭을 받으며, 포인터가 떠나면 사라집니다. 포인터 위치를 알려 주는 데스크톱(KDE, X11, Hyprland)이 필요합니다. 그 밖에는 단축키에서 줄 동작에 키를 지정하세요."
 
 #: config.py:overlay.card_bar
-msgid "Rest the mouse pointer on a box for half a second and a small bar shows above it: Translate now, Auto, Original (the text it was translated from), Copy, Read aloud, Correct (type it right there) and Hide. Only the bar takes clicks; it goes when the pointer leaves."
-msgstr "마우스 포인터를 상자 위에 반 초 두면 그 위에 작은 막대가 나타납니다: 지금 번역, 자동, 원문(번역한 원래 글), 복사, 소리 내어 읽기, 고치기(그 자리에서 입력), 숨기기. 클릭은 막대만 받으며 포인터가 떠나면 사라집니다."
+msgid "Rest the mouse pointer on a box for half a second and a small bar shows above it with that line's buttons: Original (the text it was translated from), Read aloud, Correct (type it right there), Copy, and ⋯ to hide the box or report the line. Only the bar takes clicks; it goes when the pointer leaves."
+msgstr "마우스 포인터를 상자 위에 0.5초 두면 그 줄의 버튼이 있는 작은 막대가 위에 나타납니다: 원문(번역한 글), 소리 내어 읽기, 고치기(그 자리에서 입력), 복사, 그리고 상자를 숨기거나 줄을 보고하는 ⋯. 막대만 클릭을 받으며, 포인터가 떠나면 사라집니다."
 
 #: config.py:overlay.fade
 msgid "Fade in new boxes"

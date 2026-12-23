@@ -73,6 +73,7 @@ from PySide6.QtGui import QColor, QColorSpace, QFont, QGuiApplication, QImage, Q
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtQml import QQmlApplicationEngine
 
+import cardbar
 import config as cfgmod
 import names as nm
 import plat
@@ -2661,8 +2662,9 @@ class Daemon(QObject):
         self.cover_timer.setInterval(500 if X11 else 1000)
         self.cover_timer.timeout.connect(self.watch)
         self.overlay = QmlWindow(self.engine, "overlay.qml", cut=True)
-        import cardbar
         self.bar = None                # the bar on the cards (cardbar.py), made when first needed
+        self.numbers, self.bar_keys = None, False      # the Line actions hotkey (line_keys): the numbered boxes
+        self.number_timer = QTimer(self, singleShot=True, interval=5000, timeout=self.bar_hide)
         self.bar_card = None           # the card (overlay model entry) it is shown for
         self.bar_follow = cardbar.Follow()
         self.bar_timer = QTimer(self)
@@ -2909,6 +2911,8 @@ class Daemon(QObject):
             return json.dumps(lines, ensure_ascii=False)
         if cmd.startswith("line "):   # the Play page's buttons for one line: line ACTION {"orig": the line}
             return self.line_action(cmd[5:])
+        if cmd == "actions":         # the optional Line actions hotkey
+            return self.line_keys()
         if cmd.startswith("fix "):   # the panel's Fix: {"orig": line, "tr": corrected translation} (JSON)
             try:
                 fix = json.loads(cmd[4:])
@@ -3462,7 +3466,8 @@ class Daemon(QObject):
         it is taken (on_captured)."""
         self._shooting = True
         self.overlay.set("showCards", False)
-        if self.bar_follow.editing and self.bar is not None:     # a correction is being typed: only see-through
+        if (self.bar_follow.editing or getattr(self, "bar_keys", False)) and self.bar is not None:
+            # a correction is being typed (or a box picked by its number): only see-through
             self.bar.root.setProperty("barOpacity", 0)
         else:
             self.bar_hide()
@@ -3583,8 +3588,10 @@ class Daemon(QObject):
         return out
 
     # ------------------------------------------------------------------------- the bar on the cards (cardbar.py)
-    BAR_LABELS = {"again": N_("Translate now"), "auto": N_("Auto"), "original": N_("Original"), "copy": N_("Copy"),
-                  "speak": N_("Read aloud"), "fix": N_("Correct"), "hide": N_("Hide"),
+    BAR_BUTTONS = ["original", "speak", "fix", "copy", "more"]      # only this line's (docs/SPEC.md chunk 10)
+    BAR_MORE = ["hide", "report"]
+    BAR_LABELS = {"original": N_("Original"), "copy": N_("Copy"), "speak": N_("Read aloud"), "fix": N_("Correct"),
+                  "more": "⋯", "hide": N_("Hide this box"), "report": N_("Report this line"),
                   "fixhint": N_("Enter saves your wording, Esc cancels")}
 
     def bar_sync(self):
@@ -3595,6 +3602,12 @@ class Daemon(QObject):
             self.bar_timer.start()
         elif not want:
             self.bar_timer.stop()
+        if self.bar_keys:          # (the hotkey's numbers do not need the pointer: they stay while their boxes do)
+            mine = self.numbers.cards if self.numbers is not None else [self.bar_card or {}]
+            there = {c.get("orig") for c in self.cards}
+            if self.hidden or not all(c.get("orig") in there for c in mine):
+                self.bar_hide()
+        elif not want:
             self.bar_hide()
 
     def _bar(self):
@@ -3602,31 +3615,86 @@ class Daemon(QObject):
             self.bar = QmlWindow(self.engine, "cardbar.qml")
             r = self.bar.root
             r.setProperty("labels", {k: _(v) for k, v in self.BAR_LABELS.items()})
+            r.setProperty("buttons", self.BAR_BUTTONS)
+            r.setProperty("moreButtons", self.BAR_MORE)
+            r.setProperty("hints", {v: k.upper() for k, v in cardbar.Numbers.ACTIONS.items()})
             r.act.connect(self.bar_act)
+            r.key.connect(self._number_key)
             r.fixed.connect(self.bar_fixed)
             r.editingChanged.connect(self._bar_editing)
             self._bar_mask()
         return self.bar
 
     def _bar_mask(self, rect=None):
-        """The bar's window takes input (and, on X11, shows) only on the bar."""
+        """The bar's window takes input (and, on X11, shows) only on the bar and on the boxes' numbers."""
         from PySide6.QtGui import QRegion
-        self.bar.root.setMask(QRegion(rect.adjusted(-1, -1, 1, 1)) if rect is not None and not rect.isEmpty()
-                              else QRegion(-4, -4, 1, 1))
+        reg = QRegion(rect.adjusted(-1, -1, 1, 1)) if rect is not None and not rect.isEmpty() else QRegion()
+        for m in self.numbers.marks() if self.numbers is not None else ():
+            reg += QRect(int(m["x"]), int(m["y"]), 40, 27)
+        self.bar.root.setMask(reg if not reg.isEmpty() else QRegion(-4, -4, 1, 1))
 
     def _bar_editing(self):
         on = bool(self.bar.root.property("editing"))
         self.bar_follow.editing = on
-        if X11 and on:      # (Wayland: the layer surface takes the keyboard while editing and gives it back itself)
-            self._bar_focus_before = xb.active_window()
+        self._bar_keyboard(on)
+        if not on and self.bar_keys and self.numbers is None:       # corrected with the hotkey: done
+            self.bar_hide()
+        QTimer.singleShot(0, self._bar_fit)
+
+    def _bar_keyboard(self, on):
+        """X11: the bar's window takes the keyboard, or gives it back. (Wayland: the layer surface does it itself.)"""
+        if not X11:
+            return
+        if on:
+            if not getattr(self, "_bar_focus_before", None):
+                self._bar_focus_before = xb.active_window()
             self.bar.root.requestActivate()
-        elif X11 and getattr(self, "_bar_focus_before", None):
+        elif getattr(self, "_bar_focus_before", None):
             # the game gets the keyboard back, unless another window took it meanwhile (alt-tab hides the bar)
             # (the bar is a window the window manager leaves alone: only the keyboard focus itself names it)
             if getattr(xb, "input_focus", xb.active_window)() == int(self.bar.root.winId()):
                 xb.focus_window(self._bar_focus_before)
             self._bar_focus_before = None
-        QTimer.singleShot(0, self._bar_fit)
+
+    def line_keys(self):
+        """The Line actions hotkey (`lenslate actions`): numbers on the boxes for 5 s; a number, then O, R, C or E does
+        that line's Original, Read aloud, Copy or Correct. Pressed again: away with them."""
+        if self.bar_keys:
+            if self.numbers is not None:         # (never throws away a correction being typed)
+                self.bar_hide()
+            return "ok"
+        numbers = cardbar.Numbers([] if self.hidden or self.screen is None else uncovered(self.cards, self.cover))
+        if not numbers.cards:
+            return "error: nothing is translated on screen yet"
+        self.bar_hide()
+        self.numbers, self.bar_keys = numbers, True
+        b = self._bar()
+        b.root.setProperty("marks", numbers.marks())
+        b.root.setProperty("keys", True)
+        self._bar_mask()
+        b.place(self.screen)
+        self._bar_keyboard(True)
+        self.number_timer.start()
+        return "ok"
+
+    def _number_key(self, k):
+        r = self.numbers.key(k) if self.numbers is not None else None
+        if r is None:
+            return
+        self.number_timer.start()
+        what, arg = r
+        if what == "close":
+            self.bar_hide()
+        elif what == "pick":
+            self.bar.root.setProperty("marks", self.numbers.marks())
+            self._bar_show(arg)
+        elif arg == "fix":
+            self.number_timer.stop()
+            self.numbers = None
+            self.bar.root.setProperty("editing", True)
+        else:
+            self.bar_act(arg)
+            self.bar_hide()
 
     BAR_BLIND_AFTER = 8      # pointer answers missing in a row (2 s) before the bar gives up until the next area
 
@@ -3649,7 +3717,7 @@ class Daemon(QObject):
         self._bar_pointer(p)
 
     def _bar_pointer(self, p):
-        if getattr(self, "_shooting", False):       # the picture first; the bar stays as it is
+        if getattr(self, "_shooting", False) or getattr(self, "bar_keys", False):   # the picture first; the bar stays
             return
         if p is None:       # this desktop does not say where the pointer is (or did not this time)
             self._bar_misses += 1
@@ -3680,7 +3748,7 @@ class Daemon(QObject):
         raw = self._bar_raw()
         b.root.setProperty("orig", card.get("orig", ""))
         b.root.setProperty("tr", (raw or {}).get("tr", card.get("text", "")))
-        b.root.setProperty("autoOn", self.auto.isActive())
+        b.root.setProperty("origOn", "original" in self.line_flags.get(card.get("orig"), ()))
         b.root.setProperty("shown", True)
         if b.want != self.screen.name() or not b.root.property("visible"):
             b.place(self.screen)
@@ -3695,7 +3763,6 @@ class Daemon(QObject):
             return
         size = self.bar.root.property("barRect").toAlignedRect()
         g = self.screen.geometry()
-        import cardbar
         r = cardbar.place(self.bar_card, max(size.width(), 1), max(size.height(), 1), g.width(), g.height())
         self.bar.root.setProperty("barX", r.x())
         self.bar.root.setProperty("barY", r.y())
@@ -3703,9 +3770,13 @@ class Daemon(QObject):
 
     def bar_hide(self):
         self.bar_card = None
+        self.numbers, self.bar_keys = None, False
+        self.number_timer.stop()
         self.bar_follow = type(self.bar_follow)()
         if self.bar is not None:
             self.bar.root.setProperty("shown", False)
+            self._bar_keyboard(False)
+            self.bar.root.setProperty("keys", False)
             self._bar_mask()
             self.bar.root.setProperty("visible", False)
 
@@ -3715,14 +3786,20 @@ class Daemon(QObject):
 
     def bar_act(self, name):
         trace("card bar", action=name)
-        if name == "again":
-            self.handle("now")
-        elif name == "auto":
-            self.handle("auto")
-            self.bar.root.setProperty("autoOn", self.auto.isActive())
-        elif name == "hide":
-            self.bar_hide()
-            self.handle("toggle")
+        orig = (self.bar_card or {}).get("orig", "")
+        if name in ("original", "hide", "report"):
+            r = self.handle("line %s %s" % (name, json.dumps({"orig": orig}, ensure_ascii=False)))
+            if name == "original":
+                self.bar.root.setProperty("origOn", r == "original shown")
+                # (the box was drawn again, perhaps at another size)
+                self.bar_card = next((c for c in self.cards if c.get("orig") == orig), self.bar_card)
+                self._bar_fit()
+            elif name == "hide":
+                self.bar_hide()
+            elif r.startswith("saved: "):
+                self.badge(_("Report saved: File > Open reports folder in lenslate's window"), 4000)
+            else:
+                self.badge(r, 4000)
         elif name == "copy":
             import cardtext
             raw = self._bar_raw()
@@ -4127,7 +4204,7 @@ def main():
     reply = send(cmd)
     if reply is not None:
         print(reply); return 0
-    if cmd in ("reset", "quit", "status", "report", "copy", "speak", "lines") or \
+    if cmd in ("reset", "quit", "status", "report", "copy", "speak", "lines", "actions") or \
             cmd.startswith(("report ", "copy ", "speak ", "fix ")):   # never start lenslate
         print("lenslate is not running" if cmd != "status" else "not running"); return 0
     # two hotkey presses before the daemon is up must not start two daemons

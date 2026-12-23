@@ -247,10 +247,10 @@ SCHEMA = [
       "shown).",
       choices=("all", "pointer")),
     S("overlay.card_bar", False, "LENSLATE_CARD_BAR", "Box buttons",
-      "Rest the mouse pointer on a box for half a second and a small bar shows above it: Translate now, Auto, "
-      "Original (the text it was translated from), Copy, Read aloud, Correct (type it right there) and Hide. "
-      "Only the bar takes clicks; it goes when the pointer leaves. Needs a desktop that tells where the pointer "
-      "is (KDE, X11, Hyprland)."),
+      "Rest the mouse pointer on a box for half a second and a small bar shows above it with that line's "
+      "buttons: Original (the text it was translated from), Read aloud, Correct (type it right there), Copy, and ⋯ to "
+      "hide the box or report the line. Only the bar takes clicks; it goes when the pointer leaves. Needs a desktop "
+      "that tells where the pointer is (KDE, X11, Hyprland); everywhere else, give Line actions a key under Shortcuts."),
     S("overlay.fade", True, "LENSLATE_FADE", "Fade in new boxes",
       "New translations fade in over a tenth of a second instead of appearing at once. Turn it off to have no "
       "motion at all."),
@@ -787,10 +787,10 @@ PRESET_ORDER = ("nogpu", "balanced", "fastest")
 HELP_WINDOWS = {
     "overlay.show": ("all: every translation in the area. pointer: only the translation under the mouse pointer, the "
                      "rest of the screen stays as the game drew it."),
-    "overlay.card_bar": ("Rest the mouse pointer on a box for half a second and a small bar shows above it: "
-                         "Translate now, Auto, Original (the text it was translated from), Copy, Read aloud, "
-                         "Correct (type it right there) and Hide. Only the bar takes clicks; it goes when the "
-                         "pointer leaves."),
+    "overlay.card_bar": ("Rest the mouse pointer on a box for half a second and a small bar shows above it "
+                         "with that line's buttons: Original (the text it was translated from), Read aloud, Correct "
+                         "(type it right there), Copy, and ⋯ to hide the box or report the line. Only the bar takes "
+                         "clicks; it goes when the pointer leaves."),
     "capture.ignore_notifications": ("A notification that pops up inside the area (a chat message, a download "
                                        "finished) is not read or translated: that spot is covered before reading. Only "
                                        "matters when the area is read from the screen; a game window's own picture "

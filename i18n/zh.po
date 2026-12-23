@@ -12,7 +12,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: gui.py:143 gui.py:3422 shortcutsdialog.py:98
+#: gui.py:143 gui.py:3422 shortcutsdialog.py:102
 msgid "Close"
 msgstr "关闭"
 
@@ -1366,7 +1366,7 @@ msgid "Names && terms"
 msgstr "名称与术语"
 
 #: gui.py:3127 gui.py:3174 companion.py:1283 companion.py:1309
-#: lenslate.py:3586
+#: lenslate.py:3593
 msgid "Original"
 msgstr "原文"
 
@@ -1403,7 +1403,7 @@ msgstr "使用全部建议"
 msgid "Write the list. The overlay and the plugin server pick it up within a few seconds."
 msgstr "保存列表。叠加层和插件服务器会在几秒内使用它。"
 
-#: gui.py:3137 gui.py:3183 shortcutsdialog.py:101
+#: gui.py:3137 gui.py:3183 shortcutsdialog.py:105
 msgid "Save"
 msgstr "保存"
 
@@ -1687,7 +1687,7 @@ msgid "The default look is back."
 msgstr "已恢复默认外观。"
 
 #: gui.py:3541 gui.py:3659 companion.py:209 companion.py:454
-#: companion.py:1248 lenslate.py:3587
+#: companion.py:1248 lenslate.py:3593
 msgid "Read aloud"
 msgstr "朗读"
 
@@ -1747,7 +1747,7 @@ msgstr "%s：已删除。"
 msgid "Downloading %s…"
 msgstr "正在下载 %s…"
 
-#: gui.py:3658 companion.py:208 companion.py:450 lenslate.py:3586
+#: gui.py:3658 companion.py:208 companion.py:450 lenslate.py:3593
 msgid "Copy"
 msgstr "复制"
 
@@ -1789,7 +1789,6 @@ msgid "Click a window to translate all of it, or drag a box around the text. In 
 msgstr "点击一个窗口翻译整个窗口，或拖一个框框住文字。在游戏里：%s。"
 
 #: companion.py:134 companion.py:386 companion.py:610 shortcutsdialog.py:39
-#: lenslate.py:3586
 msgid "Translate now"
 msgstr "立即翻译"
 
@@ -1798,7 +1797,7 @@ msgstr "立即翻译"
 msgid "Read the whole area again. In a game: %s."
 msgstr "重新读取整个区域。在游戏里：%s。"
 
-#: companion.py:136 companion.py:389 companion.py:613 lenslate.py:3586
+#: companion.py:136 companion.py:389 companion.py:613
 msgid "Auto"
 msgstr "自动"
 
@@ -1904,7 +1903,7 @@ msgstr "只保留状态和“立即翻译”、“自动”、“文本框”：
 msgid "&Help"
 msgstr "帮助(&H)"
 
-#: companion.py:234 shortcutsdialog.py:49
+#: companion.py:234 shortcutsdialog.py:51
 msgid "Keyboard shortcuts"
 msgstr "键盘快捷键"
 
@@ -2165,11 +2164,11 @@ msgstr "更多"
 msgid "More for this line"
 msgstr "这句的更多操作"
 
-#: companion.py:1260
+#: companion.py:1260 lenslate.py:3594
 msgid "Hide this box"
 msgstr "隐藏这个文本框"
 
-#: companion.py:1261
+#: companion.py:1261 lenslate.py:3594
 msgid "Report this line"
 msgstr "报告这句"
 
@@ -2609,52 +2608,60 @@ msgstr "自动 开 / 关"
 msgid "Show / hide boxes"
 msgstr "显示 / 隐藏文本框"
 
-#: shortcutsdialog.py:52
+#: shortcutsdialog.py:40
+msgid "Line actions (optional)"
+msgstr "单行操作（可选）"
+
+#: shortcutsdialog.py:41
+msgid "Numbers show on the boxes. Press a number, then O for the original, R to read it aloud, C to copy or E to correct that line."
+msgstr "文本框上会显示编号。先按编号，再按 O 看原文、R 朗读、C 复制或 E 更正这一句。"
+
+#: shortcutsdialog.py:54
 #, python-format
 msgid "Press a new key combination for a command, then Save. lenslate checks first that nothing else on %s uses it."
 msgstr "为某个命令按下新的组合键，然后点击保存。lenslate 会先检查 %s 上没有其他程序在使用它。"
 
-#: shortcutsdialog.py:54
+#: shortcutsdialog.py:56
 #, python-format
 msgid "lenslate cannot change shortcuts on %s itself. Choose keys here, then add the lines below to your desktop's settings."
 msgstr "lenslate 无法自行更改 %s 上的快捷键。请在这里选择按键，然后把下面几行添加到桌面的设置中。"
 
-#: shortcutsdialog.py:72
+#: shortcutsdialog.py:76
 msgid "No key"
 msgstr "无按键"
 
-#: shortcutsdialog.py:73
+#: shortcutsdialog.py:77
 msgid "Take the key away from this command"
 msgstr "取消此命令的按键"
 
-#: shortcutsdialog.py:92
+#: shortcutsdialog.py:96
 msgid "Defaults"
 msgstr "默认值"
 
-#: shortcutsdialog.py:93
+#: shortcutsdialog.py:97
 msgid "Ctrl+Alt+Z, X, C and V: free in the default shortcuts of every desktop lenslate knows"
 msgstr "Ctrl+Alt+Z、X、C 和 V：在 lenslate 已知的所有桌面的默认快捷键中都未被占用"
 
-#: shortcutsdialog.py:137
+#: shortcutsdialog.py:141
 #, python-format
 msgid "Could not check the keys: %s"
 msgstr "无法检查按键：%s"
 
-#: shortcutsdialog.py:141
+#: shortcutsdialog.py:145
 #, python-format
 msgid "taken by %s"
 msgstr "已被 %s 占用"
 
-#: shortcutsdialog.py:144
+#: shortcutsdialog.py:148
 msgid "no key"
 msgstr "无按键"
 
-#: shortcutsdialog.py:164
+#: shortcutsdialog.py:168
 #, python-format
 msgid "Nothing was changed: %s"
 msgstr "未做任何更改：%s"
 
-#: shortcutsdialog.py:169
+#: shortcutsdialog.py:173
 #, python-format
 msgid "Saved: %s."
 msgstr "已保存：%s。"
@@ -2761,28 +2768,28 @@ msgstr "未找到带独立显存的显卡"
 msgid "; No GPU runs everything on the processor"
 msgstr "；无 GPU 预设全部在处理器上运行"
 
-#: lenslate.py:268
+#: lenslate.py:269
 #, python-format
 msgid "Your desktop now asks what lenslate may see. %s"
 msgstr "你的桌面现在会询问 lenslate 可以看到什么。%s"
 
-#: lenslate.py:305
+#: lenslate.py:306
 msgid "Screen sharing stopped. Run `lenslate share` to start it again."
 msgstr "屏幕共享已停止。运行 `lenslate share` 即可重新开始。"
 
-#: lenslate.py:584
+#: lenslate.py:585
 msgid "Click the game once, so lenslate knows which window to read"
 msgstr "请点击一次游戏，让 lenslate 知道要读取哪个窗口"
 
-#: lenslate.py:825
+#: lenslate.py:826
 msgid "The shared window does not fill the screen. Your desktop does not tell lenslate where a window is, so make the game fullscreen or borderless - or run `lenslate share` and share the whole screen (the boxes then blink while lenslate reads)."
 msgstr "共享的窗口没有占满屏幕。桌面不会告诉 lenslate 窗口在哪里，所以请把游戏设为全屏或无边框窗口，或者运行 `lenslate share` 并共享整个屏幕（这样 lenslate 读取时文本框会闪烁）。"
 
-#: lenslate.py:2720
+#: lenslate.py:2722
 msgid "The language model is not downloaded, so lenslate translates with the fast processor translator (machine-like wording). Download it in lenslate (Downloads page) for better translations."
 msgstr "语言模型尚未下载，所以 lenslate 先用处理器上的快速翻译器翻译（措辞较生硬）。在 lenslate 的“下载”页面中下载它，可以得到更好的翻译。"
 
-#: lenslate.py:2726
+#: lenslate.py:2728
 #, python-format
 msgid ""
 "New names to check: %s\n"
@@ -2791,95 +2798,95 @@ msgstr ""
 "有新的名字需要确认：%s\n"
 "lenslate names %s"
 
-#: lenslate.py:2728
+#: lenslate.py:2730
 msgid "OCR helper not installed (ocr-venv); using the vision model"
 msgstr "未安装 OCR 辅助程序（ocr-venv）；改用视觉模型"
 
-#: lenslate.py:2735 lenslate.py:2883
+#: lenslate.py:2737 lenslate.py:2885
 #, python-format
 msgid "Screen sharing: %s"
 msgstr "屏幕共享：%s"
 
-#: lenslate.py:2818
+#: lenslate.py:2820
 msgid "auto on"
 msgstr "自动 开"
 
-#: lenslate.py:2818
+#: lenslate.py:2820
 msgid "auto off"
 msgstr "自动 关"
 
-#: lenslate.py:2861
+#: lenslate.py:2863
 #, python-format
 msgid "translator: %s"
 msgstr "翻译器：%s"
 
-#: lenslate.py:3091
+#: lenslate.py:3095
 msgid "Translating the whole shared window. To read only part of it, choose an area again."
 msgstr "正在翻译整个共享窗口。如只需读取其中一部分，请重新选择区域。"
 
-#: lenslate.py:3106
+#: lenslate.py:3110
 msgid "Click a window to translate all of it, or drag a box around the text  ·  Esc or right-click to cancel"
 msgstr "单击窗口即可翻译整个窗口，或拖框选中文字  ·  Esc 或右键取消"
 
-#: lenslate.py:3107
+#: lenslate.py:3111
 msgid "Click to translate this window"
 msgstr "点击翻译此窗口"
 
-#: lenslate.py:3143
+#: lenslate.py:3147
 msgid "No window found there. Drag a box around the text instead."
 msgstr "那里没有找到窗口。请改为拖框选中文字。"
 
-#: lenslate.py:3158
+#: lenslate.py:3162
 #, python-format
 msgid "Capture failed: %s"
 msgstr "截图失败：%s"
 
-#: lenslate.py:3312
+#: lenslate.py:3316
 msgid "The monitors changed since last time: choose the area again."
 msgstr "自上次以来显示器已更改：请重新选择区域。"
 
-#: lenslate.py:3324
+#: lenslate.py:3328
 msgid "The area from last time: click the game to read it, or choose a new area"
 msgstr "上次的区域：点击游戏即可读取，或选择新区域"
 
-#: lenslate.py:3336 lenslate.py:3340
+#: lenslate.py:3340 lenslate.py:3344
 msgid "translating…"
 msgstr "翻译中…"
 
-#: lenslate.py:3395
+#: lenslate.py:3399
 msgid "auto needs a shared window, not a whole screen (lenslate share)"
 msgstr "自动翻译需要共享窗口，而不是整个屏幕（lenslate share）"
 
-#: lenslate.py:3587
+#: lenslate.py:3593
 msgid "Correct"
 msgstr "更正"
 
-#: lenslate.py:3587
-msgid "Hide"
-msgstr "隐藏"
-
-#: lenslate.py:3588
+#: lenslate.py:3595
 msgid "Enter saves your wording, Esc cancels"
 msgstr "Enter 保存你的译法，Esc 取消"
 
-#: lenslate.py:3731
+#: lenslate.py:3800
+msgid "Report saved: File > Open reports folder in lenslate's window"
+msgstr "报告已保存：在 lenslate 窗口的“文件 > 打开报告文件夹”"
+
+#: lenslate.py:3808
 msgid "Copied"
 msgstr "已复制"
 
-#: lenslate.py:3738
+#: lenslate.py:3815
 msgid "No voice found: install speech-dispatcher (spd-say) or espeak-ng"
 msgstr "未找到语音：请安装 speech-dispatcher (spd-say) 或 espeak-ng"
 
-#: lenslate.py:3760
+#: lenslate.py:3837
 msgid "This desktop does not tell where the mouse pointer is: all boxes are shown"
 msgstr "此桌面不提供鼠标指针的位置：显示所有文本框"
 
-#: lenslate.py:3888
+#: lenslate.py:3965
 #, python-format
 msgid "error: %s"
 msgstr "错误：%s"
 
-#: lenslate.py:3894
+#: lenslate.py:3971
 msgid "Another window is in front of the game"
 msgstr "游戏前面有另一个窗口"
 
@@ -3263,12 +3270,12 @@ msgid "Box buttons"
 msgstr "文本框按钮"
 
 #: config.py:overlay.card_bar
-msgid "Rest the mouse pointer on a box for half a second and a small bar shows above it: Translate now, Auto, Original (the text it was translated from), Copy, Read aloud, Correct (type it right there) and Hide. Only the bar takes clicks; it goes when the pointer leaves. Needs a desktop that tells where the pointer is (KDE, X11, Hyprland)."
-msgstr "把鼠标指针在文本框上停留半秒，上方会出现一个小工具条：立即翻译、自动、原文（翻译来源的文字）、复制、朗读、更正（当场修改）和隐藏。只有工具条接收点击；指针离开后它就消失。需要能告知指针位置的桌面（KDE、X11、Hyprland）。"
+msgid "Rest the mouse pointer on a box for half a second and a small bar shows above it with that line's buttons: Original (the text it was translated from), Read aloud, Correct (type it right there), Copy, and ⋯ to hide the box or report the line. Only the bar takes clicks; it goes when the pointer leaves. Needs a desktop that tells where the pointer is (KDE, X11, Hyprland); everywhere else, give Line actions a key under Shortcuts."
+msgstr "将鼠标指针停在文本框上半秒，上方会出现一个小工具条，带有这一句的按钮：原文（译自的文字）、朗读、更正（就地输入）、复制，以及用于隐藏文本框或报告这一句的 ⋯。只有工具条接收点击；指针离开后它会消失。需要能告知指针位置的桌面（KDE、X11、Hyprland）；在其他桌面上，请在“快捷键”中为“单行操作”设置按键。"
 
 #: config.py:overlay.card_bar
-msgid "Rest the mouse pointer on a box for half a second and a small bar shows above it: Translate now, Auto, Original (the text it was translated from), Copy, Read aloud, Correct (type it right there) and Hide. Only the bar takes clicks; it goes when the pointer leaves."
-msgstr "把鼠标指针在文本框上停留半秒，上方会出现一个小工具条：立即翻译、自动、原文（翻译来源的文字）、复制、朗读、更正（当场修改）和隐藏。只有工具条接收点击；指针离开后它就消失。"
+msgid "Rest the mouse pointer on a box for half a second and a small bar shows above it with that line's buttons: Original (the text it was translated from), Read aloud, Correct (type it right there), Copy, and ⋯ to hide the box or report the line. Only the bar takes clicks; it goes when the pointer leaves."
+msgstr "将鼠标指针停在文本框上半秒，上方会出现一个小工具条，带有这一句的按钮：原文（译自的文字）、朗读、更正（就地输入）、复制，以及用于隐藏文本框或报告这一句的 ⋯。只有工具条接收点击；指针离开后它会消失。"
 
 #: config.py:overlay.fade
 msgid "Fade in new boxes"

@@ -179,11 +179,16 @@ leads to the Downloads page. The window uses `lenslate lines`, `lenslate line AC
 only, the language model on the card, or reading on the card too.
 
 **The box buttons** (off by default, because they can cover the game's own buttons; turn them on with Settings > Boxes >
-*Box buttons*). Rest the mouse pointer on a box for half a second: a bar shows above it with Translate now,
-Auto, Original (shows the text the box was translated from), Copy (this box), Read aloud (this box), Correct (type
-your wording; Enter saves, Esc cancels) and Hide. Its window takes clicks only on the bar itself, so the game gets
-every other click; it goes about ¾ s after the pointer leaves the box and the bar. It needs a desktop that tells
-where the pointer is (KDE through kdotool, X11, Hyprland).
+*Box buttons*). Rest the mouse pointer on a box for half a second: a bar shows above it with that line's buttons:
+Original (shows the original in its box, again: the translation), Read aloud, Correct (type your wording; Enter saves,
+Esc cancels), Copy, and ⋯ with Hide this box and Report this line. Its window takes clicks only on the bar itself, so
+the game gets every other click; it goes about ¾ s after the pointer leaves the box and the bar. It needs a desktop that
+tells where the pointer is (KDE through kdotool, X11, Hyprland).
+
+**Line actions** (optional, no key until you give it one under Settings > Shortcuts): numbers show on the boxes for five
+seconds. Press a number, then O (original), R (read aloud), C (copy) or E (correct). Esc or the hotkey again puts them
+away. It works without the mouse, also where the desktop does not tell where the pointer is. The command is
+`lenslate actions`.
 
 Everything is in the main window, one page at a time: **Play**, **Pictures**, **Games**, **Saved**, **Downloads** and
 **Settings**. Wide, a sidebar lists them (Settings at the bottom); in a thin window (under 600 px) a row of icon tabs

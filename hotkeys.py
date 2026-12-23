@@ -32,6 +32,10 @@ ACTIONS = [("select", "pick the area to translate"),
            ("now", "translate the area again"),
            ("auto", "auto refresh on / off"),
            ("toggle", "hide / show the translations")]
+# In the Keyboard shortcuts dialog too, without a key until the user gives it one: numbers on the boxes, then a key for
+# what to do with that line.
+OPTIONAL = [("actions", "number the boxes, then O, R, C or E for one line")]
+ALL = ACTIONS + OPTIONAL
 # Optional extra commands (never installed by default and never written by `install` / `set`): `lenslate hotkeys extra`
 # prints the lines for them. Their suggested keys are not checked against the desktop's own shortcuts.
 EXTRA_ACTIONS = [("copy", "copy the translations to the clipboard"),
@@ -124,7 +128,7 @@ def _same_key(a, b):
 
 def _pairs(keys, actions=None):
     """[(action, what, mods, key)] from a key set (mods, [key per action]) or a {action: "Ctrl+Alt+Z"} map."""
-    actions = actions or ACTIONS
+    actions = actions or (ALL if isinstance(keys, dict) else ACTIONS)
     if isinstance(keys, dict):
         out = []
         for a, what in actions:
@@ -424,7 +428,7 @@ def remove(desk, gs=_gs):
 
 
 # ------------------------------------------------------------------------ changing the keys (settings window)
-KDE_FILES = {a: ["net.local.lenslate-%s.desktop" % a] for a, _w in ACTIONS}
+KDE_FILES = {a: ["net.local.lenslate-%s.desktop" % a] for a, _w in ALL}
 KDE_FILES["toggle"].append("net.local.lenslate-clear.desktop")    # its name before 0.1.0
 APPS = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "applications")
 
@@ -483,12 +487,16 @@ def current(desk, gs=_gs, bus=_bus):
         return _win_keys()
     if desk == "kde":
         try:
-            return {a: _kde_get(_kde_file(a), bus) for a, _w in ACTIONS}
+            out = {a: _kde_get(_kde_file(a), bus) for a, _w in ACTIONS}
+            for a, _w in OPTIONAL:
+                if os.path.exists(os.path.join(APPS, _kde_file(a))):
+                    out[a] = _kde_get(_kde_file(a), bus)
+            return _set_ones(out)
         except (RuntimeError, OSError, subprocess.SubprocessError, ValueError):
             return None
     if desk not in GS:
         return None
-    spec, out = GS[desk], {a: None for a, _w in ACTIONS}
+    spec, out = GS[desk], {a: None for a, _w in ALL}
     try:
         for ident in _ours(spec, gs):
             cmd = str(_parse(gs("get", _item(spec, ident), "command")))
@@ -502,7 +510,12 @@ def current(desk, gs=_gs, bus=_bus):
                     pass
     except RuntimeError:
         return None
-    return out
+    return _set_ones(out)
+
+
+def _set_ones(keys):
+    """Without the optional commands that have no key."""
+    return {a: k for a, k in keys.items() if k or a in dict(ACTIONS)}
 
 
 def conflicts(desk, keys, gs=_gs, bus=_bus):
@@ -521,7 +534,7 @@ def conflicts(desk, keys, gs=_gs, bus=_bus):
             continue
         n = normal(k)
         if n in seen:
-            out[a] = "also given to \"%s\"" % dict(ACTIONS)[seen[n]]
+            out[a] = "also given to \"%s\"" % dict(ALL)[seen[n]]
         seen.setdefault(n, a)
     if desk == "windows":
         have = set(_win_keys().values())        # (held by lenslate itself: Windows calls those taken too)
@@ -578,7 +591,7 @@ def _kde_owners(code, bus=_bus):
 def _kde_desktop_file(action, f, cmd, real=True):
     path = os.path.join(APPS, f)
     text = ("[Desktop Entry]\nExec=%s %s\nName=%s%s\nNoDisplay=true\nStartupNotify=false\nType=Application\n"
-            "X-KDE-GlobalAccel-CommandShortcut=true\n%s\n" % (desktop_exec(cmd), action, MARK, dict(ACTIONS)[action], OWN))
+            "X-KDE-GlobalAccel-CommandShortcut=true\n%s\n" % (desktop_exec(cmd), action, MARK, dict(ALL)[action], OWN))
     try:
         with open(path) as fh:
             old = fh.read()
@@ -599,7 +612,7 @@ def apply(desk, keys, gs=_gs, bus=_bus, cmd=None):
     changed when a key is unusable or taken (RuntimeError says which). Returns a short report."""
     bad = conflicts(desk, keys, gs, bus)
     if bad:
-        raise RuntimeError("; ".join("%s: %s is %s" % (dict(ACTIONS)[a], keys[a], w if is_reason(w) else "already used by " + w) for a, w in bad.items()))
+        raise RuntimeError("; ".join("%s: %s is %s" % (dict(ALL)[a], keys[a], w if is_reason(w) else "already used by " + w) for a, w in bad.items()))
     if desk == "windows":
         want = dict(_win_keys(), **{a: normal(k) if k else None for a, k in keys.items()})
         os.makedirs(os.path.dirname(WIN_FILE), exist_ok=True)
@@ -609,10 +622,10 @@ def apply(desk, keys, gs=_gs, bus=_bus, cmd=None):
         return "lenslate uses the new keys at once"
     cmd = cmd or command()
     if desk == "kde":
-        for a, _w in ACTIONS:
-            if a not in keys:
-                continue
+        for a, _w in ALL:
             f = _kde_file(a)
+            if a not in keys or (a in dict(OPTIONAL) and not keys[a] and not os.path.exists(os.path.join(APPS, f))):
+                continue
             _kde_desktop_file(a, f, cmd, real=bus is _bus)
             codes = [qt_code(keys[a])] if keys[a] else []
             bus("setForeignShortcut", "asai", 4, f, "_launch", "", "", len(codes), *codes)
@@ -623,17 +636,17 @@ def apply(desk, keys, gs=_gs, bus=_bus, cmd=None):
         got = current(desk, gs, bus) or {}
         wrong = [a for a in keys if keys[a] and got.get(a) != normal(keys[a])]
         if wrong:
-            raise RuntimeError("KDE did not take the new key for: %s" % ", ".join(dict(ACTIONS)[a] for a in wrong))
+            raise RuntimeError("KDE did not take the new key for: %s" % ", ".join(dict(ALL)[a] for a in wrong))
         return "saved in KDE's shortcuts"
     if desk not in GS:
         raise RuntimeError("lenslate cannot change shortcuts on %s itself" % NAMES.get(desk, desk))
     spec = GS[desk]
     check_store(spec, gs)
     have = current(desk, gs) or {}
-    want = {a: (normal(keys[a]) if keys.get(a) else None) if a in keys else have.get(a) for a, _w in ACTIONS}
+    want = {a: (normal(keys[a]) if keys.get(a) else None) if a in keys else have.get(a) for a, _w in ALL}
     remove(desk, gs)
     ids = custom_ids(spec, gs)
-    for a, what in ACTIONS:
+    for a, what in ALL:
         if not want[a]:
             continue
         _write_entry(spec, ids, a, what, cmd, gtk_key(*parse(want[a])), gs)
@@ -651,7 +664,7 @@ def _win_keys():
     try:
         with open(WIN_FILE, encoding="utf-8") as f:
             got = json.load(f)
-        return {a: (normal(got[a]) if got[a] else None) if a in got else DEFAULTS[a] for a, _w in ACTIONS}
+        return _set_ones({a: (normal(got[a]) if got[a] else None) if a in got else DEFAULTS.get(a) for a, _w in ALL})
     except (OSError, ValueError, TypeError, AttributeError):
         return dict(DEFAULTS)
 
@@ -712,8 +725,8 @@ def cli(args):
         keys = {}
         for a in args[1:]:
             name, _, key = a.partition("=")
-            if name not in dict(ACTIONS):
-                print("unknown command %r; one of: %s" % (name, ", ".join(x for x, _w in ACTIONS)))
+            if name not in dict(ALL):
+                print("unknown command %r; one of: %s" % (name, ", ".join(x for x, _w in ALL)))
                 return 1
             keys[name] = key
         if not keys:
