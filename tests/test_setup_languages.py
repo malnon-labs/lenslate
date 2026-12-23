@@ -78,12 +78,37 @@ class LanguagesPage(unittest.TestCase):
         for c, b in self.p.boxes.items():
             b.setChecked(c in codes)
 
-    def test_korean_and_russian_go_with_english_only(self):
+    def test_korean_and_russian_are_a_choice_of_their_own(self):
+        """Ticking Korean used to untick the others behind the user's back (2026-12-23)."""
+        self.assertEqual(set(self.p.boxes), {"ja", "zh", "en"})
+        self.p.tgt.setCurrentText("Spanish")
         self.tick("ja", "zh")
-        self.p.boxes["ko"].setChecked(True)
-        self.assertEqual({c for c, b in self.p.boxes.items() if b.isChecked()}, {"ko"})
-        self.p.boxes["ja"].setChecked(True)
-        self.assertFalse(self.p.boxes["ko"].isChecked())
+        self.p.groups["ko"].click()
+        self.assertEqual(self.w.sources(), "ko")
+        self.assertTrue(self.p.boxes["ja"].isHidden() and self.p.boxes["zh"].isHidden())
+        self.assertFalse(self.p.boxes["en"].isHidden())
+        self.p.boxes["en"].setChecked(True)
+        self.assertEqual(self.w.sources(), "en,ko")
+        self.p.groups[""].click()                          # nothing that was ticked is lost
+        self.assertEqual(self.w.sources(), "ja,zh,en")
+
+    def test_no_dead_box_for_english_into_english(self):
+        self.p.tgt.setCurrentText("English")
+        self.assertTrue(self.p.boxes["en"].isHidden())
+        self.assertFalse(self.p.same.isHidden())           # (said in words instead)
+        self.p.tgt.setCurrentText("Spanish")
+        self.assertFalse(self.p.boxes["en"].isHidden())
+        self.assertTrue(self.p.same.isHidden())
+
+    def test_a_saved_korean_choice_is_shown_again(self):
+        import firstrun as setup
+        before = cfgmod.get("translator.sources")
+        self.addCleanup(cfgmod.set, "translator.sources", before)
+        cfgmod.set("translator.sources", "ko,en")
+        w = setup.Setup()
+        self.addCleanup(w.close)
+        self.assertTrue(w.languages.groups["ko"].isChecked())
+        self.assertIn("ko", w.sources())
 
     def test_choices_reach_the_wizard_and_config(self):
         self.p.tgt.setCurrentText("English")
@@ -163,9 +188,9 @@ class DownloadsNext(unittest.TestCase):
         self.assertIs(self.w.currentPage(), self.p)
         self.assertTrue(self.p.selected())            # quickmt ja-en is ticked for Japanese
         self.assertNotEqual(self.p.buttonText(setup_wizard().NextButton), self.p.next_text)
-        self.w.next()                                 # Next starts the downloads instead of leaving the page
-        self.assertEqual(self.w.currentId(), 3)
-        self.pump(lambda: self.w.currentId() == 4)    # ... and goes on by itself when they are done
+        self.w.next()                                 # Next starts the downloads and goes on at once
+        self.assertEqual(self.w.currentId(), 4)
+        self.pump(lambda: not self.p.running())
         self.assertIn("quickmt-ja-en", got)
 
     def test_nothing_to_translate_with_warns_once(self):

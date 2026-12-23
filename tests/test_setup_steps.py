@@ -191,19 +191,38 @@ class Downloads(Base):
 
     def test_the_user_goes_on_while_it_downloads(self):
         w = self.at_downloads()
-        w.next()
-        self.pump(lambda: self.got)
-        self.assertIs(w.currentPage(), w.downloads)
-        w.next()
+        w.next()                                     # one press: it downloads *and* continues (owner, 2026-12-23)
         self.assertIs(w.currentPage(), w.keys)
+        self.pump(lambda: self.got)
         self.assertTrue(w.downloads.running())
+        self.assertIn("Downloading", w.keys.status.text())       # (still said on the last step)
         self.finish(w)
         self.assertIs(w.currentPage(), w.keys)
+        self.assertIn("done", w.keys.status.text())
+
+    def test_a_failed_download_is_said_on_the_last_step_and_can_be_tried_again(self):
+        w = self.at_downloads()
+        self.fail = set(self.models.BY_NAME)
+        w.next()
+        self.finish(w)
+        self.assertIn("failed", w.keys.status.text())
+        w.back()
+        self.assertTrue(w.downloads.selected())
+        self.assertIn("Download", w.downloads.buttonText(QWizard.NextButton))
+
+    def test_one_button_downloads_and_all_have_one_size(self):
+        from PySide6.QtWidgets import QPushButton
+        w = self.at_downloads()
+        self.assertEqual([b.text() for b in w.findChildren(QPushButton) if b.isVisible() and "ownload" in b.text()],
+                         [w.downloads.buttonText(QWizard.NextButton)])
+        for b in (QWizard.BackButton, QWizard.NextButton, QWizard.CancelButton):
+            self.assertTrue(w.button(b).property("role"), b)
 
     def test_going_back_keeps_a_running_download_and_adds_new_ones(self):
         w = self.at_downloads()
         w.next()
         self.pump(lambda: self.got)
+        w.back()
         w.back()
         w.back()
         w.languages.boxes["zh"].setChecked(True)

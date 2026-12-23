@@ -12,6 +12,9 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   buttons. It can be turned on under Settings > Boxes, *Box buttons*, and holds only that line's actions now: Original,
   Read aloud, Correct, Copy, and ⋯ with Hide this box and Report this line.
 - Line actions, an optional hotkey: numbers show on the boxes; press one, then O, R, C or E for that line.
+- Setup: "Download and continue" goes on at once and downloads in the background (it waited on the page until everything
+  was downloaded, and a second button did the same). The last step says how the downloads are going.
+- Setup: Japanese / Chinese / English, Korean, or Russian is one choice now, instead of ticks that undid each other.
 - Fixed: after a correction was deleted, the line's next machine translation counted as your own.
 - Fixed: new lines could stay untranslated for up to 30 seconds when they appeared where a moment before (between two
   pages of dialogue) nothing was found. Only the very same spot is left alone now, not the whole area around it.

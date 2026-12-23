@@ -92,6 +92,8 @@ class Setup(QWizard):
         theme.guard_wheel(self)
         for b in (QWizard.NextButton, QWizard.FinishButton):
             set_role(self.button(b), "primary")
+        for b in (QWizard.BackButton, QWizard.CancelButton):      # (left plain, they were smaller than Next)
+            set_role(self.button(b), "secondary")
 
     def explain(self, w, text):
         text = _(text)
@@ -278,20 +280,40 @@ class LanguagesPage(Step):
     def __init__(self, wiz):
         super().__init__(wiz, 2, N_("Languages"))
         cur = langs.sources(cfgmod.get("translator.sources"))
-        self.boxes = {}
+        from gui import FlowLayout
         col = QVBoxLayout()
-        col.addWidget(QLabel(_("<b>Translate from</b> (tick every language you read in games or on screen)")))
-        names = dict(langs.ALL_SOURCES, zh="Chinese (Simplified and Traditional)")
-        for code in langs.ALL_SOURCES:
+        col.addWidget(QLabel(_("<b>Translate from</b>")))
+        # Korean and Russian have a text reader of their own: a choice between three, then ticks that never undo
+        # each other (ticking Korean used to untick Japanese)
+        self.group = next((c for c in langs.OWN_READER if c in cur), "")
+        self.groups, group = {}, QButtonGroup(self)
+        holder = QWidget()
+        row = FlowLayout(holder, hspacing=0, vspacing=6)
+        for code, name in [("", N_("Japanese, Chinese, English"))] + list(langs.OWN_READER.items()):
+            b = QPushButton(_(name))
+            b.setCheckable(True)
+            b.setChecked(code == self.group)
+            wiz.explain(b, LANG_HELP[code] if code else
+                         N_("These three are read together: tick the ones you need."))
+            b.clicked.connect(lambda _c=False, c=code: self.pick_group(c))
+            group.addButton(b)
+            row.addWidget(b)
+            self.groups[code] = b
+        theme.segment_row(list(self.groups.values()))
+        col.addWidget(holder)
+        names = dict(langs.SOURCES, zh="Chinese (Simplified and Traditional)")
+        self.boxes = {}
+        for code in langs.SOURCES:
             cb = QCheckBox(_(names[code]))
             cb.setChecked(code in cur)
             wiz.explain(cb, LANG_HELP[code])
-            cb.toggled.connect(lambda on, c=code: self.toggled(c, on))
+            cb.toggled.connect(lambda _on: self.refresh())
             self.boxes[code] = cb
             col.addWidget(cb)
-        col.addWidget(set_role(_label(_("Korean and Russian each need their own text reader, which cannot read "
-                                      "Japanese or Chinese: ticking one of them unticks the others (English stays). "
-                                      "You can change this later.")), "muted"))
+        self.same = set_role(_label(_("Text already in English is left as it is.")), "muted")
+        col.addWidget(self.same)
+        col.addWidget(set_role(_label(_("Korean and Russian each need their own text reader, so they cannot be combined "
+                                      "with Japanese or Chinese. You can change this later.")), "muted"))
         self.tgt = QComboBox()
         for c in cfgmod.BY_KEY["translator.language"].choices:   # shown translated, the value is kept as data
             self.tgt.addItem(_(c), c)
@@ -319,28 +341,23 @@ class LanguagesPage(Step):
         lay.addStretch(1)
         self.refresh()
 
-    def toggled(self, code, on):
-        if on:   # Korean / Russian have their own reader: with English only
-            own = set(langs.OWN_READER)
-            clash = (set(langs.ALL_SOURCES) - {"en", code}) if code in own else own
-            for c in clash:
-                self.boxes[c].blockSignals(True)
-                self.boxes[c].setChecked(False)
-                self.boxes[c].blockSignals(False)
+    def pick_group(self, code):
+        self.group = code
         self.refresh()
 
     def codes(self):
-        """The ticked languages that will be translated ("English" into English is nothing to do)."""
+        """The languages that will be translated ("English" into English is nothing to do)."""
         tgt = langs.target_code(self.tgt.currentData())
-        return [c for c in langs.ALL_SOURCES if self.boxes[c].isChecked() and not (c == "en" and tgt == "en")]
+        picked = {self.group} | {c for c, b in self.boxes.items() if b.isChecked() and (c == "en" or not self.group)}
+        return [c for c in langs.ALL_SOURCES if c in picked and not (c == "en" and tgt == "en")]
 
     def refresh(self):
         import hwcheck
         import models
         tgt = self.tgt.currentData()
-        en = self.boxes["en"]
-        en.setEnabled(tgt != "English")
-        en.setToolTip("" if tgt != "English" else _("Text already in English is left as it is."))
+        for c, box in self.boxes.items():
+            box.setHidden(tgt == "English" if c == "en" else bool(self.group))
+        self.same.setHidden(tgt != "English")
         codes = self.codes()
         if not codes:
             self.plan.setText(_("<span style='%s'>Tick at least one language%s.</span>") % (
@@ -516,22 +533,17 @@ class DownloadsPage(Step):
     def __init__(self, wiz):
         super().__init__(wiz, 4, N_("Downloads"))
         lay = scrolled(self)
-        lay.addWidget(_label(_("What your languages and choices need. Nothing is downloaded until you press the button. "
-                               "Everything can also be added or removed later on the Downloads page.")))
+        lay.addWidget(_label(_("What your languages and choices need. Nothing is downloaded until you press "
+                               "Download and continue. Everything can also be added or removed later on the Downloads page.")))
         self.list = QVBoxLayout()
         self.list.setSpacing(6)
         lay.addLayout(self.list)
         self.total = _label("")
         lay.addWidget(self.total)
         row = QHBoxLayout()
-        self.go = set_role(QPushButton(_("↓ Download selected")), "download")
-        self.go.clicked.connect(lambda: self.start())
-        wiz.explain(self.go, "Download the ticked items one after another. You can go on while it runs; an interrupted "
-                    "download continues where it stopped next time.")
         self.stop_btn = set_role(QPushButton(_("Cancel downloads")), "danger")
         self.stop_btn.hide()
         self.stop_btn.clicked.connect(self.cancel)
-        row.addWidget(self.go)
         row.addWidget(self.stop_btn)
         row.addStretch(1)
         lay.addLayout(row)
@@ -543,7 +555,6 @@ class DownloadsPage(Step):
         self.queue = []               # the keys that wait
         self.failed = {}              # key -> why
         self.job = None
-        self.continue_after = False   # Next started the downloads: go on by itself when they are done
         self.warned = False           # Next with no translator at all: said once on the page; a second Next goes on
         self.cancelled = False
 
@@ -656,15 +667,18 @@ class DownloadsPage(Step):
             _c("warning_text") if low else "", _("⚠ Not enough disk space. ") if low else "", gb,
             "%.0f GB" % free if free is not None else "?"))
         self.total.setVisible(bool(left) or not self.active)
-        self.go.setEnabled(bool(left))
         # Next downloads what is ticked (pressing Next without downloading left people with no translator)
         if not hasattr(self, "next_text"):
             self.next_text = self.wiz.buttonText(QWizard.NextButton)
         self.setButtonText(QWizard.NextButton, _("Download and continue") if left else self.next_text)
         self.warned = False
 
-    def start(self, continue_after=False):
-        self.continue_after = bool(continue_after)
+    def say(self, text):
+        """How the downloads are going: here, and on the last step, where the user is by then."""
+        self.status.setText(text)
+        self.wiz.keys.status.setText(text)
+
+    def start(self):
         self.cancelled = False
         for it in self.selected():
             self.failed.pop(it["key"], None)
@@ -709,7 +723,7 @@ class DownloadsPage(Step):
         for it in self.items:
             self._draw(it["key"])
         if self.job is not None:
-            self.status.setText(_("Stopping…"))
+            self.say(_("Stopping…"))
 
     def next_item(self):
         import gui
@@ -717,7 +731,7 @@ class DownloadsPage(Step):
             self.finish_all()
             return
         key = self.queue.pop(0)
-        self.status.setText(_("Downloading %s… You can go on with Next meanwhile.") % self.active[key]["title"])
+        self.say(_("Downloading %s in the background…") % self.active[key]["title"])
         self._draw(key)
         if key == "ocr-gpu":
             import ocrgpu
@@ -762,15 +776,12 @@ class DownloadsPage(Step):
         self.job = None
         self.stop_btn.hide()
         bad = [k for k in self.failed if self.row(k) is not None and self.row(k)["cb"].isChecked()]
-        self.status.setText(_("Stopped.") if self.cancelled else
-                            _("Some downloads failed; press Download selected to try again.") if bad else
-                            _("All downloads are done."))
+        self.say(_("Stopped.") if self.cancelled else
+                 _("Some downloads failed. To try again, press Download and continue on the Downloads step.") if bad else
+                 _("All downloads are done."))
         self.update_total()
-        go_on, self.continue_after = self.continue_after and not self.cancelled and not self.selected(), False
         if self.wiz.finished_open:
             self._say_done(bad)
-        elif go_on and self.wiz.currentPage() is self:
-            QTimer.singleShot(300, lambda: self.wiz.currentPage() is self and self.wiz.next())
 
     def _say_done(self, bad):
         """The setup was finished before its downloads: lenslate's window says how they ended."""
@@ -788,11 +799,9 @@ class DownloadsPage(Step):
             win.say(_("The setup's downloads are done."))
 
     def validatePage(self):
-        if self.selected():          # Next = download what is ticked; the next Next goes on, or it does by itself
-            self.start(continue_after=True)
-            return False
+        if self.selected():          # Next = download what is ticked, and go on meanwhile
+            self.start()
         if self.running():
-            self.continue_after = False
             return True
         if not self.has_translator() and not self.warned:
             self.warned = True
@@ -869,6 +878,8 @@ class KeysPage(Step):
         wiz.explain(self.menu, "Puts lenslate in your desktop's app menu, with its icon. The entry starts this "
                     "AppImage file where it is now: after moving the file, add it again (Settings > System).")
         lay.addWidget(self.menu)
+        self.status = _label("")         # the downloads that still run (DownloadsPage.say)
+        lay.addWidget(self.status)
         lay.addStretch(1)
         self.waiting = None
         self.listener = keytest.Listener(self)
