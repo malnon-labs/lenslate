@@ -104,7 +104,7 @@ Previous	前へ
 Prev	前へ
 Close	閉じる
 Done	完了
-Finish	終了
+Finish	完了
 Skip	スキップ
 Retry	リトライ
 Try Again	もう一度挑戦
@@ -121,7 +121,7 @@ Choose	選択
 Change	変更
 Edit	編集
 Delete	削除
-Remove	取り除く
+Remove	外す
 Add	追加
 Create	作成
 Rename	名前を変更
@@ -613,7 +613,7 @@ Invite Friends	フレンドを招待
 Friends	フレンド
 Chat	チャット
 Kick	キック
-Ban	アクセス禁止
+Ban	BAN
 Disconnect	切断
 Disconnected	切断されました
 Connection lost	接続が切れました
@@ -746,5 +746,5 @@ Run History	プレイ履歴
 Profile Stats	プロフィール統計
 Drone	ドローン
 Drones	ドローン
-Alternate Game Modes	別のゲームモード
+Alternate Game Modes	その他のゲームモード
 Begin a solo run.	ソロプレイを開始します。

@@ -17,7 +17,7 @@ import re
 
 import captureinfo
 import config as cfgmod
-from i18n import N_, _, ngettext
+from i18n import N_, _, ngettext, listed
 import hotkeys
 import hwcheck
 import keytest
@@ -146,6 +146,13 @@ class Setup(QWizard):
         return dict(v, **cfgmod.PRESETS[preset or self.preset()]["values"])
 
     def accept(self):
+        d = self.downloads
+        if d.failed and not d.running() and not d.has_translator() and not any(d.elsewhere(it["key"]) for it in d.items):
+            if QMessageBox.question(self, _("Downloads"), _(
+                    "The downloads failed, so nothing on this PC can translate your languages yet. Go back and try "
+                    "again?")) == QMessageBox.Yes:
+                self.back()
+                return
         values = self.choice()
         if values["translator.kind"] == "sugoi" and not self.downloads.coming("sugoi-v4-ja-en"):
             values["translator.kind"] = "mt"      # its download was not wanted: Quick with the small translators alone
@@ -392,7 +399,7 @@ class LanguagesPage(Step):
             lines = []
             if base:
                 lines.append(_("<b>Always installed</b> (processor, %.1f GB): %s") % (
-                    sum(m.size_gb for m in base), ", ".join(_(m.can) for m in base)))
+                    sum(m.size_gb for m in base), listed(_(m.can) for m in base)))
             else:
                 lines.append(_("<b>No processor translator</b> is needed for these languages: only the language "
                              "model below or an online service."))
@@ -401,7 +408,7 @@ class LanguagesPage(Step):
             else:
                 lines.append(_("<b>Language model</b> for Balanced quality (%.1f GB download, %.1f GB of memory): %s%s") % (
                     llm.size_gb, llm.vram_gb or 0, _(llm.title),
-                    " - %s" % _(why) if llm.name == name else _(" (your own choice)")))
+                    " – %s" % _(why) if llm.name == name else _(" (your own choice)")))
             if llm is not None and llm.name.startswith("plamo"):
                 lines.append(_("<span style='%s'>PLaMo's licence allows personal and non-commercial use only.</span>")
                              % _c("text_muted"))
@@ -480,8 +487,8 @@ class PcPage(Step):
         threads = ngettext("%d thread", "%d threads", i["threads"]) % i["threads"]
         free = i.get("disk_free_gb")
         rows = ((_("Processor"), "%s (%s)" % (i["cpu"], threads), True), (_("Graphics card"), gpu, own),
-                (_("Memory"), "%.0f GB" % i["ram_gb"], i["ram_gb"] >= 8),
-                (_("Free disk space"), "%.0f GB" % free if free is not None else "?", free is None or free >= 5))
+                (_("Memory"), _("%.0f GB") % i["ram_gb"], i["ram_gb"] >= 8),
+                (_("Free disk space"), _("%.0f GB") % free if free is not None else "?", free is None or free >= 5))
         while self.found.count():
             self.found.takeAt(0).widget().deleteLater()
         for n, (name, text, fine) in enumerate(rows):
@@ -574,7 +581,7 @@ class DownloadsPage(Step):
         self.active = {}              # key -> {"title", "gb", "value" (0-1000 or None), "text"}: waiting or running
         self.queue = []               # the keys that wait
         self.failed = {}              # key -> why
-        self.job = None
+        self.job, self.now = None, ""
         self.warned = False           # Next with no translator at all: said once on the page; a second Next goes on
         self.cancelled = False
 
@@ -587,7 +594,13 @@ class DownloadsPage(Step):
     def coming(self, key):
         """Is this model here, or being downloaded?"""
         import models
-        return key in self.active or models.BY_NAME[key].installed(wait=True)
+        return key in self.active or self.elsewhere(key) or models.BY_NAME[key].installed(wait=True)
+
+    def elsewhere(self, key):
+        """Is lenslate's window (or a setup finished before) downloading this already?"""
+        win = self.wiz.window_tasks
+        name = "ocrgpu" if key == "ocr-gpu" else "model:" + key
+        return key not in self.active and win is not None and name in win.tasks
 
     def _wanted(self):
         """[(key, title, GB, licence, why, ticked, installed)] for the choices made."""
@@ -632,7 +645,7 @@ class DownloadsPage(Step):
             g.setVerticalSpacing(0)
             g.setColumnStretch(0, 1)
             cb = QCheckBox(title)
-            cb.setChecked(ticked and not installed)
+            cb.setChecked(ticked and not installed and not self.elsewhere(key))
             cb.toggled.connect(self.update_total)
             info = set_role(_label(""), "muted")
             info.setContentsMargins(26, 0, 0, 0)
@@ -659,13 +672,14 @@ class DownloadsPage(Step):
         if it is None:
             return
         a = self.active.get(key)
-        it["cb"].setEnabled(a is None and not it["installed"])
+        other = self.elsewhere(key)
+        it["cb"].setEnabled(a is None and not it["installed"] and not other)
         if a is not None:
             it["cb"].setChecked(True)
         elif it["installed"]:
             it["cb"].setChecked(False)
         end = (_("<span style='%s'>✓ installed</span>") % _c("success_text") if it["installed"] else
-               self.failed.get(key) or it["about"])
+               _("already being downloaded") if other else self.failed.get(key) or it["about"])
         it["info"].setText(_("%.1f GB · %s") % (it["gb"], end))
         theme.shown(it["bar"], a is not None)
         if a is not None:
@@ -685,7 +699,7 @@ class DownloadsPage(Step):
         low = bool(left) and free is not None and need + 1 > free
         self.total.setText(_("<b><span style='%s'>%sSelected: %.1f GB · free disk space: %s</span></b>") % (
             _c("warning_text") if low else "", _("⚠ Not enough disk space. ") if low else "", gb,
-            "%.0f GB" % free if free is not None else "?"))
+            _("%.0f GB") % free if free is not None else "?"))
         theme.shown(self.total, bool(left) or not self.active)
         # Next downloads what is ticked (pressing Next without downloading left people with no translator)
         if not hasattr(self, "next_text"):
@@ -709,6 +723,8 @@ class DownloadsPage(Step):
         theme.shown(self.stop_btn, self.running())
         if self.job is None:
             self.next_item()
+        elif self.now in self.active:          # (it was stopping: "Stopping…" is no longer true)
+            self.say(_("Downloading %s in the background…") % self.active[self.now]["title"])
         self.update_total()
 
     def _tell(self, key):
@@ -744,13 +760,14 @@ class DownloadsPage(Step):
             self._draw(it["key"])
         if self.job is not None:
             self.say(_("Stopping…"))
+        self.update_total()       # what is ticked still is wanted: the button says again that it downloads
 
     def next_item(self):
         import gui
         if self.cancelled or not self.queue:
             self.finish_all()
             return
-        key = self.queue.pop(0)
+        key = self.now = self.queue.pop(0)
         self.say(_("Downloading %s in the background…") % self.active[key]["title"])
         self._draw(key)
         if key == "ocr-gpu":
@@ -797,7 +814,8 @@ class DownloadsPage(Step):
         self.stop_btn.hide()
         bad = [k for k in self.failed if self.row(k) is not None and self.row(k)["cb"].isChecked()]
         self.say(_("Stopped.") if self.cancelled else
-                 _("Some downloads failed. To try again, press Download and continue on the Downloads step.") if bad else
+                 "<span style='%s'>⚠ %s</span>" % (_c("warning_text"), _(
+                     "Some downloads failed. To try again, press Download and continue on the Downloads step.")) if bad else
                  _("All downloads are done."))
         self.update_total()
         if self.wiz.finished_open:
@@ -821,8 +839,9 @@ class DownloadsPage(Step):
     def validatePage(self):
         if self.selected():          # Next = download what is ticked, and go on meanwhile
             self.start()
-        if self.running():
+        if self.running() or any(self.elsewhere(it["key"]) for it in self.items):
             return True
+        self.wiz.keys.status.setText("")       # (how an earlier download ended is of no interest any more)
         if not self.has_translator() and not self.warned:
             self.warned = True
             self.status.setText(_("<span style='%s'>⚠ Nothing is ticked or installed that can translate your "

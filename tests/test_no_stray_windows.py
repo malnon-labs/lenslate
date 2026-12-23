@@ -58,6 +58,19 @@ class NoStrayWindows(unittest.TestCase):
             self.app.processEvents()
         self.assertEqual(len(self.watch.seen), 1, self.watch.seen)
 
+    def test_the_shortcuts_dialog(self):
+        from unittest import mock
+        import shortcutsdialog as sd
+        for writable in (True, False):
+            with mock.patch.object(sd.hk, "writable", lambda *a: writable):
+                d = sd.ShortcutsDialog()
+            self.addCleanup(d.deleteLater)
+            self.assertEqual(self.watch.seen, [], writable)
+            d.show()
+            self.addCleanup(d.close)
+            self.assertEqual((d.save_btn.isVisible(), d.paste.isVisible()), (writable, not writable))
+            self.watch.seen.clear()
+
     def test_hidden_then_shown_before_it_is_placed(self):
         from PySide6.QtWidgets import QLabel, QVBoxLayout
         import theme

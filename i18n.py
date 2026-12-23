@@ -218,6 +218,11 @@ def pgettext(context, text):
     return v if isinstance(v, str) else _(text)
 
 
+def listed(items):
+    """Names one after the other, with the comma of the window's language."""
+    return ("、" if language() in ("zh", "ja") else ", ").join(items)
+
+
 def ngettext(singular, plural, n):
     """A text with a count, in the window language's plural form for n ("1 correction" / "5 corrections")."""
     code = language()

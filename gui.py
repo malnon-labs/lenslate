@@ -9,31 +9,80 @@ accident), and runs slow jobs (downloads, pre-translation, name scans) in backgr
 """
 import json
 import os
-import shiboken6
+import re
 import shutil
 import subprocess
 import sys
+import time
 
-from PySide6.QtCore import QPoint, QRect, QSize, QEvent, QObject, QThread, QTimer, Qt, Signal
-from PySide6.QtGui import QAction, QColor, QFont, QGuiApplication, QIcon, QPainter, QPixmap
+import shiboken6
+from PySide6.QtCore import (
+    QEvent,
+    QObject,
+    QPoint,
+    QRect,
+    QSize,
+    Qt,
+    QThread,
+    QTimer,
+    Signal,
+)
+from PySide6.QtGui import (
+    QAction,
+    QColor,
+    QFont,
+    QFontMetrics,
+    QGuiApplication,
+    QIcon,
+    QPainter,
+    QPixmap,
+)
 from PySide6.QtNetwork import QLocalSocket
-from PySide6.QtWidgets import (QListWidgetItem, QSizePolicy, QToolButton, QLayout, QBoxLayout, QApplication, QButtonGroup, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog,
-                               QDialog, QFormLayout, QFrame, QHBoxLayout, QHeaderView,
-                               QLabel, QLineEdit,
-                               QListWidget, QMenu, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
-                               QScrollArea, QSlider, QSpinBox, QStackedWidget, QSystemTrayIcon, QTableWidget, QTableWidgetItem,
-                               QToolTip, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (
+    QApplication,
+    QBoxLayout,
+    QButtonGroup,
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDoubleSpinBox,
+    QFileDialog,
+    QFormLayout,
+    QFrame,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLayout,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QMenu,
+    QMessageBox,
+    QPlainTextEdit,
+    QProgressBar,
+    QPushButton,
+    QScrollArea,
+    QSizePolicy,
+    QSlider,
+    QSpinBox,
+    QStackedWidget,
+    QSystemTrayIcon,
+    QTableWidget,
+    QTableWidgetItem,
+    QToolButton,
+    QToolTip,
+    QVBoxLayout,
+    QWidget,
+)
 
-from adaptive import Text
 import config as cfgmod
 import i18n
-from i18n import N_, _, ngettext, pgettext
 import langs
-import re
 import plat
-import time
 import theme
 import version
+from adaptive import Text
+from i18n import N_, _, ngettext, pgettext
 from theme import set_role
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1752,7 +1801,7 @@ class Window(QWidget):
         line naming what is inside, and a form of the settings once opened."""
         from adaptive import Expander
         body = self._wrap(form([(cfgmod.BY_KEY[k].label, setting_widget(k, self.flt, self.error)) for k in keys]))
-        return Expander(_(title), summary or ", ".join(_(cfgmod.BY_KEY[k].label) for k in keys), body)
+        return Expander(_(title), summary or i18n.listed(_(cfgmod.BY_KEY[k].label) for k in keys), body)
 
     def _overlay_cmd(self, cmd):
         """A command to the running overlay (copy, speak, speak stop); its answer in the help bar."""
@@ -1838,7 +1887,7 @@ class Window(QWidget):
         if method != "windows":
             explain(sec, "The capture method depends on your desktop (Use screen sharing, below, switches to the "
                     "screen-sharing portal). Full guide: docs/CAPTURE.md.", self.flt)
-        body = note(_("<b>%s.</b> %s<ul style='margin-left:-18px'>%s</ul>") % (
+        body = note(_("<b>%s</b><br>%s<ul style='margin-left:-18px'>%s</ul>") % (
             _(g["title"]), _(g["summary"]), "".join("<li>%s</li>" % _(t) for t in g["tips"])), CONTENT_W)
         out = [sec, body]
         if method == "portal":
@@ -2225,7 +2274,7 @@ class Window(QWidget):
         hw = bench.hardware()
         g = hwcheck.best_gpu()
         rl.addWidget(set_role(QLabel(_("Your PC")), "section"))
-        rl.addWidget(explain(hint(_("%s<br>%s") % (hw["cpu"], ("%s, %.0f GB" % (g["name"], g["vram_mb"] / 1024))
+        rl.addWidget(explain(hint(_("%s<br>%s") % (hw["cpu"], (_("%s, %.0f GB") % (g["name"], g["vram_mb"] / 1024))
                                                  if g and g["dedicated"] else (_("integrated %s graphics") % g["vendor"])
                                                  if g else _("no graphics card found"))),
                              "The processor and graphics card lenslate found. Live graphics-card usage below needs "
@@ -2310,7 +2359,7 @@ class Window(QWidget):
             return
         v = cfgmod.values_of("current")
         lv, use = cfgmod.current_level(), cfgmod.current_preset()
-        title = (_("%s quality, %s") % (_(cfgmod.LEVELS[lv]["label"]), _(cfgmod.PRESETS[use]["label"]).lower())
+        title = (_("%s quality, %s") % (_(cfgmod.LEVELS[lv]["label"]), _(cfgmod.PRESETS[use]["label"]))
                  if lv in cfgmod.LEVELS and use in cfgmod.PRESETS else _("These settings"))
         fs = theme.tokens()["fs_section"]
         lines = ["<b>%s</b>" % title]
@@ -2358,7 +2407,7 @@ class Window(QWidget):
         dl = hwcheck.missing_downloads("current")
         if dl:
             lines.append(_("<span style='color:%s'>needs a download: %s</span>") % (
-                theme.color("warning_text"), ", ".join("%s (%.1f GB)" % (_(t), gb) for t, gb in dl)))
+                theme.color("warning_text"), i18n.listed(_("%s (%.1f GB)") % (_(t), gb) for t, gb in dl)))
         self.est_label.setText("<br>".join(lines))
 
     def sample_usage(self):
@@ -2826,6 +2875,9 @@ class Window(QWidget):
         short = re.sub(r"\s*\((?:language|translation|language \+ image) model\)$", "", m.title)
         title = QLabel("<b>%s</b>" % _(short))
         title.setWordWrap(True)
+        f_bold = title.font()
+        f_bold.setBold(True)       # (a wrapping label asks for little room: names broke in two next to free space)
+        title.setMinimumWidth(min(240, QFontMetrics(f_bold).horizontalAdvance(_(short)) + 6))
         btn = QPushButton()
         btn.setMinimumWidth(150)
         tags = FlowLayout(hspacing=8, vspacing=4)     # title, chips and the button wrap in a narrow window
@@ -2978,8 +3030,8 @@ class Window(QWidget):
                     except RuntimeError:
                         pass
             self._downloads_changed()
-            self.say(_("Offline pack: installed %s%s.") % (", ".join(done) or _("nothing new"),
-                                                      _("; already installed: %s") % ", ".join(skipped) if skipped else ""))
+            self.say(_("Offline pack: installed %s%s.") % (i18n.listed(done) or _("nothing new"),
+                                                      _("; already installed: %s") % i18n.listed(skipped) if skipped else ""))
         job.progress.connect(prog)
         job.finished_ok.connect(lambda r: end(r))
         job.failed.connect(lambda e: end(e, True))
@@ -3458,7 +3510,7 @@ class Window(QWidget):
         self.files_game.setMinimumContentsLength(12)
         opts.addLayout(form([(N_("Names from"), self.files_game)]))
         self._fill_files_games()
-        fold = Expander(_("Options"), ", ".join(_(x) for x in (
+        fold = Expander(_("Options"), i18n.listed(_(x) for x in (
             N_("Text only"), N_("Use my corrected lists"), N_("Names from"))), self._wrap(opts))
 
         self.b_files_prev = explain(QPushButton(_("Preview 3 pictures")), "Translates three pictures from the folder first, "
@@ -3798,6 +3850,7 @@ class Window(QWidget):
         if self._typing_fix(self.reload_fix_files):
             return
         import re
+
         import textflow as tf
         base = cfgmod.cache_path()
         folder, stem = os.path.dirname(base), os.path.splitext(os.path.basename(base))[0]

@@ -231,7 +231,7 @@ FOV	시야각
 Render Scale	렌더링 배율
 Render Distance	렌더링 거리
 View Distance	시야 거리
-Draw Distance	그리기 거리
+Draw Distance	렌더링 거리
 Effects	효과
 Effects Quality	효과 품질
 Post Processing	후처리
@@ -286,7 +286,7 @@ SE Volume	효과음 음량
 Voice	음성
 Voices	음성
 Voice Volume	음성 음량
-Dialogue Volume	대화 음량
+Dialogue Volume	대사 음량
 Ambient	환경음
 Ambience	환경음
 Mute	음소거
@@ -365,7 +365,7 @@ Unequip	장착 해제
 Equipped	장착 중
 Use	사용
 Drop	버리기
-Discard	폐기
+Discard	버리기
 Throw	던지기
 Pick Up	줍기
 Take	가져가기
@@ -508,7 +508,7 @@ Flee	도망치기
 Wait	대기
 End Turn	턴 종료
 Turn	턴
-Your Turn	당신의 턴
+Your Turn	내 턴
 Enemy Turn	적의 턴
 Victory	승리
 Victory!	승리!
@@ -522,7 +522,7 @@ GAME OVER	게임 오버
 Continue?	계속하시겠습니까?
 Stage Clear	스테이지 클리어
 Stage Clear!	스테이지 클리어!
-Level Complete	레벨 완료
+Level Complete	레벨 클리어
 Level Select	레벨 선택
 Stage Select	스테이지 선택
 Chapter	챕터
@@ -537,7 +537,7 @@ Score	점수
 High Score	최고 점수
 Best	최고 기록
 Time	시간
-Best Time	최고 기록 시간
+Best Time	최고 기록
 Total	합계
 Lives	목숨
 Coins	코인
@@ -602,7 +602,7 @@ Hold to Skip	길게 눌러 건너뛰기
 
 # Online / multiplayer
 Host	호스트
-Host Game	게임 호스트
+Host Game	방 만들기
 Join	참가
 Join Game	게임 참가
 Server	서버
@@ -628,8 +628,8 @@ Name	이름
 Enter your name	이름을 입력하세요
 Enter name	이름 입력
 Character Creation	캐릭터 생성
-Customize	커스터마이즈
-Customization	커스터마이즈
+Customize	커스터마이징
+Customization	커스터마이징
 Appearance	외형
 Random	무작위
 Randomize	무작위 설정
@@ -680,7 +680,7 @@ Page	페이지
 Day 1	1일 차
 Chapter 1	챕터 1
 Click	클릭
-Tap	탭
+Tap	터치
 Left Click	왼쪽 클릭
 Right Click	오른쪽 클릭
 Scroll	스크롤
@@ -746,5 +746,5 @@ Run History	플레이 기록
 Profile Stats	프로필 통계
 Drone	드론
 Drones	드론
-Alternate Game Modes	대체 게임 모드
+Alternate Game Modes	다른 게임 모드
 Begin a solo run.	혼자서 플레이를 시작합니다.

@@ -64,7 +64,7 @@ Offline	Офлайн
 Co-op	Кооператив
 Campaign	Кампания
 Story	Сюжет
-Story Mode	Режим истории
+Story Mode	Сюжетный режим
 Free Play	Свободная игра
 Arcade	Аркада
 Tutorial	Обучение
@@ -110,8 +110,8 @@ Try Again	Попробовать снова
 Restart	Начать заново
 Restart Level	Начать уровень заново
 Reset	Сбросить
-Reset to Default	Сбросить по умолчанию
-Reset to Defaults	Сбросить по умолчанию
+Reset to Default	Сбросить настройки
+Reset to Defaults	Сбросить настройки
 Restore Defaults	Восстановить значения по умолчанию
 Default	По умолчанию
 Defaults	По умолчанию
@@ -135,7 +135,7 @@ Sort by	Сортировать по
 All	Все
 None	Нет
 Other	Другое
-More	Больше
+More	Ещё
 Less	Меньше
 Details	Подробности
 Info	Информация
@@ -285,7 +285,7 @@ SFX Volume	Громкость эффектов
 SE Volume	Громкость эффектов
 Voice	Голос
 Voices	Голоса
-Voice Volume	Громкость голоса
+Voice Volume	Громкость голосов
 Dialogue Volume	Громкость диалогов
 Ambient	Звуки окружения
 Ambience	Звуки окружения
@@ -349,8 +349,8 @@ Deadzone	Мёртвая зона
 Aim Assist	Помощь в прицеливании
 Toggle	Переключать
 Hold	Удерживать
-Toggle Crouch	Переключать приседание
-Toggle Sprint	Переключать бег
+Toggle Crouch	Приседание (переключение)
+Toggle Sprint	Бег (переключение)
 Press a key	Нажмите клавишу
 Unbound	Не назначено
 
@@ -431,7 +431,7 @@ Money	Деньги
 Not enough money	Недостаточно денег
 Not enough gold	Недостаточно золота
 Quantity	Количество
-Owned	В наличии
+Owned	Уже есть
 Weapon	Оружие
 Weapons	Оружие
 Armor	Броня
@@ -626,7 +626,7 @@ Ping	Пинг
 Password	Пароль
 Username	Имя пользователя
 Name	Имя
-Enter your name	Введите ваше имя
+Enter your name	Введите своё имя
 Enter name	Введите имя
 Character Creation	Создание персонажа
 Customize	Настроить
@@ -737,7 +737,7 @@ Items & Equipment	Предметы и снаряжение
 Monster	Монстр
 Monsters	Монстры
 Environment	Окружение
-Environments	Окружения
+Environments	Локации
 Survivor	Выживший
 Survivors	Выжившие
 Description	Описание

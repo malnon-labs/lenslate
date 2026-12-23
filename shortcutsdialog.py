@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QApplication, QDialog, QGridLayout, QHBoxLayout, 
                                QPlainTextEdit, QPushButton, QVBoxLayout)
 
 import hotkeys as hk
+import theme
 from i18n import N_, _
 
 
@@ -86,7 +87,7 @@ class ShortcutsDialog(QDialog):
         lay.addLayout(grid)
         self.paste = QPlainTextEdit()
         self.paste.setReadOnly(True)
-        self.paste.setVisible(not self.can_write)
+        theme.shown(self.paste, not self.can_write)
         self.paste.setMinimumHeight(120)
         lay.addWidget(self.paste)
         self.status = QLabel()
@@ -104,7 +105,7 @@ class ShortcutsDialog(QDialog):
         buttons.addWidget(close)
         self.save_btn = _role(QPushButton(_("Save")), "primary")
         self.save_btn.clicked.connect(self.save)
-        self.save_btn.setVisible(self.can_write)
+        theme.shown(self.save_btn, self.can_write)
         buttons.addWidget(self.save_btn)
         lay.addLayout(buttons)
         self.check()

@@ -25,12 +25,12 @@ Reanudar partida	Resume Game
 Opciones	Options
 Ajustes	Settings
 Preferencias	Preferences
-Configuración	Config
+Configuración	Settings
 Extras	Extras
 Galería	Gallery
 Galería de CG	CG Gallery
 Sala de música	Music Room
-Repetir escena	Scene Replay
+Repetir escena	Replay Scene
 Repetir	Replay
 Créditos	Credits
 Salir	Exit
@@ -40,7 +40,7 @@ Menú principal	Main Menu
 Volver al menú principal	Return to Main Menu
 Volver a la pantalla de título	Return to Title
 Pantalla de título	Title Screen
-Ir al título	To Title
+Ir al título	Go to Title
 Título	Title
 Pulsa Start	Press Start
 Pulsa cualquier tecla	Press Any Key
@@ -67,7 +67,7 @@ Logro desbloqueado	Achievement Unlocked
 Clasificación	Leaderboard
 Clasificaciones	Leaderboards
 Estadísticas	Statistics
-Atributos	Stats
+Atributos	Attributes
 Perfil	Profile
 Mods	Mods
 Ayuda	Help
@@ -240,8 +240,8 @@ Volumen	Volume
 Volumen general	Master Volume
 Música	Music
 Volumen de la música	Music Volume
-Música de fondo	BGM
-Volumen de la música de fondo	BGM Volume
+Música de fondo	Background Music
+Volumen de la música de fondo	Background Music Volume
 Efectos de sonido	Sound Effects
 Volumen de efectos	SFX Volume
 Voz	Voice
@@ -251,7 +251,7 @@ Volumen de diálogos	Dialogue Volume
 Ambiente	Ambient
 Silenciar	Mute
 Silenciar todo	Mute All
-Silenciar en segundo plano	Mute when unfocused
+Silenciar en segundo plano	Mute in Background
 Altavoz	Speaker
 Auriculares	Headphones
 Micrófono	Microphone
@@ -283,16 +283,16 @@ Opacidad de la ventana	Window Opacity
 Ventana de texto	Text Window
 Ventana de mensajes	Message Window
 Ocultar ventana	Hide Window
-Historial	Backlog
+Historial	History
 Registro	Log
-Retroceder	Rollback
+Retroceder	Go Back
 Avance rápido	Fast Forward
 Teclado	Keyboard
 Ratón	Mouse
-Mando	Gamepad
+Mando	Controller
 Teclado y ratón	Keyboard and Mouse
 Asignación de teclas	Key Bindings
-Configurar teclas	Key Config
+Configurar teclas	Configure Keys
 Sensibilidad del ratón	Mouse Sensitivity
 Sensibilidad	Sensitivity
 Invertir eje Y	Invert Y Axis
@@ -333,12 +333,12 @@ Hechizos	Spells
 Estado	Status
 Personaje	Character
 Personajes	Characters
-Atributos del personaje	Character Stats
+Atributos del personaje	Character Attributes
 Selección de personaje	Character Select
 Seleccionar personaje	Select Character
 Elegir personaje	Choose Character
 Información del personaje	Character Info
-Estadísticas de la partida	Run Stats
+Estadísticas de la partida	Match Stats
 Estadísticas del jugador	Player Stats
 Estadísticas del juego	Game Stats
 Grupo	Party
@@ -443,7 +443,7 @@ Mejorar	Upgrade
 Mejoras	Upgrades
 Luchar	Fight
 Batalla	Battle
-Defender	Guard
+Defender	Defend
 Huir	Flee
 Esperar	Wait
 Terminar turno	End Turn
@@ -504,7 +504,7 @@ Día	Day
 Noche	Night
 Mañana	Morning
 Tarde	Afternoon
-Atardecer	Evening
+Atardecer	Dusk
 Calendario	Calendar
 Consejos	Tips
 Consejo	Tip
@@ -515,7 +515,7 @@ Bestiario	Bestiary
 Códice	Codex
 Base de datos	Database
 Notas	Notes
-Cartas	Letters
+Cartas	Cards
 Mensajes	Messages
 Correo	Mail
 Teléfono	Phone
@@ -537,13 +537,13 @@ Disparar	Shoot
 Cuerpo a cuerpo	Melee
 Interactuar con	Interact with
 Mantén pulsado para saltar	Hold to skip
-Crear partida	Host
+Crear partida	Create Game
 Unirse	Join
 Unirse a la partida	Join Game
 Servidor	Server
 Servidores	Servers
 Lista de servidores	Server Browser
-Sala	Lobby
+Sala	Room
 Invitar	Invite
 Invitar a amigos	Invite Friends
 Amigos	Friends
@@ -580,9 +580,9 @@ Semilla	Seed
 DLC	DLC
 Gratis	Free
 Agotado	Sold Out
-¡Adquirido!	Owned!
+¡Adquirido!	Acquired!
 Noticias	News
-Comentarios	Feedback
+Comentarios	Comments
 Informar de un error	Report Bug
 Condiciones del servicio	Terms of Service
 Política de privacidad	Privacy Policy
@@ -623,7 +623,7 @@ Tasa de victorias	Win Rate
 Victorias	Wins
 Derrotas	Losses
 Enemigos derrotados	Enemies Defeated
-Total de bajas	Total Slain
+Total de bajas	Total Kills
 Estadísticas generales	Overall Stats
 Eventos encontrados	Events Encountered
 Descubierto	Discovered
@@ -632,7 +632,7 @@ Ascensiones	Ascensions
 Piso	Floor
 MSAA	MSAA
 Límite de FPS	FPS Limit
-Redimensionar ventana	Window Resizing
+Redimensionar ventana	Resize Window
 Resolución en ventana	Windowed Resolution
 Selección de pantalla	Display Selection
 Retraso de avance automático	Auto-Advance Delay
@@ -650,7 +650,7 @@ Botas	Boots
 Guantes	Gloves
 Hierba	Herb
 Bitácora	Logbook
-Objetos y equipamiento	Item & Equipment
+Objetos y equipamiento	Items & Equipment
 Monstruo	Monster
 Monstruos	Monsters
 Entorno	Environment
@@ -660,9 +660,9 @@ Supervivientes	Survivors
 Descripción	Description
 Encontrado	Found
 Ya disponible	Available Now
-Historial de partidas	Run History
+Historial de partidas	Match History
 Estadísticas del perfil	Profile Stats
 Dron	Drone
 Drones	Drones
 Modos de juego alternativos	Alternate Game Modes
-Empieza una partida en solitario.	Begin a solo run.
+Empieza una partida en solitario.	Start a solo game.

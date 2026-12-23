@@ -210,6 +210,56 @@ class Downloads(Base):
         self.assertTrue(w.downloads.selected())
         self.assertIn("Download", w.downloads.buttonText(QWizard.NextButton))
 
+    def test_finishing_after_every_download_failed_asks_first(self):
+        w = self.at_downloads()
+        self.fail = set(self.models.BY_NAME)
+        w.next()
+        self.finish(w)
+        said = []
+        self.patch(self.fr.QMessageBox, "question", lambda *a, **k: said.append(a[2]) or self.fr.QMessageBox.Yes)
+        w.accept()
+        self.assertEqual(len(said), 1)
+        self.assertIs(w.currentPage(), w.downloads)          # back where it can be tried again
+        self.assertTrue(w.isVisible())
+
+    def test_after_cancel_the_button_says_that_it_downloads(self):
+        w = self.at_downloads()
+        w.next()
+        self.pump(lambda: self.got)
+        w.back()
+        w.downloads.cancel()
+        waiting = [it for it in w.downloads.selected()]
+        self.assertEqual("Download" in w.downloads.buttonText(QWizard.NextButton), bool(waiting))
+        self.finish(w)
+
+    def test_a_second_setup_leaves_running_downloads_alone(self):
+        win = types.SimpleNamespace(tasks={}, model_rows={}, say=lambda *a: None, error=lambda *a: None)
+        w = self.at_downloads()
+        key = w.downloads.selected()[0]["key"]
+        win.tasks["model:" + key] = {"value": 10, "text": ""}
+        w.window_tasks = win
+        w.downloads.initializePage()
+        self.assertNotIn(key, [it["key"] for it in w.downloads.selected()])
+        self.assertFalse(w.downloads.row(key)["cb"].isEnabled())
+        self.assertTrue(w.downloads.coming(key))
+        for it in w.downloads.selected():
+            it["cb"].setChecked(False)
+        w.next()
+        self.assertIs(w.currentPage(), w.keys)               # (it is on its way: nothing to warn about)
+        self.assertIn("model:" + key, win.tasks)
+
+    def test_an_old_failure_is_not_said_when_nothing_is_wanted_any_more(self):
+        w = self.at_downloads()
+        self.fail = set(self.models.BY_NAME)
+        w.next()
+        self.finish(w)
+        w.back()
+        for it in w.downloads.selected():
+            it["cb"].setChecked(False)
+        self.have = {"quickmt-ja-en"}
+        w.next()
+        self.assertEqual(w.keys.status.text(), "")
+
     def test_one_button_downloads_and_all_have_one_size(self):
         from PySide6.QtWidgets import QPushButton
         w = self.at_downloads()

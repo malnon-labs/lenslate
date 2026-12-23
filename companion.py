@@ -22,6 +22,7 @@ import config as cfgmod
 import langs
 import plat
 import theme
+import i18n
 from i18n import N_, _
 from theme import set_role
 
@@ -428,9 +429,10 @@ class Panel(QMainWindow):
                                     and self.set_target(self.into.itemData(i)))
         form.addRow(_("Into"), self.into)
         qbox = QWidget()
-        ql = QHBoxLayout(qbox)
+        from gui import FlowLayout
+        ql = FlowLayout(hspacing=0, vspacing=6)      # (they wrap in a thin window: long labels in Russian)
         ql.setContentsMargins(0, 0, 0, 0)
-        ql.setSpacing(0)
+        qbox.setLayout(ql)
         self.quality_buttons = []
         for name in cfgmod.LEVEL_ORDER:
             b = QPushButton(_(cfgmod.LEVELS[name]["label"]))
@@ -441,7 +443,6 @@ class Panel(QMainWindow):
             ql.addWidget(b)
             self.quality_buttons.append(b)
         theme.segment_row(self.quality_buttons)
-        ql.addStretch(1)
         form.addRow(_("Quality"), qbox)
         self.quality_note = QLabel()
         self.quality_note.setWordWrap(True)
@@ -827,8 +828,8 @@ class Panel(QMainWindow):
             except Exception:  # noqa: BLE001 - the banner is a hint; a check that fails must not stop the page
                 got = []
             self._missing = (time.monotonic(), got)
-        self.download_text.setText(_("Your settings need a download: %s.") % ", ".join(
-            "%s (%.1f GB)" % (_(t), gb) for t, gb in got))
+        self.download_text.setText(_("Your settings need a download: %s.") % i18n.listed(
+            _("%s (%.1f GB)") % (_(t), gb) for t, gb in got))
         theme.shown(self.download_banner, bool(got))
 
     def line_rows(self):
@@ -921,7 +922,7 @@ class Panel(QMainWindow):
     def _lang_words(self):
         target = cfgmod.get("translator.language")
         src = [langs.ALL_SOURCES[c] for c in cfgmod.get("translator.sources").split(",") if c in langs.ALL_SOURCES]
-        return _("%s → %s") % (", ".join(_(s) for s in src), _(target))
+        return _("%s → %s") % (i18n.listed(_(s) for s in src), _(target))
 
     def _fill_lang_menu(self, m=None):
         m = m or self.lang_menu

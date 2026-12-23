@@ -30,7 +30,7 @@ Extras	Extras
 Galeria	Gallery
 Galeria de CGs	CG Gallery
 Sala de música	Music Room
-Repetir cena	Scene Replay
+Repetir cena	Replay Scene
 Repetir	Replay
 Créditos	Credits
 Sair	Exit
@@ -40,7 +40,7 @@ Menu principal	Main Menu
 Voltar ao menu principal	Return to Main Menu
 Voltar à tela de título	Return to Title
 Tela de título	Title Screen
-Ir para o título	To Title
+Ir para o título	Go to Title
 Título	Title
 Pressione Start	Press Start
 Pressione qualquer tecla	Press Any Key
@@ -67,7 +67,7 @@ Conquista desbloqueada	Achievement Unlocked
 Classificação	Leaderboard
 Classificações	Leaderboards
 Estatísticas	Statistics
-Atributos	Stats
+Atributos	Attributes
 Perfil	Profile
 Mods	Mods
 Ajuda	Help
@@ -241,8 +241,8 @@ Volume	Volume
 Volume geral	Master Volume
 Música	Music
 Volume da música	Music Volume
-Música de fundo	BGM
-Volume da música de fundo	BGM Volume
+Música de fundo	Background Music
+Volume da música de fundo	Background Music Volume
 Efeitos sonoros	Sound Effects
 Volume dos efeitos	SFX Volume
 Voz	Voice
@@ -252,7 +252,7 @@ Volume dos diálogos	Dialogue Volume
 Ambiente	Ambient
 Mudo	Mute
 Silenciar tudo	Mute All
-Silenciar em segundo plano	Mute when unfocused
+Silenciar em segundo plano	Mute in Background
 Alto-falante	Speaker
 Fones de ouvido	Headphones
 Microfone	Microphone
@@ -284,15 +284,15 @@ Opacidade da janela	Window Opacity
 Janela de texto	Text Window
 Janela de mensagens	Message Window
 Ocultar janela	Hide Window
-Histórico	Backlog
+Histórico	History
 Registro	Log
-Avançar	Fast Forward
+Avançar	Next
 Teclado	Keyboard
 Mouse	Mouse
-Controle	Gamepad
+Controle	Controller
 Teclado e mouse	Keyboard and Mouse
-Atalhos de teclado	Key Bindings
-Configurar teclas	Key Config
+Atalhos de teclado	Keyboard Shortcuts
+Configurar teclas	Configure Keys
 Sensibilidade do mouse	Mouse Sensitivity
 Sensibilidade	Sensitivity
 Inverter eixo Y	Invert Y Axis
@@ -332,12 +332,12 @@ Feitiços	Spells
 Status	Status
 Personagem	Character
 Personagens	Characters
-Atributos do personagem	Character Stats
+Atributos do personagem	Character Attributes
 Seleção de personagem	Character Select
 Selecionar personagem	Select Character
 Escolher personagem	Choose Character
 Informações do personagem	Character Info
-Estatísticas da partida	Run Stats
+Estatísticas da partida	Match Stats
 Estatísticas do jogador	Player Stats
 Estatísticas do jogo	Game Stats
 Grupo	Party
@@ -365,7 +365,7 @@ Materiais	Materials
 Loja	Shop
 Comprar	Buy
 Vender	Sell
-Trocar	Trade
+Trocar	Swap
 Preço	Price
 Ouro	Gold
 Dinheiro	Money
@@ -442,7 +442,7 @@ Melhorar	Upgrade
 Melhorias	Upgrades
 Lutar	Fight
 Batalha	Battle
-Defender	Guard
+Defender	Defend
 Fugir	Flee
 Esperar	Wait
 Encerrar turno	End Turn
@@ -510,7 +510,7 @@ Bestiário	Bestiary
 Códice	Codex
 Banco de dados	Database
 Notas	Notes
-Cartas	Letters
+Cartas	Cards
 Mensagens	Messages
 Correio	Mail
 Celular	Phone
@@ -522,7 +522,7 @@ Dar	Give
 Ir	Go
 Mover	Move
 Agachar	Crouch
-Correr	Sprint
+Correr	Run
 Andar	Walk
 Esquivar	Dodge
 Bloquear	Block
@@ -534,12 +534,12 @@ Interagir com	Interact with
 Segure para pular	Hold to skip
 Hospedar	Host
 Hospedar jogo	Host Game
-Entrar	Join
+Entrar	Enter
 Entrar no jogo	Join Game
 Servidor	Server
 Servidores	Servers
 Lista de servidores	Server Browser
-Sala	Lobby
+Sala	Room
 Convidar	Invite
 Convidar amigos	Invite Friends
 Amigos	Friends
@@ -578,7 +578,7 @@ DLC	DLC
 Grátis	Free
 Esgotado	Sold Out
 Fora de estoque	Out of stock
-Adquirido!	Owned!
+Adquirido!	Acquired!
 Notícias	News
 Feedback	Feedback
 Relatar erro	Report Bug
@@ -620,7 +620,7 @@ Taxa de vitórias	Win Rate
 Vitórias	Wins
 Derrotas	Losses
 Inimigos derrotados	Enemies Defeated
-Total de abates	Total Slain
+Total de abates	Total Kills
 Estatísticas gerais	Overall Stats
 Eventos encontrados	Events Encountered
 Descoberto	Discovered
@@ -628,7 +628,7 @@ Ascensão	Ascension
 Ascensões	Ascensions
 MSAA	MSAA
 Limite de FPS	FPS Limit
-Redimensionar janela	Window Resizing
+Redimensionar janela	Resize Window
 Resolução em janela	Windowed Resolution
 Seleção de tela	Display Selection
 Atraso do avanço automático	Auto-Advance Delay
@@ -644,7 +644,7 @@ Anel	Ring
 Botas	Boots
 Luvas	Gloves
 Erva	Herb
-Itens e equipamentos	Item & Equipment
+Itens e equipamentos	Items & Equipment
 Monstro	Monster
 Monstros	Monsters
 Ambientes	Environments
@@ -653,9 +653,9 @@ Sobreviventes	Survivors
 Descrição	Description
 Encontrado	Found
 Já disponível	Available Now
-Histórico de partidas	Run History
+Histórico de partidas	Match History
 Estatísticas do perfil	Profile Stats
 Drone	Drone
 Drones	Drones
 Modos de jogo alternativos	Alternate Game Modes
-Comece uma partida solo.	Begin a solo run.
+Comece uma partida solo.	Start a solo game.
