@@ -433,7 +433,7 @@ class Panel(QMainWindow):
         area.setWidgetResizable(True)
         area.setFrameShape(QFrame.NoFrame)
         area.setWidget(page)
-        return area
+        return theme.guard_wheel(area)      # (scrolling over Into changed the language)
 
     # ------------------------------------------------------------------------------------------------ pages
     def _pages(self):
@@ -682,7 +682,7 @@ class Panel(QMainWindow):
             try:
                 st = json.loads(r)
             except ValueError:
-                st = {}
+                return             # the answer is late (lenslate is busy) or cut short: keep what is shown
         self.status = st
         picked = bool(st and st.get("region"))
         if st is not None:
@@ -736,7 +736,7 @@ class Panel(QMainWindow):
         if time.monotonic() - when > 10 or not when:
             import hwcheck
             try:
-                got = hwcheck.missing_downloads("current")
+                got = hwcheck.missing_downloads("current", by_hand=True)
             except Exception:  # noqa: BLE001 - the banner is a hint; a check that fails must not stop the page
                 got = []
             self._missing = (time.monotonic(), got)

@@ -95,6 +95,7 @@ def _open():
             ("XChangeProperty", c_int, [c_void_p, c_ulong, c_ulong, c_ulong, c_int, c_int, c_void_p, c_int]),
             ("XRaiseWindow", c_int, [c_void_p, c_ulong]),
             ("XSetInputFocus", c_int, [c_void_p, c_ulong, c_int, c_ulong]),
+            ("XGetInputFocus", c_int, [c_void_p, POINTER(c_ulong), POINTER(c_int)]),
             ("XQueryTree", c_int, [c_void_p, c_ulong, POINTER(c_ulong), POINTER(c_ulong), POINTER(c_void_p),
                                    POINTER(c_uint)]),
             ("XGetWindowAttributes", c_int, [c_void_p, c_ulong, POINTER(_XWindowAttributes)])):
@@ -271,6 +272,17 @@ def raise_window(wid):
         if _open():
             _X.XRaiseWindow(_DPY, wid)
             _ok()
+
+
+def input_focus():
+    """Id of the window that has the keyboard (also one the window manager leaves alone: active_window() never names
+    those), or None."""
+    with _LOCK:
+        if not _open():
+            return None
+        wid, revert = c_ulong(), c_int()
+        _X.XGetInputFocus(_DPY, byref(wid), byref(revert))
+        return int(wid.value) if _ok() and wid.value > 1 else None       # 0 = nobody, 1 = whoever is under the pointer
 
 
 def focus_window(wid):

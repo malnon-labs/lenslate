@@ -9,6 +9,7 @@ from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel,
                                QMessageBox, QProgressBar, QPushButton, QRadioButton, QVBoxLayout, QWizard, QWizardPage)
 
+import html
 import os
 import captureinfo
 import config as cfgmod
@@ -315,7 +316,8 @@ class LanguagesPage(QWizardPage):
             base = sorted((models.BY_NAME[m] for m in hwcheck.language_models(src, tgt) if m),
                           key=lambda m: m.can.startswith("English"))   # route order: X -> English -> target
             name, why = hwcheck.pick_llm(src, tgt)
-            llm = models.BY_NAME[self.wiz.llm_for(src, tgt)]
+            mine = self.wiz.llm_for(src, tgt)
+            llm = models.find(mine)        # None: a model file of the user's own
             lines = []
             if base:
                 lines.append(_("<b>Always installed</b> (processor, %.1f GB): %s") % (
@@ -323,10 +325,14 @@ class LanguagesPage(QWizardPage):
             else:
                 lines.append(_("<b>No processor translator</b> is needed for these languages: only the language "
                              "model below or an online service."))
-            lines.append(_("<b>Language model</b> (%.1f GB download, %.1f GB of graphics-card memory; only with a "
-                         "preset that uses the graphics card): %s%s") % (llm.size_gb, llm.vram_gb or 0, _(llm.title),
-                                                                         " - %s" % _(why) if llm.name == name else _(" (your own choice)")))
-            if llm.name.startswith("plamo"):
+            if llm is None:
+                lines.append(_("<b>Language model</b>: %s") % (html.escape(os.path.basename(mine)) + _(" (your own choice)")))
+            else:
+                lines.append(_("<b>Language model</b> (%.1f GB download, %.1f GB of graphics-card memory; only with a "
+                               "preset that uses the graphics card): %s%s") % (
+                    llm.size_gb, llm.vram_gb or 0, _(llm.title),
+                    " - %s" % _(why) if llm.name == name else _(" (your own choice)")))
+            if llm is not None and llm.name.startswith("plamo"):
                 lines.append(_("<span style='%s'>PLaMo's licence allows personal and non-commercial use only.</span>")
                              % _c("text_muted"))
             self.plan.setText("<br>".join(lines))
@@ -422,9 +428,12 @@ class PresetPage(QWizardPage):
         p = cfgmod.PRESETS[name]
         uses = ""
         if cfgmod.values_of(name).get("translator.kind") == "llm":
-            m = models.BY_NAME[self.wiz.llm()]
-            uses = _("<br>Language model for your languages: <b>%s</b> (%.1f GB of graphics-card memory).") % (
-                _(m.title), m.vram_gb or 0)
+            m = models.find(self.wiz.llm())
+            if m is None:                  # a model file of the user's own: its size on the card is not known
+                uses = _("<br>Language model for your languages: <b>%s</b>.") % html.escape(os.path.basename(self.wiz.llm()))
+            else:
+                uses = _("<br>Language model for your languages: <b>%s</b> (%.1f GB of graphics-card memory).") % (
+                    _(m.title), m.vram_gb or 0)
         self.trade.setText(_("<b>%s</b>: %s<br>Trade-off: %s%s") % (_(p["label"]), _(p["summary"]), _(p["tradeoff"]),
                                                                     uses))
         self.problems = hwcheck.check(name, self.wiz.info, self.wiz.sources(), self.wiz.target(), llm=self.wiz.llm())

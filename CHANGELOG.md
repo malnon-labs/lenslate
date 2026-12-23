@@ -8,6 +8,13 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 - A privacy notice on the first page of the setup and in Help > About lenslate: lenslate can see anything private in
   the area you choose, everything stays on the PC unless you turn on an online translator, and where to delete saved
   translations.
+- Fixed, from a review of the one-window branch:
+  - *Run setup again* works with a language model file of your own.
+  - A late answer from a busy lenslate no longer empties the Play page; scrolling over *Into* no longer changes the language.
+  - Changing to Portuguese replaces PLaMo, which has no Portuguese (Undo puts it back).
+  - A corrected translation stays when an earlier screen comes back, and *Fix* pressed again starts from the correction.
+  - X11: the game gets the keyboard back after a fix is typed. The bar on the cards is never in a picture of the whole screen.
+  - The banner on the Play page no longer asks for a download that the text reader does by itself.
 - One window (design B, docs/SPEC.md and docs/adr/0002, being built step by step):
   - The settings and the tools are pages of the main window: Play, Pictures, Games, Saved, Downloads, and Settings
     at the bottom of a sidebar.

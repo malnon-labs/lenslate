@@ -683,7 +683,7 @@ def option_blocks():
     return out
 
 
-STEP_KEYS = ("translator.sources", "translator.language", "ocr.reading", "ocr.gpu", "translator.kind")
+STEP_KEYS = ("translator.sources", "translator.language", "ocr.reading", "ocr.gpu", "translator.kind", "translator.llm_model")
 
 
 def steps_snapshot():
@@ -708,6 +708,16 @@ def enforce_steps():
             break     # a broken config.toml: the settings window must still open
         changed.append("%s → %s: %s" % (_(labels[key].get(val, val)), _(labels[key].get(new, new)),
                                          why.rstrip(".。")))     # (the message around it ends the sentence)
+    old = cfgmod.get("translator.llm_model")
+    if cfgmod.get("translator.kind") == "llm" and old.startswith("plamo") and \
+            langs.target_code(cfgmod.get("translator.language")) == "pt":
+        import models
+        try:
+            cfgmod.set("translator.llm_model", "gemma-4-e2b")
+        except cfgmod.ConfigError:
+            return changed
+        changed.append("%s → %s: %s" % (_(models.BY_NAME[old].title) if old in models.BY_NAME else old,
+                                         _(models.BY_NAME["gemma-4-e2b"].title), _("PLaMo does not translate into Portuguese")))
     return changed
 
 

@@ -2518,6 +2518,7 @@ class Daemon(QObject):
     whole = False          # the area is a whole window, picked with a click
     bar_pointer_got = Signal(object)    # the pointer, asked off the GUI thread for the bar on the cards
 
+    _shooting = False       # a picture of the whole screen is being taken: no cards, no bar
     _parked = False         # the cards are put away while another window covers the area
     _told_focus = False     # said once per area that the game window must be focused
 
@@ -2795,9 +2796,10 @@ class Daemon(QObject):
                 self.cache.correct(orig, tr)
             except (ValueError, KeyError, TypeError, AttributeError) as e:
                 return "error: %s" % e
-            for c in self.raw_cards:
-                if c.get("orig") == orig:
-                    c["tr"] = tr
+            for cards in [self.raw_cards] + [cs for _g, cs in self.history]:   # (an earlier picture can come back)
+                for c in cards:
+                    if c.get("orig") == orig:
+                        c["tr"] = tr
             self.show_cards(self.raw_cards)
             return "fixed"
         if cmd == "speak" or cmd.startswith("speak "):   # read the cards aloud with a voice already on the PC
@@ -3259,7 +3261,7 @@ class Daemon(QObject):
                 # was only in the docs and the settings window (first-run review, 2026-11-20)
                 self._told_focus = True
                 QTimer.singleShot(1200, lambda: self.badge(CLICK_HINT(), 6000))
-            self.overlay.set("showCards", False)
+            self.cards_away()
             QTimer.singleShot(160, lambda: self._start_worker(force, None, gen))
 
     def follow(self, cur):
@@ -3294,6 +3296,7 @@ class Daemon(QObject):
         if self.worker is not None or self.region.isEmpty():
             return
         if gen != self.gen or self.selecting:   # cleared / new region / picker opened during the 160 ms wait
+            self._shooting = False
             if not self.selecting:
                 self.overlay.set("showCards", True)
             return
@@ -3302,7 +3305,7 @@ class Daemon(QObject):
                             self.text_scale, self.junk, self.mem, self.ocr_ultra)
         else:
             w = Pipeline(self.screen.geometry(), self.region, self.last_sig, force, win)
-        w.hide_cards.connect(lambda: self.overlay.set("showCards", False))
+        w.hide_cards.connect(self.cards_away)
         w.captured.connect(self.on_captured)
         w.partial.connect(lambda c, g=gen: self.on_partial(c, g))
         w.done.connect(lambda c, sig, g=gen: self.on_done(c, sig, g))
@@ -3311,8 +3314,16 @@ class Daemon(QObject):
         self.worker = w
         w.start()
 
+    def cards_away(self):
+        """Nothing of lenslate's own may be in a picture of the whole screen: the cards and the bar on them go until
+        it is taken (on_captured)."""
+        self._shooting = True
+        self.overlay.set("showCards", False)
+        self.bar_hide()
+
     def on_captured(self):
         dbg("captured")
+        self._shooting = False
         if not self.selecting:
             self.overlay.set("showCards", True)
 
@@ -3460,7 +3471,8 @@ class Daemon(QObject):
             self.bar.root.requestActivate()
         elif X11 and getattr(self, "_bar_focus_before", None):
             # the game gets the keyboard back, unless another window took it meanwhile (alt-tab hides the bar)
-            if xb.active_window() == int(self.bar.root.winId()):
+            # (the bar is a window the window manager leaves alone: only the keyboard focus itself names it)
+            if getattr(xb, "input_focus", xb.active_window)() == int(self.bar.root.winId()):
                 xb.focus_window(self._bar_focus_before)
             self._bar_focus_before = None
         QTimer.singleShot(0, self._bar_fit)
@@ -3497,7 +3509,7 @@ class Daemon(QObject):
             return
         # only the cards that are drawn: none while they are put away or an area is being picked, and none under
         # another window in front of the game
-        drawn = [] if (self._parked or getattr(self, "selecting", False)) else uncovered(self.cards, self.cover)
+        drawn = [] if (self._parked or getattr(self, "_shooting", False) or getattr(self, "selecting", False)) else uncovered(self.cards, self.cover)
         bar = (self.bar.root.property("barRect").toAlignedRect() if self.bar is not None and self.bar_card is not None
                else QRect())
         r = self.bar_follow.step(p - self.screen.geometry().topLeft(), drawn, bar)
@@ -3580,6 +3592,8 @@ class Daemon(QObject):
         r = self.handle("fix " + json.dumps({"orig": raw["orig"], "tr": text}, ensure_ascii=False))
         if r.startswith("error"):
             self.badge(r, 4000)
+        else:
+            self.bar.root.setProperty("tr", text)      # Fix again starts from the correction
 
     def follow_pointer(self):
         """[overlay] show = pointer: only the card under the mouse pointer is up."""
@@ -3722,6 +3736,7 @@ class Daemon(QObject):
 
     def on_finished(self):
         self.worker = None
+        self._shooting = False      # (also when the picture could not be taken)
         self.reload_config()   # settings changed during the refresh (they waited for it)
         nxt, self.pending = self.pending, None
         if nxt is not None:

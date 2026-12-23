@@ -25,6 +25,10 @@ class X11Helper(unittest.TestCase):
             g = x11.geometry(wid)
             self.assertTrue(g is None or (g[2] > 0 and g[3] > 0))
 
+    def test_input_focus_is_an_id_or_none(self):
+        wid = x11.input_focus()
+        self.assertTrue(wid is None or (isinstance(wid, int) and wid > 1))
+
 
 if __name__ == "__main__":
     unittest.main()

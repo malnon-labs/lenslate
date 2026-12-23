@@ -249,8 +249,9 @@ def extra_careful_models_present():
     return bool(glob.glob(os.path.join(base, "PP-OCRv6_det_medium.onnx")))
 
 
-def missing_downloads(name, sources=None, target=None, llm=None):
-    """[(label, GB)] still to download for this preset."""
+def missing_downloads(name, sources=None, target=None, llm=None, by_hand=False):
+    """[(label, GB)] still to download for this preset. by_hand: only what the user downloads (the Downloads page),
+    without what the reader fetches itself on first use."""
     import models
     import ocrgpu
     need = preset_needs(name, sources, target, llm)
@@ -258,7 +259,7 @@ def missing_downloads(name, sources=None, target=None, llm=None):
            if not models.BY_NAME[m].installed()]
     if need["ocr_gpu"] and not ocrgpu.installed():
         out.append(("Reading on the graphics card (CUDA runtime)", OCR_GPU_DL_GB))
-    if cfgmod.values_of(name).get("ocr.reading") == "accurate" and not extra_careful_models_present():
+    if cfgmod.values_of(name).get("ocr.reading") == "accurate" and not by_hand and not extra_careful_models_present():
         out.append((N_("Extra careful reading models"), EXTRA_CAREFUL_DL_GB))
     return out
 
