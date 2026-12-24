@@ -1,0 +1,2 @@
+{ draw(); choose(cur.id); setSize('side'); ro.observe(frame);
+  pals.innerHTML = [...D].sort((a, b) => !!b.best - !!a.best).map(d => `<div><b>${d.name}</b>${[d.l, d.d].map((c, i) => `<span role="img" aria-label="${i ? 'Dark' : 'Light'}: background ${c[0]}, panel ${c[1]}, line ${c[4]}, quiet text ${c[3]}, text ${c[2]}, accent ${c[6]}">${[0,1,4,3,2,6].map(k => `<i style="background:${c[k]}" title="${c[k]}"></i>`).join('')}</span>`).join('')}</div>`).join(''); }
