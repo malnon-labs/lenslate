@@ -47,8 +47,9 @@ B was written from a feature list alone. Where it guessed, the real behaviour st
      - boxes hidden: "Paused: boxes hidden" with Show boxes;
      - a needed download missing: a banner with a Download button.
    - **Wide (≥ 900 px):** two columns, with Lines on the right.
-4. **Compact mode:** View > Compact (Ctrl+Shift+M). Only the status line and one row: Translate now, Auto, Boxes, ⤢
-   (back). About 360 × 110 px.
+4. **Compact mode:** View > Compact (Ctrl+Shift+M). Only the newest line (the status when there is none, or while
+   paused) and one row: Translate now, Auto, Boxes, ⤢ (back). About 360 × 110 px; at 300 × 60 px the line, Translate now
+   and ⤢. Nothing in it is cut in any window language.
 5. **One vocabulary** (B section 2), in every window text, menu, tray entry, message and translation.
 
    | Old | New |

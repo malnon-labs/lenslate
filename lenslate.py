@@ -2698,6 +2698,7 @@ class Daemon(QObject):
         self.last_sig = None
         self.cards = []
         self.raw_cards = []
+        self.lines_since = 0.0    # when the lines were last dropped on purpose (status: the strip then forgets its line)
         self.line_flags = {}      # original line -> {"hidden", "original"}: one box changed from the Play page
         self.held_report = None   # the lines, picture and translator a report is being written about (report_cmd)
         # card background opacity: config.toml [overlay] opacity, or `lenslate opacity X`
@@ -2907,7 +2908,7 @@ class Daemon(QObject):
                                "translator": self.cache.label(), "busy": self.worker is not None,
                                "capture": CAPTURE, "shared": (None if not PORTAL or Shared.stream is None else
                                                               "window" if Shared.is_window() else "screen"),
-                               "stale": code_changed_since(STARTED)})
+                               "lines_since": self.lines_since, "stale": code_changed_since(STARTED)})
         if cmd == "copy" or cmd.startswith("copy "):   # the translations on screen to the clipboard
             import cardtext
             which = cmd[4:].strip() or "translation"
@@ -3053,6 +3054,7 @@ class Daemon(QObject):
         self.pending = None
         self.cancel_worker()
         self.cards, self.raw_cards = [], []
+        self.lines_since = time.time()
         self.history = []
         self.last_sig = None      # the same picture shared again is read again
         self.overlay.set("cards", [])
@@ -3285,7 +3287,8 @@ class Daemon(QObject):
         self._parked = False
         self.hidden = False
         self.patch = None
-        self.cards = []
+        self.cards, self.raw_cards = [], []
+        self.lines_since = time.time()
         self.cover = []
         self.overlay.set("cards", [])
         self.overlay.set("regionX", rect.x()); self.overlay.set("regionY", rect.y())
@@ -3928,6 +3931,7 @@ class Daemon(QObject):
                 notify(note)
             self.overlay.set("family", card_family(lang))
             self.cards, self.raw_cards = [], []   # cards in the old language would stay up otherwise
+            self.lines_since = time.time()
             self.history = []
             self.overlay.set("cards", [])
             threading.Thread(target=self.cache.warm, daemon=True).start()

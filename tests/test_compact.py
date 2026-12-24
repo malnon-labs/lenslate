@@ -1,7 +1,9 @@
-"""Compact mode (docs/SPEC.md chunk 4): View > Compact (Ctrl+Shift+M) leaves only the status line and one row:
-Translate now, Auto, Boxes, ⤢ (back). About 360 × 110 px; back restores the window as it was."""
+"""Compact mode (docs/SPEC.md chunk 4): View > Compact (Ctrl+Shift+M) leaves only the newest line (or the status, when
+there is none) and one row: Translate now, Auto, Boxes, ⤢ (back). About 360 × 110 px, down to 300 × 60; back restores
+the window as it was."""
 import json
 import unittest
+import unittest.mock
 
 from tests import ROOT  # noqa: F401 - sets up the scratch folders first
 from PySide6.QtCore import QSize
@@ -14,13 +16,13 @@ RUNNING = {"auto": True, "hidden": False, "region": [10, 20, 800, 200], "screen"
 
 class FakeOverlay:
     def __init__(self, status=None):
-        self.status, self.sent = status, []
+        self.status, self.sent, self.lines = status, [], []
 
     def send(self, cmd, timeout=0):
         self.sent.append(cmd)
         if self.status is None:
             return None
-        return json.dumps(self.status) if cmd == "status" else "[]" if cmd == "lines" else "ok"
+        return json.dumps(self.status if cmd == "status" else self.lines) if cmd in ("status", "lines") else "ok"
 
 
 class Compact(unittest.TestCase):
@@ -172,6 +174,130 @@ class Compact(unittest.TestCase):
         self.settle()
         p.remember()
         self.assertEqual(QSettings("lenslate", "gui").value("panel_size"), before)
+
+    def strip(self, *screens, size=(360, 110)):
+        """The strip after these screens of (original, translation) lines, one look each."""
+        o = FakeOverlay(RUNNING)
+        p = self.make(o)
+        p.set_compact(True)
+        p.resize(*size)
+        for lines in screens:
+            o.lines = [{"orig": a, "tr": b} for a, b in lines]
+            p.refresh()
+        self.settle()
+        return o, p
+
+    def test_the_strip_shows_the_newest_line_with_its_original(self):
+        _o, p = self.strip([("古い行です。", "An old line.")], [("ミカ", "Mika"), ("もう帰らないと。", "We should go back now.")])
+        self.assertEqual(p.compact_state.text(), "We should go back now.")       # (the sentence, not the name)
+        self.assertEqual(p.compact_state.under, "もう帰らないと。")
+        self.assertIn("Translating", p.compact_state.toolTip())                  # the state is still to be found
+
+    def test_a_line_that_leaves_the_screen_can_still_be_read(self):
+        _o, p = self.strip([("もう帰らないと。", "We should go back now.")], [])
+        self.assertEqual(p.compact_state.text(), "We should go back now.")
+
+    def test_a_line_read_better_or_corrected_changes_in_place(self):
+        _o, p = self.strip([("もう帰ら", "Already")], [("もう帰らないと。", "We should go back now.")],
+                           [("もう帰らないと。", "Time to go home.")])
+        self.assertEqual(p.compact_state.text(), "Time to go home.")
+
+    def test_a_menu_entry_that_changes_does_not_hide_that_the_sentence_is_the_newest(self):
+        _o, p = self.strip([("もう帰らないと。", "We should go back now."), ("所持金１００", "Money 100")],
+                           [("もう帰らないと。", "We should go back now."), ("所持金１０５", "Money 105")])
+        self.assertEqual(p.compact_state.text(), "We should go back now.")
+
+    def test_paused_or_without_an_area_the_strip_says_so(self):
+        o, p = self.strip([("もう帰らないと。", "We should go back now.")])
+        o.status = dict(RUNNING, hidden=True)
+        p.refresh()
+        self.assertIn("Paused", p.compact_state.text())
+        self.assertEqual(p.compact_state.under, "")
+        o.status = None
+        p.refresh()
+        self.assertIn("Not running", p.compact_state.text())
+        self.assertEqual(p.compact_now.accessibleName(), "Choose area")           # what it does now
+        o.status, o.lines = RUNNING, []
+        p.refresh()
+        self.assertIn("Translating", p.compact_state.text())                      # (not a line of the area before)
+        self.assertEqual(p.compact_now.accessibleName(), "Translate now")
+
+    def test_a_message_gives_the_line_back(self):
+        _o, p = self.strip([("もう帰らないと。", "We should go back now.")])
+        p.say("Copied to the clipboard.")
+        self.assertIn("Copied to the clipboard.", p.compact_state.text())
+        p._message_done()
+        self.assertEqual(p.compact_state.text(), "We should go back now.")
+
+    def test_nothing_in_the_strip_is_cut_in_any_language(self):
+        """At 300 × 60 "Translate now" was cut to "anslate no"."""
+        import i18n
+        self.addCleanup(i18n.set_language, "en")
+        for lang in ("en", "pt", "zh", "ja", "ko", "ru"):
+            i18n.set_language(lang)
+            _o, p = self.strip([("もう帰らないと。", "We should go back now.")])
+            for size in ((300, 60), (300, 110), (360, 110), (420, 130), (800, 60)):
+                p.resize(*size)
+                self.settle()
+                self.assertEqual((p.width(), p.height()), size, lang)             # nothing forces it bigger
+                parts = [w for w in (p.compact_state, p.compact_now, p.compact_auto, p.compact_boxes, p.compact_back)
+                         if w.isVisible()]
+                self.assertIn(p.compact_now, parts)
+                self.assertIn(p.compact_back, parts)
+                self.assertEqual(p.compact_auto in parts, size != (300, 60), (lang, size))
+                for w in parts:
+                    self.assertGreaterEqual(w.width(), w.minimumSizeHint().width(), (lang, size, w))
+                    self.assertGreaterEqual(w.height(), w.minimumSizeHint().height(), (lang, size, w))
+                    self.assertTrue(p.compact_bar.rect().contains(w.geometry()), (lang, size, w))
+                for i, a in enumerate(parts):
+                    for b in parts[i + 1:]:
+                        self.assertFalse(a.geometry().intersects(b.geometry()), (lang, size, a, b))
+                self.assertGreater(p.compact_state.width(), 150, (lang, size))
+
+    def newest(self, *looks):
+        """The line the strip would show after these looks at the originals on screen."""
+        from strip import Newest
+        n = Newest()
+        for on in looks:
+            n.show([{"orig": o, "tr": o} for o in on])
+        return n.line["orig"]
+
+    SAID = "もう帰らないと。"
+
+    def test_a_sentence_that_starts_with_the_name_shown_before_is_new(self):
+        self.assertEqual(self.newest(["ミカ", self.SAID], ["ミカは走り出した。"]), "ミカは走り出した。")
+        self.assertEqual(self.newest([self.SAID, "はい"], ["はいってもいいですか"]), "はいってもいいですか")
+
+    def test_a_sentence_typed_out_letter_by_letter_wins_over_the_name(self):
+        self.assertEqual(self.newest(["ミカ", "も"], ["ミカ", "もう帰"], ["ミカ", self.SAID]), self.SAID)
+
+    def test_a_menu_entry_missed_for_a_look_is_not_new_when_it_comes_back(self):
+        self.assertEqual(self.newest([self.SAID, "所持金"], [self.SAID], [self.SAID, "所持金"]), self.SAID)
+        self.assertEqual(self.newest(["所持金"], ["所持金", self.SAID], [self.SAID], ["所持金"]), self.SAID)
+
+    def test_what_stays_on_screen_does_not_replace_a_sentence_that_left(self):
+        self.assertEqual(self.newest(["ミカ", self.SAID], ["ミカ"]), self.SAID)
+        self.assertEqual(self.newest(["所持金"], ["所持金", self.SAID], *[["所持金"]] * 20), self.SAID)
+
+    def test_a_line_said_again_later_is_new(self):
+        self.assertEqual(self.newest(["はい"], *[[self.SAID]] * 8, ["はい"]), "はい")
+
+    def test_another_area_or_language_takes_the_old_line_away(self):
+        o, p = self.strip([("もう帰らないと。", "We should go back now.")])
+        o.status, o.lines = dict(RUNNING, lines_since=5.5), []
+        p.refresh()
+        self.assertIn("Translating", p.compact_state.text())
+
+    def test_a_line_corrected_twice_shows_the_last_wording(self):
+        o, p = self.strip([("もう帰らないと。", "We should go back now.")])
+        o.lines = [dict(o.lines[0], tr="Time to go.", mine=True)]
+        p.refresh()
+        with unittest.mock.patch.object(p, "send", lambda cmd, t=0: "fixed" if cmd.startswith("fix ") else o.send(cmd)):
+            p.fix_line("もう帰らないと。", "Home, now.")
+        p._message_done()
+        o.lines = [dict(o.lines[0], tr="Home, now.")]
+        p.refresh()
+        self.assertEqual(p.compact_state.text(), "Home, now.")
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ only Pick starts it.
 """
 import json
 
-from PySide6.QtCore import QPoint, QSize, Qt, QTimer
+from PySide6.QtCore import QEvent, QPoint, QSize, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QGuiApplication, QIcon, QKeySequence
 from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QComboBox, QDialog, QCheckBox, QDialogButtonBox, QFormLayout,
                                QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow,
@@ -23,6 +23,7 @@ import plat
 import theme
 import i18n
 from i18n import N_, _
+from strip import Newest, StripText, Switch, icon
 from theme import set_role
 
 POLL_MS = 1500
@@ -31,6 +32,7 @@ NARROW = 600                 # below: icon tabs and a ☰ menu instead of the si
 
 # the pages of the one window (docs/SPEC.md chunk 1): name, icon names in the icon theme, emoji when there is none
 STRIP = QSize(360, 110)     # compact mode's size
+LOW_STRIP = 92              # lower than this it is one row: the line, Translate now, the way back
 PAGES = ((N_("Play"), ("media-playback-start",), "▶"),
          (N_("Pictures"), ("folder-pictures", "image-x-generic"), "🖼"),
          (N_("Games"), ("input-gaming", "applications-games"), "🎮"),
@@ -611,38 +613,75 @@ class Panel(QMainWindow):
         self.show_page("Play")
 
     def _compact_bar(self):
-        """Compact mode: the status line, then Translate now, Auto, Boxes and ⤢ (back to the whole window)."""
+        """Compact mode: the newest line, then Translate now, Auto, Boxes and ⤢ (back to the whole window)."""
         bar = QWidget()
-        v = QVBoxLayout(bar)
-        v.setContentsMargins(8, 6, 8, 6)
-        v.setSpacing(6)
-        self.compact_state = QLabel()
-        self.compact_state.setWordWrap(True)
-        v.addWidget(self.compact_state)
+        self.strip_lay = QBoxLayout(QBoxLayout.TopToBottom, bar)
+        self.strip_lay.setContentsMargins(10, 7, 8, 7)
+        self.strip_lay.setSpacing(6)
+        self.newest, self._lines_since = Newest(), None
+        self.compact_state = StripText()
+        self.strip_lay.addWidget(self.compact_state, 1)
         row = QHBoxLayout()
-        row.setSpacing(4)
-        self.compact_now = set_role(QPushButton(_("Translate now")), "primary")
+        row.setSpacing(8)
+        self.compact_now = set_role(QPushButton(), "primary")
         self.compact_now.clicked.connect(lambda: self._cmd("now") if self.status and self.status.get("region")
                                          else self.pick_area())
-        self.compact_auto = QPushButton(_("Auto"))
-        self.compact_boxes = QPushButton(_("Boxes"))
+        self.compact_auto, self.compact_boxes = Switch(_("Auto")), Switch(_("Boxes"))
         for b, cmd in ((self.compact_auto, "auto"), (self.compact_boxes, "toggle")):
-            b.setCheckable(True)
-            theme.segment_row([b])
             b.clicked.connect(lambda _c=False, cmd=cmd: self._cmd(cmd))
-        self.compact_back = QToolButton()
-        self.compact_back.setText("⤢")
-        self.compact_back.setIcon(_icon(("view-restore", "window-restore", "view-fullscreen"), "⤢"))
-        self.compact_back.setIconSize(QSize(18, 18))
+        self.compact_back = set_role(QPushButton(), "secondary")
         self.compact_back.setAccessibleName(_("Back to the whole window"))
         self.compact_back.setToolTip(_("Back to the whole window (Ctrl+Shift+M)"))
         self.compact_back.clicked.connect(lambda: self.set_compact(False))
+        for b in (self.compact_now, self.compact_back):          # (only an icon: words are cut in a thin strip)
+            b.setFixedWidth(40)
+            b.setStyleSheet("padding: 0;")
+            b.setIconSize(QSize(18, 18))
         for b in (self.compact_now, self.compact_auto, self.compact_boxes):
-            row.addWidget(b)
+            row.addWidget(b, 0, Qt.AlignVCenter)
         row.addStretch(1)
-        row.addWidget(self.compact_back)
-        v.addLayout(row)
+        row.addWidget(self.compact_back, 0, Qt.AlignVCenter)
+        self.strip_lay.addLayout(row)
+        self._strip_icons()
         return bar
+
+    def _strip_icons(self):
+        picked, t = bool(self.status and self.status.get("region")), theme.tokens()
+        look = (picked, t["on_primary"], t["text"])
+        if look == getattr(self, "_strip_look", None):
+            return                                               # (asked at every look at lenslate)
+        self._strip_look = look
+        words = _("Translate now") if picked else _("Choose area")
+        self.compact_now.setAccessibleName(words)
+        self.compact_now.setToolTip(words)
+        self.compact_now.setIcon(icon("now" if picked else "area", t["on_primary"]))
+        self.compact_back.setIcon(icon("open", t["text"]))
+
+    def changeEvent(self, ev):
+        super().changeEvent(ev)
+        if ev.type() in (QEvent.PaletteChange, QEvent.StyleChange) and hasattr(self, "compact_back"):
+            QTimer.singleShot(0, self, self._strip_icons)       # (light or dark: the icons are drawn in its colours)
+
+    def _fit_strip(self):
+        """A low strip is one row and keeps its width for the line; a thin one shows the switches without words."""
+        low, w = self.height() < LOW_STRIP, self.width()
+        self.strip_lay.setDirection(QBoxLayout.LeftToRight if low else QBoxLayout.TopToBottom)
+        switches = (self.compact_auto, self.compact_boxes)
+        room = w - 18 - 2 * 40 - 4 * 8 - (200 if low else 0)
+        for b in switches:
+            b.show_words(sum(s.width_with(True) for s in switches) <= room)
+            theme.shown(b, sum(s.width_with(False) for s in switches) <= room)
+
+    def _show_newest(self):
+        """The strip's text: the newest line while translating, else what lenslate is doing. A message shows until its
+        time is up (see say)."""
+        if self.message.text():
+            return
+        state, ln = self.state_line.text(), self.newest.line
+        if ln and not self.status.get("hidden"):
+            self.compact_state.set(ln.get("tr", ""), ln["orig"], tip="%s\n%s" % (state, ln.get("tr", "")))
+        else:
+            self.compact_state.set(state)
 
     def set_compact(self, on):
         """Compact mode on or off; off gives back the window's size and page as they were."""
@@ -663,8 +702,9 @@ class Panel(QMainWindow):
             self.setMinimumSize(300, 60)
             self.resize(STRIP)
             self.refresh()
+            self._fit_strip()
             if self.message.text():           # a message shown a moment ago goes on showing in the strip
-                self.compact_state.setText(self.message.text())
+                self.compact_state.set(self.message.text())
         else:
             self._late_size.stop()
             self.top.setCurrentIndex(0)
@@ -730,6 +770,7 @@ class Panel(QMainWindow):
 
     def adapt(self):
         if self.compact:
+            self._fit_strip()
             return
         narrow = self.width() < NARROW
         if narrow != self.narrow:
@@ -753,8 +794,8 @@ class Panel(QMainWindow):
         self._refresh()
         if getattr(self, "tray", None) is not None:
             self.tray.setToolTip("lenslate\n" + self.status_words()[0])
-        if not self.message.text():          # (a message shows until its time is up, see say)
-            self.compact_state.setText(self.state_line.text())
+        self._show_newest()
+        self._strip_icons()
         picked = bool(self.status and self.status.get("region"))      # (without an area the page hides its two)
         for b, page in ((self.compact_auto, self.auto_btn), (self.compact_boxes, self.boxes_btn)):
             b.setEnabled(picked)
@@ -793,6 +834,7 @@ class Panel(QMainWindow):
             self.state_line.setText(_("○ Stopped. Memory freed.") if stopped else
                                     _("● Ready · %s") % self._lang_words() if st is not None else
                                     _("○ Not running: Choose area starts it."))
+            self.newest = Newest()         # (the next area's lines are other ones)
             if self.lines:
                 self.show_lines([])
             return
@@ -814,8 +856,12 @@ class Panel(QMainWindow):
             lines = json.loads(r) if r else None
         except ValueError:
             lines = None       # cut short or garbled: keep what is shown until the next poll
-        if isinstance(lines, list) and lines != self.lines:
-            self.show_lines(lines)
+        if st.get("lines_since") != self._lines_since:     # another area or language, a share that ended
+            self.newest, self._lines_since = Newest(), st.get("lines_since")
+        if isinstance(lines, list):
+            self.newest.show(lines)
+            if lines != self.lines:
+                self.show_lines(lines)
 
     def _show_missing(self):
         """A banner while the settings need a download (looked at every 10 s: it reads the model folders)."""
@@ -887,7 +933,6 @@ class Panel(QMainWindow):
         return bool(self.wide_play)
 
     def eventFilter(self, obj, ev):
-        from PySide6.QtCore import QEvent
         if obj is self.lines_list.viewport() and ev.type() == QEvent.Resize:
             self._fit_rows()
         return super().eventFilter(obj, ev)
@@ -970,7 +1015,7 @@ class Panel(QMainWindow):
         self.message.setToolTip(text)
         set_role(self.message, "error" if kind == "error" else "")
         if getattr(self, "compact", False):     # (no status bar in compact mode: the status line says it)
-            self.compact_state.setText(mark + text)
+            self.compact_state.set(mark + text)
         else:
             self.statusBar().show()
         self.message_timer.start(6000 if kind == "info" and button is None else 12000)
@@ -979,7 +1024,7 @@ class Panel(QMainWindow):
         self.message.clear()
         self.message_btn.hide()
         self.statusBar().hide()
-        self.compact_state.setText(self.state_line.text())
+        self._show_newest()
 
     # ----------------------------------------------------------------------------------------- recent areas
     def _recent(self):

@@ -85,6 +85,17 @@ class SharingStopped(unittest.TestCase):
                 lenslate.Shared.image()
         said.assert_called_once()
 
+    def test_another_area_drops_the_lines_of_the_one_before(self):
+        from unittest import mock
+        import lastarea
+        import lenslate
+        from PySide6.QtCore import QRect
+        daemon = mock.MagicMock(raw_cards=["a"], lines_since=0.0)
+        with mock.patch.object(lastarea, "add_recent"), mock.patch.object(lenslate, "trace"):
+            lenslate.Daemon.on_chosen(daemon, QRect(1, 2, 30, 40), read=False, restored=True)
+        self.assertEqual(daemon.raw_cards, [])            # (Copy gave the old area's lines until the next reading)
+        self.assertGreater(daemon.lines_since, 0)
+
     def test_the_cards_go_away_with_the_share(self):
         from unittest import mock
         import lenslate
@@ -100,6 +111,7 @@ class SharingStopped(unittest.TestCase):
         self.assertEqual((daemon.cards, daemon.raw_cards, daemon.history, daemon.gen), ([], [], [], 2))
         daemon.overlay.set.assert_any_call("cards", [])
         daemon.cancel_worker.assert_called_once()
+        self.assertIsInstance(daemon.lines_since, float)   # (the window forgets the line it shows too)
         daemon.cards = ["new"]
         lenslate.Daemon.watch_share(daemon)               # nothing more happened: the next cards stay
         self.assertEqual(daemon.cards, ["new"])
