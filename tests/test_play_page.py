@@ -76,6 +76,34 @@ class Play(unittest.TestCase):
                 if p.adjust_btn.isChecked():
                     p.adjust_btn.setChecked(False)
 
+    def test_the_settings_stay_where_they_are(self):
+        """The game's name known a moment later, or a notice: nothing moves under the pointer."""
+        for width, height in ((440, 900), (700, 900), (700, 760)):
+            o = FakeOverlay(dict(RUNNING, program="", game=None, title=""), LINES)
+            p = self.make(o)
+            p.resize(width, height)
+            p.refresh()
+
+            def top():
+                for _ in range(4):
+                    self.app.processEvents()
+                return p.everyday.mapTo(p, p.everyday.rect().topLeft()).y()
+            before, inline = top(), p.inline.isVisible()
+            self.assertTrue(inline, (width, height))
+            o.status = dict(RUNNING, program="/games/moon/moon.exe", game="moon", title="Moon Harbor")
+            p.refresh()
+            self.assertEqual(top(), before, ("game", width, height))
+            o.status = dict(o.status, stale=True)
+            p.refresh()
+            p.refresh()
+            self.assertEqual(top(), before, ("notice", width, height))
+
+    def test_everything_from_the_old_menus_is_in_the_menu(self):
+        p = self.make(FakeOverlay(dict(RUNNING), LINES))
+        m = p.menu_btn.menu()
+        for act in (p.stop_act, p.recent_menu.menuAction(), p.bar_act, p.reports_act, p.quit_act):
+            self.assertIn(act, m.actions())
+
     def test_moving_the_opacity_does_not_build_the_settings_pages_again(self):
         p = self.make(FakeOverlay(dict(RUNNING), LINES))
         p.show_page("Settings")

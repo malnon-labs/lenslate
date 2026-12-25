@@ -3848,6 +3848,9 @@ class Daemon(QObject):
         else:
             origin = self.screen.geometry().topLeft()
             cover = [r.translated(-origin) for r in covering_windows(self.target)]
+            self._cover_looks = getattr(self, "_cover_looks", 0) + 1
+            if self._cover_looks % 3 == 0 and not PORTAL and self.game_bar.wanted():     # (a program is started for it on KDE)
+                self.game_bar.look(window_target(self.target.uuid) is not None)
         if cover == self.cover:
             return
         self.cover = cover
@@ -4096,7 +4099,7 @@ class Daemon(QObject):
             elif name == "hide":
                 self.bar_hide()
             elif r.startswith("saved: "):
-                self.badge(_("Report saved: File > Open reports folder in lenslate's window"), 4000)
+                self.badge(_("Report saved: Menu > Open reports folder in lenslate's window"), 4000)
             else:
                 self.badge(r, 4000)
         elif name == "copy":

@@ -239,7 +239,7 @@ class Panel(QMainWindow):
         m.addSeparator()
         m.addAction(_("Translate pictures…"), lambda: self.open_tool("pictures"))
         m.addAction(self.report_act)
-        m.addAction(_("Open reports folder"), lambda: self.settings().open_reports())
+        self.reports_act = m.addAction(_("Open reports folder"), lambda: self.settings().open_reports())
         m.addSeparator()
         self.close_act = self._act(N_("Close window"), self.close, key="Ctrl+W")
         m.aboutToShow.connect(lambda: self.close_act.setText(
@@ -484,9 +484,9 @@ class Panel(QMainWindow):
         lv.addWidget(self.scroll, 1)
         self.inline = set_role(QFrame(), "card")             # the everyday settings, where there is room for them
         QVBoxLayout(self.inline).setContentsMargins(12, 8, 12, 10)
-        lv.addWidget(self.inline)
-        self.game_card = GameCard(self)
+        self.game_card = GameCard(self)                      # (above the settings: it comes later, and must not move them)
         lv.addWidget(self.game_card)
+        lv.addWidget(self.inline)
         across.addWidget(self.left, 1)
         self.aside = QFrame()                                # always open on the right in a wide window
         self.aside.setObjectName("aside")
@@ -633,6 +633,7 @@ class Panel(QMainWindow):
         for name in ("Games", "Downloads"):
             m.addAction(_(PAGE_NAMES[name]), lambda n=name: self.show_page(n))
         m.addSeparator()
+        m.addMenu(self.recent_menu)
         m.addMenu(self.copy_sub)
         m.addMenu(self.speak_sub)
         m.addAction(self.share_act)
@@ -643,8 +644,10 @@ class Panel(QMainWindow):
         m.addMenu(self.theme_menu)
         m.addSeparator()
         m.addAction(self.report_act)
+        m.addAction(self.reports_act)
         m.addMenu(self.menus[3])
         m.addSeparator()
+        m.addAction(self.stop_act)
         m.addAction(self.close_act)
         m.addAction(self.quit_act)
         m.aboutToShow.connect(file.aboutToShow.emit)            # (what Close is called)
@@ -892,7 +895,8 @@ class Panel(QMainWindow):
             top += self.empty_head.heightForWidth(width) + self.key_hint.heightForWidth(width) + 24
             line = Recent.HIGH + 6
             free = room + 8 - top - (30 + line if self.recent_buttons else 0)       # (one of them is always there)
-        inline = (picked or start) and not wide and free >= need + (0 if self.mode == "small" or start else 3 * ROW)
+        stay = self._had_room == self.size()        # (they were here a moment ago: the earlier lines give way first)
+        inline = (picked or start) and not wide and free >= need + (0 if self.mode == "small" or start or stay else 3 * ROW)
         if inline:
             self._had_room = self.size()
         elif picked and not wide and self._had_room == self.size() and not self.adjust_btn.isChecked():
@@ -904,7 +908,7 @@ class Panel(QMainWindow):
             fits = 1 + max(0, free - (need if inline else 0)) // line
             for i, b in enumerate(self.recent_buttons):
                 theme.shown(b, i < fits or not inline)
-        self.few = 3 if self.mode != "small" else max(0, min(3, (free - (need if inline else 0)) // ROW))
+        self.few = 3 if self.mode != "small" and not (inline and stay) else max(0, min(3, (free - (need if inline else 0)) // ROW))
         free -= self.few * ROW
         adjusting = picked and not wide and not inline and self.adjust_btn.isChecked()
         place = self.aside if wide else self.inline if inline else self.sheet
@@ -1342,6 +1346,8 @@ class Panel(QMainWindow):
             self.refresh()
         elif self._settings is not None:
             self._old_pages = True               # (the same settings are on its pages: built again when they are opened)
+            if self.current_page() == "Settings":
+                self.show_page("Settings")
 
     def put_back(self, values):
         try:

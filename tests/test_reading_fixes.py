@@ -272,6 +272,23 @@ class OneSentence(unittest.TestCase):
     def test_menu_items_beside_each_other_stay_apart(self):
         self.assertEqual(len(texts([row(18, 10, 200, 40, "設定を変更する"), row(240, 10, 420, 40, "記録を読み込む")])), 2)
 
+    def test_tabs_over_a_line_of_help_stay_apart(self):
+        tabs = [row(18, 10, 168, 40, "設定を変更"), row(208, 10, 358, 40, "記録を見る"), row(398, 10, 518, 40, "終了する")]
+        got = texts(tabs + [row(18, 54, 528, 84, "ゲームの設定を変更して保存します。")])
+        self.assertEqual(len(got), 4, got)
+
+    def test_answers_beside_each_other_stay_apart(self):
+        for ask in ("本当にこの洞窟へ行きますか？", "本当にこの洞窟へ行きますか"):
+            got = texts([row(18, 10, 438, 40, ask), row(18, 54, 228, 84, "はい、行きます"),
+                         row(264, 54, 504, 84, "いいえ、やめます")])
+            self.assertIn("いいえ、やめます", got)
+
+    def test_short_items_under_each_other_stay_apart(self):
+        for a, b in (("アリスのどうぐや", "ボブのぶきや"), ("はじまりの村のかじや", "いらっしゃい！"),
+                     ("いっしょに行くよ、", "ここに残るよ"), ("消えた宝石のなぞを", "北の洞窟へ行く")):
+            got = texts([row(18, 10, 18 + 30 * len(a), 48, a), row(18, 60, 18 + 30 * len(b), 98, b)])
+            self.assertEqual(got, [a, b])
+
     def test_a_short_finished_line_ends_its_text(self):
         got = texts([row(18, 10, 420, 40, "俺は学校の長い話を聞いていた"), row(18, 46, 300, 76, "そして家に帰った")])
         self.assertEqual(len(got), 1)                 # (a full line without an end: as before)
@@ -289,7 +306,7 @@ class OneIsNotADash(unittest.TestCase):
             self.assertEqual(tf.fix_ichi(got), want)
 
     def test_long_vowels_stay(self):
-        for t in ("スーパー銭湯", "らーめん", "チームー度", "超ー強い", "パーティー", "コーヒー", "あー人が", "ー"):
+        for t in ("スーパー銭湯", "らーめん", "チームー度", "超ー強い", "じゃー応援", "さー旦那", "すげー度胸", "やべー番組", "わー番長", "あのー番組", "すげー度", "パーティー", "コーヒー", "あー人が", "ー"):
             self.assertEqual(tf.fix_ichi(t), t)
 
 

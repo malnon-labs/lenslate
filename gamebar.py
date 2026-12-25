@@ -38,6 +38,8 @@ class GameBar(QObject):
         self.d, self.make, self.x11 = d, window, x11
         self.win = None
         self.area = None           # the area it was placed for
+        self.on_it = None          # was there no room beside the area
+        self.missed = 0            # looks in a row that did not find the game's window
         self.dragged = False       # it stays where it was put until another area is chosen
         self.timer = QTimer(self, interval=400, timeout=self.sync)        # what it shows: busy, Auto, the windows over it
 
@@ -57,7 +59,7 @@ class GameBar(QObject):
             self.timer.start()
         if d.target is not None and not d.cover_timer.isActive():
             d.cover_timer.start()
-        if d.selecting or d._parked:
+        if d.selecting or d._parked or self.missed >= 2:
             self.hide()
             return
         first = self.win is None
@@ -81,6 +83,8 @@ class GameBar(QObject):
                             ("barOpacity", 0 if d._shooting else 1)):
             if r.property(name) != value:
                 r.setProperty(name, value)
+                if name == "barOpacity":
+                    self.mask()
         if not r.property("shown") or not r.property("visible") or self.win.want != d.screen.name():
             r.setProperty("shown", True)
             self.mask()
@@ -94,7 +98,8 @@ class GameBar(QObject):
         now = (d.screen.name(), d.region.getRect())
         if now == self.area:
             return
-        if self.area is None or self.area[0] != now[0] or self.area[1][2:] != now[1][2:]:
+        chosen = self.area is None or self.area[0] != now[0] or self.area[1][2:] != now[1][2:]
+        if chosen:
             self.dragged = False
         if self.dragged:            # the game's window moved: the bar goes along
             dx, dy = now[1][0] - self.area[1][0], now[1][1] - self.area[1][1]
@@ -106,8 +111,9 @@ class GameBar(QObject):
         self.win.root.setProperty("barRight", right)
         self.win.root.setProperty("barY", y)
         self.away(y)
-        if on_it is not None:
+        if on_it is not None and (chosen or on_it != self.on_it):       # (else it stays as it was folded by hand)
             self.win.root.setProperty("folded", on_it)       # (no room beside the area: as small as it gets)
+            self.on_it = on_it
 
     def away(self, y):
         """The panel and the tips open on the side of the pill that is away from the area's text."""
@@ -117,14 +123,24 @@ class GameBar(QObject):
         """The pill where it is, or would be, on its screen."""
         r = self.win.root
         w = 72 if r.property("folded") else round(r.property("fullWidth"))
-        return QRect(round(r.property("barRight")) - w, round(r.property("barY")), w, HEIGHT)
+        g = self.d.screen.geometry()          # (kept on the screen as GameBar.qml does it)
+        x = max(0, min(round(r.property("barRight")), g.width()) - w)
+        return QRect(x, max(0, min(round(r.property("barY")), g.height() - HEIGHT)), w, HEIGHT)
+
+    def look(self, there):
+        """Is the game's window still there (asked now and then: lenslate.watch_cover)? The bar goes with it, and comes
+        back with it."""
+        self.missed = 0 if there else self.missed + 1
 
     def mask(self):
         """The window takes input (X11: and shows) only on the pill, its panel and its tip."""
         from PySide6.QtGui import QRegion
         reg = QRegion()
         r = self.win.root
-        for name in ("pillRect", "panelRect") + (("tipRect",) if self.x11 else ()):
+        parts = ("pillRect", "panelRect") + (("tipRect",) if self.x11 else ())
+        if self.x11 and self.d._shooting:       # (without a compositing manager a see-through bar is a black one)
+            parts = ()
+        for name in parts:
             part = r.property(name).toAlignedRect()
             if not part.isEmpty():
                 reg += part

@@ -661,7 +661,7 @@ msgstr ""
 "现在下载吗？如果不下载，lenslate 会使用“快速”，即处理器上的小型翻译模型。"
 
 #: gui.py:1582 gui.py:1598 gui.py:2874 gamespage.py:301
-#: companion.py:1341
+#: companion.py:1345
 msgid "Undo"
 msgstr "撤销"
 
@@ -701,11 +701,11 @@ msgstr "桌面会询问 lenslate 可以查看哪个窗口或屏幕。"
 msgid "Nothing is translated on screen yet: translate something first."
 msgstr "屏幕上还没有译文：请先翻译一些内容。"
 
-#: gui.py:1671 companion.py:1108
+#: gui.py:1671 companion.py:1112
 msgid "No voice found: download one on the Downloads page, or install speech-dispatcher or espeak-ng."
 msgstr "未找到语音：请在“下载”页面中下载一个，或安装 speech-dispatcher 或 espeak-ng。"
 
-#: gui.py:1676 companion.py:1057 companion.py:1113
+#: gui.py:1676 companion.py:1061 companion.py:1117
 msgid "Copied to the clipboard."
 msgstr "已复制到剪贴板。"
 
@@ -722,11 +722,11 @@ msgstr "捕获方式取决于你的桌面环境（下方的“使用屏幕共享
 msgid "Hotkeys saved: %s"
 msgstr "快捷键已保存：%s"
 
-#: gui.py:1724 companion.py:1354
+#: gui.py:1724 companion.py:1360
 msgid "Undone: the languages and steps are as they were."
 msgstr "已撤销：语言和各步骤已恢复原样。"
 
-#: gui.py:1725 companion.py:1340
+#: gui.py:1725 companion.py:1344
 #, python-format
 msgid "Switched because of the languages: %s."
 msgstr "因语言更改而切换：%s。"
@@ -898,7 +898,7 @@ msgstr "视觉小说翻译模型（Sugoi，处理器）"
 msgid "Open the folder with the translation models. Voices and dictionaries are kept in lenslate's data folder."
 msgstr "打开翻译模型所在的文件夹。语音和词典保存在 lenslate 的数据文件夹中。"
 
-#: gui.py:1993 companion.py:1301
+#: gui.py:1993 companion.py:1305
 msgid "Open folder"
 msgstr "打开文件夹"
 
@@ -1240,8 +1240,8 @@ msgstr "显示哪个游戏的列表。“所有游戏”适用于每个游戏。
 msgid "Names && terms"
 msgstr "名称与术语"
 
-#: gui.py:2585 gui.py:2641 playpage.py:142 companion.py:1464
-#: lenslate.py:3890
+#: gui.py:2585 gui.py:2641 playpage.py:142 companion.py:1470
+#: lenslate.py:3893
 msgid "Original"
 msgstr "原文"
 
@@ -1585,11 +1585,11 @@ msgid "Downloading %s…"
 msgstr "正在下载 %s…"
 
 #: gui.py:3269 playpage.py:116 companion.py:258 firstrun.py:956
-#: lenslate.py:3890
+#: lenslate.py:3893
 msgid "Copy"
 msgstr "复制"
 
-#: gui.py:3270 playpage.py:117 companion.py:258 lenslate.py:3890
+#: gui.py:3270 playpage.py:117 companion.py:258 lenslate.py:3893
 msgid "Read aloud"
 msgstr "朗读"
 
@@ -1609,7 +1609,7 @@ msgstr "译文"
 msgid "Reading and translating"
 msgstr "识别与翻译"
 
-#: settingspages.py:29 companion.py:518 companion.py:667 gamebar.py:15
+#: settingspages.py:29 companion.py:518 companion.py:670 gamebar.py:15
 msgid "Boxes"
 msgstr "文本框"
 
@@ -1912,7 +1912,7 @@ msgstr "<br><b>整个画面（秒）</b><table cellspacing='0' cellpadding='2'><
 msgid "<span style='color:%s'>needs a download: %s</span>"
 msgstr "<span style='color:%s'>需要下载：%s</span>"
 
-#: settingspages.py:522 companion.py:1018
+#: settingspages.py:522 companion.py:1022
 #, python-format
 msgid "%s (%.1f GB)"
 msgstr "%s（%.1f GB）"
@@ -2328,7 +2328,7 @@ msgstr "所有文件 (*)"
 msgid "Game folder"
 msgstr "游戏文件夹"
 
-#: gamespage.py:398 companion.py:1226 companion.py:1237
+#: gamespage.py:398 companion.py:1230 companion.py:1241
 msgid "Starting lenslate…"
 msgstr "正在启动 lenslate…"
 
@@ -2491,11 +2491,11 @@ msgstr "朗读这句的译文"
 msgid "More for this line"
 msgstr "这句的更多操作"
 
-#: playpage.py:131 lenslate.py:3891
+#: playpage.py:131 lenslate.py:3894
 msgid "Hide this box"
 msgstr "隐藏这个文本框"
 
-#: playpage.py:132 lenslate.py:3891
+#: playpage.py:132 lenslate.py:3894
 msgid "Report this line"
 msgstr "报告这句"
 
@@ -2503,7 +2503,7 @@ msgstr "报告这句"
 msgid "Its box is hidden until you choose another area."
 msgstr "在你选择其他区域之前，它的文本框会一直隐藏。"
 
-#: playpage.py:260 companion.py:1048
+#: playpage.py:260 companion.py:1052
 msgid "Earlier lines"
 msgstr "之前的行"
 
@@ -2540,7 +2540,7 @@ msgstr "设置"
 msgid "Games and plugins"
 msgstr "游戏和插件"
 
-#: companion.py:179 companion.py:1173
+#: companion.py:179 companion.py:1177
 msgid "Choose area…"
 msgstr "选择区域…"
 
@@ -2549,7 +2549,7 @@ msgstr "选择区域…"
 msgid "Click a window to translate all of it, or drag a box around the text. In a game: %s."
 msgstr "点击一个窗口即可翻译整个窗口，或拖框选中文字。在游戏里：%s。"
 
-#: companion.py:183 companion.py:515 companion.py:688 companion.py:853
+#: companion.py:183 companion.py:515 companion.py:691 companion.py:856
 #: gamebar.py:15 shortcutsdialog.py:40
 msgid "Translate now"
 msgstr "立即翻译"
@@ -2559,7 +2559,7 @@ msgstr "立即翻译"
 msgid "Read the whole area again. In a game: %s."
 msgstr "重新识别整个区域。在游戏里：%s。"
 
-#: companion.py:185 companion.py:518 companion.py:667 gamebar.py:15
+#: companion.py:185 companion.py:518 companion.py:670 gamebar.py:15
 msgid "Auto"
 msgstr "自动"
 
@@ -2645,7 +2645,7 @@ msgstr "完全关闭 lenslate：窗口、托盘图标和屏幕上的译文。"
 msgid "&Translate"
 msgstr "翻译(&T)"
 
-#: companion.py:262 companion.py:1256
+#: companion.py:262 companion.py:1260
 msgid "lenslate is not running."
 msgstr "lenslate 没有在运行。"
 
@@ -2713,7 +2713,7 @@ msgstr "正在运行的是旧版 lenslate。重新启动后即可使用新版。
 msgid "Restart"
 msgstr "重新启动"
 
-#: companion.py:396 companion.py:398 companion.py:835
+#: companion.py:396 companion.py:398 companion.py:838
 msgid "Adjust"
 msgstr "调整"
 
@@ -2800,186 +2800,186 @@ msgstr "每秒重新识别一次，并翻译有变化的内容。在游戏里：
 msgid "Menu"
 msgstr "菜单"
 
-#: companion.py:671
+#: companion.py:674
 msgid "Back to the whole window (Ctrl+Shift+M)"
 msgstr "返回完整窗口（Ctrl+Shift+M）"
 
-#: companion.py:672
+#: companion.py:675
 msgid "Back to the whole window"
 msgstr "返回完整窗口"
 
-#: companion.py:674 companion.py:688 gamebar.py:16 firstrun.py:1015
+#: companion.py:677 companion.py:691 gamebar.py:16 firstrun.py:1015
 #: firstrun.py:1019 shortcutsdialog.py:40
 msgid "Choose area"
 msgstr "选择区域"
 
-#: companion.py:841 companion.py:842
+#: companion.py:844 companion.py:845
 msgid "Change"
 msgstr "更改"
 
-#: companion.py:843
+#: companion.py:846
 msgid "Choose another area, or one you used before"
 msgstr "选择其他区域，或之前用过的区域"
 
-#: companion.py:969
+#: companion.py:973
 msgid "○ Stopped. Memory freed."
 msgstr "○ 已停止。内存已释放。"
 
-#: companion.py:970
+#: companion.py:974
 #, python-format
 msgid "● Ready · %s"
 msgstr "● 就绪 · %s"
 
-#: companion.py:971
+#: companion.py:975
 msgid "○ Not running"
 msgstr "○ 未运行"
 
-#: companion.py:980
+#: companion.py:984
 msgid "◐ Reading here, boxes off"
 msgstr "◐ 在此阅读，文本框已关闭"
 
-#: companion.py:980 companion.py:984
+#: companion.py:984 companion.py:988
 msgid "Auto on"
 msgstr "自动：开"
 
-#: companion.py:980 companion.py:984
+#: companion.py:984 companion.py:988
 msgid "Auto off"
 msgstr "自动：关"
 
-#: companion.py:982
+#: companion.py:986
 msgid "◐ Paused: boxes hidden"
 msgstr "◐ 已暂停：文本框已隐藏"
 
-#: companion.py:984
+#: companion.py:988
 msgid "● Translating"
 msgstr "● 翻译中"
 
-#: companion.py:985
+#: companion.py:989
 msgid "working…"
 msgstr "处理中…"
 
-#: companion.py:987
+#: companion.py:991
 #, python-format
 msgid "Area: %d×%d on %s"
 msgstr "区域：%d×%d，位于 %s"
 
-#: companion.py:987
+#: companion.py:991
 msgid "the screen"
 msgstr "屏幕"
 
-#: companion.py:1017
+#: companion.py:1021
 #, python-format
 msgid "Your settings need a download: %s."
 msgstr "你的设置需要下载：%s。"
 
-#: companion.py:1047
+#: companion.py:1051
 msgid "Show fewer"
 msgstr "收起"
 
-#: companion.py:1048
+#: companion.py:1052
 #, python-format
 msgid "Show all %d"
 msgstr "显示全部 %d 行"
 
-#: companion.py:1069
+#: companion.py:1073
 msgid "That box is hidden until you choose another area."
 msgstr "在你选择其他区域之前，这个文本框会一直隐藏。"
 
-#: companion.py:1102 companion.py:1287
+#: companion.py:1106 companion.py:1291
 msgid "lenslate is not running: pick what to translate first."
 msgstr "lenslate 没有在运行：请先选择要翻译的内容。"
 
-#: companion.py:1104 companion.py:1291
+#: companion.py:1108 companion.py:1295
 msgid "Nothing is translated on screen yet."
 msgstr "屏幕上还没有翻译内容。"
 
-#: companion.py:1106 companion.py:1289
+#: companion.py:1110 companion.py:1293
 msgid "That line is not on the screen any more."
 msgstr "这句已经不在屏幕上了。"
 
-#: companion.py:1164
+#: companion.py:1168
 msgid "None yet"
 msgstr "暂无"
 
-#: companion.py:1166
+#: companion.py:1170
 msgid "Clear recent areas"
 msgstr "清除最近的区域"
 
-#: companion.py:1194
+#: companion.py:1198
 msgid "Part of the screen"
 msgstr "屏幕的一部分"
 
-#: companion.py:1197
+#: companion.py:1201
 msgid "Translate this area again"
 msgstr "再次翻译此区域"
 
-#: companion.py:1216
+#: companion.py:1220
 msgid "this one"
 msgstr "当前屏幕"
 
-#: companion.py:1247
+#: companion.py:1251
 msgid "Restarting lenslate…"
 msgstr "正在重新启动 lenslate…"
 
-#: companion.py:1253
+#: companion.py:1257
 msgid "Saved. lenslate uses your wording for this line from now on."
 msgstr "已保存。之后 lenslate 遇到这句都会使用你的译文。"
 
-#: companion.py:1256
+#: companion.py:1260
 #, python-format
 msgid "Could not save the correction: %s"
 msgstr "无法保存更正：%s"
 
-#: companion.py:1293
+#: companion.py:1297
 #, python-format
 msgid "The report could not be saved: %s"
 msgstr "无法保存报告：%s"
 
-#: companion.py:1300
+#: companion.py:1304
 msgid "Report saved. Look at the files before you share them: they hold the text that was on your screen."
 msgstr "报告已保存。分享前请先查看文件：其中包含你屏幕上的文字。"
 
-#: companion.py:1368
+#: companion.py:1374
 msgid "Hotkeys saved."
 msgstr "快捷键已保存。"
 
-#: companion.py:1451
+#: companion.py:1457
 msgid "Correct this line"
 msgstr "更正这句"
 
-#: companion.py:1465
+#: companion.py:1471
 msgid "Your translation until now"
 msgstr "你目前的译文"
 
-#: companion.py:1465
+#: companion.py:1471
 msgid "Machine translation"
 msgstr "机器翻译"
 
-#: companion.py:1467
+#: companion.py:1473
 msgid "Your translation"
 msgstr "你的译文"
 
-#: companion.py:1469
+#: companion.py:1475
 msgid "Used from now on whenever this exact line appears. Edit or remove it on the Saved page."
 msgstr "以后只要出现完全相同的这句就会使用它。可在“已保存”页面编辑或删除。"
 
-#: companion.py:1490
+#: companion.py:1496
 msgid "Report a problem"
 msgstr "报告问题"
 
-#: companion.py:1493
+#: companion.py:1499
 msgid "Saves the lines on screen and your settings into a folder on this PC. Nothing is sent."
 msgstr "将屏幕上的文字和你的设置保存到这台电脑的文件夹中。不会发送任何内容。"
 
-#: companion.py:1502
+#: companion.py:1508
 msgid "What went wrong? (optional)"
 msgstr "出了什么问题？（可选）"
 
-#: companion.py:1507
+#: companion.py:1513
 msgid "Include a screenshot"
 msgstr "包含屏幕截图"
 
-#: companion.py:1511
+#: companion.py:1517
 msgid "Save report"
 msgstr "保存报告"
 
@@ -2999,7 +2999,7 @@ msgstr "折叠"
 msgid "Unfold"
 msgstr "展开"
 
-#: gamebar.py:154
+#: gamebar.py:170
 msgid "The bar is closed. Menu > Bar over the game brings it back."
 msgstr "工具条已关闭。可通过“菜单 > 游戏上的工具条”重新打开。"
 
@@ -3751,36 +3751,36 @@ msgstr "翻译中…"
 msgid "auto needs a shared window, not a whole screen (lenslate share)"
 msgstr "“自动”需要共享窗口，而不是整个屏幕（lenslate share）"
 
-#: lenslate.py:3890
+#: lenslate.py:3893
 msgid "Correct"
 msgstr "更正"
 
-#: lenslate.py:3892
+#: lenslate.py:3895
 msgid "Enter saves your wording, Esc cancels"
 msgstr "Enter 保存你的译文，Esc 取消"
 
-#: lenslate.py:4099
-msgid "Report saved: File > Open reports folder in lenslate's window"
-msgstr "报告已保存：在 lenslate 窗口的“文件 > 打开报告文件夹”"
+#: lenslate.py:4102
+msgid "Report saved: Menu > Open reports folder in lenslate's window"
+msgstr "报告已保存：lenslate 窗口的“菜单 > 打开报告文件夹”"
 
-#: lenslate.py:4107
+#: lenslate.py:4110
 msgid "Copied"
 msgstr "已复制"
 
-#: lenslate.py:4114
+#: lenslate.py:4117
 msgid "No voice found: install speech-dispatcher (spd-say) or espeak-ng"
 msgstr "未找到语音：请安装 speech-dispatcher（spd-say）或 espeak-ng"
 
-#: lenslate.py:4136
+#: lenslate.py:4139
 msgid "This desktop does not tell where the mouse pointer is: all boxes are shown"
 msgstr "此桌面不提供鼠标指针的位置：显示所有文本框"
 
-#: lenslate.py:4278
+#: lenslate.py:4281
 #, python-format
 msgid "error: %s"
 msgstr "错误：%s"
 
-#: lenslate.py:4284
+#: lenslate.py:4287
 msgid "Another window is in front of the game"
 msgstr "有其他窗口挡在游戏前面"
 
@@ -3899,44 +3899,44 @@ msgstr "%s 辅助进程已停止"
 msgid "%s helper keeps dying"
 msgstr "%s 辅助进程不断退出"
 
-#: textflow.py:1249
+#: textflow.py:1257
 #, python-format
 msgid "PLaMo 3 Translate cannot translate into %s: choose another language model"
 msgstr "PLaMo 3 Translate 无法翻译成%s：请选择其他语言模型"
 
-#: textflow.py:1896
+#: textflow.py:1904
 #, python-format
 msgid "%s: not downloaded: %s (Downloads page, or: lenslate models get %s)"
 msgstr "%s：尚未下载 %s（可在“下载”页面下载，或运行 lenslate models get %s）"
 
-#: textflow.py:1899
+#: textflow.py:1907
 #, python-format
 msgid "%s has no model for %s (%s)"
 msgstr "%s 没有适用于 %s 的模型（%s）"
 
-#: textflow.py:1900
+#: textflow.py:1908
 msgid "the online fallback translates those lines"
 msgstr "这些行由备用在线翻译处理"
 
-#: textflow.py:1902
+#: textflow.py:1910
 msgid "those lines stay untranslated; the online fallback could take them"
 msgstr "这些行不会被翻译；可以启用备用在线翻译来处理"
 
-#: textflow.py:1933
+#: textflow.py:1941
 #, python-format
 msgid "%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now (Downloads page, or: lenslate models get %s)"
 msgstr "%s 尚未下载，lenslate 暂时使用处理器上的快速翻译模型 quickmt（可在“下载”页面下载前者，或运行 lenslate models get %s）"
 
-#: textflow.py:1941
+#: textflow.py:1949
 #, python-format
 msgid "%s; staying on %s"
 msgstr "%s；继续使用 %s"
 
-#: textflow.py:2037
+#: textflow.py:2045
 msgid "a correction cannot be empty"
 msgstr "更正不能为空"
 
-#: textflow.py:2111
+#: textflow.py:2119
 #, python-format
 msgid "%s is not downloaded (lenslate models get %s)"
 msgstr "%s 尚未下载（lenslate models get %s）"

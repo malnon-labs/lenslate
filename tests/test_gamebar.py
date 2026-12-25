@@ -83,6 +83,7 @@ class OnTheScreen(unittest.TestCase):
         self.d._shooting = True
         self.sync()
         self.assertEqual(self.root.property("barOpacity"), 0)
+        self.assertFalse(self.root.mask().contains(self.bar.rect().center()))       # (X11 without compositing: black)
         self.d._shooting = False
         self.sync()
         self.assertEqual(self.root.property("barOpacity"), 1)
@@ -118,6 +119,28 @@ class OnTheScreen(unittest.TestCase):
         self.d.region = QRect(100, 300, 500, 100)
         self.sync()
         self.assertFalse(self.root.property("folded"))
+
+    def test_a_moved_game_window_leaves_it_folded(self):
+        self.root.act.emit("fold")
+        self.d.region = QRect(110, 300, 500, 100)
+        self.sync()
+        self.assertTrue(self.root.property("folded"))
+
+    def test_near_the_edge_it_knows_where_it_is(self):
+        self.d.region = QRect(0, 300, 100, 100)
+        self.sync()
+        self.assertEqual(self.bar.rect(), self.root.property("pillRect").toAlignedRect())
+
+    def test_it_goes_and_comes_with_the_games_window(self):
+        self.bar.look(False)
+        self.sync()
+        self.assertTrue(self.shown())                                 # (one answer may be missing)
+        self.bar.look(False)
+        self.sync()
+        self.assertFalse(self.shown())
+        self.bar.look(True)
+        self.sync()
+        self.assertTrue(self.shown())
 
     def test_dragged_it_stays_and_goes_along_with_the_game(self):
         self.root.setProperty("barRight", 700)

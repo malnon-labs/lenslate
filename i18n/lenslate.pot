@@ -654,7 +654,7 @@ msgid ""
 msgstr ""
 
 #: gui.py:1582 gui.py:1598 gui.py:2874 gamespage.py:301
-#: companion.py:1341
+#: companion.py:1345
 msgid "Undo"
 msgstr ""
 
@@ -694,11 +694,11 @@ msgstr ""
 msgid "Nothing is translated on screen yet: translate something first."
 msgstr ""
 
-#: gui.py:1671 companion.py:1108
+#: gui.py:1671 companion.py:1112
 msgid "No voice found: download one on the Downloads page, or install speech-dispatcher or espeak-ng."
 msgstr ""
 
-#: gui.py:1676 companion.py:1057 companion.py:1113
+#: gui.py:1676 companion.py:1061 companion.py:1117
 msgid "Copied to the clipboard."
 msgstr ""
 
@@ -715,11 +715,11 @@ msgstr ""
 msgid "Hotkeys saved: %s"
 msgstr ""
 
-#: gui.py:1724 companion.py:1354
+#: gui.py:1724 companion.py:1360
 msgid "Undone: the languages and steps are as they were."
 msgstr ""
 
-#: gui.py:1725 companion.py:1340
+#: gui.py:1725 companion.py:1344
 #, python-format
 msgid "Switched because of the languages: %s."
 msgstr ""
@@ -874,7 +874,7 @@ msgstr ""
 msgid "Open the folder with the translation models. Voices and dictionaries are kept in lenslate's data folder."
 msgstr ""
 
-#: gui.py:1993 companion.py:1301
+#: gui.py:1993 companion.py:1305
 msgid "Open folder"
 msgstr ""
 
@@ -1216,8 +1216,8 @@ msgstr ""
 msgid "Names && terms"
 msgstr ""
 
-#: gui.py:2585 gui.py:2641 playpage.py:142 companion.py:1464
-#: lenslate.py:3890
+#: gui.py:2585 gui.py:2641 playpage.py:142 companion.py:1470
+#: lenslate.py:3893
 msgid "Original"
 msgstr ""
 
@@ -1564,11 +1564,11 @@ msgid "Downloading %s…"
 msgstr ""
 
 #: gui.py:3269 playpage.py:116 companion.py:258 firstrun.py:956
-#: lenslate.py:3890
+#: lenslate.py:3893
 msgid "Copy"
 msgstr ""
 
-#: gui.py:3270 playpage.py:117 companion.py:258 lenslate.py:3890
+#: gui.py:3270 playpage.py:117 companion.py:258 lenslate.py:3893
 msgid "Read aloud"
 msgstr ""
 
@@ -1588,7 +1588,7 @@ msgstr ""
 msgid "Reading and translating"
 msgstr ""
 
-#: settingspages.py:29 companion.py:518 companion.py:667 gamebar.py:15
+#: settingspages.py:29 companion.py:518 companion.py:670 gamebar.py:15
 msgid "Boxes"
 msgstr ""
 
@@ -1891,7 +1891,7 @@ msgstr ""
 msgid "<span style='color:%s'>needs a download: %s</span>"
 msgstr ""
 
-#: settingspages.py:522 companion.py:1018
+#: settingspages.py:522 companion.py:1022
 #, python-format
 msgid "%s (%.1f GB)"
 msgstr ""
@@ -2308,7 +2308,7 @@ msgstr ""
 msgid "Game folder"
 msgstr ""
 
-#: gamespage.py:398 companion.py:1226 companion.py:1237
+#: gamespage.py:398 companion.py:1230 companion.py:1241
 msgid "Starting lenslate…"
 msgstr ""
 
@@ -2471,11 +2471,11 @@ msgstr ""
 msgid "More for this line"
 msgstr ""
 
-#: playpage.py:131 lenslate.py:3891
+#: playpage.py:131 lenslate.py:3894
 msgid "Hide this box"
 msgstr ""
 
-#: playpage.py:132 lenslate.py:3891
+#: playpage.py:132 lenslate.py:3894
 msgid "Report this line"
 msgstr ""
 
@@ -2483,7 +2483,7 @@ msgstr ""
 msgid "Its box is hidden until you choose another area."
 msgstr ""
 
-#: playpage.py:260 companion.py:1048
+#: playpage.py:260 companion.py:1052
 msgid "Earlier lines"
 msgstr ""
 
@@ -2520,7 +2520,7 @@ msgstr ""
 msgid "Games and plugins"
 msgstr ""
 
-#: companion.py:179 companion.py:1173
+#: companion.py:179 companion.py:1177
 msgid "Choose area…"
 msgstr ""
 
@@ -2529,7 +2529,7 @@ msgstr ""
 msgid "Click a window to translate all of it, or drag a box around the text. In a game: %s."
 msgstr ""
 
-#: companion.py:183 companion.py:515 companion.py:688 companion.py:853
+#: companion.py:183 companion.py:515 companion.py:691 companion.py:856
 #: gamebar.py:15 shortcutsdialog.py:40
 msgid "Translate now"
 msgstr ""
@@ -2539,7 +2539,7 @@ msgstr ""
 msgid "Read the whole area again. In a game: %s."
 msgstr ""
 
-#: companion.py:185 companion.py:518 companion.py:667 gamebar.py:15
+#: companion.py:185 companion.py:518 companion.py:670 gamebar.py:15
 msgid "Auto"
 msgstr ""
 
@@ -2625,7 +2625,7 @@ msgstr ""
 msgid "&Translate"
 msgstr ""
 
-#: companion.py:262 companion.py:1256
+#: companion.py:262 companion.py:1260
 msgid "lenslate is not running."
 msgstr ""
 
@@ -2693,7 +2693,7 @@ msgstr ""
 msgid "Restart"
 msgstr ""
 
-#: companion.py:396 companion.py:398 companion.py:835
+#: companion.py:396 companion.py:398 companion.py:838
 msgid "Adjust"
 msgstr ""
 
@@ -2780,186 +2780,186 @@ msgstr ""
 msgid "Menu"
 msgstr ""
 
-#: companion.py:671
+#: companion.py:674
 msgid "Back to the whole window (Ctrl+Shift+M)"
 msgstr ""
 
-#: companion.py:672
+#: companion.py:675
 msgid "Back to the whole window"
 msgstr ""
 
-#: companion.py:674 companion.py:688 gamebar.py:16 firstrun.py:1015
+#: companion.py:677 companion.py:691 gamebar.py:16 firstrun.py:1015
 #: firstrun.py:1019 shortcutsdialog.py:40
 msgid "Choose area"
 msgstr ""
 
-#: companion.py:841 companion.py:842
+#: companion.py:844 companion.py:845
 msgid "Change"
 msgstr ""
 
-#: companion.py:843
+#: companion.py:846
 msgid "Choose another area, or one you used before"
 msgstr ""
 
-#: companion.py:969
+#: companion.py:973
 msgid "○ Stopped. Memory freed."
 msgstr ""
 
-#: companion.py:970
+#: companion.py:974
 #, python-format
 msgid "● Ready · %s"
 msgstr ""
 
-#: companion.py:971
+#: companion.py:975
 msgid "○ Not running"
 msgstr ""
 
-#: companion.py:980
+#: companion.py:984
 msgid "◐ Reading here, boxes off"
 msgstr ""
 
-#: companion.py:980 companion.py:984
+#: companion.py:984 companion.py:988
 msgid "Auto on"
 msgstr ""
 
-#: companion.py:980 companion.py:984
+#: companion.py:984 companion.py:988
 msgid "Auto off"
 msgstr ""
 
-#: companion.py:982
+#: companion.py:986
 msgid "◐ Paused: boxes hidden"
 msgstr ""
 
-#: companion.py:984
+#: companion.py:988
 msgid "● Translating"
 msgstr ""
 
-#: companion.py:985
+#: companion.py:989
 msgid "working…"
 msgstr ""
 
-#: companion.py:987
+#: companion.py:991
 #, python-format
 msgid "Area: %d×%d on %s"
 msgstr ""
 
-#: companion.py:987
+#: companion.py:991
 msgid "the screen"
 msgstr ""
 
-#: companion.py:1017
+#: companion.py:1021
 #, python-format
 msgid "Your settings need a download: %s."
 msgstr ""
 
-#: companion.py:1047
+#: companion.py:1051
 msgid "Show fewer"
 msgstr ""
 
-#: companion.py:1048
+#: companion.py:1052
 #, python-format
 msgid "Show all %d"
 msgstr ""
 
-#: companion.py:1069
+#: companion.py:1073
 msgid "That box is hidden until you choose another area."
 msgstr ""
 
-#: companion.py:1102 companion.py:1287
+#: companion.py:1106 companion.py:1291
 msgid "lenslate is not running: pick what to translate first."
 msgstr ""
 
-#: companion.py:1104 companion.py:1291
+#: companion.py:1108 companion.py:1295
 msgid "Nothing is translated on screen yet."
 msgstr ""
 
-#: companion.py:1106 companion.py:1289
+#: companion.py:1110 companion.py:1293
 msgid "That line is not on the screen any more."
 msgstr ""
 
-#: companion.py:1164
+#: companion.py:1168
 msgid "None yet"
 msgstr ""
 
-#: companion.py:1166
+#: companion.py:1170
 msgid "Clear recent areas"
 msgstr ""
 
-#: companion.py:1194
+#: companion.py:1198
 msgid "Part of the screen"
 msgstr ""
 
-#: companion.py:1197
+#: companion.py:1201
 msgid "Translate this area again"
 msgstr ""
 
-#: companion.py:1216
+#: companion.py:1220
 msgid "this one"
 msgstr ""
 
-#: companion.py:1247
+#: companion.py:1251
 msgid "Restarting lenslate…"
 msgstr ""
 
-#: companion.py:1253
+#: companion.py:1257
 msgid "Saved. lenslate uses your wording for this line from now on."
 msgstr ""
 
-#: companion.py:1256
+#: companion.py:1260
 #, python-format
 msgid "Could not save the correction: %s"
 msgstr ""
 
-#: companion.py:1293
+#: companion.py:1297
 #, python-format
 msgid "The report could not be saved: %s"
 msgstr ""
 
-#: companion.py:1300
+#: companion.py:1304
 msgid "Report saved. Look at the files before you share them: they hold the text that was on your screen."
 msgstr ""
 
-#: companion.py:1368
+#: companion.py:1374
 msgid "Hotkeys saved."
 msgstr ""
 
-#: companion.py:1451
+#: companion.py:1457
 msgid "Correct this line"
 msgstr ""
 
-#: companion.py:1465
+#: companion.py:1471
 msgid "Your translation until now"
 msgstr ""
 
-#: companion.py:1465
+#: companion.py:1471
 msgid "Machine translation"
 msgstr ""
 
-#: companion.py:1467
+#: companion.py:1473
 msgid "Your translation"
 msgstr ""
 
-#: companion.py:1469
+#: companion.py:1475
 msgid "Used from now on whenever this exact line appears. Edit or remove it on the Saved page."
 msgstr ""
 
-#: companion.py:1490
+#: companion.py:1496
 msgid "Report a problem"
 msgstr ""
 
-#: companion.py:1493
+#: companion.py:1499
 msgid "Saves the lines on screen and your settings into a folder on this PC. Nothing is sent."
 msgstr ""
 
-#: companion.py:1502
+#: companion.py:1508
 msgid "What went wrong? (optional)"
 msgstr ""
 
-#: companion.py:1507
+#: companion.py:1513
 msgid "Include a screenshot"
 msgstr ""
 
-#: companion.py:1511
+#: companion.py:1517
 msgid "Save report"
 msgstr ""
 
@@ -2979,7 +2979,7 @@ msgstr ""
 msgid "Unfold"
 msgstr ""
 
-#: gamebar.py:154
+#: gamebar.py:170
 msgid "The bar is closed. Menu > Bar over the game brings it back."
 msgstr ""
 
@@ -3730,36 +3730,36 @@ msgstr ""
 msgid "auto needs a shared window, not a whole screen (lenslate share)"
 msgstr ""
 
-#: lenslate.py:3890
+#: lenslate.py:3893
 msgid "Correct"
 msgstr ""
 
-#: lenslate.py:3892
+#: lenslate.py:3895
 msgid "Enter saves your wording, Esc cancels"
 msgstr ""
 
-#: lenslate.py:4099
-msgid "Report saved: File > Open reports folder in lenslate's window"
+#: lenslate.py:4102
+msgid "Report saved: Menu > Open reports folder in lenslate's window"
 msgstr ""
 
-#: lenslate.py:4107
+#: lenslate.py:4110
 msgid "Copied"
 msgstr ""
 
-#: lenslate.py:4114
+#: lenslate.py:4117
 msgid "No voice found: install speech-dispatcher (spd-say) or espeak-ng"
 msgstr ""
 
-#: lenslate.py:4136
+#: lenslate.py:4139
 msgid "This desktop does not tell where the mouse pointer is: all boxes are shown"
 msgstr ""
 
-#: lenslate.py:4278
+#: lenslate.py:4281
 #, python-format
 msgid "error: %s"
 msgstr ""
 
-#: lenslate.py:4284
+#: lenslate.py:4287
 msgid "Another window is in front of the game"
 msgstr ""
 
@@ -3878,44 +3878,44 @@ msgstr ""
 msgid "%s helper keeps dying"
 msgstr ""
 
-#: textflow.py:1249
+#: textflow.py:1257
 #, python-format
 msgid "PLaMo 3 Translate cannot translate into %s: choose another language model"
 msgstr ""
 
-#: textflow.py:1896
+#: textflow.py:1904
 #, python-format
 msgid "%s: not downloaded: %s (Downloads page, or: lenslate models get %s)"
 msgstr ""
 
-#: textflow.py:1899
+#: textflow.py:1907
 #, python-format
 msgid "%s has no model for %s (%s)"
 msgstr ""
 
-#: textflow.py:1900
+#: textflow.py:1908
 msgid "the online fallback translates those lines"
 msgstr ""
 
-#: textflow.py:1902
+#: textflow.py:1910
 msgid "those lines stay untranslated; the online fallback could take them"
-msgstr ""
-
-#: textflow.py:1933
-#, python-format
-msgid "%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now (Downloads page, or: lenslate models get %s)"
 msgstr ""
 
 #: textflow.py:1941
 #, python-format
+msgid "%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now (Downloads page, or: lenslate models get %s)"
+msgstr ""
+
+#: textflow.py:1949
+#, python-format
 msgid "%s; staying on %s"
 msgstr ""
 
-#: textflow.py:2037
+#: textflow.py:2045
 msgid "a correction cannot be empty"
 msgstr ""
 
-#: textflow.py:2111
+#: textflow.py:2119
 #, python-format
 msgid "%s is not downloaded (lenslate models get %s)"
 msgstr ""
