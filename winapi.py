@@ -115,6 +115,11 @@ def _program(wid):
     return _PROGRAMS[pid]
 
 
+def program(wid):
+    """The full path of the program a window belongs to, or ""."""
+    return plat.program(pid_of(wid)) or ""
+
+
 def _cloaked(wid):
     """Windows keeps some windows "shown" but out of sight: other virtual desktops, suspended apps."""
     v = w.DWORD()

@@ -174,6 +174,11 @@ def _ids(wid, name):
         return out
 
 
+def pid(wid):
+    """The process a window says it belongs to (EWMH _NET_WM_PID), or None."""
+    return next(iter(_ids(wid, "_NET_WM_PID")), None)
+
+
 def stacking():
     """The window manager's top-level windows, bottom to top (EWMH _NET_CLIENT_LIST_STACKING), or []."""
     with _LOCK:

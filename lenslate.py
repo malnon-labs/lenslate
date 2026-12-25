@@ -775,6 +775,27 @@ def window_game(uuid):
     return _GAME_OF[uuid]
 
 
+_PROGRAM_OF = {}
+
+
+def window_program(uuid):
+    """The file of the program a window belongs to ("" when it cannot be told), cached per window."""
+    if PORTAL or not uuid:
+        return ""
+    if uuid not in _PROGRAM_OF:
+        import gameprogram
+        try:
+            if X11:
+                path = xb.program(int(uuid)) if WIN else gameprogram.of_pid(xb.pid(int(uuid)))
+            else:
+                pid = subprocess.run(["kdotool", "getwindowpid", uuid], capture_output=True, text=True, timeout=2)
+                path = gameprogram.of_pid(int(pid.stdout.strip() or 0))
+        except (OSError, ValueError, subprocess.SubprocessError):
+            path = ""
+        _PROGRAM_OF[uuid] = path
+    return _PROGRAM_OF[uuid]
+
+
 def window_target(uuid):
     """Current geometry of a known window, or None if it is gone."""
     if PORTAL:
@@ -2917,6 +2938,8 @@ class Daemon(QObject):
         self.text_scale = None     # OCR read scale for this region (None = measure on the first read)
         self.hidden = False        # toggled off by the user
         self.auto_was = False      # auto-refresh state to restore when shown again
+        self.boxes_off = False     # hidden by the user (not by "reset"): the window may be the place to read
+        self._lines_asked = 0.0    # when the window last asked for the lines
         self._fresh = True
         self.engine_name = ENGINE
         self.ocr = tf.OcrClient(HERE, DEBUG)
@@ -2978,6 +3001,13 @@ class Daemon(QObject):
         except Exception as e:  # noqa: BLE001
             dbg("OCR warm-up failed:", e)
 
+    READING = 5.0                  # seconds: the window asks for the lines every 1.5 s while it is open
+
+    def read_in_window(self):
+        """Boxes are off and lenslate's window is open: it goes on translating, for the lines there. With the window
+        closed too nobody could read them, so it pauses."""
+        return self.boxes_off and time.monotonic() - self._lines_asked < self.READING
+
     # -- IPC
     def on_conn(self):
         s = self.server.nextPendingConnection()
@@ -3022,14 +3052,14 @@ class Daemon(QObject):
             if self.region.isEmpty():
                 self.select()
             else:
-                if self.hidden:
+                if self.hidden and not self.read_in_window():
                     self.show_overlay(refresh=False)
                 self.run(force=True)
             return "ok"
         if cmd == "auto":
             if self.region.isEmpty():
                 self.select(); self.auto.start(); return "auto on"
-            if self.hidden:   # showing it again is what the user wants; keep auto as requested below
+            if self.hidden and not self.read_in_window():   # shown again: keep auto as requested below
                 self.show_overlay(refresh=False)
             on = not self.auto.isActive()
             self.auto.start() if on else self.auto.stop()
@@ -3084,7 +3114,7 @@ class Daemon(QObject):
             self.cancel_worker()
             self.overlay.set("badge", "")
             self.auto.stop(); self.cards = []; self.history = []; self.junk = []; self.mem = {}; self.last_sig = None
-            self.hidden, self.auto_was = True, False
+            self.hidden, self.auto_was, self.boxes_off = True, False, False
             self.line_flags = {}
             import lastarea
             lastarea.forget()   # "Forget area" also means: not on the next launch, and not in Recent areas
@@ -3102,6 +3132,9 @@ class Daemon(QObject):
             return "asking your desktop what to share"
         if cmd == "status":   # for the GUI: one line of JSON
             return json.dumps({"auto": self.auto.isActive(), "hidden": self.hidden,
+                               "reading": not self.hidden or self.read_in_window(), "home": HERE,
+                               "game": self.cache.names.game if self.target is not None else None,
+                               "program": window_program(self.target.uuid) if self.target is not None else "",
                                "region": None if self.region.isEmpty() else list(self.region.getRect()),
                                "screen": self.screen.name() if self.screen else None,
                                "translator": self.cache.label(), "busy": self.worker is not None,
@@ -3120,6 +3153,12 @@ class Daemon(QObject):
             return "copied %d lines (%s)" % (text.count("\n") + 1, how or "no clipboard tool")
         if cmd == "lines":   # for the main window's Play page: the lines on screen, in reading order (JSON)
             import cardtext
+            paused = self.hidden and not self.read_in_window()
+            self._lines_asked = time.monotonic()
+            if paused and self.read_in_window() and self.auto_was:      # the window opened: go on where it paused
+                self.auto_was = False
+                self.auto.start()
+                QTimer.singleShot(0, lambda: self.run(force=False))
             lines = cardtext.lines_of(self.raw_cards, getattr(self, "line_flags", {}))
             for ln in lines:
                 if self.cache.corrected(ln["orig"]):
@@ -3260,8 +3299,12 @@ class Daemon(QObject):
         self.bar_sync()
 
     def hide_overlay(self):
-        self.hidden = True
+        self.hidden = self.boxes_off = True
         self.bar_sync()
+        if self.read_in_window():            # the lines go on in the window: only the boxes go
+            self.overlay.set("badge", "")
+            self.overlay.set("visible", False)
+            return
         self.auto_was = self.auto.isActive() or self.auto_was
         self.auto.stop()
         self.gen += 1; self.pending = None   # drop anything in flight
@@ -3270,7 +3313,7 @@ class Daemon(QObject):
         self.overlay.set("visible", False)
 
     def show_overlay(self, refresh=True):
-        self.hidden = False
+        self.hidden = self.boxes_off = False
         self._parked = False
         self.overlay.set("showCards", True)
         self.overlay.place(self.screen)
@@ -3484,7 +3527,7 @@ class Daemon(QObject):
         self.target = None
         self._told_focus = False      # a new area: say again what it needs
         self._parked = False
-        self.hidden = False
+        self.hidden = self.boxes_off = False
         self.patch = None
         self.cards, self.raw_cards = [], []
         self.lines_since = time.time()
@@ -3551,7 +3594,7 @@ class Daemon(QObject):
     # -- translate the chosen region
     def run(self, force):
         dbg("run force=%s busy=%s region=%s selecting=%s" % (force, self.worker is not None, self.region, self.selecting))
-        if self.region.isEmpty() or self.selecting or self.hidden:
+        if self.region.isEmpty() or self.selecting or self.hidden and not self.read_in_window():
             return
         if self.worker is not None:
             # remember it; it runs as soon as the current one finishes (a forced request wins)
@@ -3559,7 +3602,8 @@ class Daemon(QObject):
             if force:
                 self.badge(_("translating…"))
             return
-        self.overlay.place(self.screen)
+        if not self.hidden:                  # (placing the overlay also shows it)
+            self.overlay.place(self.screen)
         if force:
             self.badge(_("translating…"))
         self._fresh = True
@@ -3759,7 +3803,8 @@ class Daemon(QObject):
         """Follow the window, and redraw the cards where it is now: a read of an unchanged picture draws nothing,
         so they would stay where the window had been. Returns True for a resize."""
         resized = self.follow(cur)
-        self.overlay.place(self.screen)
+        if not self.hidden:
+            self.overlay.place(self.screen)
         if not resized:
             self.show_cards(self.raw_cards)
         return resized
