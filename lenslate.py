@@ -134,8 +134,9 @@ LANG = cfgmod.get("translator.language")
 OLLAMA = cfgmod.get("translator.ollama_url")
 SEND_WIDTH = 1280  # downscale the crop before sending; faster, still accurate
 def fast_reading():
-    """[ocr] reading = fast: the quick detector's lines go straight to the reader (may miss small text)."""
-    return cfgmod.get("ocr.reading") in ("fast", "ultrafast") and os.environ.get("LENSLATE_FAST_LINES", "1") != "0"
+    """[ocr] reading = fast: the quick detector's lines go straight to the reader (may miss small text; careful: the
+    second look finds it)."""
+    return cfgmod.get("ocr.reading") in ("fast", "careful", "ultrafast") and os.environ.get("LENSLATE_FAST_LINES", "1") != "0"
 
 
 
@@ -1460,7 +1461,8 @@ class OcrPipeline(QThread):
             found = []
             for r in look:
                 try:
-                    got, s = self.detect_rect(crop, r, side=min(1920, max(r[2] - r[0], r[3] - r[1])), careful=True)
+                    side = tf.second_look_side(max(r[2] - r[0], r[3] - r[1]), cfgmod.get("ocr.reading"))
+                    got, s = self.detect_rect(crop, r, side=side, careful=True)
                 except Exception as e:  # noqa: BLE001 - what was read stands without it
                     dbg("second look failed: %s" % e)
                     return
@@ -1492,9 +1494,10 @@ class OcrPipeline(QThread):
                         ob = [o["rect"].x(), o["rect"].y(), o["rect"].right() + 1, o["rect"].bottom() + 1]
                         if tf._hit(ob, rect):
                             pending.pop(("old", id(o)), None)
-                if self.scale is None and cfgmod.get("ocr.reading") != "ultrafast":
+                if self.scale is None and cfgmod.get("ocr.reading") not in ("ultrafast", "careful"):
                     # first read of this region: small text (under SMALL_TEXT px) is read again at 2x, area by area
-                    # (not in Ultrafast: meikiocr scales every line to 32 px itself, a 2x read only repeats the work)
+                    # (not in Ultrafast: meikiocr scales every line to 32 px itself, a 2x read only repeats the work;
+                    # nor in Careful: its big finder sees small text as it is, and is slow on an enlarged picture)
                     hs = sorted(r["box"][3] - r["box"][1] for r in tf.merge_rows(got) if tf.LETTER.search(r["text"]))
                     if hs and hs[len(hs) // 2] < tf.SMALL_TEXT:
                         dbg("small text (median %dpx) in %s: reading again at 2x" % (hs[len(hs) // 2], rect))
@@ -1621,7 +1624,8 @@ class OcrPipeline(QThread):
                     cards.append(pending.pop(k))       # no translation came for what was to replace it
         if self.scale is None:   # the region's scale from now on: 2x if most of its text is small
             hs = sorted(r["box"][3] - r["box"][1] for r in tf.merge_rows(lines) if tf.LETTER.search(r["text"]))
-            self.scale = 2.0 if hs and hs[len(hs) // 2] < tf.SMALL_TEXT else 1.0
+            self.scale = 2.0 if hs and hs[len(hs) // 2] < tf.SMALL_TEXT \
+                and cfgmod.get("ocr.reading") != "careful" else 1.0
         if blocks:
             en = sum(1 for b in blocks if tf.langs.detect(b["text"]) == "en")
             self.mem["latin_streak"] = self.mem.get("latin_streak", 0) + 1 if en * 2 > len(blocks) else 0
@@ -1731,8 +1735,10 @@ class OcrPipeline(QThread):
         H = crop.height()
         fast_rects = []
         # English text: the recogniser alone is unreliable there, so every line would be read twice; after two
-        # mostly-English reads in a row this area skips the fast route until other text shows up
-        if known and scale == 1.0 and fast_reading() and self.mem.get("latin_streak", 0) < 2:
+        # mostly-English reads in a row this area skips the fast route until other text shows up (not in Careful: its
+        # full read is the slow big finder, and its second look has found what was missed)
+        if known and scale == 1.0 and fast_reading() and (
+                self.mem.get("latin_streak", 0) < 2 or cfgmod.get("ocr.reading") == "careful"):
             rest = []
             for rect in rects:
                 inside = [b for b in known if rect[0] <= (b[0] + b[2]) / 2 <= rect[2] and rect[1] <= (b[1] + b[3]) / 2 <= rect[3]]
@@ -3923,6 +3929,13 @@ class Daemon(QObject):
                 QTimer.singleShot(0, lambda: self.run(force=True))
         if not busy:
             self._smooth = smooth
+        reading = cfgmod.get("ocr.reading")
+        if reading != getattr(self, "_reading", reading) and not busy:
+            # what the old mode learnt about this area (small text: read at 2x) does not hold for the new one: Careful
+            # took 6.7 s instead of 1.6 s with it (review 2026-12-25)
+            self.history, self.mem, self.last_sig, self.text_scale = [], {}, None, None
+        if not busy:
+            self._reading = reading
         lang = cfgmod.get("translator.language")
         if lang != self.cache.lang and not busy:   # target language changed in the settings
             dbg("config changed: target language %s -> %s" % (self.cache.lang, lang))

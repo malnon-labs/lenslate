@@ -292,8 +292,17 @@ def device_switch(on_gpu, free_mb, need_mb):
 def ocr_models(reading):
     """The OCR helper's finder and reader for a reading mode. Extra careful (accurate): PP-OCRv6 medium finds (small
     text 92% -> 100%, pixel fonts 75% -> 99%, several times slower; test 2026-12-17); the small reader reads in every
-    mode (the medium one was ~25% slower for +0.1 point). Korean and Russian keep their own readers (ocr_server)."""
-    return {"LENSLATE_OCR_DET": "v6-medium" if reading == "accurate" else "v6-small", "LENSLATE_OCR_REC": "v6-small"}
+    mode (the medium one was ~25% slower for +0.1 point). Korean and Russian keep their own readers (ocr_server).
+    Careful = Standard, with the medium finder for the second look (second_look_side)."""
+    return {"LENSLATE_OCR_DET": "v6-medium" if reading in ("accurate", "careful") else "v6-small",
+            "LENSLATE_OCR_REC": "v6-small"}
+
+
+def second_look_side(longest, reading):
+    """The size (px, longest side) at which the second look searches an area this long for missed text. Careful: half
+    size, where the medium finder found all it finds at full size in a quarter of the time (0.75 s against 3 s for a
+    1080p screen; 18 game screens and 9 manga pages, 2026-12-25)."""
+    return min(1920, max(960, longest // 2) if reading == "careful" else longest)
 
 
 class OcrClient(HelperClient):

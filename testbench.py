@@ -759,7 +759,7 @@ def ocr_report(results, images, out, hw):
 
     def label(r):
         return "%s<br><span class=mut>%s · %s</span>" % (OCR_MODEL_INFO.get(r["model"], r["model"]),
-                                                         {"accurate": "Careful", "fast": "Standard",
+                                                         {"accurate": "Extra careful", "careful": "Careful", "fast": "Standard",
                                                           "ultrafast": "Ultrafast"}[r["reading"]],
                                                          "graphics card" if r["gpu"] != "off" else "processor")
     h = ["<!doctype html><meta charset=utf-8><title>OCR model comparison</title><style>%s</style>" % CSS,

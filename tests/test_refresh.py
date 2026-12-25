@@ -1,4 +1,5 @@
 """The refresh worker (OcrPipeline._run) on drawn scenes with a stand-in reader: which old cards survive a change."""
+import os
 import unittest
 
 from tests import ROOT  # noqa: F401 - sets up the scratch folders first
@@ -7,6 +8,7 @@ from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter
 
 APP = QGuiApplication.instance() or QGuiApplication([])
 import lenslate as ls  # noqa: E402
+import textflow as tf  # noqa: E402
 
 W, H = 1920, 1080
 
@@ -122,6 +124,64 @@ class SecondLook(unittest.TestCase):
         w, (cards, _state) = self.look(self.MENU)
         self.assertEqual(sorted(c["orig"] for c in cards), sorted(t for _b, t in self.MENU))
         self.assertEqual(w.careful, 1)
+
+    def test_careful_reading_looks_with_the_big_finder_at_half_size(self):
+        sides = []
+
+        class Sides(self.Missing):
+            def detect_rect(self, crop, rect, side=1280, careful=False):
+                if careful:
+                    sides.append(side)
+                return super().detect_rect(crop, rect, side, careful)
+        for reading in ("fast", "careful"):
+            os.environ["LENSLATE_READING"] = reading
+            try:
+                w = Sides(self.MENU, [])
+                w.shade = 20
+                w._run()
+            finally:
+                os.environ.pop("LENSLATE_READING")
+            self.assertEqual(sorted(c["orig"] for c in w.result[0]), sorted(t for _b, t in self.MENU))
+        self.assertEqual(sides, [min(1920, max(W, H)), tf.second_look_side(max(W, H), "careful")])
+
+    def test_the_size_of_the_second_look(self):
+        self.assertEqual([tf.second_look_side(n, "careful") for n in (700, 1280, 1920, 2560, 3840, 7680)],
+                         [960, 960, 960, 1280, 1920, 1920])
+        self.assertEqual([tf.second_look_side(n, "fast") for n in (700, 1920, 3840)], [700, 1920, 1920])
+
+    def test_careful_reading_does_not_read_small_text_twice(self):
+        """The big finder sees small text as it is; the 2x reading would cost it more than Standard's whole read."""
+        small = [([60, 40 + 30 * i, 400, 54 + 30 * i], "小さい文字の行その%dです。" % i) for i in range(4)]
+        for reading, want in (("fast", 2.0), ("careful", 1.0)):
+            os.environ["LENSLATE_READING"] = reading
+            scales = []
+
+            class Scales(self.Missing):
+                def read_rects(self, crop, rects, scale, known=None):
+                    scales.append(scale)
+                    return super().read_rects(crop, rects, scale, known)
+            try:
+                w = Scales(small, [])
+                w.shade, w.scale = 20, None
+                w._run()
+            finally:
+                os.environ.pop("LENSLATE_READING")
+            self.assertEqual((max(scales), w.result[1]["scale"]), (want, want), reading)
+
+    def test_english_stays_on_the_quick_route_in_careful(self):
+        for reading, full in (("fast", True), ("careful", False)):
+            os.environ["LENSLATE_READING"] = reading
+            try:
+                w = Worker([], [])
+                w.shade = 20
+                w.mem["latin_streak"] = 5
+                reads = []
+                w.read_known = lambda crop, rect, boxes: ([], 0.0)
+                w.read_rect = lambda crop, rect, scale: (reads.append(rect), ([], 0.0))[1]
+                w.read_rects(w.grab(), [[0, 0, 500, 100]], 1.0, [[10, 10, 300, 40]])
+            finally:
+                os.environ.pop("LENSLATE_READING")
+            self.assertEqual(bool(reads), full, reading)
 
     def test_the_other_cards_do_not_wait_for_it(self):
         self.look(self.MENU)

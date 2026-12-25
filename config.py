@@ -287,11 +287,13 @@ SCHEMA = [
       "accurate (Extra careful) = a much bigger finder model looks at every area at full size and small text is "
       "read again enlarged: read every small line and pixel font in tests, but MUCH slower (3-5 s a 1080p screen "
       "on a desktop processor, ~15-20 s on a laptop one, 0.2-7 s on the graphics card; one-time 62 MB download). "
+      "careful = like fast, but the check for missed lines afterwards uses the big finder, at half size: "
+      "1.3-1.9 s a 1080p screen on a desktop processor, the first translations as soon as with fast (same download). "
       "fast = a small finder looks once (shrunk to at most 1920 px) and its lines go straight to the reader: "
       "3-15x faster, but about 1 small line in 14 is missed. "
       "ultrafast = like fast, but meikiocr (a reader trained on Japanese game text) finds and reads: ~1.5x faster "
       "than fast; Japanese only (English lines are read by the normal reader, Chinese comes out wrong).",
-      choices=("accurate", "fast", "ultrafast")),
+      choices=("accurate", "careful", "fast", "ultrafast")),
     S("ocr.ultrafast_fallback", True, "LENSLATE_ULTRAFAST_FALLBACK", "Try Ultrafast on sparse Japanese",
       "When an area with Japanese text comes back with only a few lines, it is read once more with Ultrafast "
       "(meikiocr, trained on Japanese game text), and the reading that found more text is kept. Small pixel fonts "

@@ -109,7 +109,7 @@ def load():
         for k in ("ocr_accurate", "cpu_accurate", "ocr_gpu_all", "cpu_gpu_all"):
             data.pop(k, None)
         for sc in data.get("scenes", {}).values():
-            for k in [k for k in sc if k.startswith("accurate_")]:
+            for k in [k for k in sc if k.startswith(("accurate_", "careful_"))]:
                 del sc[k]
     return data
 
@@ -117,9 +117,13 @@ def load():
 def _finder_side(path):
     """The finder size the real refresh uses for a whole area this big (OcrPipeline: min(1920, longest side)).
     Measure again used the 1280 default, so it timed Quick on whole screens with a smaller finder than in play."""
+    return min(1920, _longest(path))
+
+
+def _longest(path):
     from PySide6.QtGui import QImageReader
     size = QImageReader(path).size()
-    return min(1920, max(size.width(), size.height(), 1))
+    return max(size.width(), size.height(), 1)
 
 
 def _sample_image(path):
@@ -296,8 +300,8 @@ def measure_scenes(here, gpu, progress=lambda text, frac=0.0: None, repeats=3):
     shots = {key: os.path.join(here, "samples", "testbench", fn) for key, _t, fn in SCENES}
     # each helper gets its settings as env= (never os.environ: the GUI reads settings in this process)
     # one helper per reading mode, with that mode's models (Extra careful: the medium ones)
-    runs_plan = [(d, m) for d in ["cpu"] + (["gpu"] if gpu else []) for m in ("accurate", "fast", "ultrafast")]
-    names = {"accurate": _("Extra careful"), "fast": _("Standard"), "ultrafast": _("Ultrafast")}
+    runs_plan = [(d, m) for d in ["cpu"] + (["gpu"] if gpu else []) for m in ("accurate", "careful", "fast", "ultrafast")]
+    names = {"accurate": _("Extra careful"), "careful": _("Careful"), "fast": _("Standard"), "ultrafast": _("Ultrafast")}
     for n, (dev, mode) in enumerate(runs_plan):
         env = {"LENSLATE_OCR_GPU": "all" if dev == "gpu" else "off",
                "LENSLATE_OCR_READER": "meiki" if mode == "ultrafast" else "paddle", **tf.ocr_models(mode)}
@@ -314,6 +318,10 @@ def measure_scenes(here, gpu, progress=lambda text, frac=0.0: None, repeats=3):
                 else:
                     b, _s = ocr.detect(path, _finder_side(path))
                     lines, _s = ocr.read_lines(path, b)
+                    if mode != "ultrafast":    # the second look, and the lines only it found
+                        found, _s = ocr.detect(path, tf.second_look_side(_longest(path), mode), careful=True)
+                        missed = tf.missed_boxes(found, b)
+                        lines = lines + (ocr.read_lines(path, missed)[0] if missed else [])
                 return time.time() - t, lines
             for path in shots.values():          # warm-up: every screen in every mode once, untimed
                 for mode in modes:               # (the first timed screen was ~25% slow without it)
@@ -357,12 +365,13 @@ def scene_estimates(values, data):
 
 
 def _ocr_key(values, what):
-    """Benchmark key for a preset's reading: what = "ocr" (seconds) or "cpu" (processor seconds)."""
+    """Benchmark key for a preset's reading: what = "ocr" (seconds) or "cpu" (processor seconds). Careful reads a
+    line of dialogue as Standard does: its second look comes after big reads only."""
     if values.get("ocr.gpu") == "all":
-        return what + ("_gpu_fast" if values.get("ocr.reading") in ("fast", "ultrafast") else "_gpu_all")
+        return what + ("_gpu_fast" if values.get("ocr.reading") in ("fast", "careful", "ultrafast") else "_gpu_all")
     if values.get("ocr.reading") == "ultrafast":
         return what + "_ultrafast"
-    return what + ("_fast" if values.get("ocr.reading") == "fast" else "_accurate")
+    return what + ("_fast" if values.get("ocr.reading") in ("fast", "careful") else "_accurate")
 
 
 def cpu_work(preset, data):

@@ -414,6 +414,16 @@ class PinnedDownloads(unittest.TestCase):
         d.worker = None
         ls.Daemon.reload_config(d)                 # it ended: now
         self.assertEqual((d.cache.kind, d.cache.lang), ("sugoi", "Spanish"))
+        # another reading mode: what the old one learnt about the area goes (small text read at 2x)
+        self.addCleanup(cfgmod.set, "ocr.reading", cfgmod.get("ocr.reading"))
+        d.text_scale, d.history, d.mem, d.worker = 2.0, [1], {"latin_streak": 3}, object()
+        time.sleep(0.05)
+        cfgmod.set("ocr.reading", "careful")
+        ls.Daemon.reload_config(d)
+        self.assertEqual(d.text_scale, 2.0)        # not under a refresh that is running
+        d.worker = None
+        ls.Daemon.reload_config(d)
+        self.assertEqual((d.text_scale, d.history, d.mem), (None, [], {}))
 
 
 if __name__ == "__main__":

@@ -305,7 +305,7 @@ CHOICE_LABELS = {
     "translator.device": {"auto": N_("Automatic"), "gpu": N_("Graphics card"), "cpu": N_("Processor")},
     "translator.online_provider": {"google": "Google", "bing": "Bing", "yandex": "Yandex", "deepl": "DeepL"},
     "ocr.engine": {"ocr": N_("Text reader (OCR)"), "vlm": N_("Picture model (vlm)")},
-    "ocr.reading": {"accurate": N_("Extra careful"), "fast": N_("Standard"), "ultrafast": N_("Ultrafast")},
+    "ocr.reading": {"accurate": N_("Extra careful"), "careful": N_("Careful"), "fast": N_("Standard"), "ultrafast": N_("Ultrafast")},
     "ocr.gpu": {"off": N_("Processor"), "reader": N_("Reader on the graphics card"), "all": N_("Graphics card")},
     "ocr.big_text": {"normal": N_("Normal"), "half": N_("Half size")},
     "capture.backend": {"auto": N_("Automatic"), "portal": N_("Screen sharing (portal)")},
@@ -666,9 +666,14 @@ STEPS = (
          "graphics card. Japanese only: English lines are read again by the normal reader, Chinese comes out "
          "wrong; tiny text and version numbers are missed."),
         ("fast", "Standard", "A small finder model looks at the area once, shrunk to at most 1920 px, and draws a box "
-         "around each line. The reader reads only those boxes, line by line, and keeps its best guess (no second "
-         "look). Whole 1080p screens in ~0.5-1.2 s on the processor, ~0.2-0.4 s on the graphics card. Read 98% "
+         "around each line. The reader reads only those boxes, line by line, and keeps its best guess. On whole "
+         "screens another small finder then checks for missed lines. Whole 1080p screens in 1.3-1.7 s on the processor "
+         "(the first translations after ~0.5 s). Read 98% "
          "of the test screens; about 1 small line in 14 and some very big titles are missed."),
+        ("careful", "Careful", "Reads like Standard and shows those translations first. Then a much bigger finder model "
+         "looks over the area once more at half size, and lines that were missed are added. Whole 1080p screens in "
+         "1.3-1.9 s on a desktop processor (Ryzen 5 5500), where Extra careful took 3-5 s. It finds missed text; it does "
+         "not change how letters are read. A one-time 62 MB download, shared with Extra careful."),
         ("accurate", "Extra careful", "A much bigger finder model looks at the whole area at full size, then the "
                                       "reader reads every line it found; small text is read again enlarged. Read "
                                       "every small line and pixel font in tests, where Standard missed about 1 "
@@ -701,6 +706,7 @@ STEPS = tuple((_(title), key, tuple((v, _(lab), _(txt)) for v, lab, txt in opts)
 PLAIN = {
     ("ocr.reading", "ultrafast"): "Fastest and lightest reading, but only for Japanese, and it misses tiny text.",
     ("ocr.reading", "fast"): "Fast and light. Can miss single characters and tiny or faint text.",
+    ("ocr.reading", "careful"): "As fast to start as Standard, then looks for missed text with a much bigger finder.",
     ("ocr.reading", "accurate"): "Reads the most, tiny print and pixel fonts too. Much slower: seconds per screen.",
     ("ocr.gpu", "off"): "Uses the processor: no graphics memory, but the game has to share the processor.",
     ("ocr.gpu", "all"): "Faster, and leaves the processor to the game. Needs an NVIDIA card with some free memory.",

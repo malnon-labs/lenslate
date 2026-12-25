@@ -8,6 +8,9 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 - **Compact mode shows the newest line**, with its original under it when there is room, instead of only the status. Auto
   and Boxes are switches there, and Translate now is an icon: at the smallest size its words were cut.
 - After choosing another area, Copy and the Lines list no longer give the old area's lines until the first new reading.
+- **New reading mode: Careful**, between Standard and Extra careful. It shows what Standard reads first, then a bigger
+  finder looks for text that was missed. Whole 1080p screens in 1.3-1.9 s on a desktop processor (Standard 1.3-1.7 s, Extra
+  careful 3.2-4.3 s). Also in the browser extension's popup. It uses the same 62 MB download as Extra careful.
 - **Browser extension: the right-click entries are back.** In Firefox they disappeared when the extension's file was
   replaced by a newer version; now they are made again each time the extension starts.
 

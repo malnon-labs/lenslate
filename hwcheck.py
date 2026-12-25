@@ -273,8 +273,10 @@ def missing_downloads(name, sources=None, target=None, llm=None, by_hand=False):
            if not models.BY_NAME[m].installed()]
     if need["ocr_gpu"] and not ocrgpu.installed():
         out.append(("Reading on the graphics card (CUDA runtime)", OCR_GPU_DL_GB))
-    if cfgmod.values_of(name).get("ocr.reading") == "accurate" and not by_hand and not extra_careful_models_present():
-        out.append((N_("Extra careful reading models"), EXTRA_CAREFUL_DL_GB))
+    reading = cfgmod.values_of(name).get("ocr.reading")
+    if reading in ("accurate", "careful") and not by_hand and not extra_careful_models_present():
+        out.append((N_("Extra careful reading models") if reading == "accurate" else N_("Careful reading models"),
+                    EXTRA_CAREFUL_DL_GB))
     return out
 
 

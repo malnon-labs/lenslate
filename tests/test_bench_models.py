@@ -24,8 +24,8 @@ class FakeHelper:
         self.calls.add("read")
         return [{"text": "x"}], {}
 
-    def detect(self, path, side):
-        self.calls.add("detect")
+    def detect(self, path, side, careful=False):
+        self.calls.add("second look" if careful else "detect")
         return [], {}
 
     def read_lines(self, path, boxes):
@@ -47,12 +47,12 @@ class EachModeItsOwnModels(unittest.TestCase):
             if "read" in h.calls:          # a full-size read = Extra careful
                 self.assertEqual(models, ("v6-medium", "v6-small"))
                 self.assertNotIn("read_lines", h.calls)
-            else:
-                self.assertEqual(models, ("v6-small", "v6-small"))
+        looks = [h.env["LENSLATE_OCR_DET"] for h in FakeHelper.made if "second look" in h.calls]
+        self.assertEqual(sorted(looks), ["v6-medium"] * 2 + ["v6-small"] * 2)    # Careful, Standard: processor and card
 
     def test_measurements_from_before_the_medium_models_do_not_count_for_extra_careful(self):
         old = {"hw": bench.hardware(), "ocr_accurate": 1.0, "cpu_accurate": 2.0, "ocr_gpu_all": 0.3,
-               "ocr_fast": 0.5, "scenes": {"s": {"accurate_cpu": 1.5, "fast_cpu": 0.6, "lines": 3}}}
+               "ocr_fast": 0.5, "scenes": {"s": {"accurate_cpu": 1.5, "careful_cpu": 1.4, "fast_cpu": 0.6, "lines": 3}}}
         keep = bench.PATH
         bench.PATH = os.path.join(SCRATCH, "benchmark-old-test.json")
         try:
@@ -64,6 +64,7 @@ class EachModeItsOwnModels(unittest.TestCase):
             for k in ("ocr_accurate", "cpu_accurate", "ocr_gpu_all"):
                 self.assertNotIn(k, data)
             self.assertNotIn("accurate_cpu", data["scenes"]["s"])
+            self.assertNotIn("careful_cpu", data["scenes"]["s"])
             with open(bench.PATH, "w") as f:
                 json.dump(dict(old, ocr_models=bench.OCR_MODELS), f)
             self.assertEqual(bench.load()["ocr_accurate"], 1.0)
@@ -97,11 +98,26 @@ class ExtraCarefulDownload(unittest.TestCase):
         import hwcheck
         self.assertIn("Extra careful reading models", self.needs("accurate"))
         self.assertNotIn("Extra careful reading models", self.needs("fast"))
+        self.assertIn("Careful reading models", self.needs("careful"))      # the same finder
         os.makedirs(self.models)
         for f in ("PP-OCRv6_det_medium.onnx",):
             open(os.path.join(self.models, f), "w").close()
         self.assertTrue(hwcheck.extra_careful_models_present())
         self.assertNotIn("Extra careful reading models", self.needs("accurate"))
+        self.assertNotIn("Careful reading models", self.needs("careful"))
+
+
+class CarefulEstimate(unittest.TestCase):
+    def test_a_line_of_dialogue_costs_what_it_costs_in_standard(self):
+        """(the second look comes only after big reads)"""
+        for gpu in ("off", "all"):
+            keys = [bench._ocr_key({"ocr.gpu": gpu, "ocr.reading": r}, "ocr") for r in ("fast", "careful")]
+            self.assertEqual(keys[0], keys[1])
+
+    def test_whole_screens_have_their_own_time(self):
+        data = {"scenes": {k: {"careful_cpu": 1.4, "fast_cpu": 0.6, "lines": 3} for k, _t, _f in bench.SCENES}}
+        got = bench.scene_estimates({"ocr.reading": "careful"}, data)
+        self.assertEqual(got[0][2], bench.OVERHEAD + 1.4)
 
 
 class UltrafastFallbackStaysSmall(unittest.TestCase):

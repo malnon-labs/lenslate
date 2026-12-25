@@ -44,7 +44,7 @@ too) and writes `name.<lang>.png` with the translation drawn on it plus `name.<l
 of every line) into `FOLDER/lenslate-<lang>/`. Originals are never touched; pictures already done (same file, same
 language) are skipped, so a stopped run resumes. Options: `--out DIR`, `--text-only` (lists only), `--apply` (redraw from
 the lists you corrected, without reading again), `--force`, `--preview [N]` (N pictures spread over the folder into
-`<out>/preview`), `--reading accurate|fast|ultrafast` and `--translator mt|sugoi|llm|online` (for this run only),
+`<out>/preview`), `--reading accurate|careful|fast|ultrafast` and `--translator mt|sugoi|llm|online` (for this run only),
 `--game NAME` (that game's name list and corrections), `--inpaint` (fill the old text in from its surroundings: for
 gradient and soft textures; patterned or transparent art keeps the solid box). The settings window's **Pictures** page
 runs the same with Preview 3 / Translate folder / Stop, shows the previewed pictures beside their originals, and has the
@@ -297,6 +297,9 @@ line (old preset names light/fast still work).
    *Ultrafast* = meikiocr (trained on Japanese game text) finds and reads, English lines re-read by PaddleOCR;
    Japanese only, tiny UI text is missed. GPU = NVIDIA/CUDA (one-time 3.4 GB download; used only when the memory
    is free, otherwise the processor reads and a notice says why); Ultrafast on the GPU uses a 512 MB arena, batch 2.
+   *Careful* (`[ocr] reading = "careful"`) = Standard, and once its translations are up the big finder of Extra careful
+   looks over the area again at half size; lines that were missed are added. Whole 1080p screens in 1.3-1.9 s on a desktop
+   processor (Standard 1.3-1.7 s, Extra careful 3.2-4.3 s). It finds missed text; it does not change how letters are read.
    *Extra careful* (`[ocr] reading = "accurate"`) = a much bigger finder (PP-OCRv6 medium, 62 MB) looks at the
    whole area at full size, small text is re-read enlarged. It read every small line and pixel font of the test
    screens (Standard missed about 1 small line in 14), but whole 1080p screens take 3-5 s on a desktop processor,

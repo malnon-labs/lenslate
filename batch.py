@@ -4,7 +4,7 @@
                                         each image comes back as <name>.<lang>.<ext> with the translation drawn over
                                         the original text, plus <name>.<lang>.json: the original line, the
                                         translation and its box, for a translator to proofread
-    lenslate batch <folder> --reading accurate|fast|ultrafast --translator mt|sugoi|llm|online
+    lenslate batch <folder> --reading accurate|careful|fast|ultrafast --translator mt|sugoi|llm|online
                                         a reader and translator for this batch only (config.toml is not changed): nothing
                                         waits on a batch, so `--reading accurate` and `--translator llm` are affordable
     lenslate batch <folder> --inpaint
@@ -471,7 +471,7 @@ def parse_args(args):
     opts = {"out": None, "apply": False, "text_only": False, "force": False, "preview": 0, "reading": None,
             "translator": None, "game": None, "inpaint": False}
     paths, i = [], 0
-    choices = {"reading": ("accurate", "fast", "ultrafast"), "translator": ("mt", "sugoi", "llm", "online")}
+    choices = {"reading": ("accurate", "careful", "fast", "ultrafast"), "translator": ("mt", "sugoi", "llm", "online")}
     while i < len(args):
         a = args[i]
         nxt = args[i + 1] if i + 1 < len(args) else None

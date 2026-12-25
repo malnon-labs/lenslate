@@ -10,6 +10,7 @@ the quick finder (2026-12-17: PP-OCRv5 mobile left the end off first dialogue li
 in every language; tiny found them, 97.6% vs 93.8% of 39 test screens, as good on 117 real game frames, ~1/3 faster).
 Extra careful reading (LENSLATE_OCR_DET = v6-medium) finds with PP-OCRv6 medium, reads with small, never resizes
 the image (upscaling small crops made them ~15x slower; downscaling big ones loses small text).
+Careful reading loads the same medium finder, but only for a second look at half size after the quick finder.
 Reader "meiki" (LENSLATE_OCR_READER, the Ultrafast preset): meikiocr, a reader trained on Japanese game text, ~7x
 less processor work; Japanese only (lines that come back as Latin text are read again by the PaddleOCR reader).
 """
