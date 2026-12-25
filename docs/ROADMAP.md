@@ -75,11 +75,18 @@ release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.m
 - **"What are you playing?"** Pick the kind of game and lenslate sets itself up for it: a visual novel gets a
   typewriter wait value (text that types itself out is read once, when it is finished), a game that isn't a visual
   novel gets none, and the other timings follow the kind. Details under "What are you playing?" game kinds below.
+- **Settings search that understands everyday words** (2026-12-25). The search box in Settings finds only words that are
+  in a setting's own texts, and the typed words have to stand there exactly like that, in one piece. It should also:
+  - take the words in any order, and know everyday ones ("letters bigger" finds the text size)
+  - find settings on the other pages too (today only two on the Games page are pointed to)
 
 ### Bugs to fix
 - **Cards flicker while they are being made** (seen 2026-12-18): while a translation streams in, the card flickers
   each time a new word is added. What it should look like instead: once a card is placed and nothing on screen has
   moved, the card stays put and the new words type into it (a typewriter effect), with no redraw of the card.
+- **Browser extension: translations that go missing** (seen 2026-12-25). Not every image gets translated, and a translated
+  image was back to the original after scrolling down and up again. Not looked into yet. First guess: the page puts its own
+  picture back, or makes the image anew, when it scrolls into view; the translation should then be put back by itself.
 
 ### Models, settings and web pages (2026-12-16)
 - **Test every model properly, then say what each is good for.** The same texts through every translator lenslate
@@ -115,6 +122,21 @@ release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.m
   [TWP](https://github.com/FilipePS/Traduzir-paginas-web) does, next to the pictures it already translates. The point
   of doing it in lenslate: it runs locally, nothing is sent to Google or anyone else, and it uses whichever model you
   picked.
+- **Vertical Japanese** (2026-12-24): manga speech bubbles and other text written top to bottom (いらっしゃーい in a tall
+  bubble).
+  - *Built 2026-12-25:* the columns of a bubble become one text, right to left; bubbles side by side stay apart; the
+    translation is placed in its bubble and the box takes the bubble's own form; furigana is left out. Checked by eye on 12 pages of a real manga (ブラックジャックによろしく by 佐藤秀峰).
+  - *Built 2026-12-25:* an optional manga-trained reader for the columns (`mangareader.py`). Better at marks, hardly at
+    letters (wrong letters in the 49 columns read differently: 42 with the usual reader, 38 with it, 35 with both).
+  - *Missing:* hand-drawn sound effects beside the drawing (ガチャッ), slanted or not, which may need a reader of their
+    own; bubbles that run into each other without a line between them.
+- **Browser extension: keep the translations** (2026-12-24). Turning them off and on again shows the ones already made,
+  never translating twice. Today they are remembered only until the page is reloaded; keep them across reloads, new tabs
+  and browser restarts, with a size limit and a button to clear them. A change of language or model still translates anew.
+- **Browser extension: right-click on any image** (2026-12-24), next to "translate all", which stays as it is. The
+  right-click entry was missing after an update of the extension; fixed 2026-12-24 (see the changelog). Still open: images
+  the browser does not offer as pictures, or that the entry leaves out: `blob:` pictures, drawn ones (canvas),
+  backgrounds, and pictures under a see-through layer, as some comic readers have them.
 
 ### After 0.3 (2026-12-02)
 All three done 2026-12-02 (see the changelog): a **Stop reading** button (Home, tray, `hotkeys extra`); **Peek at the
