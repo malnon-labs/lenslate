@@ -57,6 +57,36 @@ class Play(unittest.TestCase):
             self.app.processEvents()
         return p
 
+    def test_the_settings_never_go_away_while_they_are_used(self):
+        """Changing the opacity makes lenslate busy, "working…" made the status line taller, and the settings under it
+        had no room any more: they flickered and were gone (2026-12-26)."""
+        o = FakeOverlay(dict(RUNNING), LINES)
+        p = self.make(o)
+        for width in (360, 520, 615, 760):
+            for height in range(520, 800, 14):
+                p.resize(width, height)
+                o.status = dict(RUNNING)
+                p.refresh()
+                shown = p.everyday.isVisible()
+                for more in ({"busy": True}, {"auto": False}, {"hidden": True}, {"stale": True}, {}):
+                    o.status = dict(RUNNING, **more)
+                    p.refresh()
+                    p.refresh()
+                    self.assertEqual(p.everyday.isVisible() or not shown, True, (width, height, more))
+                if p.adjust_btn.isChecked():
+                    p.adjust_btn.setChecked(False)
+
+    def test_moving_the_opacity_does_not_build_the_settings_pages_again(self):
+        p = self.make(FakeOverlay(dict(RUNNING), LINES))
+        p.show_page("Settings")
+        p.show_page("Translate")
+        with mock.patch.object(p._settings, "rebuild_pages") as again:
+            p.change("overlay.opacity", .7)
+            self.addCleanup(cfgmod.set, "overlay.opacity", 1.0)
+            again.assert_not_called()
+            p.show_page("Settings")
+            again.assert_called_once()
+
     def test_no_toolbar(self):
         p = self.make(FakeOverlay())
         self.assertEqual(p.findChildren(QToolBar), [])

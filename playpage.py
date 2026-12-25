@@ -11,18 +11,12 @@ import theme
 from i18n import N_, _
 from parts import Big, Percent, Row, Rows, Segments, icon
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QGuiApplication, QPainter
 from PySide6.QtWidgets import (QAbstractButton, QApplication, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QMenu, QPushButton, QSizePolicy,
                                QVBoxLayout, QWidget)
 from theme import set_role
 
 LOOK = """
-QWidget#sidebar { background: %(surface_card)s; }
-QPushButton#page { text-align: left; padding: 8px 10px; border: none; border-radius: %(r_btn)s; color: %(text)s;
-                   background: transparent; }
-QPushButton#page:hover { background: %(hover_tint)s; }
-QPushButton#page:checked { background: %(accent_tint)s; color: %(accent_text)s; font-weight: 600; }
-QPushButton#page:focus { border: 2px solid %(accent)s; padding: 6px 8px; }
 QWidget#tabs { background: %(surface_window)s; }
 QToolButton#tab { border: none; border-radius: %(r_btn)s; padding: 6px 4px; background: transparent;
                   color: %(text_muted)s; }
@@ -529,6 +523,20 @@ def is_on(send, cmd):
     if not st:
         return None
     return bool(st.get("auto")) if cmd == "auto" else not st.get("hidden")
+
+
+class OneLine(QLabel):
+    """Words on one line, cut short where there is no room (then all of them are the tooltip)."""
+
+    def minimumSizeHint(self):
+        return QSize(40, super().minimumSizeHint().height())
+
+    def paintEvent(self, _ev):
+        p = QPainter(self)
+        p.setPen(self.palette().color(self.foregroundRole()))
+        words = self.fontMetrics().elidedText(self.text(), Qt.ElideRight, self.width())
+        self.setToolTip("" if words == self.text() else self.text())
+        p.drawText(self.rect(), Qt.AlignVCenter | Qt.AlignLeading, words)
 
 
 # ------------------------------------------------------------------------------------------------- the start page

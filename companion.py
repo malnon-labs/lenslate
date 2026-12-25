@@ -4,7 +4,7 @@ bar, sized to sit beside the game.
 Before anything is picked the window asks one thing (Pick what to translate). Once an area is picked the toolbar gets
 Again, Auto, Cards and Stop, and the table lists the lines on screen: double-click a translation, or press Fix, to
 correct it (saved at once; lenslate keeps your wording from then on). Every menu entry does its own thing: the
-pages (Pictures, Games, Saved, Downloads, Settings) are in the sidebar and in the View menu.
+pages (Images, Saved, Settings) are tabs on top; Games and plugins, Downloads and the rest are in the menu beside them.
 
 It talks to the running overlay through the same socket as the hotkeys (gui.send) and never starts it by accident:
 only Pick starts it.
@@ -12,7 +12,7 @@ only Pick starts it.
 import json
 import os
 
-from PySide6.QtCore import QEvent, QPoint, QSize, Qt, QTimer
+from PySide6.QtCore import QEvent, QPoint, QSignalBlocker, QSize, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QGuiApplication, QIcon, QKeySequence
 from PySide6.QtWidgets import (QAbstractButton, QBoxLayout, QDialog, QCheckBox, QDialogButtonBox, QFormLayout,
                                QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
@@ -25,7 +25,7 @@ import theme
 import i18n
 from i18n import N_, _
 from parts import Story
-from playpage import (LOOK, arrow, Choice, Everyday, GameCard, LineList, NewestCard, Recent, Snack, copy_text, is_on, repaint_icons,
+from playpage import (LOOK, arrow, Choice, Everyday, GameCard, LineList, NewestCard, OneLine, Recent, Snack, copy_text, is_on, repaint_icons,
                       square, with_icon)
 from strip import Newest, StripText, Switch
 from theme import set_role
@@ -38,7 +38,7 @@ def home():
     """Which lenslate this is. An AppImage is mounted in another folder at every start: there it is the file."""
     return os.environ.get("LENSLATE_APPIMAGE") or HERE
 
-NARROW = 680                 # below: tabs with words instead of the sidebar and the menu bar
+NARROW = 680                 # from this width Stop is at the bottom and three earlier lines have room
 WIDE_PLAY = 920              # from this width the everyday settings are always open, on the right of Play
 ASIDE = 330                  # how wide they are there
 CARD, ROW = 172, 58          # room kept for the newest line, and for each earlier one: what shows under them follows the
@@ -47,15 +47,11 @@ STRIP = QSize(360, 110)      # compact mode's size
 LOW_STRIP = 92               # lower than this it is only the buttons (with the line too when it is long enough: LONG_STRIP)
 LONG_STRIP = 480
 # the pages of the one window: name, icon names in the icon theme, emoji when there is none
-PAGES = ((N_("Translate"), ("media-playback-start",), "▶"),
-         (N_("Pictures"), ("folder-pictures", "image-x-generic"), "🖼"),
-         (N_("Games"), ("input-gaming", "applications-games"), "🎮"),
-         (N_("Saved"), ("view-history", "document-open-recent"), "🕘"),
-         (N_("Downloads"), ("download", "folder-download"), "⬇"),
-         (N_("Settings"), ("configure", "settings-configure"), "⚙"))
-SIDE_ICONS = ("translate", "pictures", "games", "saved", "downloads", "adjust")            # as PAGES
-TABS = (("Translate", "translate"), ("Games", "games"), ("Saved", "saved"), ("Settings", "adjust"))
-TAB_OF = {"Pictures": "Translate", "Downloads": "Settings"}      # the tab that is marked for a page behind the menu
+PAGES = ("Translate", "Pictures", "Saved", "Settings", "Games", "Downloads")       # (in the order of Alt+1 ... Alt+6)
+PAGE_NAMES = {"Translate": N_("Translate"), "Pictures": N_("Images"), "Saved": N_("Saved"), "Settings": N_("Settings"),
+              "Games": N_("Games and plugins"), "Downloads": N_("Downloads")}
+TABS = (("Translate", "translate"), ("Pictures", "pictures"), ("Saved", "saved"), ("Settings", "adjust"))
+TAB_OF = {"Games": "Settings", "Downloads": "Settings"}      # the tab that is marked for a page behind the menu
 TOOL_PAGE = {"downloads": "Downloads", "pictures": "Pictures", "saved": "Saved", "gametools": "Games"}
 
 
@@ -89,7 +85,8 @@ class Panel(QMainWindow):
             self.keys = shortcutsdialog.keys_now()
         except Exception:  # noqa: BLE001 - the hints are optional
             self.keys = {}
-        self.beside = None
+        self.beside = self._had_room = None
+        self._old_pages = False          # the Settings page was built before a setting changed here
         self.arranged = None
         self._filled = False              # the recent areas are listed
         self._missing = (0.0, [])   # (when, the downloads the settings need): looked at every few seconds
@@ -137,7 +134,7 @@ class Panel(QMainWindow):
         if look == self.look:
             return
         self.look = look
-        for w in (self.sidebar, self.tabs, self.foot, self.play, self.snack):
+        for w in (self.tabs, self.foot, self.play, self.snack):
             w.setStyleSheet(LOOK % look)
         repaint_icons(self)
         self.adapt()
@@ -233,7 +230,8 @@ class Panel(QMainWindow):
 
     def _menus(self):
         """File / Translate / View / Help (docs/SPEC.md chunk 6, design B section 1): each entry is in one place only."""
-        mb = self.menuBar()
+        mb = self.menuBar()                   # (never on show: ☰ has what a tab or a button does not; its keys work)
+        mb.hide()
         m = mb.addMenu(_("&File"))
         m.addAction(self.pick_act)
         self.recent_menu = m.addMenu(_("Recent areas"))
@@ -265,8 +263,8 @@ class Panel(QMainWindow):
         self.share_act.setVisible(False)          # (only where the desktop asks which window lenslate may see)
         t.aboutToShow.connect(lambda: theme.shown(self.share_act, (self.status or {}).get("capture") == "portal"))
         v = mb.addMenu(_("&View"))
-        for i, (name, _icons, _emoji) in enumerate(PAGES):     # the pages, Alt+1 ... Alt+6
-            a = v.addAction(_(name), lambda n=name: self.show_page(n))
+        for i, name in enumerate(PAGES):
+            a = v.addAction(_(PAGE_NAMES[name]), lambda n=name: self.show_page(n))
             a.setShortcuts([QKeySequence(k) for k in ["Alt+%d" % (i + 1)] + ["Ctrl+,"] * (name == "Settings")])
         v.addSeparator()
         self.compact_act = self._act(N_("Small strip"), lambda on: self.set_compact(on), key="Ctrl+Shift+M",
@@ -371,13 +369,13 @@ class Panel(QMainWindow):
         head.setSpacing(6)
         words = QVBoxLayout()
         words.setSpacing(0)
-        self.state_line = QLabel()
-        self.state_line.setWordWrap(True)
+        # one line each, cut short where there is no room: "working…" once made this part a line taller, and the settings
+        # under it lost their place while the opacity was being changed
+        self.state_line = OneLine()
         f = self.state_line.font()
         f.setWeight(f.Weight.DemiBold)
         self.state_line.setFont(f)
-        self.area_label = set_role(QLabel(), "hint")
-        self.area_label.setWordWrap(True)
+        self.area_label = set_role(OneLine(), "hint")
         words.addWidget(self.state_line)
         words.addWidget(self.area_label)
         head.addLayout(words, 1)
@@ -550,36 +548,17 @@ class Panel(QMainWindow):
     # ------------------------------------------------------------------------------------------------ pages
     def _pages(self):
         """Every page in this one window: Play, then the tools and the settings, each built the first time it is shown.
-        From NARROW a sidebar, Settings at its bottom; below it four tabs with their names, and Pictures, Downloads and
-        the rest in the menu beside them. The buttons at the bottom stay on every page."""
+        Four tabs on top at every width, and the rest in the menu beside them. The buttons at the bottom stay on every
+        page."""
         self.pages = QStackedWidget()
         self.page_widgets = {}
-        for name, _icons, _emoji in PAGES:
+        for name in PAGES:
             holder = QWidget()
             lay = QVBoxLayout(holder)
             lay.setContentsMargins(0, 0, 0, 0)
             self.page_widgets[name] = holder
             self.pages.addWidget(holder)
         self.page_widgets["Translate"].layout().addWidget(self.play)
-        self.sidebar = QWidget()
-        self.sidebar.setObjectName("sidebar")
-        self.sidebar.setAttribute(Qt.WA_StyledBackground)
-        self.sidebar.setFixedWidth(170)
-        sl = QVBoxLayout(self.sidebar)
-        sl.setContentsMargins(6, 8, 6, 8)
-        sl.setSpacing(2)
-        self.side_buttons = []
-        for (name, _icons, _emoji), pic in zip(PAGES, SIDE_ICONS):
-            side = QPushButton(_(name))          # (a push button: its text can sit on the left, like a list)
-            side.setObjectName("page")
-            side.setCheckable(True)
-            side.setAutoExclusive(True)
-            side.clicked.connect(lambda _c=False, n=name: self.show_page(n))
-            with_icon(side, pic, on="accent_text")
-            if name == "Settings":
-                sl.addStretch(1)                 # pinned at the bottom
-            sl.addWidget(side)
-            self.side_buttons.append(side)
         self.tabs = QWidget()
         self.tabs.setObjectName("tabs")
         self.tabs.setAttribute(Qt.WA_StyledBackground)
@@ -590,7 +569,7 @@ class Panel(QMainWindow):
         for name, pic in TABS:
             b = QToolButton()
             b.setObjectName("tab")
-            b.setText(_(name))
+            b.setText(_(PAGE_NAMES[name]))
             b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
             b.setCheckable(True)
             b.setAutoExclusive(True)
@@ -626,7 +605,6 @@ class Panel(QMainWindow):
         bl = QHBoxLayout(body)
         bl.setContentsMargins(0, 0, 0, 0)
         bl.setSpacing(0)
-        bl.addWidget(self.sidebar)
         bl.addWidget(right, 1)
         self.top = QStackedWidget()          # the window, or compact mode's strip
         self.top.addWidget(body)
@@ -639,11 +617,11 @@ class Panel(QMainWindow):
         self.show_page("Translate")
 
     def _main_menu(self):
-        """☰: what is not a page of its own in a narrow window. The menu bar has the same entries in a wider one."""
+        """☰: what is not a tab."""
         m = QMenu(self)
         file, translate = self.menus[:2]
-        m.addAction(_("Translate pictures…"), lambda: self.show_page("Pictures"))
-        m.addAction(_("Downloads"), lambda: self.show_page("Downloads"))
+        for name in ("Games", "Downloads"):
+            m.addAction(_(PAGE_NAMES[name]), lambda n=name: self.show_page(n))
         m.addSeparator()
         m.addMenu(self.copy_sub)
         m.addMenu(self.speak_sub)
@@ -744,7 +722,6 @@ class Panel(QMainWindow):
                 # Wayland answers a moment later, with the size from before: the strip's size is set once more then
                 self._late_size.start()
             self.top.setCurrentWidget(self.compact_bar)
-            self.menuBar().hide()
             self.statusBar().hide()
             self.setMinimumSize(300, 60)
             self.resize(STRIP)
@@ -755,7 +732,6 @@ class Panel(QMainWindow):
         else:
             self._late_size.stop()
             self.top.setCurrentIndex(0)
-            self.menuBar().setVisible(self.mode != "small")
             self.statusBar().setVisible(bool(self.message.text()))
             self.setMinimumSize(340, 420)
             self.resize(getattr(self, "_before_compact", QSize(440, 680)))
@@ -770,6 +746,9 @@ class Panel(QMainWindow):
         """Switch to a page (its English name), building it the first time."""
         if name == "Settings":
             self.settings()
+            if self._old_pages:
+                self._old_pages = False
+                self._settings.rebuild_pages()
         elif name != "Translate":                  # a tool page: made, and shown again, by the settings window
             key = next(k for k, v in TOOL_PAGE.items() if v == name)
             return self.settings().open_tool(key)      # (comes back through show_tool)
@@ -780,16 +759,14 @@ class Panel(QMainWindow):
             self.set_compact(False)
         holder = self.page_widgets[name]
         self.pages.setCurrentWidget(holder)
-        pages, tabs = [p[0] for p in PAGES], [t[0] for t in TABS]
-        if name in pages:
-            self.side_buttons[pages.index(name)].setChecked(True)
+        tabs = [t[0] for t in TABS]
         self.tab_buttons[tabs.index(TAB_OF.get(name, name))].setChecked(True)
-        self.page_title.setText(_(name))
+        self.page_title.setText(_(PAGE_NAMES[name]))
         self._title()
         return holder
 
     def _title(self):
-        theme.shown(self.page_title, self.mode == "small" and self.current_page() not in [t[0] for t in TABS])
+        theme.shown(self.page_title, self.current_page() not in [t[0] for t in TABS])
 
     def bring_forward(self):
         """Out of the tray or the taskbar (a flow showed a page: a download, a measurement, a question)."""
@@ -831,10 +808,7 @@ class Panel(QMainWindow):
         mode = "small" if w < NARROW else "medium" if w < WIDE_PLAY else "wide"
         if mode != self.mode:
             self.mode = mode
-            small = mode == "small"
-            for part, on in ((self.sidebar, not small), (self.tabs, small), (self.aside, mode == "wide")):
-                theme.shown(part, on)
-            self.menuBar().setVisible(not small)
+            theme.shown(self.aside, mode == "wide")
             self._title()
         beside = w >= 560                    # words beside the icons, each tab as wide as it needs; else under them
         if beside != self.beside:
@@ -862,7 +836,7 @@ class Panel(QMainWindow):
     def _fit_foot(self):
         """Translate now gives up its words before a switch does (long words in a thin window): its icon is the one the
         strip has, and the switches have none."""
-        room = self.width() - (0 if self.mode == "small" else self.sidebar.width()) - 20
+        room = self.width() - 20
         others = [self.auto_btn, self.boxes_btn] + ([] if self.mode == "small" else [self.stop_btn])
         b, words = self.now_btn, _("Translate now")
         need = b.fontMetrics().horizontalAdvance(words) + 64 + sum(w.sizeHint().width() + 12 for w in others)
@@ -880,12 +854,12 @@ class Panel(QMainWindow):
             return
         picked = bool(self.status and self.status.get("region"))
         wide, line = self.mode == "wide", self.newest.line is not None
-        width = self.width() - (0 if self.mode == "small" else self.sidebar.width()) - (ASIDE if wide else 0) - 24
+        width = self.width() - (ASIDE if wide else 0) - 24
         # the height under the row with Adjust: what the tabs, the notices and the buttons at the bottom leave
         start = not picked and not self.empty_state.isHidden()         # (nothing chosen yet: the settings are there too)
         theme.shown(self.head, not start)
         room = self.height() - (0 if start else self.foot.sizeHint().height() + self.head.sizeHint().height() + 8) - 28 - (
-            self.tabs.sizeHint().height() if self.mode == "small" else self.menuBar().sizeHint().height())
+            self.tabs.sizeHint().height())
         for w in (self.download_banner, self.stale_box):
             if not w.isHidden():
                 room -= max(w.sizeHint().height(), w.heightForWidth(width)) + 8
@@ -907,6 +881,13 @@ class Panel(QMainWindow):
             line = Recent.HIGH + 6
             free = room + 8 - top - (30 + line if self.recent_buttons else 0)       # (one of them is always there)
         inline = (picked or start) and not wide and free >= need + (0 if self.mode == "small" or start else 3 * ROW)
+        if inline:
+            self._had_room = self.size()
+        elif picked and not wide and self._had_room == self.size() and not self.adjust_btn.isChecked():
+            # a notice came and took the room: the settings somebody may be using do not go away with it
+            self._had_room = None
+            with QSignalBlocker(self.adjust_btn):
+                self.adjust_btn.setChecked(True)
         if start and self.recent_buttons:    # the others take what the settings leave
             fits = 1 + max(0, free - (need if inline else 0)) // line
             for i, b in enumerate(self.recent_buttons):
@@ -1348,7 +1329,7 @@ class Panel(QMainWindow):
                              button=(_("Undo"), lambda: self.put_back(before)))
             self.refresh()
         elif self._settings is not None:
-            self._settings.rebuild_pages()       # (the same settings are on its pages)
+            self._old_pages = True               # (the same settings are on its pages: built again when they are opened)
 
     def put_back(self, values):
         try:

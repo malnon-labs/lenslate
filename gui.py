@@ -1047,10 +1047,10 @@ class ToolWindow(QWidget):
         if narrow != self.narrow:
             self.narrow = narrow
             fit_forms(self.body, narrow)
-        if self.embedded:          # (a narrow main window has the page's name under its tabs already)
+        if self.embedded:          # (the main window's tab says the page's name, or the line under the tabs)
             import companion
             wide = self.window().width() >= companion.NARROW
-            theme.shown(self.heading, wide)
+            theme.shown(self.heading, False)
             if self.key == "saved":        # (the list says what it is; the room is for the list)
                 theme.shown(self.body.about, wide)
 

@@ -56,7 +56,7 @@ class Compact(unittest.TestCase):
         self.settle()
         self.assertTrue(p.compact)
         self.assertTrue(p.compact_bar.isVisible())
-        for w in (p.menuBar(), p.sidebar, p.tabs, p.pages):
+        for w in (p.menuBar(), p.tabs, p.pages):
             self.assertFalse(w.isVisible(), w)
         self.assertLessEqual(p.height(), 140)
         self.assertLessEqual(p.width(), 420)

@@ -1,11 +1,11 @@
-"""The one-window UI (docs/SPEC-combined.md): every page in the main window, a sidebar from 680 px, below it tabs with
-their names and a More page with the rest and the menus, no separate settings or tool windows."""
+"""The one-window UI (docs/SPEC-combined.md): every page in the main window, four tabs with their
+names on top at every width, the rest in the menu beside them, no separate settings or tool windows."""
 import unittest
 
 from tests import ROOT  # noqa: F401 - sets up the scratch folders first
 from PySide6.QtWidgets import QApplication, QWidget
 
-PAGES = ["Translate", "Pictures", "Games", "Saved", "Downloads", "Settings"]
+PAGES = ["Translate", "Pictures", "Saved", "Settings", "Games", "Downloads"]
 
 
 class FakeOverlay:
@@ -46,40 +46,36 @@ class OneWindow(unittest.TestCase):
 
     def test_the_pages_in_order(self):
         p = self.panel()
-        self.assertEqual([b.text() for b in p.side_buttons], PAGES)
-        self.assertEqual([b.text() for b in p.tab_buttons], ["Translate", "Games", "Saved", "Settings"])
+        self.assertEqual(list(p.page_widgets), PAGES)
+        self.assertEqual([b.text() for b in p.tab_buttons], ["Translate", "Images", "Saved", "Settings"])
         self.assertEqual(p.current_page(), "Translate")
 
-    def test_wide_has_a_sidebar_with_settings_at_the_bottom(self):
+    def test_the_tabs_stay_on_top_at_every_width(self):
         p = self.panel(900)
-        self.assertTrue(p.sidebar.isVisible())
-        self.assertFalse(p.tabs.isVisible())
-        self.assertTrue(p.menuBar().isVisible())
-        tops = [b.mapTo(p, b.rect().topLeft()).y() for b in p.side_buttons]
-        self.assertGreater(tops[-1] - tops[-2], 3 * (tops[1] - tops[0]), "Settings sits at the bottom")
+        for width in (340, 700, 1300):
+            self.size(p, width)
+            self.assertTrue(p.tabs.isVisible(), width)
+            self.assertFalse(p.menuBar().isVisible(), width)
+            self.assertEqual(p.tabs.mapTo(p, p.tabs.rect().topLeft()).y(), 0, width)
 
     def test_narrow_has_tabs_with_words_and_the_rest_in_a_menu(self):
         p = self.panel(440)
-        self.assertFalse(p.sidebar.isVisible())
         self.assertTrue(p.tabs.isVisible())
         self.assertFalse(p.menuBar().isVisible())
         self.assertTrue(p.menu_btn.isVisible())
         acts = p.menu_btn.menu().actions()
         words = [a.text() for a in acts if not a.isSeparator()]
-        for has in ("Translate pictures…", "Downloads", "Copy", "Read aloud", "Theme", "Report a problem…", "&Help", "Quit"):
+        for has in ("Games and plugins", "Downloads", "Copy", "Read aloud", "Theme", "Report a problem…", "&Help", "Quit"):
             self.assertIn(has, words)
         self.assertLessEqual(len(words), 15)                 # (KDE's guide: more than that is a menu bar)
-        for page, tab in (("Pictures", 0), ("Downloads", 3)):          # two pages without a tab: their name is above them
+        for page, tab in (("Games", 3), ("Downloads", 3)):          # two pages without a tab: their name is above them
             p.show_page(page)
-            self.assertEqual((p.page_title.isVisible(), p.page_title.text()), (True, page))
+            self.assertEqual((p.page_title.isVisible(), p.page_title.text()), (True, {"Games": "Games and plugins"}.get(page, page)))
             self.assertTrue(p.tab_buttons[tab].isChecked())
         p.show_page("Saved")
         self.assertFalse(p.page_title.isVisible())           # (its tab says it)
         name = p.settings().tools["saved"].heading       # the page's own title: not a second time under the tabs
         self.assertFalse(name.isVisible())
-        self.size(p, 900)
-        self.assertTrue(p.sidebar.isVisible() and not p.tabs.isVisible() and p.menuBar().isVisible())
-        self.assertTrue(p.settings().tools["saved"].heading.isVisible())
 
     def test_the_buttons_stay_at_the_bottom_of_every_page(self):
         import json
@@ -120,10 +116,11 @@ class OneWindow(unittest.TestCase):
     def test_view_menu_lists_the_pages_with_alt_keys(self):
         p = self.panel()
         view = [m for m in p.menus if m.title().replace("&", "") == "View"][0]
-        acts = [a for a in view.actions() if a.text() in PAGES]
-        self.assertEqual([a.text() for a in acts], PAGES)
+        names = ["Translate", "Images", "Saved", "Settings", "Games and plugins", "Downloads"]
+        acts = [a for a in view.actions() if a.text() in names]
+        self.assertEqual([a.text() for a in acts], names)
         self.assertEqual([a.shortcut().toString() for a in acts], ["Alt+%d" % i for i in range(1, 7)])
-        acts[4].trigger()
+        acts[5].trigger()
         self.assertEqual(p.current_page(), "Downloads")
 
     def test_pages_are_built_when_first_shown(self):
