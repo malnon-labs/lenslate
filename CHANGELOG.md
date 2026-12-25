@@ -8,6 +8,8 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 - **Compact mode shows the newest line**, with its original under it when there is room, instead of only the status. Auto
   and Boxes are switches there, and Translate now is an icon: at the smallest size its words were cut.
 - After choosing another area, Copy and the Lines list no longer give the old area's lines until the first new reading.
+- **Browser extension: the right-click entries are back.** In Firefox they disappeared when the extension's file was
+  replaced by a newer version; now they are made again each time the extension starts.
 
 ## 0.6.0 - 2026-12-23
 

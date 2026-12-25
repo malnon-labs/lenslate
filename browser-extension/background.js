@@ -7,7 +7,9 @@ const HOST = "net.local.lenslate";
 const api = typeof browser !== "undefined" ? browser : chrome;
 const NOT_SET_UP = "lenslate is not set up for this browser (run: lenslate native-host install). ";
 
-api.runtime.onInstalled.addListener(async () => {
+// Made at every start, not only on "installed": Firefox drops the saved entries when the version changes, and sends no
+// such event for an extension replaced in its system folder.
+async function makeMenus() {
   await api.contextMenus.removeAll(); // an update: no entries of the old version left behind
   const menu = (id, title, contexts, more) => api.contextMenus.create({ id, title, contexts, ...more });
   menu("lenslate-image", "Translate this picture with lenslate", ["image"],
@@ -16,7 +18,9 @@ api.runtime.onInstalled.addListener(async () => {
   menu("lenslate-original", "Show original picture", ["image"], { targetUrlPatterns: ["data:image/*"] });
   menu("lenslate-all", "Translate all pictures on this page", ["page"]);
   menu("lenslate-all-original", "Show all original pictures", ["page"]);
-});
+}
+makeMenus();
+api.runtime.onStartup.addListener(() => {}); // wakes this script when the browser starts, which runs the line above
 
 async function toBase64(url) {
   const blob = await (await fetch(url)).blob();

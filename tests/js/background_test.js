@@ -13,7 +13,7 @@ function el(attrs, parent) {
                        return s ? s.a.srcset : (this.a.srcset || this.a.src || ""); } };
 }
 
-function sandbox({ native, settings = {}, stored = { settings }, bytes = [1], images = [], answers = {}, during = () => {}, deadFrame = null, frames = null }) {
+function sandbox({ native, settings = {}, stored = { settings }, bytes = [1], images = [], answers = {}, during = () => {}, deadFrame = null, frames = null, installed = true }) {
   const calls = { scripts: [], native: [], menus: [], updates: [], ports: 0, closed: 0, badges: [], alerts: [] };
   const on = {};
   const listen = (k) => ({ addListener: (f) => (on[k] = f), removeListener: () => {} });
@@ -21,7 +21,7 @@ function sandbox({ native, settings = {}, stored = { settings }, bytes = [1], im
   vm.createContext(page);
   const api = {
     storage: { local: { get: async (k) => (k in stored ? { [k]: stored[k] } : {}), set: async (o) => { Object.assign(stored, o); } } },
-    runtime: { onInstalled: listen("installed"), onMessage: listen("message"),
+    runtime: { onInstalled: listen("installed"), onStartup: listen("startup"), onMessage: listen("message"),
       sendNativeMessage: async (host, msg) => { calls.native.push([host, msg]); if (native instanceof Error) throw native; return native; },
       connectNative: () => {
         calls.ports++;
@@ -50,9 +50,9 @@ function sandbox({ native, settings = {}, stored = { settings }, bytes = [1], im
     btoa: (s) => Buffer.from(s, "binary").toString("base64"), Uint8Array, String, console };
   vm.createContext(ctx);
   vm.runInContext(src, ctx);
-  on.installed && on.installed();
+  if (installed && on.installed) on.installed();
   const say = (msg) => new Promise((done) => { if (on.message(msg, {}, done) !== true) done(); });
-  return { calls, stored, say, onFetch: (f) => (fetching = f), failFetch: () => (broken = true), tab: () => say({ cmd: "toggle", tabId: 7 }),
+  return { calls, stored, say, wakesAtStartup: !!on.startup, onFetch: (f) => (fetching = f), failFetch: () => (broken = true), tab: () => say({ cmd: "toggle", tabId: 7 }),
            click };
 }
 
@@ -65,6 +65,13 @@ const ok = { ok: true, image: DONE, lines: 2 };
        ["lenslate-all", ["page"]], ["lenslate-all-original", ["page"]]]);
   // "show original" is only offered on a translated picture (a data: URL)
   same(s.calls.menus[1].targetUrlPatterns, ["data:image/*"]);
+
+  // the entries are made at every start, once: Firefox forgets them when the version changes, and an extension replaced
+  // in its system folder gets no "installed" event (the right-click entries were gone, 2026-12-24)
+  s = sandbox({ native: ok, installed: false });
+  await new Promise((r) => setImmediate(r));
+  assert.strictEqual(s.calls.menus.length, 4);
+  assert.ok(s.wakesAtStartup, "nothing starts the extension when the browser starts");
 
   // other menu entries and clicks without a picture are ignored
   await s.click({ menuItemId: "something-else", srcUrl: "https://x/p.png" });
