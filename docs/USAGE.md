@@ -305,6 +305,8 @@ line (old preset names light/fast still work).
    screens (Standard missed about 1 small line in 14), but whole 1080p screens take 3-5 s on a desktop processor,
    ~15-20 s on a laptop one, 0.2-7 s on the graphics card. (As plain *Careful*, with the small finder, it was hidden
    from 2026-11-10 to 2026-12-17: it found nothing Standard missed.)
+   *Manga reader* (Downloads page, 21 MB) = a second reader for vertical Japanese, trained on manga. Once downloaded it is
+   used by itself in Standard, Careful and Extra careful; horizontal text never goes through it.
 2. **Translator**: *Lightest (quickmt)*, *Visual novel (quickmt + Sugoi)*, *Language model* (the chosen model;
    your own Ollama model too), *Online*. An "if the local translator fails, use online" box sits under it.
 

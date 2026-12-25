@@ -1407,7 +1407,7 @@ msgstr "还没有下载任何内容。"
 msgid "It needs %.1f GB of downloads, but only %.1f GB of disk space is free."
 msgstr "需要下载 %.1f GB，但磁盘可用空间只有 %.1f GB。"
 
-#: gui.py:2894 gui.py:4444
+#: gui.py:2894 gui.py:4452
 msgid "✓ Installed"
 msgstr "✓ 已安装"
 
@@ -1444,7 +1444,7 @@ msgstr "下载 %.1f GB · %s · 许可证：%s"
 msgid "<b>Translates:</b> %s"
 msgstr "<b>可翻译：</b>%s"
 
-#: gui.py:2932 gui.py:2948 gui.py:3719 gui.py:4445
+#: gui.py:2932 gui.py:2948 gui.py:3719 gui.py:4453
 msgid "Remove"
 msgstr "删除"
 
@@ -1477,7 +1477,7 @@ msgstr "删除模型"
 msgid "Delete %s from this computer?"
 msgstr "从这台电脑上删除 %s？"
 
-#: gui.py:2988 gui.py:4474
+#: gui.py:2988 gui.py:4482
 #, python-format
 msgid "%s is installed."
 msgstr "%s 已安装。"
@@ -2331,85 +2331,94 @@ msgid "Readings and meanings for 'Copy > For study' and the study cards: pinyin 
 msgstr "为“复制 > 学习用”和学习卡片提供读音与释义：中文为拼音，日语为假名。"
 
 #: gui.py:4391
-msgid "Text reader"
-msgstr "文字识别"
+msgid "Manga reader (vertical Japanese)"
+msgstr "漫画识别器（竖排日语）"
 
-#: gui.py:4392 firstrun.py:619
+#: gui.py:4392
+#, python-format
+msgid "Reads speech bubbles better: more of the marks at the end of a line (!!, ……) and small letters. Used by itself once it is here. %s"
+msgstr "更准确地识别对话气泡：行尾符号（!!、……）和小字更少遗漏。下载后自动使用。%s"
+
+#: gui.py:4397 firstrun.py:619
 msgid "Reading on the graphics card (CUDA runtime)"
 msgstr "在显卡上识别（CUDA 运行库）"
 
-#: gui.py:4393
+#: gui.py:4398
 #, python-format
 msgid "%.1f GB download · no progress is shown, it can take a few minutes"
 msgstr "下载 %.1f GB · 不显示进度，可能需要几分钟"
 
-#: gui.py:4395
+#: gui.py:4400
+msgid "Text reader"
+msgstr "文字识别"
+
+#: gui.py:4401
 msgid "Voices"
 msgstr "语音"
 
-#: gui.py:4396
+#: gui.py:4402
 #, python-format
 msgid "%s voice"
 msgstr "%s语音"
 
-#: gui.py:4397
+#: gui.py:4403
 #, python-format
 msgid "Piper voice %s · licence: <a href='%s'>model card</a>"
 msgstr "Piper 语音 %s · 许可证：<a href='%s'>模型说明</a>"
 
-#: gui.py:4402
+#: gui.py:4408
 msgid "Dictionaries"
 msgstr "词典"
 
-#: gui.py:4403
+#: gui.py:4409
 msgid "Chinese dictionary (CC-CEDICT)"
 msgstr "中文词典（CC-CEDICT）"
 
-#: gui.py:4406
+#: gui.py:4412
 msgid "Japanese dictionary (JMdict)"
 msgstr "日语词典（JMdict）"
 
-#: gui.py:4422
+#: gui.py:4428
 msgid "licence"
 msgstr "许可证"
 
-#: gui.py:4445
+#: gui.py:4453
 msgid "↓ Download"
 msgstr "↓ 下载"
 
-#: gui.py:4447
+#: gui.py:4455
 msgid "Delete it from this computer."
 msgstr "从这台电脑上删除。"
 
-#: gui.py:4447
+#: gui.py:4455
 msgid "Download it (from the address in its licence line)."
 msgstr "从“许可证”一行中的网址下载。"
 
-#: gui.py:4466
+#: gui.py:4474
 #, python-format
 msgid "%s: removed."
 msgstr "%s：已删除。"
 
-#: gui.py:4473
+#: gui.py:4481
 #, python-format
 msgid "Downloading %s…"
 msgstr "正在下载 %s…"
 
-#: gui.py:4512 companion.py:212 companion.py:466 firstrun.py:899
+#: gui.py:4520 companion.py:212 companion.py:466 firstrun.py:899
 #: lenslate.py:3815
 msgid "Copy"
 msgstr "复制"
 
-#: gui.py:4513 companion.py:213 companion.py:470 companion.py:1311
+#: gui.py:4521 companion.py:213 companion.py:470 companion.py:1311
 #: lenslate.py:3815
 msgid "Read aloud"
 msgstr "朗读"
 
-#: gui.py:4516
+#: gui.py:4524
 msgid "Show window"
 msgstr "显示窗口"
 
-#: gui.py:4517 companion.py:201
+#: gui.py:4525 companion.py:201
 msgid "Quit"
 msgstr "退出"
 
@@ -3647,7 +3656,7 @@ msgstr "正在翻译 4 行：Sugoi（处理器）"
 msgid "Translating 4 lines: language model (graphics card; loading it can take a while)"
 msgstr "正在翻译 4 行：语言模型（显卡；加载可能需要一些时间）"
 
-#: bench.py:276 models.py:399 models.py:512 llm.py:136
+#: bench.py:276 models.py:400 models.py:513 llm.py:136
 msgid "done"
 msgstr "完成"
 
@@ -3674,143 +3683,143 @@ msgstr "%s：正在启动，每个画面先试识别一次，不计时"
 msgid "%s: %s (%d of %d)"
 msgstr "%s：%s（%d/%d）"
 
-#: textflow.py:111
+#: textflow.py:112
 #, python-format
 msgid "%s helper crashed; trying again in %d s"
 msgstr "%s 辅助进程崩溃；%d 秒后重试"
 
-#: textflow.py:133
+#: textflow.py:134
 #, python-format
 msgid "%s helper failed to start"
 msgstr "%s 辅助进程无法启动"
 
-#: textflow.py:146
+#: textflow.py:147
 #, python-format
 msgid "%s helper did not answer within %d s (stopped; it starts again on the next request)"
 msgstr "%s 辅助进程在 %d 秒内没有响应（已停止；下次请求时会重新启动）"
 
-#: textflow.py:235
+#: textflow.py:237
 #, python-format
 msgid "%s helper was stopped"
 msgstr "%s 辅助进程已停止"
 
-#: textflow.py:238
+#: textflow.py:240
 #, python-format
 msgid "%s helper keeps dying"
 msgstr "%s 辅助进程不断退出"
 
-#: textflow.py:1207
+#: textflow.py:1209
 #, python-format
 msgid "PLaMo 3 Translate cannot translate into %s: choose another language model"
 msgstr "PLaMo 3 Translate 无法翻译成%s：请选择其他语言模型"
 
-#: textflow.py:1854
+#: textflow.py:1856
 #, python-format
 msgid "%s: not downloaded: %s (Downloads page, or: lenslate models get %s)"
 msgstr "%s：尚未下载 %s（可在“下载”页面下载，或运行 lenslate models get %s）"
 
-#: textflow.py:1857
+#: textflow.py:1859
 #, python-format
 msgid "%s has no model for %s (%s)"
 msgstr "%s 没有适用于 %s 的模型（%s）"
 
-#: textflow.py:1858
+#: textflow.py:1860
 msgid "the online fallback translates those lines"
 msgstr "这些行由备用在线翻译处理"
 
-#: textflow.py:1860
+#: textflow.py:1862
 msgid "those lines stay untranslated; the online fallback could take them"
 msgstr "这些行不会被翻译；可以启用备用在线翻译来处理"
 
-#: textflow.py:1891
+#: textflow.py:1893
 #, python-format
 msgid "%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now (Downloads page, or: lenslate models get %s)"
 msgstr "%s 尚未下载，lenslate 暂时使用处理器上的快速翻译模型 quickmt（可在“下载”页面下载前者，或运行 lenslate models get %s）"
 
-#: textflow.py:1899
+#: textflow.py:1901
 #, python-format
 msgid "%s; staying on %s"
 msgstr "%s；继续使用 %s"
 
-#: textflow.py:1995
+#: textflow.py:1997
 msgid "a correction cannot be empty"
 msgstr "更正不能为空"
 
-#: textflow.py:2069
+#: textflow.py:2071
 #, python-format
 msgid "%s is not downloaded (lenslate models get %s)"
 msgstr "%s 尚未下载（lenslate models get %s）"
 
-#: models.py:285
+#: models.py:286
 #, python-format
 msgid "%s is already being downloaded (by another lenslate window)"
 msgstr "%s 正在下载中（由另一个 lenslate 窗口下载）"
 
-#: models.py:307
+#: models.py:308
 #, python-format
 msgid "%s: download incomplete (%d of %d bytes); try again to resume"
 msgstr "%s：下载不完整（%d / %d 字节）；重试即可继续"
 
-#: models.py:310
+#: models.py:311
 #, python-format
 msgid "checking %s"
 msgstr "正在校验 %s"
 
-#: models.py:313
+#: models.py:314
 #, python-format
 msgid "%s: the downloaded file is damaged (checksum differs); try again"
 msgstr "%s：下载的文件已损坏（校验和不符）；请重试"
 
-#: models.py:374
+#: models.py:375
 msgid "already installed"
 msgstr "已安装"
 
-#: models.py:379
+#: models.py:380
 #, python-format
 msgid "Ollama is not running (needed for %s)."
 msgstr "Ollama 没有在运行（%s 需要它）。"
 
-#: models.py:453
+#: models.py:454
 #, python-format
 msgid "%s is not a lenslate offline pack (%s)"
 msgstr "%s 不是 lenslate 离线包（%s）"
 
-#: models.py:455
+#: models.py:456
 #, python-format
 msgid "this offline pack is from a newer lenslate (format %r)"
 msgstr "此离线包来自更新版本的 lenslate（格式 %r）"
 
-#: models.py:468
+#: models.py:469
 #, python-format
 msgid "the pack holds %r, which is not one of lenslate's processor translators"
 msgstr "包中含有 %r，它不是 lenslate 的处理器翻译模型"
 
-#: models.py:470
+#: models.py:471
 #, python-format
 msgid "the pack's %s is from another version of the model (%s@%s); this lenslate uses %s@%s"
 msgstr "包中的 %s 来自模型的另一个版本（%s@%s）；此 lenslate 使用 %s@%s"
 
-#: models.py:473
+#: models.py:474
 #, python-format
 msgid "the pack's %s does not hold the expected files"
 msgstr "包中的 %s 不包含应有的文件"
 
-#: models.py:489
+#: models.py:490
 #, python-format
 msgid "the pack's %s/%s is damaged (size differs)"
 msgstr "包中的 %s/%s 已损坏（大小不符）"
 
-#: models.py:506
+#: models.py:507
 #, python-format
 msgid "the pack's %s/%s is damaged (checksum differs)"
 msgstr "包中的 %s/%s 已损坏（校验和不符）"
 
-#: models.py:548
+#: models.py:549
 #, python-format
 msgid "could not get the checksum of %s from Hugging Face (busy or offline): try again later"
 msgstr "无法从 Hugging Face 获取 %s 的校验和（服务繁忙或离线）：请稍后重试"
 
-#: models.py:557
+#: models.py:558
 msgid "reused Ollama's copy"
 msgstr "已使用 Ollama 中的副本"
 

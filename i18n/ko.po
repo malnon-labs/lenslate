@@ -1407,7 +1407,7 @@ msgstr "아직 다운로드한 것이 없습니다."
 msgid "It needs %.1f GB of downloads, but only %.1f GB of disk space is free."
 msgstr "%.1f GB를 다운로드해야 하는데 디스크 여유 공간이 %.1f GB뿐입니다."
 
-#: gui.py:2894 gui.py:4444
+#: gui.py:2894 gui.py:4452
 msgid "✓ Installed"
 msgstr "✓ 설치됨"
 
@@ -1444,7 +1444,7 @@ msgstr "다운로드 %.1f GB · %s · 라이선스: %s"
 msgid "<b>Translates:</b> %s"
 msgstr "<b>번역:</b> %s"
 
-#: gui.py:2932 gui.py:2948 gui.py:3719 gui.py:4445
+#: gui.py:2932 gui.py:2948 gui.py:3719 gui.py:4453
 msgid "Remove"
 msgstr "제거"
 
@@ -1477,7 +1477,7 @@ msgstr "모델 제거"
 msgid "Delete %s from this computer?"
 msgstr "이 컴퓨터에서 %s을(를) 삭제할까요?"
 
-#: gui.py:2988 gui.py:4474
+#: gui.py:2988 gui.py:4482
 #, python-format
 msgid "%s is installed."
 msgstr "%s 설치됨."
@@ -2331,85 +2331,94 @@ msgid "Readings and meanings for 'Copy > For study' and the study cards: pinyin 
 msgstr "'복사 > 학습용'과 학습 카드를 위한 읽기와 뜻: 중국어는 병음, 일본어는 가나."
 
 #: gui.py:4391
-msgid "Text reader"
-msgstr "읽기 모델"
+msgid "Manga reader (vertical Japanese)"
+msgstr "만화 리더(세로쓰기 일본어)"
 
-#: gui.py:4392 firstrun.py:619
+#: gui.py:4392
+#, python-format
+msgid "Reads speech bubbles better: more of the marks at the end of a line (!!, ……) and small letters. Used by itself once it is here. %s"
+msgstr "말풍선을 더 정확하게 읽습니다. 줄 끝의 기호(!!, ……)와 작은 글자를 덜 놓칩니다. 다운로드하면 자동으로 사용됩니다. %s"
+
+#: gui.py:4397 firstrun.py:619
 msgid "Reading on the graphics card (CUDA runtime)"
 msgstr "그래픽 카드에서 읽기(CUDA 런타임)"
 
-#: gui.py:4393
+#: gui.py:4398
 #, python-format
 msgid "%.1f GB download · no progress is shown, it can take a few minutes"
 msgstr "다운로드 %.1f GB · 진행률은 표시되지 않으며 몇 분 걸릴 수 있습니다"
 
-#: gui.py:4395
+#: gui.py:4400
+msgid "Text reader"
+msgstr "읽기 모델"
+
+#: gui.py:4401
 msgid "Voices"
 msgstr "음성"
 
-#: gui.py:4396
+#: gui.py:4402
 #, python-format
 msgid "%s voice"
 msgstr "%s 음성"
 
-#: gui.py:4397
+#: gui.py:4403
 #, python-format
 msgid "Piper voice %s · licence: <a href='%s'>model card</a>"
 msgstr "Piper 음성 %s · 라이선스: <a href='%s'>모델 카드</a>"
 
-#: gui.py:4402
+#: gui.py:4408
 msgid "Dictionaries"
 msgstr "사전"
 
-#: gui.py:4403
+#: gui.py:4409
 msgid "Chinese dictionary (CC-CEDICT)"
 msgstr "중국어 사전(CC-CEDICT)"
 
-#: gui.py:4406
+#: gui.py:4412
 msgid "Japanese dictionary (JMdict)"
 msgstr "일본어 사전(JMdict)"
 
-#: gui.py:4422
+#: gui.py:4428
 msgid "licence"
 msgstr "라이선스"
 
-#: gui.py:4445
+#: gui.py:4453
 msgid "↓ Download"
 msgstr "↓ 다운로드"
 
-#: gui.py:4447
+#: gui.py:4455
 msgid "Delete it from this computer."
 msgstr "이 컴퓨터에서 삭제합니다."
 
-#: gui.py:4447
+#: gui.py:4455
 msgid "Download it (from the address in its licence line)."
 msgstr "다운로드합니다(라이선스 줄에 있는 주소에서)."
 
-#: gui.py:4466
+#: gui.py:4474
 #, python-format
 msgid "%s: removed."
 msgstr "%s: 제거했습니다."
 
-#: gui.py:4473
+#: gui.py:4481
 #, python-format
 msgid "Downloading %s…"
 msgstr "%s 다운로드하는 중…"
 
-#: gui.py:4512 companion.py:212 companion.py:466 firstrun.py:899
+#: gui.py:4520 companion.py:212 companion.py:466 firstrun.py:899
 #: lenslate.py:3815
 msgid "Copy"
 msgstr "복사"
 
-#: gui.py:4513 companion.py:213 companion.py:470 companion.py:1311
+#: gui.py:4521 companion.py:213 companion.py:470 companion.py:1311
 #: lenslate.py:3815
 msgid "Read aloud"
 msgstr "소리 내어 읽기"
 
-#: gui.py:4516
+#: gui.py:4524
 msgid "Show window"
 msgstr "창 표시"
 
-#: gui.py:4517 companion.py:201
+#: gui.py:4525 companion.py:201
 msgid "Quit"
 msgstr "끝내기"
 
@@ -3647,7 +3656,7 @@ msgstr "4줄 번역 중: Sugoi(프로세서)"
 msgid "Translating 4 lines: language model (graphics card; loading it can take a while)"
 msgstr "4줄 번역 중: 언어 모델(그래픽 카드, 불러오는 데 시간이 걸릴 수 있음)"
 
-#: bench.py:276 models.py:399 models.py:512 llm.py:136
+#: bench.py:276 models.py:400 models.py:513 llm.py:136
 msgid "done"
 msgstr "완료"
 
@@ -3674,143 +3683,143 @@ msgstr "%s: 준비 중(화면마다 측정 없이 한 번씩 읽음)"
 msgid "%s: %s (%d of %d)"
 msgstr "%s: %s(%d/%d)"
 
-#: textflow.py:111
+#: textflow.py:112
 #, python-format
 msgid "%s helper crashed; trying again in %d s"
 msgstr "%s 도우미가 비정상 종료됨; %d초 후 다시 시도"
 
-#: textflow.py:133
+#: textflow.py:134
 #, python-format
 msgid "%s helper failed to start"
 msgstr "%s 도우미를 시작하지 못했습니다"
 
-#: textflow.py:146
+#: textflow.py:147
 #, python-format
 msgid "%s helper did not answer within %d s (stopped; it starts again on the next request)"
 msgstr "%s 도우미가 %d초 안에 응답하지 않았습니다(중지됨, 다음 요청 때 다시 시작)"
 
-#: textflow.py:235
+#: textflow.py:237
 #, python-format
 msgid "%s helper was stopped"
 msgstr "%s 도우미가 중지되었습니다"
 
-#: textflow.py:238
+#: textflow.py:240
 #, python-format
 msgid "%s helper keeps dying"
 msgstr "%s 도우미가 계속 종료됩니다"
 
-#: textflow.py:1207
+#: textflow.py:1209
 #, python-format
 msgid "PLaMo 3 Translate cannot translate into %s: choose another language model"
 msgstr "PLaMo 3 Translate는 다음 언어로 번역할 수 없습니다: %s. 다른 언어 모델을 고르세요"
 
-#: textflow.py:1854
+#: textflow.py:1856
 #, python-format
 msgid "%s: not downloaded: %s (Downloads page, or: lenslate models get %s)"
 msgstr "%s: 다운로드하지 않음: %s(다운로드 페이지 또는 명령: lenslate models get %s)"
 
-#: textflow.py:1857
+#: textflow.py:1859
 #, python-format
 msgid "%s has no model for %s (%s)"
 msgstr "%s: %s 번역 모델이 없습니다(%s)"
 
-#: textflow.py:1858
+#: textflow.py:1860
 msgid "the online fallback translates those lines"
 msgstr "해당 줄은 예비 온라인 번역기가 번역합니다"
 
-#: textflow.py:1860
+#: textflow.py:1862
 msgid "those lines stay untranslated; the online fallback could take them"
 msgstr "해당 줄은 번역되지 않으며, 예비 온라인 번역기를 켜면 번역할 수 있습니다"
 
-#: textflow.py:1891
+#: textflow.py:1893
 #, python-format
 msgid "%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now (Downloads page, or: lenslate models get %s)"
 msgstr "%s이(가) 다운로드되지 않아 지금은 프로세서용 빠른 번역기(quickmt)를 사용합니다(다운로드 페이지 또는 명령: lenslate models get %s)"
 
-#: textflow.py:1899
+#: textflow.py:1901
 #, python-format
 msgid "%s; staying on %s"
 msgstr "%s. %s을(를) 계속 사용합니다"
 
-#: textflow.py:1995
+#: textflow.py:1997
 msgid "a correction cannot be empty"
 msgstr "수정 내용은 비워 둘 수 없습니다"
 
-#: textflow.py:2069
+#: textflow.py:2071
 #, python-format
 msgid "%s is not downloaded (lenslate models get %s)"
 msgstr "%s: 다운로드하지 않음(lenslate models get %s)"
 
-#: models.py:285
+#: models.py:286
 #, python-format
 msgid "%s is already being downloaded (by another lenslate window)"
 msgstr "%s: 이미 다운로드 중(다른 lenslate 창)"
 
-#: models.py:307
+#: models.py:308
 #, python-format
 msgid "%s: download incomplete (%d of %d bytes); try again to resume"
 msgstr "%s: 다운로드가 끝나지 않음(%d / %d바이트). 다시 시도하면 이어서 받습니다"
 
-#: models.py:310
+#: models.py:311
 #, python-format
 msgid "checking %s"
 msgstr "%s 검사 중"
 
-#: models.py:313
+#: models.py:314
 #, python-format
 msgid "%s: the downloaded file is damaged (checksum differs); try again"
 msgstr "%s: 다운로드한 파일이 손상되었습니다(체크섬이 다름). 다시 시도하세요"
 
-#: models.py:374
+#: models.py:375
 msgid "already installed"
 msgstr "이미 설치됨"
 
-#: models.py:379
+#: models.py:380
 #, python-format
 msgid "Ollama is not running (needed for %s)."
 msgstr "Ollama가 실행 중이 아닙니다(%s에 필요)."
 
-#: models.py:453
+#: models.py:454
 #, python-format
 msgid "%s is not a lenslate offline pack (%s)"
 msgstr "%s: lenslate 오프라인 팩이 아닙니다(%s)"
 
-#: models.py:455
+#: models.py:456
 #, python-format
 msgid "this offline pack is from a newer lenslate (format %r)"
 msgstr "이 오프라인 팩은 더 새로운 lenslate에서 만든 것입니다(형식 %r)"
 
-#: models.py:468
+#: models.py:469
 #, python-format
 msgid "the pack holds %r, which is not one of lenslate's processor translators"
 msgstr "팩에 %r이(가) 있지만 lenslate의 프로세서 번역기가 아닙니다"
 
-#: models.py:470
+#: models.py:471
 #, python-format
 msgid "the pack's %s is from another version of the model (%s@%s); this lenslate uses %s@%s"
 msgstr "팩의 %s은(는) 다른 버전의 모델입니다(%s@%s). 이 lenslate는 %s@%s을(를) 씁니다"
 
-#: models.py:473
+#: models.py:474
 #, python-format
 msgid "the pack's %s does not hold the expected files"
 msgstr "팩의 %s에 필요한 파일이 없습니다"
 
-#: models.py:489
+#: models.py:490
 #, python-format
 msgid "the pack's %s/%s is damaged (size differs)"
 msgstr "팩의 %s/%s 파일이 손상되었습니다(크기가 다름)"
 
-#: models.py:506
+#: models.py:507
 #, python-format
 msgid "the pack's %s/%s is damaged (checksum differs)"
 msgstr "팩의 %s/%s 파일이 손상되었습니다(체크섬이 다름)"
 
-#: models.py:548
+#: models.py:549
 #, python-format
 msgid "could not get the checksum of %s from Hugging Face (busy or offline): try again later"
 msgstr "%s의 체크섬을 Hugging Face에서 가져오지 못했습니다(혼잡 또는 오프라인). 나중에 다시 시도하세요"
 
-#: models.py:557
+#: models.py:558
 msgid "reused Ollama's copy"
 msgstr "Ollama의 사본을 사용함"
 

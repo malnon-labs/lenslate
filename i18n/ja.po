@@ -1407,7 +1407,7 @@ msgstr "まだ何もダウンロードしていません。"
 msgid "It needs %.1f GB of downloads, but only %.1f GB of disk space is free."
 msgstr "%.1f GB のダウンロードが必要ですが、ディスクの空きは %.1f GB しかありません。"
 
-#: gui.py:2894 gui.py:4444
+#: gui.py:2894 gui.py:4452
 msgid "✓ Installed"
 msgstr "✓ インストール済み"
 
@@ -1444,7 +1444,7 @@ msgstr "ダウンロード %.1f GB · %s · ライセンス：%s"
 msgid "<b>Translates:</b> %s"
 msgstr "<b>翻訳できる言語：</b>%s"
 
-#: gui.py:2932 gui.py:2948 gui.py:3719 gui.py:4445
+#: gui.py:2932 gui.py:2948 gui.py:3719 gui.py:4453
 msgid "Remove"
 msgstr "削除"
 
@@ -1477,7 +1477,7 @@ msgstr "モデルを削除"
 msgid "Delete %s from this computer?"
 msgstr "%s をこの PC から削除しますか？"
 
-#: gui.py:2988 gui.py:4474
+#: gui.py:2988 gui.py:4482
 #, python-format
 msgid "%s is installed."
 msgstr "%s をインストールしました。"
@@ -2331,85 +2331,94 @@ msgid "Readings and meanings for 'Copy > For study' and the study cards: pinyin 
 msgstr "「コピー > 学習用」と学習カードで使う、読みと意味です。中国語はピンイン、日本語はかなで表示します。"
 
 #: gui.py:4391
-msgid "Text reader"
-msgstr "文字の読み取り"
+msgid "Manga reader (vertical Japanese)"
+msgstr "漫画リーダー（縦書きの日本語）"
 
-#: gui.py:4392 firstrun.py:619
+#: gui.py:4392
+#, python-format
+msgid "Reads speech bubbles better: more of the marks at the end of a line (!!, ……) and small letters. Used by itself once it is here. %s"
+msgstr "吹き出しをより正確に読みます。行末の記号（!!、……）や小さい文字を落としにくくなります。ダウンロードすると自動で使われます。%s"
+
+#: gui.py:4397 firstrun.py:619
 msgid "Reading on the graphics card (CUDA runtime)"
 msgstr "グラフィックカードでの読み取り（CUDA ランタイム）"
 
-#: gui.py:4393
+#: gui.py:4398
 #, python-format
 msgid "%.1f GB download · no progress is shown, it can take a few minutes"
 msgstr "ダウンロード %.1f GB · 進み具合は表示されず、数分かかることがあります"
 
-#: gui.py:4395
+#: gui.py:4400
+msgid "Text reader"
+msgstr "文字の読み取り"
+
+#: gui.py:4401
 msgid "Voices"
 msgstr "音声"
 
-#: gui.py:4396
+#: gui.py:4402
 #, python-format
 msgid "%s voice"
 msgstr "%sの音声"
 
-#: gui.py:4397
+#: gui.py:4403
 #, python-format
 msgid "Piper voice %s · licence: <a href='%s'>model card</a>"
 msgstr "Piper 音声 %s · ライセンス：<a href='%s'>モデルカード</a>"
 
-#: gui.py:4402
+#: gui.py:4408
 msgid "Dictionaries"
 msgstr "辞書"
 
-#: gui.py:4403
+#: gui.py:4409
 msgid "Chinese dictionary (CC-CEDICT)"
 msgstr "中国語辞書（CC-CEDICT）"
 
-#: gui.py:4406
+#: gui.py:4412
 msgid "Japanese dictionary (JMdict)"
 msgstr "日本語辞書（JMdict）"
 
-#: gui.py:4422
+#: gui.py:4428
 msgid "licence"
 msgstr "ライセンス"
 
-#: gui.py:4445
+#: gui.py:4453
 msgid "↓ Download"
 msgstr "↓ ダウンロード"
 
-#: gui.py:4447
+#: gui.py:4455
 msgid "Delete it from this computer."
 msgstr "この PC から削除します。"
 
-#: gui.py:4447
+#: gui.py:4455
 msgid "Download it (from the address in its licence line)."
 msgstr "ダウンロードします（ライセンス行のアドレスから）。"
 
-#: gui.py:4466
+#: gui.py:4474
 #, python-format
 msgid "%s: removed."
 msgstr "%s：削除しました。"
 
-#: gui.py:4473
+#: gui.py:4481
 #, python-format
 msgid "Downloading %s…"
 msgstr "%s をダウンロード中…"
 
-#: gui.py:4512 companion.py:212 companion.py:466 firstrun.py:899
+#: gui.py:4520 companion.py:212 companion.py:466 firstrun.py:899
 #: lenslate.py:3815
 msgid "Copy"
 msgstr "コピー"
 
-#: gui.py:4513 companion.py:213 companion.py:470 companion.py:1311
+#: gui.py:4521 companion.py:213 companion.py:470 companion.py:1311
 #: lenslate.py:3815
 msgid "Read aloud"
 msgstr "読み上げ"
 
-#: gui.py:4516
+#: gui.py:4524
 msgid "Show window"
 msgstr "ウィンドウを表示"
 
-#: gui.py:4517 companion.py:201
+#: gui.py:4525 companion.py:201
 msgid "Quit"
 msgstr "終了"
 
@@ -3647,7 +3656,7 @@ msgstr "4 行を翻訳中：Sugoi（プロセッサー）"
 msgid "Translating 4 lines: language model (graphics card; loading it can take a while)"
 msgstr "4 行を翻訳中：言語モデル（グラフィックカード。読み込みに時間がかかることがあります）"
 
-#: bench.py:276 models.py:399 models.py:512 llm.py:136
+#: bench.py:276 models.py:400 models.py:513 llm.py:136
 msgid "done"
 msgstr "完了"
 
@@ -3674,143 +3683,143 @@ msgstr "%s：準備中。まず各画面を 1 回ずつ、測定せずに読み�
 msgid "%s: %s (%d of %d)"
 msgstr "%s：%s（%d/%d）"
 
-#: textflow.py:111
+#: textflow.py:112
 #, python-format
 msgid "%s helper crashed; trying again in %d s"
 msgstr "%s の補助プロセスが異常終了しました。%d 秒後にやり直します"
 
-#: textflow.py:133
+#: textflow.py:134
 #, python-format
 msgid "%s helper failed to start"
 msgstr "%s の補助プロセスを起動できませんでした"
 
-#: textflow.py:146
+#: textflow.py:147
 #, python-format
 msgid "%s helper did not answer within %d s (stopped; it starts again on the next request)"
 msgstr "%s の補助プロセスが %d 秒以内に応答しませんでした（停止しました。次の要求でまた起動します）"
 
-#: textflow.py:235
+#: textflow.py:237
 #, python-format
 msgid "%s helper was stopped"
 msgstr "%s の補助プロセスは停止されました"
 
-#: textflow.py:238
+#: textflow.py:240
 #, python-format
 msgid "%s helper keeps dying"
 msgstr "%s の補助プロセスが何度も終了します"
 
-#: textflow.py:1207
+#: textflow.py:1209
 #, python-format
 msgid "PLaMo 3 Translate cannot translate into %s: choose another language model"
 msgstr "PLaMo 3 Translate は%sへの翻訳に対応していません。別の言語モデルを選んでください"
 
-#: textflow.py:1854
+#: textflow.py:1856
 #, python-format
 msgid "%s: not downloaded: %s (Downloads page, or: lenslate models get %s)"
 msgstr "%s に必要なモデルがダウンロードされていません：%s（「ダウンロード」ページ、または lenslate models get %s）"
 
-#: textflow.py:1857
+#: textflow.py:1859
 #, python-format
 msgid "%s has no model for %s (%s)"
 msgstr "%s には %s 用のモデルがありません（%s）"
 
-#: textflow.py:1858
+#: textflow.py:1860
 msgid "the online fallback translates those lines"
 msgstr "これらの行は予備のオンライン翻訳で翻訳します"
 
-#: textflow.py:1860
+#: textflow.py:1862
 msgid "those lines stay untranslated; the online fallback could take them"
 msgstr "これらの行は翻訳されません。予備のオンライン翻訳を使えば翻訳できます"
 
-#: textflow.py:1891
+#: textflow.py:1893
 #, python-format
 msgid "%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now (Downloads page, or: lenslate models get %s)"
 msgstr "%s がダウンロードされていないため、今はプロセッサー用の高速な翻訳エンジン（quickmt）を使います（「ダウンロード」ページ、または lenslate models get %s）"
 
-#: textflow.py:1899
+#: textflow.py:1901
 #, python-format
 msgid "%s; staying on %s"
 msgstr "%s。引き続き %s を使います"
 
-#: textflow.py:1995
+#: textflow.py:1997
 msgid "a correction cannot be empty"
 msgstr "訂正を空にはできません"
 
-#: textflow.py:2069
+#: textflow.py:2071
 #, python-format
 msgid "%s is not downloaded (lenslate models get %s)"
 msgstr "%s がダウンロードされていません（lenslate models get %s）"
 
-#: models.py:285
+#: models.py:286
 #, python-format
 msgid "%s is already being downloaded (by another lenslate window)"
 msgstr "%s はすでにダウンロード中です（別の lenslate ウィンドウ）"
 
-#: models.py:307
+#: models.py:308
 #, python-format
 msgid "%s: download incomplete (%d of %d bytes); try again to resume"
 msgstr "%s：ダウンロードが途中で終わりました（%d / %d バイト）。もう一度試すと続きから再開します"
 
-#: models.py:310
+#: models.py:311
 #, python-format
 msgid "checking %s"
 msgstr "%s を検証中"
 
-#: models.py:313
+#: models.py:314
 #, python-format
 msgid "%s: the downloaded file is damaged (checksum differs); try again"
 msgstr "%s：ダウンロードしたファイルが壊れています（チェックサムが違います）。もう一度試してください"
 
-#: models.py:374
+#: models.py:375
 msgid "already installed"
 msgstr "インストール済み"
 
-#: models.py:379
+#: models.py:380
 #, python-format
 msgid "Ollama is not running (needed for %s)."
 msgstr "Ollama が動いていません（%s に必要です）。"
 
-#: models.py:453
+#: models.py:454
 #, python-format
 msgid "%s is not a lenslate offline pack (%s)"
 msgstr "%s は lenslate のオフラインパックではありません（%s）"
 
-#: models.py:455
+#: models.py:456
 #, python-format
 msgid "this offline pack is from a newer lenslate (format %r)"
 msgstr "このオフラインパックは、より新しい lenslate のものです（形式 %r）"
 
-#: models.py:468
+#: models.py:469
 #, python-format
 msgid "the pack holds %r, which is not one of lenslate's processor translators"
 msgstr "パックに %r が入っていますが、lenslate のプロセッサー用翻訳エンジンではありません"
 
-#: models.py:470
+#: models.py:471
 #, python-format
 msgid "the pack's %s is from another version of the model (%s@%s); this lenslate uses %s@%s"
 msgstr "パックの %s はモデルの別の版です（%s@%s）。この lenslate は %s@%s を使います"
 
-#: models.py:473
+#: models.py:474
 #, python-format
 msgid "the pack's %s does not hold the expected files"
 msgstr "パックの %s に、必要なファイルがそろっていません"
 
-#: models.py:489
+#: models.py:490
 #, python-format
 msgid "the pack's %s/%s is damaged (size differs)"
 msgstr "パックの %s/%s が壊れています（サイズが違います）"
 
-#: models.py:506
+#: models.py:507
 #, python-format
 msgid "the pack's %s/%s is damaged (checksum differs)"
 msgstr "パックの %s/%s が壊れています（チェックサムが違います）"
 
-#: models.py:548
+#: models.py:549
 #, python-format
 msgid "could not get the checksum of %s from Hugging Face (busy or offline): try again later"
 msgstr "%s のチェックサムを Hugging Face から取得できませんでした（混雑中またはオフライン）。後でもう一度試してください"
 
-#: models.py:557
+#: models.py:558
 msgid "reused Ollama's copy"
 msgstr "Ollama にあるコピーを使いました"
 

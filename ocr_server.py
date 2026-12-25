@@ -385,7 +385,7 @@ def read(path, scale=1.0):
             xs = [p[0] for p in box]; ys = [p[1] for p in box]
             out.append({"box": [float(v - pad) / scale for v in (min(xs), min(ys), max(xs), max(ys))],
                         "text": text, "score": float(score)})
-    return add_lost_ichi(path, out)
+    return add_lost_ichi(path, columns_again(path, out))
 
 
 # the *recogniser* alone: reads text lines, no detection (the fast detector already found the lines;
@@ -510,14 +510,61 @@ def join_row_boxes(boxes):
     return sorted(out, key=lambda b: (b[1], b[0]))
 
 
-def read_lines(path, boxes, latin_matters=True, join=True):
-    """Read the given line boxes ([x1,y1,x2,y2] in the image) with the recogniser only, all in one batch. Pieces of
-    one line are joined first (join_row_boxes)."""
+def _usual_rec():
+    return _rec_engine._load_rec_model()
+
+
+# The optional manga reader (mangareader.py): the same kind of model, trained on manga, for vertical columns only. It
+# loads at the first column, on the processor (some 15 ms a column).
+MANGA = os.environ.get("LENSLATE_OCR_MANGA", "") if SCRIPT == "cjk" else ""
+_manga = [None]
+
+
+def _manga_rec():
+    """The manga reader, or None (not downloaded, or it does not load)."""
+    global MANGA
+    if _manga[0] is None and MANGA:
+        import tempfile
+        try:       # its file has no list of characters; it is the usual reader's
+            with tempfile.TemporaryDirectory() as d:
+                keys = os.path.join(d, "keys.txt")
+                with open(keys, "w", encoding="utf-8") as f:
+                    f.write("\n".join(RapidOCR(params=_rec_params_cpu)._load_rec_model().session.get_character_list()) + "\n")
+                _manga[0] = RapidOCR(params=dict(_rec_params_cpu, **{
+                    "Rec.model_path": MANGA, "Rec.rec_keys_path": keys}))._load_rec_model()
+        except Exception as e:  # noqa: BLE001 - the usual reader reads columns too
+            print("lenslate OCR: the manga reader does not load (%s); reading without it" % str(e)[:150],
+                  file=sys.stderr, flush=True)
+            MANGA = ""
+    return _manga[0]
+
+
+def _with_manga(img, boxes, texts, scores):
+    """Read the columns among the boxes with the manga reader too, and keep the better reading of each."""
+    cols = [i for i, b in enumerate(boxes) if _is_column(b)]
+    rec = _manga_rec() if cols else None
+    if rec is None:
+        return
+    import mangareader
+    t2, s2 = _read_boxes(rec, img, [boxes[i] for i in cols])
+    for k, i in enumerate(cols):
+        t, sc = mangareader.choose((texts.get(i, ""), scores.get(i, 0.0)), (t2.get(k, ""), s2.get(k, 0.0)))
+        if t:
+            texts[i], scores[i] = t, sc
+
+
+def columns_again(path, lines):
+    """The columns of a full read, read with the manga reader too."""
+    if not any(_is_column(ln["box"]) for ln in lines) or _manga_rec() is None:
+        return lines
+    texts, scores = {i: ln["text"] for i, ln in enumerate(lines)}, {i: ln["score"] for i, ln in enumerate(lines)}
+    _with_manga(np.array(_open(path)), [ln["box"] for ln in lines], texts, scores)
+    return [dict(ln, text=texts[i], score=scores[i]) for i, ln in enumerate(lines)]
+
+
+def _read_boxes(rec, img, boxes):
+    """({index: text}, {index: score}) of the line boxes, read with this recogniser in one batch."""
     from rapidocr.ch_ppocr_rec import TextRecInput
-    if join:          # (a re-read of chosen boxes must give back those very boxes)
-        boxes = join_row_boxes(boxes)
-    rec = _rec_engine._load_rec_model()
-    img = np.array(_open(path))
     H, W = img.shape[:2]
     jobs, owners = [], []
     for li, (x1, y1, x2, y2) in enumerate(boxes):
@@ -539,7 +586,7 @@ def read_lines(path, boxes, latin_matters=True, join=True):
             jobs.append(np.ascontiguousarray(line[:, a:b]))
             owners.append((li, gap >= 0.25 * h))
     if not jobs:
-        return []
+        return {}, {}
     res = _recognise(rec, jobs, TextRecInput)
     texts, scores = {}, {}
     for (li, word_gap), t, sc in zip(owners, res.txts, res.scores):
@@ -551,6 +598,17 @@ def read_lines(path, boxes, latin_matters=True, join=True):
         sep = " " if prev and word_gap and prev[-1].isascii() and t[0].isascii() else ""
         texts[li] = prev + sep + t
         scores[li] = min(scores.get(li, 1.0), float(sc))
+    return texts, scores
+
+
+def read_lines(path, boxes, latin_matters=True, join=True):
+    """Read the given line boxes ([x1,y1,x2,y2] in the image) with the recogniser only, all in one batch. Pieces of
+    one line are joined first (join_row_boxes)."""
+    if join:          # (a re-read of chosen boxes must give back those very boxes)
+        boxes = join_row_boxes(boxes)
+    img = np.array(_open(path))
+    texts, scores = _read_boxes(_usual_rec(), img, boxes)
+    _with_manga(img, boxes, texts, scores)
     out = []
     for li, (x1, y1, x2, y2) in enumerate(boxes):
         t, sc = texts.get(li, ""), scores.get(li, 0.0)

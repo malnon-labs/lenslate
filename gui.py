@@ -4386,12 +4386,18 @@ class Window(QWidget):
                 rows.append(w)
             self.download_groups.append((head, [c[0] for c in cards]))
         import hwcheck
+        import mangareader
         import ocrgpu
+        readers = [("mangareader", _("Manga reader (vertical Japanese)"),
+                    _("Reads speech bubbles better: more of the marks at the end of a line (!!, ……) and small letters. "
+                      "Used by itself once it is here. %s") % self._licence_link(mangareader.LICENCE),
+                    mangareader.installed, lambda progress: mangareader.install(progress), mangareader.remove)]
         if "ocrgpu" in self.tasks or "ocrgpu" in self._needed_or_none():
-            group(N_("Text reader"), [(
+            readers.insert(0, (
                 "ocrgpu", _("Reading on the graphics card (CUDA runtime)"),
                 _("%.1f GB download · no progress is shown, it can take a few minutes") % hwcheck.OCR_GPU_DL_GB,
-                lambda: False, lambda progress: ocrgpu.install(), lambda: None)])
+                lambda: False, lambda progress: ocrgpu.install(), lambda: None))
+        group(N_("Text reader"), readers)
         group(N_("Voices"), [
             ("voice:" + code, _("%s voice") % _(langs.TARGETS.get(code, code)),
              _("Piper voice %s · licence: <a href='%s'>model card</a>") % (name, voices.model_card(code)),
@@ -4437,7 +4443,9 @@ class Window(QWidget):
         v.setContentsMargins(12, 10, 12, 10)
         v.setSpacing(4)
         head = FlowLayout(hspacing=8, vspacing=4)
-        head.addWidget(QLabel("<b>%s</b>" % title))
+        name = QLabel("<b>%s</b>" % title)
+        name.setWordWrap(name.sizeHint().width() > 250)      # (a long title in a narrow window)
+        head.addWidget(name)
         on = installed()
         if on:
             self.extra_installed.add(key)

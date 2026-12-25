@@ -13,6 +13,9 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   careful 3.2-4.3 s). Also in the browser extension's popup. It uses the same 62 MB download as Extra careful.
 - **Manga bubbles** (vertical Japanese and Chinese): the columns of a bubble are read as one text, from right to left,
   neighbouring bubbles stay apart, and the translation is placed in its own bubble; the box takes the bubble's own form, round, spiky or cut off by the panel, and each line is as long as the bubble is wide there. Columns that were missed in a bubble are looked for again. Furigana is left out.
+- **Manga reader**, an optional download (21 MB, Downloads page): a second reader trained on manga, used only for vertical
+  Japanese. It keeps the !!, …… and ー that the usual reader often drops; where the two disagree on letters, the surer one
+  is used. On 18 manga pages the two read 49 columns differently: 21 exactly right with it, 4 with the usual reader.
 - **Browser extension: the right-click entries are back.** In Firefox they disappeared when the extension's file was
   replaced by a newer version; now they are made again each time the extension starts.
 

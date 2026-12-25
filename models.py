@@ -44,6 +44,7 @@ REVISIONS = {
     "pfnet/plamo-3-translate-2b-GGUF": "4f672106b847200bfdc0f6af6c321cd94eba1aed",
     "tencent/Hy-MT2-1.8B-GGUF": "a0c709d9fac510f2c807aa3af52872340dc37a4a",
     "LiquidAI/LFM2-350M-ENJP-MT-GGUF": "889c88c3d3681b4f342ae210a1d2a1369aba0e10",
+    "fumetodev/PP-OCRv6_small_rec_manga_ONNX": "1ef01f78c59f6f66389c9722fd2d0ab761680ea9",     # (mangareader.py)
 }
 
 

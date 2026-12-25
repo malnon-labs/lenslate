@@ -45,6 +45,7 @@ Sugoi v4 was trained on, as stated by its publisher. "LFM Open License": on the 
 | What | Source | Licence |
 |---|---|---|
 | PP-OCRv6 / PP-OCRv5 finder and reader models | PaddleOCR (PaddlePaddle), packaged or fetched by RapidOCR | Apache-2.0 |
+| PP-OCRv6 small manga fine-tune (Manga reader) | huggingface.co/fumetodev/PP-OCRv6_small_rec_manga_ONNX, only when you choose it on the Downloads page | Apache-2.0 |
 | meikiocr's two models (Ultrafast reading, Japanese) | huggingface.co/rtr46/meiki.text.detect.v0 and meiki.txt.recognition.v0, downloaded by the meikiocr package on first use | LGPL-3.0 |
 
 ## Programs and libraries

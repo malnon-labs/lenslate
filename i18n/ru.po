@@ -1407,7 +1407,7 @@ msgstr "Пока ничего не скачано."
 msgid "It needs %.1f GB of downloads, but only %.1f GB of disk space is free."
 msgstr "Нужно скачать %.1f ГБ, но на диске свободно только %.1f ГБ."
 
-#: gui.py:2894 gui.py:4444
+#: gui.py:2894 gui.py:4452
 msgid "✓ Installed"
 msgstr "✓ Установлено"
 
@@ -1444,7 +1444,7 @@ msgstr "загрузка %.1f ГБ · %s · лицензия: %s"
 msgid "<b>Translates:</b> %s"
 msgstr "<b>Переводит:</b> %s"
 
-#: gui.py:2932 gui.py:2948 gui.py:3719 gui.py:4445
+#: gui.py:2932 gui.py:2948 gui.py:3719 gui.py:4453
 msgid "Remove"
 msgstr "Удалить"
 
@@ -1477,7 +1477,7 @@ msgstr "Удалить модель"
 msgid "Delete %s from this computer?"
 msgstr "Удалить %s с этого компьютера?"
 
-#: gui.py:2988 gui.py:4474
+#: gui.py:2988 gui.py:4482
 #, python-format
 msgid "%s is installed."
 msgstr "Установлено: %s."
@@ -2337,85 +2337,94 @@ msgid "Readings and meanings for 'Copy > For study' and the study cards: pinyin 
 msgstr "Произношение и значения слов для «Копировать > Для учёбы» и учебных карточек: пиньинь для китайского, кана для японского."
 
 #: gui.py:4391
-msgid "Text reader"
-msgstr "Распознавание текста"
+msgid "Manga reader (vertical Japanese)"
+msgstr "Модуль чтения манги (вертикальный японский)"
 
-#: gui.py:4392 firstrun.py:619
+#: gui.py:4392
+#, python-format
+msgid "Reads speech bubbles better: more of the marks at the end of a line (!!, ……) and small letters. Used by itself once it is here. %s"
+msgstr "Лучше читает речевые пузыри: реже теряет знаки в конце строки (!!, ……) и мелкие буквы. После загрузки используется автоматически. %s"
+
+#: gui.py:4397 firstrun.py:619
 msgid "Reading on the graphics card (CUDA runtime)"
 msgstr "Распознавание на видеокарте (среда CUDA)"
 
-#: gui.py:4393
+#: gui.py:4398
 #, python-format
 msgid "%.1f GB download · no progress is shown, it can take a few minutes"
 msgstr "Загрузка %.1f ГБ · ход загрузки не показывается, это может занять несколько минут"
 
-#: gui.py:4395
+#: gui.py:4400
+msgid "Text reader"
+msgstr "Распознавание текста"
+
+#: gui.py:4401
 msgid "Voices"
 msgstr "Голоса"
 
-#: gui.py:4396
+#: gui.py:4402
 #, python-format
 msgid "%s voice"
 msgstr "Голос: %s"
 
-#: gui.py:4397
+#: gui.py:4403
 #, python-format
 msgid "Piper voice %s · licence: <a href='%s'>model card</a>"
 msgstr "Голос Piper %s · лицензия: <a href='%s'>карточка модели</a>"
 
-#: gui.py:4402
+#: gui.py:4408
 msgid "Dictionaries"
 msgstr "Словари"
 
-#: gui.py:4403
+#: gui.py:4409
 msgid "Chinese dictionary (CC-CEDICT)"
 msgstr "Китайский словарь (CC-CEDICT)"
 
-#: gui.py:4406
+#: gui.py:4412
 msgid "Japanese dictionary (JMdict)"
 msgstr "Японский словарь (JMdict)"
 
-#: gui.py:4422
+#: gui.py:4428
 msgid "licence"
 msgstr "лицензия"
 
-#: gui.py:4445
+#: gui.py:4453
 msgid "↓ Download"
 msgstr "↓ Скачать"
 
-#: gui.py:4447
+#: gui.py:4455
 msgid "Delete it from this computer."
 msgstr "Удалить с этого компьютера."
 
-#: gui.py:4447
+#: gui.py:4455
 msgid "Download it (from the address in its licence line)."
 msgstr "Скачать (с адреса в строке лицензии)."
 
-#: gui.py:4466
+#: gui.py:4474
 #, python-format
 msgid "%s: removed."
 msgstr "%s: удалено."
 
-#: gui.py:4473
+#: gui.py:4481
 #, python-format
 msgid "Downloading %s…"
 msgstr "Скачивание: %s…"
 
-#: gui.py:4512 companion.py:212 companion.py:466 firstrun.py:899
+#: gui.py:4520 companion.py:212 companion.py:466 firstrun.py:899
 #: lenslate.py:3815
 msgid "Copy"
 msgstr "Копировать"
 
-#: gui.py:4513 companion.py:213 companion.py:470 companion.py:1311
+#: gui.py:4521 companion.py:213 companion.py:470 companion.py:1311
 #: lenslate.py:3815
 msgid "Read aloud"
 msgstr "Прочитать вслух"
 
-#: gui.py:4516
+#: gui.py:4524
 msgid "Show window"
 msgstr "Показать окно"
 
-#: gui.py:4517 companion.py:201
+#: gui.py:4525 companion.py:201
 msgid "Quit"
 msgstr "Выйти"
 
@@ -3655,7 +3664,7 @@ msgstr "Перевод 4 строк: Sugoi (процессор)"
 msgid "Translating 4 lines: language model (graphics card; loading it can take a while)"
 msgstr "Перевод 4 строк: языковая модель (видеокарта; загрузка модели может занять время)"
 
-#: bench.py:276 models.py:399 models.py:512 llm.py:136
+#: bench.py:276 models.py:400 models.py:513 llm.py:136
 msgid "done"
 msgstr "готово"
 
@@ -3682,143 +3691,143 @@ msgstr "%s: подготовка, каждый экран один раз чит
 msgid "%s: %s (%d of %d)"
 msgstr "%s: %s (%d из %d)"
 
-#: textflow.py:111
+#: textflow.py:112
 #, python-format
 msgid "%s helper crashed; trying again in %d s"
 msgstr "вспомогательный процесс %s аварийно завершился; новая попытка через %d с"
 
-#: textflow.py:133
+#: textflow.py:134
 #, python-format
 msgid "%s helper failed to start"
 msgstr "не удалось запустить вспомогательный процесс %s"
 
-#: textflow.py:146
+#: textflow.py:147
 #, python-format
 msgid "%s helper did not answer within %d s (stopped; it starts again on the next request)"
 msgstr "вспомогательный процесс %s не ответил за %d с (остановлен; запустится снова при следующем запросе)"
 
-#: textflow.py:235
+#: textflow.py:237
 #, python-format
 msgid "%s helper was stopped"
 msgstr "вспомогательный процесс %s остановлен"
 
-#: textflow.py:238
+#: textflow.py:240
 #, python-format
 msgid "%s helper keeps dying"
 msgstr "вспомогательный процесс %s постоянно завершается"
 
-#: textflow.py:1207
+#: textflow.py:1209
 #, python-format
 msgid "PLaMo 3 Translate cannot translate into %s: choose another language model"
 msgstr "PLaMo 3 Translate не поддерживает перевод на этот язык (%s): выберите другую языковую модель"
 
-#: textflow.py:1854
+#: textflow.py:1856
 #, python-format
 msgid "%s: not downloaded: %s (Downloads page, or: lenslate models get %s)"
 msgstr "%s: не скачано: %s (страница «Загрузки» или команда lenslate models get %s)"
 
-#: textflow.py:1857
+#: textflow.py:1859
 #, python-format
 msgid "%s has no model for %s (%s)"
 msgstr "%s: нет модели для %s (%s)"
 
-#: textflow.py:1858
+#: textflow.py:1860
 msgid "the online fallback translates those lines"
 msgstr "эти строки переведёт запасной онлайн-переводчик"
 
-#: textflow.py:1860
+#: textflow.py:1862
 msgid "those lines stay untranslated; the online fallback could take them"
 msgstr "эти строки останутся без перевода; их может переводить запасной онлайн-переводчик"
 
-#: textflow.py:1891
+#: textflow.py:1893
 #, python-format
 msgid "%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now (Downloads page, or: lenslate models get %s)"
 msgstr "Модель %s не скачана, поэтому lenslate пока использует быстрый переводчик на процессоре (quickmt). Скачать её: страница «Загрузки» или команда lenslate models get %s"
 
-#: textflow.py:1899
+#: textflow.py:1901
 #, python-format
 msgid "%s; staying on %s"
 msgstr "%s; пока остаётся %s"
 
-#: textflow.py:1995
+#: textflow.py:1997
 msgid "a correction cannot be empty"
 msgstr "исправление не может быть пустым"
 
-#: textflow.py:2069
+#: textflow.py:2071
 #, python-format
 msgid "%s is not downloaded (lenslate models get %s)"
 msgstr "%s: не скачано (lenslate models get %s)"
 
-#: models.py:285
+#: models.py:286
 #, python-format
 msgid "%s is already being downloaded (by another lenslate window)"
 msgstr "%s уже скачивается (в другом окне lenslate)"
 
-#: models.py:307
+#: models.py:308
 #, python-format
 msgid "%s: download incomplete (%d of %d bytes); try again to resume"
 msgstr "%s: скачано не полностью (%d из %d байт); повторите, чтобы продолжить"
 
-#: models.py:310
+#: models.py:311
 #, python-format
 msgid "checking %s"
 msgstr "проверка: %s"
 
-#: models.py:313
+#: models.py:314
 #, python-format
 msgid "%s: the downloaded file is damaged (checksum differs); try again"
 msgstr "%s: скачанный файл повреждён (контрольная сумма не совпадает); попробуйте ещё раз"
 
-#: models.py:374
+#: models.py:375
 msgid "already installed"
 msgstr "уже установлено"
 
-#: models.py:379
+#: models.py:380
 #, python-format
 msgid "Ollama is not running (needed for %s)."
 msgstr "Ollama не запущена (нужна для %s)."
 
-#: models.py:453
+#: models.py:454
 #, python-format
 msgid "%s is not a lenslate offline pack (%s)"
 msgstr "%s — не офлайн-пакет lenslate (%s)"
 
-#: models.py:455
+#: models.py:456
 #, python-format
 msgid "this offline pack is from a newer lenslate (format %r)"
 msgstr "этот офлайн-пакет создан более новой версией lenslate (формат %r)"
 
-#: models.py:468
+#: models.py:469
 #, python-format
 msgid "the pack holds %r, which is not one of lenslate's processor translators"
 msgstr "в пакете есть %r, а это не переводчик на процессоре из lenslate"
 
-#: models.py:470
+#: models.py:471
 #, python-format
 msgid "the pack's %s is from another version of the model (%s@%s); this lenslate uses %s@%s"
 msgstr "%s в пакете — другой версии модели (%s@%s); этот lenslate использует %s@%s"
 
-#: models.py:473
+#: models.py:474
 #, python-format
 msgid "the pack's %s does not hold the expected files"
 msgstr "в пакете у %s не те файлы, что ожидались"
 
-#: models.py:489
+#: models.py:490
 #, python-format
 msgid "the pack's %s/%s is damaged (size differs)"
 msgstr "файл %s/%s в пакете повреждён (размер не совпадает)"
 
-#: models.py:506
+#: models.py:507
 #, python-format
 msgid "the pack's %s/%s is damaged (checksum differs)"
 msgstr "файл %s/%s в пакете повреждён (контрольная сумма не совпадает)"
 
-#: models.py:548
+#: models.py:549
 #, python-format
 msgid "could not get the checksum of %s from Hugging Face (busy or offline): try again later"
 msgstr "не удалось получить контрольную сумму %s с Hugging Face (сервис перегружен или нет сети): попробуйте позже"
 
-#: models.py:557
+#: models.py:558
 msgid "reused Ollama's copy"
 msgstr "использована копия из Ollama"
 

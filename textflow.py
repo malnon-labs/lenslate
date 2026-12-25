@@ -29,6 +29,7 @@ import plat
 import seeds
 import kanaspace
 import langs
+import mangareader
 import names as nm
 
 # Optional native speed-ups (native/, Rust): the same results as the Python here, which is used without it.
@@ -162,6 +163,7 @@ class HelperClient:
         return {"LENSLATE_OCR_THREADS": str(cfgmod.get("ocr.threads")), "LENSLATE_OCR_GPU": cfgmod.get("ocr.gpu"),
                 # Korean / Russian: their own PaddleOCR reader; Ultrafast (meikiocr) reads Japanese only
                 "LENSLATE_OCR_SCRIPT": script,
+                "LENSLATE_OCR_MANGA": mangareader.for_sources(cfgmod.get("translator.sources")),
                 "LENSLATE_OCR_READER": "meiki" if (cfgmod.get("ocr.reading") == "ultrafast" and script == "cjk")
                 else "paddle",
                 **ocr_models(cfgmod.get("ocr.reading"))}
@@ -183,7 +185,7 @@ class HelperClient:
         try:
             if self.proc is not None and getattr(self, "started_env", None) is not None:
                 keys = ("LENSLATE_OCR_GPU", "LENSLATE_OCR_THREADS", "LENSLATE_OCR_READER", "LENSLATE_OCR_SCRIPT",
-                        "LENSLATE_OCR_DET", "LENSLATE_OCR_REC")
+                        "LENSLATE_OCR_DET", "LENSLATE_OCR_REC", "LENSLATE_OCR_MANGA")
                 if any(self._env().get(k) != self.started_env.get(k) for k in keys):
                     self.stop()
                     return True
