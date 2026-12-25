@@ -59,7 +59,7 @@ WHOLE = {"keys", "appearance.accent", "translator.online_fallback"}         # a 
 NAMES = {"overlay.text_size": N_("Text size"), "overlay.opacity": N_("Background"), "overlay.style": N_("Position"),
          "overlay.colors": N_("Colours"), "overlay.show": N_("Show"), "refresh.interval": N_("Look again every (seconds)"),
          "refresh.settle_step": N_("Typewriter wait (seconds)"), "refresh.settle_max": N_("Longest wait (seconds)"),
-         "translator.sources": N_("Game language"), "ocr.gpu": N_("Reading runs on"), "translator.device": N_("Model runs on"),
+         "translator.sources": N_("Translate from"), "ocr.gpu": N_("Reading runs on"), "translator.device": N_("Model runs on"),
          "appearance.text": N_("Window text"), "general.check_updates": N_("Check once a day")}
 # what people call them (always in English too: the words of the window's own language are the names and their help)
 WORDS = {

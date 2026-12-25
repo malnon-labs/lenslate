@@ -353,8 +353,8 @@ SCHEMA = [
     S("appearance.accent", "#1b6dac", "", "Accent colour",
       "The colour of the main buttons, chosen items and links, as #rrggbb. Text on it stays white, so pick a colour "
       "dark enough to read white text on."),
-    S("appearance.corners", "slight", "", "Corners",
-      "square, slight (the default) or round: the corners of buttons and boxes.", choices=("square", "slight", "round")),
+    S("appearance.corners", "round", "", "Corners",
+      "square, slight or round (the default): the corners of buttons and boxes.", choices=("square", "slight", "round")),
     S("appearance.density", "normal", "", "Spacing",
       "compact, normal or roomy: the height of buttons and the room around them.",
       choices=("compact", "normal", "roomy")),

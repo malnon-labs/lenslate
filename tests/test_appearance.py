@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QApplication
 import config as cfgmod
 import theme
 
-DEFAULTS = {"appearance.theme": "system", "appearance.accent": "#1b6dac", "appearance.corners": "slight",
+DEFAULTS = {"appearance.theme": "system", "appearance.accent": "#1b6dac", "appearance.corners": "round",
             "appearance.density": "normal", "appearance.text": "normal"}
 
 
@@ -29,7 +29,7 @@ class Appearance(unittest.TestCase):
 
     def test_defaults_keep_todays_look(self):
         t = theme.tokens()
-        self.assertEqual(t["r_btn"], "6px")
+        self.assertEqual(t["r_btn"], "12px")
         self.assertEqual(t["btn_h"], "30px")
 
     def test_forced_dark_and_light_ignore_the_system(self):
@@ -90,11 +90,11 @@ class Page(unittest.TestCase):
         win = gui.MainWindow()
         self.addCleanup(win.deleteLater)
         win.show_page("appearance")
-        win.set_look("appearance.corners", "round")
-        self.assertEqual(cfgmod.get("appearance.corners"), "round")
-        self.assertIn("border-radius: 12px", app.styleSheet())
+        win.set_look("appearance.corners", "slight")
+        self.assertEqual(cfgmod.get("appearance.corners"), "slight")
+        self.assertIn("border-radius: 6px", app.styleSheet())
         win.set_look("appearance.accent", "#7b3fa0")
         self.assertEqual(theme.tokens()["primary"], "#7b3fa0")
         win.reset_look()
         self.assertEqual(cfgmod.get("appearance.accent"), "#1b6dac")
-        self.assertEqual(cfgmod.get("appearance.corners"), "slight")
+        self.assertEqual(cfgmod.get("appearance.corners"), "round")

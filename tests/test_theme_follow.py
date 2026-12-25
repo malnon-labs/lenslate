@@ -34,7 +34,7 @@ class Follow(unittest.TestCase):
             self.skipTest("this style is dark already")
         theme.follow_scheme(self.app, Qt.ColorScheme.Dark)
         self.assertTrue(theme.is_dark())
-        self.assertEqual(theme.tokens()["surface_card"], theme.TOKENS["dark"]["surface_card"])
+        self.assertEqual(theme.tokens()["surface_card"], theme.tinted().color(QPalette.AlternateBase).name())
         theme.follow_scheme(self.app, Qt.ColorScheme.Light)      # back to light: the style's own palette again
         self.assertFalse(theme.is_dark())
 
@@ -43,7 +43,8 @@ class Follow(unittest.TestCase):
         dark.setColor(QPalette.Window, Qt.black)
         self.app.setPalette(dark)
         theme.follow_scheme(self.app, Qt.ColorScheme.Dark)
-        self.assertEqual(QApplication.palette().color(QPalette.Window).name(), "#000000")   # the desktop's own
+        self.assertFalse(getattr(self.app, "_own_dark", False))                     # the desktop's own, with my surfaces
+        self.assertEqual(self.app._plain.color(QPalette.Window).name(), "#000000")
 
     def test_unknown_scheme_changes_nothing(self):
         self.app.setPalette(self.app.style().standardPalette())

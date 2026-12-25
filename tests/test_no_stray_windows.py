@@ -37,7 +37,7 @@ class NoStrayWindows(unittest.TestCase):
         p.show()
         self.assertEqual([s.split()[0] for s in self.watch.seen], ["Panel"])
         self.watch.seen.clear()
-        for page in ("Downloads", "Pictures", "Saved", "Games", "Settings", "Play"):
+        for page in ("Downloads", "Pictures", "Saved", "Games", "Settings", "Translate"):
             p.open_settings(page)
             self.app.processEvents()
         self.assertEqual(self.watch.seen, [])

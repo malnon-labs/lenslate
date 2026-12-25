@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (QAbstractSlider, QAbstractSpinBox, QApplication, 
 
 TOKENS = {
     "light": dict(
-        surface_card="#ffffff", surface_sunken="#e3e5e7", text_muted="#5b6168", text_disabled="#9aa1a8",
+        surface_card="#ffffff", surface_sunken="#e3e5e7", text_muted="#525860", text_disabled="#9aa1a8",
         border_subtle="#c3c7cb", border_strong="#757c84",
         accent="#1b6dac", accent_tint="#dbeaf6", accent_text="#0f4a78",
         primary="#1b6dac", primary_hover="#185d8f", primary_hover_border="#185d8f", primary_pressed="#124b73",
@@ -22,7 +22,7 @@ TOKENS = {
         badge_cpu="#5b6168", badge_gpu="#1b6dac", badge_allgpu="#7b3fa0",
         advanced="#8a5cc7", advanced_tint="#f3eefb", advanced_text="#5b2e99"),
     "dark": dict(
-        surface_card="#2a2e32", surface_sunken="#1a1d20", text_muted="#a9b1b9", text_disabled="#6e757c",
+        surface_card="#2a2e32", surface_sunken="#1a1d20", text_muted="#aeb6be", text_disabled="#6e757c",
         border_subtle="#454a50", border_strong="#7d848c",
         accent="#5cbcf0", accent_tint="#1d3448", accent_text="#bfe3f8",
         primary="#1f78b8", primary_hover="#1f78b8", primary_hover_border="#5cbcf0", primary_pressed="#185d8f",
@@ -84,16 +84,16 @@ QLabel[role="chip"] { border-radius: $r_small; padding: 1px 6px; font-size: ${fs
 QLabel[role="chip"][kind="success"] { background: $success_tint; color: $success_text; }
 QLabel[role="chip"][kind="warning"] { background: $warning_tint; color: $warning_text; }
 QLabel[role="chip"][kind="accent"]  { background: $accent_tint;  color: $accent_text; }
-QLabel[role="message"] { border-radius: $r_btn; padding: 8px 12px; background: $accent_tint; color: $accent_text;
+QLabel[role="message"] { border-radius: $r_small; padding: 8px 12px; background: $accent_tint; color: $accent_text;
                          border-left: 4px solid $accent; }
-QFrame[role="tip"] { border-radius: $r_btn; background: $accent_tint; border-left: 4px solid $accent; }
+QFrame[role="tip"] { border-radius: $r_small; background: $accent_tint; border-left: 4px solid $accent; }
 QFrame[role="tip"] QLabel { background: transparent; color: $text; }
 QLabel[role="message"][kind="warning"] { background: $warning_tint; color: $text; border-left-color: $warning_text; }
 QLabel[role="message"][kind="error"]   { background: $danger_tint; color: $danger_text_on_tint;
                                          border-left-color: $danger; }
 QLabel[role="message"][kind="privacy"] { background: $danger_tint; color: $text; border-left-color: $danger; }
 
-QFrame[role="error"] { border-radius: $r_btn; background: $danger_tint; border-left: 4px solid $danger; }
+QFrame[role="error"] { border-radius: $r_small; background: $danger_tint; border-left: 4px solid $danger; }
 QFrame[role="error"] QLabel { background: transparent; color: $danger_text_on_tint; }
 QLabel[role="muted"][state="error"] { color: $danger_text; }
 /* ---------- the setup wizard's help bar ---------- */
@@ -102,9 +102,9 @@ QLabel[role="helpbar"] { background: $surface_sunken; border: none; border-top: 
 QLabel[role="helpbar"][state="idle"]  { color: $text_muted; }
 
 /* ---------- buttons (only widgets with a role; the rest stay native Breeze) ---------- */
-QPushButton[role] { min-height: $btn_h; padding: $btn_pad; border-radius: $r_btn;
-                    border: 1px solid $border_strong; background: $surface_card; color: $text; }
-QPushButton[role]:hover   { background: $hover_tint; border-color: $accent; }
+QPushButton[role] { min-height: $btn_h; padding: $btn_pad; border-radius: $r_pill;
+                    border: 1px solid transparent; background: $surface_button; color: $text; }
+QPushButton[role]:hover   { background: $hover_tint; }
 QPushButton[role]:pressed { background: $pressed_tint; }
 
 QPushButton[role="primary"]         { background: $primary; border-color: $primary; color: $on_primary; font-weight: 600; }
@@ -134,12 +134,11 @@ QPushButton[role="tab"]:hover   { background: $hover_tint; }
 QPushButton[role="tab"]:checked { color: $accent; border-bottom: 3px solid $accent; font-weight: 600; }
 
 /* segmented choosers: pos = first | mid | last | only */
-QPushButton[role="segment"]               { border-radius: 0; padding: $seg_pad; }
-QPushButton[role="segment"][pos="first"]  { border-top-left-radius: $r_btn; border-bottom-left-radius: $r_btn; }
-QPushButton[role="segment"][pos="last"]   { border-top-right-radius: $r_btn; border-bottom-right-radius: $r_btn;
-                                            border-left: 0; }
-QPushButton[role="segment"][pos="mid"]    { border-left: 0; }
-QPushButton[role="segment"][pos="only"]   { border-radius: $r_btn; }
+QPushButton[role="segment"]               { border-radius: 0; padding: $seg_pad; border-right-color: $surface_card; }
+QPushButton[role="segment"][place="first"]  { border-top-left-radius: $r_pill; border-bottom-left-radius: $r_pill; }
+QPushButton[role="segment"][place="last"]   { border-top-right-radius: $r_pill; border-bottom-right-radius: $r_pill;
+                                            border-right-color: transparent; }
+QPushButton[role="segment"][place="only"]   { border-radius: $r_pill; border-right-color: transparent; }
 QPushButton[role="segment"]:checked       { background: $primary; border-color: $primary; color: $on_primary;
                                             font-weight: 600; }
 QPushButton[role="segment"]:checked:hover { background: $primary_hover; border-color: $primary_hover_border; }
@@ -158,7 +157,7 @@ QProgressBar[role="thin"] { border: 1px solid $border_subtle; border-radius: $r_
 QProgressBar[role="thin"]::chunk { background: $accent; border-radius: 3px; }
 
 /* disabled last so it always wins */
-QPushButton[role]:disabled { background: $surface_window; border: 1px solid $border_subtle;
+QPushButton[role]:disabled { background: $surface_card; border: 1px solid $border_subtle;
                              color: $text_disabled; font-weight: 400; }
 """)
 
@@ -168,8 +167,52 @@ def is_dark(pal=None):
     return pal.color(QPalette.Window).lightness() < 128   # works on every Qt 6; colorScheme() can be Unknown
 
 
+def _surfaces(t, dark):
+    """The greys: a little of the accent's hue in each, every raised thing lighter by a small step, and no outlines
+    round buttons (the owner's Chira Launcher does it this way: one strong colour, everything else calm)."""
+    from PySide6.QtGui import QColor
+    hue = max(0.0, QColor(t["primary"]).hslHueF())
+
+    def c(sat, light):
+        return QColor.fromHslF(hue, sat, light).name()
+    if dark:
+        t.update(surface_window=c(.16, .085), surface_sunken=c(.16, .06), surface_card=c(.15, .135),
+                 surface_button=c(.14, .205), hover_tint=c(.18, .27), pressed_tint=c(.25, .16),
+                 border_subtle=c(.14, .20), border_strong=c(.10, .36))
+    else:
+        t.update(surface_window=c(.30, .95), surface_sunken=c(.24, .90), surface_card=c(.40, .995),
+                 surface_button=c(.28, .895), hover_tint=c(.36, .84), pressed_tint=c(.36, .79),
+                 border_subtle=c(.20, .87), border_strong=c(.12, .60))
+
+
+def _tint(app):
+    """The palette native things draw with gets the surfaces of tokens(). The one without them is kept: what the
+    desktop's own colours are is asked again and again (follow_scheme)."""
+    if not _is_tinted(app):
+        app._plain = QPalette(app.palette())
+    pal = tinted(app._plain)
+    app._tinted = pal.color(QPalette.Window).name()
+    if pal != app.palette():
+        app.setPalette(pal)
+
+
+def _is_tinted(app):
+    return getattr(app, "_plain", None) is not None and app.palette().color(QPalette.Window).name() == app._tinted
+
+
+def tinted(pal=None):
+    """A palette with the surfaces of tokens()."""
+    from PySide6.QtGui import QColor
+    pal, t = QPalette(pal or QApplication.palette()), tokens()
+    for role, name in ((QPalette.Window, "surface_window"), (QPalette.Base, "surface_sunken" if is_dark(pal) else "surface_card"),
+                       (QPalette.AlternateBase, "surface_card" if is_dark(pal) else "surface_window"),
+                       (QPalette.Button, "surface_button")):
+        pal.setColor(role, QColor(t[name]))
+    return pal
+
+
 # the appearance customizer's choices ([appearance] in config.toml): corners, spacing, text size
-CORNERS = {"square": ("0px", "0px", "0px"), "slight": ("6px", "8px", "4px"), "round": ("12px", "16px", "8px")}
+CORNERS = {"square": ("0px", "0px", "0px"), "slight": ("6px", "8px", "4px"), "round": ("12px", "16px", "6px")}
 DENSITY = {"compact": ("24px", "1px 10px"), "normal": ("30px", "3px 14px"), "roomy": ("38px", "7px 18px")}
 TEXT = {"smaller": 0.9, "normal": 1.0, "bigger": 1.15}
 
@@ -219,12 +262,21 @@ def tokens():
     t.update(fs_title="%.1f" % (base * 1.6), fs_section="%.1f" % (base * 1.2),
              fs_card="%.1f" % (base * 1.3), fs_hint="%.1f" % max(9.0, base - 1))
     _accent_tokens(t, is_dark(pal))
-    t["r_btn"], t["r_card"], t["r_small"] = CORNERS[_choice("appearance.corners", CORNERS, "slight")]
+    _surfaces(t, is_dark(pal))
+    corners = _choice("appearance.corners", CORNERS, "round")
+    t["r_btn"], t["r_card"], t["r_small"] = CORNERS[corners]
     h, pad = DENSITY[_choice("appearance.density", DENSITY, "normal")]
     v, hz = (int(x[:-2]) for x in pad.split())
+    # round: the ends of a button are half circles (one pixel more than half its height, and Qt draws a square)
+    t["r_pill"] = "%dpx" % ((int(h[:-2]) + 2 * v + 2) // 2 - 1) if corners == "round" else t["r_btn"]
     t.update(btn_h=h, btn_pad=pad, btn_pad_f="%dpx %dpx" % (max(0, v - 1), hz - 1),
              seg_pad="%dpx %dpx" % (v, hz - 4), seg_pad_f="%dpx %dpx" % (max(0, v - 1), hz - 5))
     return t
+
+
+def icon_padding():
+    """For a button with only an icon: no room at its sides, as high as the others (so its ends stay round)."""
+    return "padding: %s 0;" % tokens()["btn_pad"].split()[0]
 
 
 def segment_padding():
@@ -282,7 +334,7 @@ def segment_row(buttons):
         label = b.text().removeprefix("✓ ")
         b.setText(("✓ " + label) if b.isChecked() else label)
         b.toggled.connect(lambda on, b=b, label=label: b.setText(("✓ " + label) if on else label))
-        set_role(b, "segment", pos=pos)
+        set_role(b, "segment", place=pos)
         # the checked state is bold and has "✓ ": reserve that width so the label never gets clipped
         f = b.font()
         f.setWeight(QFont.DemiBold)
@@ -327,12 +379,20 @@ def guard_wheel(root):
     return root
 
 
+_BUSY = [False]           # (setting the palette says that the palette changed)
+
+
 class _Follow(QObject):
     """Re-apply the stylesheet when the user switches light/dark (KDE changes the palette live)."""
 
     def eventFilter(self, obj, ev):
-        if obj is QApplication.instance() and ev.type() == QEvent.ApplicationPaletteChange:
-            apply()
+        if obj is QApplication.instance() and ev.type() == QEvent.ApplicationPaletteChange and not _BUSY[0]:
+            _BUSY[0] = True
+            try:
+                _tint(obj)
+                apply()
+            finally:
+                _BUSY[0] = False
         return False
 
 
@@ -407,6 +467,18 @@ def follow_scheme(app, scheme):
     """Dark when the desktop asks for dark (or Appearance says dark), light when it asks for light (or Appearance
     says light): the desktop's own palette when it already is that (Breeze Dark on KDE), else lenslate's own. When
     the desktop says nothing (scheme Unknown or None) and Appearance follows it, the desktop's own palette."""
+    was, _BUSY[0] = _BUSY[0], True
+    try:
+        if _is_tinted(app):
+            app.setPalette(app._plain)
+        _follow_scheme(app, scheme)
+        _tint(app)
+        apply(app)
+    finally:
+        _BUSY[0] = was
+
+
+def _follow_scheme(app, scheme):
     mode = _choice("appearance.theme", {"system": 1, "light": 1, "dark": 1}, "system")
     own = getattr(app, "_own_dark", False)         # True while lenslate's own palette is set (dark or light)
     desk = getattr(app, "_palette_before", None) if own else None
@@ -435,7 +507,6 @@ def follow_scheme(app, scheme):
             std = app.style().standardPalette()
             app.setPalette(std if not is_dark(std) else _light_palette())
     _accent_palette(app)
-    apply(app)
 
 
 def _light_palette():

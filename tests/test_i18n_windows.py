@@ -22,7 +22,7 @@ import i18n
 
 # names and words that stay as they are in every language (checked word by word, case-sensitive)
 NAMES = {
-    "lenslate", "Gemma", "PLaMo", "Translate", "quickmt", "OPUS", "Sugoi", "Qwen", "LFM", "Hunyuan", "MT",
+    "lenslate", "Gemma", "PLaMo", "Play", "quickmt", "OPUS", "Sugoi", "Qwen", "LFM", "Hunyuan", "MT",
     "Hy", "VL", "EN", "JP", "uncensored", "Google", "DeepL", "Bing", "Yandex", "Ollama", "NVIDIA", "AMD", "Intel",
     "Ryzen", "Core", "Series", "Processor", "GeForce", "RTX", "Radeon", "Arc", "Vulkan", "CUDA", "llama", "cpp", "server", "Hugging", "Face", "GPU",
     "CPU", "OCR", "RAM", "VRAM", "GB", "MB", "ms", "KDE", "Plasma", "X11", "Wayland", "GNOME", "Cinnamon", "Xfce",

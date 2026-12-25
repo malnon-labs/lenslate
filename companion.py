@@ -25,7 +25,7 @@ import theme
 import i18n
 from i18n import N_, _
 from parts import Story
-from playpage import (LOOK, Everyday, GameCard, LineList, NewestCard, Recent, Snack, copy_text, is_on, repaint_icons,
+from playpage import (LOOK, arrow, Choice, Everyday, GameCard, LineList, NewestCard, Recent, Snack, copy_text, is_on, repaint_icons,
                       square, with_icon)
 from strip import Newest, StripText, Switch
 from theme import set_role
@@ -47,15 +47,15 @@ STRIP = QSize(360, 110)      # compact mode's size
 LOW_STRIP = 92               # lower than this it is only the buttons (with the line too when it is long enough: LONG_STRIP)
 LONG_STRIP = 480
 # the pages of the one window: name, icon names in the icon theme, emoji when there is none
-PAGES = ((N_("Play"), ("media-playback-start",), "▶"),
+PAGES = ((N_("Translate"), ("media-playback-start",), "▶"),
          (N_("Pictures"), ("folder-pictures", "image-x-generic"), "🖼"),
          (N_("Games"), ("input-gaming", "applications-games"), "🎮"),
          (N_("Saved"), ("view-history", "document-open-recent"), "🕘"),
          (N_("Downloads"), ("download", "folder-download"), "⬇"),
          (N_("Settings"), ("configure", "settings-configure"), "⚙"))
-SIDE_ICONS = ("play", "pictures", "games", "saved", "downloads", "adjust")            # as PAGES
-TABS = (("Play", "play"), ("Games", "games"), ("Saved", "saved"), ("Settings", "adjust"))
-TAB_OF = {"Pictures": "Play", "Downloads": "Settings"}      # the tab that is marked for a page behind the menu
+SIDE_ICONS = ("translate", "pictures", "games", "saved", "downloads", "adjust")            # as PAGES
+TABS = (("Translate", "translate"), ("Games", "games"), ("Saved", "saved"), ("Settings", "adjust"))
+TAB_OF = {"Pictures": "Translate", "Downloads": "Settings"}      # the tab that is marked for a page behind the menu
 TOOL_PAGE = {"downloads": "Downloads", "pictures": "Pictures", "saved": "Saved", "gametools": "Games"}
 
 
@@ -89,6 +89,8 @@ class Panel(QMainWindow):
             self.keys = shortcutsdialog.keys_now()
         except Exception:  # noqa: BLE001 - the hints are optional
             self.keys = {}
+        self.beside = None
+        self.arranged = None
         self._filled = False              # the recent areas are listed
         self._missing = (0.0, [])   # (when, the downloads the settings need): looked at every few seconds
         self._stopped = False       # the user pressed Stop (not a fresh start, nor lenslate gone by itself)
@@ -130,7 +132,8 @@ class Panel(QMainWindow):
 
     def _restyle(self):
         """The window's own look and its icons in the theme's colours, again whenever that changed."""
-        look = dict(theme.tokens(), font=QGuiApplication.font().toString())
+        t = theme.tokens()
+        look = dict(t, font=QGuiApplication.font().toString(), arrow=arrow(t["text_muted"]))
         if look == self.look:
             return
         self.look = look
@@ -327,6 +330,7 @@ class Panel(QMainWindow):
         """The Play page (docs/SPEC-combined.md): what lenslate is doing, the newest line on its card, the earlier ones,
         and in the space that is left the everyday settings and the card about this game (_arrange decides)."""
         page = QWidget()
+        page.setObjectName("play")
         across = QHBoxLayout(page)
         across.setContentsMargins(0, 0, 0, 0)
         across.setSpacing(0)
@@ -361,7 +365,9 @@ class Panel(QMainWindow):
         self.stale_box.hide()
         lv.addWidget(self.stale_box)
 
-        head = QHBoxLayout()
+        self.head = set_role(QFrame(), "card")               # what lenslate is doing, and on what
+        head = QHBoxLayout(self.head)
+        head.setContentsMargins(16, 11, 10, 11)
         head.setSpacing(6)
         words = QVBoxLayout()
         words.setSpacing(0)
@@ -381,16 +387,17 @@ class Panel(QMainWindow):
         self.change_btn.setMenu(self.change_menu)
         self.adjust_btn = with_icon(set_role(QPushButton(_("Adjust")), "secondary"), "adjust")
         self.adjust_btn.setCheckable(True)
+        self.adjust_btn.setAccessibleName(_("Adjust"))
         self.adjust_btn.setToolTip(_("The settings you use while playing"))
         self.adjust_btn.toggled.connect(lambda _on: self._arrange())
-        head.addWidget(self.change_btn, 0, Qt.AlignTop)
-        head.addWidget(self.adjust_btn, 0, Qt.AlignTop)
+        head.addWidget(self.change_btn)
+        head.addWidget(self.adjust_btn)
         self.strip_btn = with_icon(set_role(QPushButton(), "secondary"), "shrink")
         self.strip_btn.setAccessibleName(_("Small strip"))
         self.strip_btn.setToolTip(_("Only the newest line and the buttons, beside the game"))
         self.strip_btn.clicked.connect(lambda: self.set_compact(True))
-        head.addWidget(self.strip_btn, 0, Qt.AlignTop)
-        lv.addLayout(head)
+        head.addWidget(self.strip_btn)
+        lv.addWidget(self.head)
 
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
@@ -405,55 +412,32 @@ class Panel(QMainWindow):
         # nothing chosen yet: one thing to do
         self.empty_state = QWidget()
         ev = QVBoxLayout(self.empty_state)
-        ev.setContentsMargins(0, 16, 0, 16)
+        ev.setContentsMargins(0, 0, 0, 0)
         ev.setSpacing(8)
-        self.again = set_role(QFrame(), "card")             # the area used last: one click and it goes on
-        av = QVBoxLayout(self.again)
-        av.setContentsMargins(14, 12, 14, 14)
-        av.setSpacing(2)
-        self.again_name, self.again_where = set_role(QLabel(), "section"), set_role(QLabel(), "hint")
-        self.again_name.setTextFormat(Qt.PlainText)
-        self.again_name.setWordWrap(True)
-        self.again_btn = with_icon(set_role(QPushButton(_("Continue")), "primary"), "play", "on_primary")
-        self.again_btn.setToolTip(_("Translate this area again"))
-        self.again_btn.clicked.connect(lambda: self.pick_recent(self.again_btn.property("entry")))
-        other = with_icon(set_role(QPushButton(_("Choose another area")), "secondary"), "area")
-        other.clicked.connect(self.pick_area)
-        buttons = QWidget()
-        row = self.gui.FlowLayout(buttons, hspacing=8, vspacing=8)
-        row.addWidget(self.again_btn)
-        row.addWidget(other)
-        av.addWidget(self.again_name)
-        av.addWidget(self.again_where)
-        av.addSpacing(8)
-        av.addWidget(buttons)
-        ev.addWidget(self.again)
-        self.first = QWidget()                              # the first time: what to do, and the button for it
-        fv = QVBoxLayout(self.first)
-        fv.setContentsMargins(0, 16, 0, 8)
-        fv.setSpacing(8)
-        self.empty_head = set_role(QLabel(_("Choose what to translate")), "section")
-        txt = set_role(QLabel(_("Click a game window, or drag a box around the text you want.")), "muted")
-        self.choose_btn = set_role(QPushButton(_("Choose area")), "primary")
-        self.choose_btn.setDefault(True)
-        self.choose_btn.clicked.connect(self.pick_area)
-        key = set_role(QLabel(), "hint")
-        self._keyed(key.setText, _("From inside a game: %s"), "select", N_("no key set"))
-        for w in (self.empty_head, txt, key):
-            w.setAlignment(Qt.AlignCenter)
-            w.setWordWrap(True)
-        fv.addWidget(self.empty_head)
-        fv.addWidget(txt)
-        fv.addWidget(self.choose_btn, 0, Qt.AlignHCenter)
-        fv.addWidget(key)
-        ev.addWidget(self.first)
-        self.recent_box = QWidget()      # the areas used before that one
+        self.empty_head = set_role(QLabel(_("What do you want to translate?")), "title")
+        self.empty_head.setWordWrap(True)
+        ev.addWidget(self.empty_head)
+        self.choices = [
+            Choice("area", _("Window or area"), _("Click a window, or drag a box around the text"), self.pick_area),
+            Choice("screen", _("Whole screen"), _("Everything on it, each time you press Translate now"), self.pick_screen),
+            Choice("pictures", _("Images"), _("Screenshots, comics or a whole folder"), lambda: self.show_page("Pictures"))]
+        self.choose_btn = self.choices[0]
+        self.choice_row = QBoxLayout(QBoxLayout.LeftToRight)
+        self.choice_row.setSpacing(8)
+        for c in self.choices:
+            self.choice_row.addWidget(c, 1)
+        ev.addLayout(self.choice_row)
+        self.key_hint = set_role(QLabel(), "hint")
+        self._keyed(self.key_hint.setText, _("Window or area, from anywhere: %s"), "select", N_("no key set"))
+        self.key_hint.setWordWrap(True)
+        ev.addWidget(self.key_hint)
+        self.recent_box = QWidget()      # what was translated before, to go on with it in one click
         rb = QVBoxLayout(self.recent_box)
         rb.setContentsMargins(0, 6, 0, 0)
         rb.setSpacing(4)
-        rb.addWidget(set_role(QLabel(_("Used before")), "hint"))
+        rb.addWidget(set_role(QLabel(_("Translated before")), "hint"))
         self.recent_list = QVBoxLayout()
-        self.recent_list.setSpacing(4)
+        self.recent_list.setSpacing(6)
         rb.addLayout(self.recent_list)
         self.recent_buttons = []
         self.recent_box.hide()
@@ -576,7 +560,7 @@ class Panel(QMainWindow):
             lay.setContentsMargins(0, 0, 0, 0)
             self.page_widgets[name] = holder
             self.pages.addWidget(holder)
-        self.page_widgets["Play"].layout().addWidget(self.play)
+        self.page_widgets["Translate"].layout().addWidget(self.play)
         self.sidebar = QWidget()
         self.sidebar.setObjectName("sidebar")
         self.sidebar.setAttribute(Qt.WA_StyledBackground)
@@ -600,8 +584,8 @@ class Panel(QMainWindow):
         self.tabs.setObjectName("tabs")
         self.tabs.setAttribute(Qt.WA_StyledBackground)
         tl = QHBoxLayout(self.tabs)
-        tl.setContentsMargins(0, 0, 0, 0)
-        tl.setSpacing(0)
+        tl.setContentsMargins(10, 8, 10, 0)
+        tl.setSpacing(4)
         self.tab_buttons = []
         for name, pic in TABS:
             b = QToolButton()
@@ -612,7 +596,7 @@ class Panel(QMainWindow):
             b.setAutoExclusive(True)
             b.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             b.clicked.connect(lambda _c=False, n=name: self.show_page(n))
-            with_icon(b, pic, "text_muted", on="accent")
+            with_icon(b, pic, "text_muted", on="on_primary")
             tl.addWidget(b)
             self.tab_buttons.append(b)
         self.menu_btn = QToolButton()
@@ -623,6 +607,9 @@ class Panel(QMainWindow):
         self.menu_btn.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.menu_btn.setMenu(self._main_menu())
         with_icon(self.menu_btn, "menu", "text_muted")
+        self.tab_end = QWidget()
+        self.tab_end.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        tl.insertWidget(len(self.tab_buttons), self.tab_end)             # (the menu at the far end)
         tl.addWidget(self.menu_btn)
         self.page_title = set_role(QLabel(), "section")       # the page's name where no tab says it (from the menu)
         self.page_title.setContentsMargins(12, 8, 0, 2)
@@ -649,7 +636,7 @@ class Panel(QMainWindow):
         self.compact = False
         self._late_size = QTimer(self, singleShot=True, interval=1000)    # runs while one more size may still come:
                                       # compact mode from a maximized window
-        self.show_page("Play")
+        self.show_page("Translate")
 
     def _main_menu(self):
         """☰: what is not a page of its own in a narrow window. The menu bar has the same entries in a wider one."""
@@ -711,7 +698,7 @@ class Panel(QMainWindow):
         words = _("Translate now") if picked else _("Choose area")
         self.compact_now.setAccessibleName(words)
         self.compact_now.setToolTip(words)
-        with_icon(self.compact_now, "now" if picked else "area", "on_primary")
+        with_icon(self.compact_now, "now" if picked else "area")
 
     def changeEvent(self, ev):
         super().changeEvent(ev)
@@ -783,7 +770,7 @@ class Panel(QMainWindow):
         """Switch to a page (its English name), building it the first time."""
         if name == "Settings":
             self.settings()
-        elif name != "Play":                  # a tool page: made, and shown again, by the settings window
+        elif name != "Translate":                  # a tool page: made, and shown again, by the settings window
             key = next(k for k, v in TOOL_PAGE.items() if v == name)
             return self.settings().open_tool(key)      # (comes back through show_tool)
         return self._switch(name)
@@ -849,6 +836,22 @@ class Panel(QMainWindow):
                 theme.shown(part, on)
             self.menuBar().setVisible(not small)
             self._title()
+        beside = w >= 560                    # words beside the icons, each tab as wide as it needs; else under them
+        if beside != self.beside:
+            self.beside = beside
+            for b in (*self.tab_buttons, self.menu_btn):
+                b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon if beside else Qt.ToolButtonTextUnderIcon)
+                b.setSizePolicy(QSizePolicy.Maximum if beside else QSizePolicy.Expanding, QSizePolicy.Fixed)
+                b.setProperty("beside", beside)
+                b.style().unpolish(b)
+                b.style().polish(b)
+            theme.shown(self.tab_end, beside)
+        words = "" if w < 480 else _("Adjust")
+        if self.adjust_btn.text() != words:
+            self.adjust_btn.setText(words)
+            self.adjust_btn.setStyleSheet("" if words else theme.icon_padding() + " min-width: 38px; max-width: 38px;")
+        if self.arranged != mode:
+            self.arranged, small = mode, mode == "small"
             self.change_btn.setText("" if small else _("Change"))
             self.change_btn.setAccessibleName(_("Change"))
             self.change_btn.setToolTip(_("Choose another area, or one you used before"))
@@ -866,7 +869,7 @@ class Panel(QMainWindow):
         wordy = need <= room
         b.setText(words if wordy else "")
         b.setAccessibleName(words)
-        b.setStyleSheet("" if wordy else "padding: 0;")
+        b.setStyleSheet("" if wordy else theme.icon_padding())
         b.setMinimumWidth(0 if wordy else 44)
         b.setMaximumWidth(16777215 if wordy else 44)
 
@@ -879,7 +882,9 @@ class Panel(QMainWindow):
         wide, line = self.mode == "wide", self.newest.line is not None
         width = self.width() - (0 if self.mode == "small" else self.sidebar.width()) - (ASIDE if wide else 0) - 24
         # the height under the row with Adjust: what the tabs, the notices and the buttons at the bottom leave
-        room = self.height() - self.foot.sizeHint().height() - 80 - (
+        start = not picked and not self.empty_state.isHidden()         # (nothing chosen yet: the settings are there too)
+        theme.shown(self.head, not start)
+        room = self.height() - (0 if start else self.foot.sizeHint().height() + self.head.sizeHint().height() + 8) - 28 - (
             self.tabs.sizeHint().height() if self.mode == "small" else self.menuBar().sizeHint().height())
         for w in (self.download_banner, self.stale_box):
             if not w.isHidden():
@@ -887,18 +892,25 @@ class Panel(QMainWindow):
         # the settings come before the earlier lines (those are one click away, and in a small window it was the settings
         # that were missing); what they leave is for up to three lines
         need = self.everyday.need((ASIDE if wide else width) - 26) + 18 + 8      # (it lays the rows out for that width)
-        free = room - CARD - 30
-        start = not picked and not self.empty_state.isHidden()         # (nothing chosen yet: the settings are there too)
-        if start:                            # (no row of buttons at the bottom, and none beside the state)
-            top = self.again if self.recent_buttons else self.first
-            free = room + 40 + self.foot.sizeHint().height() - top.layout().totalHeightForWidth(width) - 24
+        free = room - CARD - 12
+        if start:
+            cards = width >= 500
+            self.choice_row.setDirection(QBoxLayout.LeftToRight if cards else QBoxLayout.TopToBottom)
+            for c in self.choices:
+                c.set_card(cards)
+            each = (width - 16) // 3 if cards else width
+            high = max(c.need(each) for c in self.choices)
+            for c in self.choices:
+                c.setFixedHeight(high)
+            top = high if cards else 3 * high + 16
+            top += self.empty_head.heightForWidth(width) + self.key_hint.heightForWidth(width) + 24
+            line = Recent.HIGH + 6
+            free = room + 8 - top - (30 + line if self.recent_buttons else 0)       # (one of them is always there)
         inline = (picked or start) and not wide and free >= need + (0 if self.mode == "small" or start else 3 * ROW)
-        if start and self.recent_buttons:    # the areas used before take what the settings leave
-            before, left = self.recent_buttons[1:], free - (need if inline else 0) - 36
-            fits = max(0, left // (before[0].minimumHeight() + 4)) if before else 0
-            for i, b in enumerate(before):
+        if start and self.recent_buttons:    # the others take what the settings leave
+            fits = 1 + max(0, free - (need if inline else 0)) // line
+            for i, b in enumerate(self.recent_buttons):
                 theme.shown(b, i < fits or not inline)
-            theme.shown(self.recent_box, bool(before) and (fits > 0 or not inline))
         self.few = 3 if self.mode != "small" else max(0, min(3, (free - (need if inline else 0)) // ROW))
         free -= self.few * ROW
         adjusting = picked and not wide and not inline and self.adjust_btn.isChecked()
@@ -1180,25 +1192,38 @@ class Panel(QMainWindow):
         if [b.property("entry") for b in self.recent_buttons] == got and self._filled:
             return
         self._filled = True
-        for b in self.recent_buttons[1:]:
+        for b in self.recent_buttons:
             self.recent_list.removeWidget(b)
             b.hide()
             b.deleteLater()
         self.recent_buttons = []
-        if got:
-            self.again_btn.setProperty("entry", got[0])
-            self.again_name.setText(lastarea.recent_name(got[0]) or _("Part of the screen"))
-            self.again_where.setText(lastarea.recent_size(got[0]))
-            self.recent_buttons = [self.again_btn]
-        for e in got[1:4]:                   # (all of them: Recent areas in the File menu)
-            size = lastarea.recent_size(e)
-            b = Recent(lastarea.recent_name(e) or _("Part of the screen"), size, lambda e=e: self.pick_recent(e))
+        for e in got[:3]:                    # (all of them: Recent areas in the File menu)
+            b = Recent(lastarea.recent_name(e) or _("Part of the screen"), lastarea.recent_size(e), e.get("game") or "",
+                       lambda e=e: self.pick_recent(e))
             b.setProperty("entry", e)
             b.setToolTip(_("Translate this area again"))
             self.recent_list.addWidget(b)
             self.recent_buttons.append(b)
-        for w, on in ((self.again, bool(got)), (self.first, not got), (self.recent_box, len(got) > 1)):
-            theme.shown(w, on)       # (_arrange shows as many of them as there is room for)
+        theme.shown(self.recent_box, bool(got))          # (_arrange shows as many of them as there is room for)
+
+    def pick_screen(self):
+        """All of a monitor; which one is asked when there are several."""
+        screens = QGuiApplication.screens()
+
+        def take(sc):
+            g = sc.geometry()
+            self.pick_recent({"screen": sc.name(), "rect": [0, 0, g.width(), g.height()]})
+        if len(screens) == 1:
+            return take(screens[0])
+        m = QMenu(self)
+        m.setAttribute(Qt.WA_DeleteOnClose)
+        for sc in screens:
+            g = sc.geometry()
+            here = sc is self.screen()
+            m.addAction("%s · %d×%d%s" % (sc.name(), g.width(), g.height(), " · " + _("this one") if here else ""),
+                        lambda sc=sc: take(sc))
+        b = self.choices[1]
+        m.popup(b.mapToGlobal(b.rect().bottomLeft()))
 
     def pick_recent(self, e):
         x, y, w, h = e["rect"]
@@ -1368,7 +1393,7 @@ class Panel(QMainWindow):
     def open_settings(self, page=None):
         """The Settings page, or the page an old name meant (--page=models opens Downloads, home opens Play)."""
         if page and page.lower() in ("home", "panel", "play"):
-            self.show_page("Play")
+            self.show_page("Translate")
             return
         win = self.settings()
         shown = win.show_page(page) if page else None

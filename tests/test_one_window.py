@@ -5,7 +5,7 @@ import unittest
 from tests import ROOT  # noqa: F401 - sets up the scratch folders first
 from PySide6.QtWidgets import QApplication, QWidget
 
-PAGES = ["Play", "Pictures", "Games", "Saved", "Downloads", "Settings"]
+PAGES = ["Translate", "Pictures", "Games", "Saved", "Downloads", "Settings"]
 
 
 class FakeOverlay:
@@ -47,8 +47,8 @@ class OneWindow(unittest.TestCase):
     def test_the_pages_in_order(self):
         p = self.panel()
         self.assertEqual([b.text() for b in p.side_buttons], PAGES)
-        self.assertEqual([b.text() for b in p.tab_buttons], ["Play", "Games", "Saved", "Settings"])
-        self.assertEqual(p.current_page(), "Play")
+        self.assertEqual([b.text() for b in p.tab_buttons], ["Translate", "Games", "Saved", "Settings"])
+        self.assertEqual(p.current_page(), "Translate")
 
     def test_wide_has_a_sidebar_with_settings_at_the_bottom(self):
         p = self.panel(900)
@@ -86,7 +86,7 @@ class OneWindow(unittest.TestCase):
         p = self.panel(440)
         p.send = lambda cmd, t=0: json.dumps({"region": [0, 0, 9, 9], "auto": True}) if cmd == "status" else "[]"
         p.refresh()
-        for page in ("Play", "Saved", "Settings", "Pictures"):
+        for page in ("Translate", "Saved", "Settings", "Pictures"):
             p.show_page(page)
             for _ in range(3):
                 self.app.processEvents()
@@ -112,7 +112,7 @@ class OneWindow(unittest.TestCase):
         p = self.panel()
         for name, page in (("models", "Downloads"), ("extras", "Downloads"), ("files", "Pictures"),
                            ("fixes", "Saved"), ("names", "Games"), ("hooks", "Games"), ("games", "Games"),
-                           ("cards", "Settings"), ("translation", "Settings"), ("home", "Play")):
+                           ("cards", "Settings"), ("translation", "Settings"), ("home", "Translate")):
             p.open_settings(name)
             self.assertEqual(p.current_page(), page, name)
         self.assertEqual(self.other_windows(p), [])
@@ -152,7 +152,7 @@ class OneWindow(unittest.TestCase):
 
     def test_new_page_names_work_as_page_names_too(self):
         p = self.panel()
-        for name, page in (("saved", "Saved"), ("play", "Play"), ("pictures", "Pictures"), ("games", "Games"),
+        for name, page in (("saved", "Saved"), ("play", "Translate"), ("pictures", "Pictures"), ("games", "Games"),
                            ("downloads", "Downloads"), ("settings", "Settings")):
             p.open_settings(name)
             self.assertEqual(p.current_page(), page, name)

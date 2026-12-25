@@ -12,7 +12,7 @@ from i18n import N_, _
 from parts import Big, Percent, Row, Rows, Segments, icon
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import (QAbstractButton, QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QSizePolicy,
+from PySide6.QtWidgets import (QAbstractButton, QApplication, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QMenu, QPushButton, QSizePolicy,
                                QVBoxLayout, QWidget)
 from theme import set_role
 
@@ -23,13 +23,32 @@ QPushButton#page { text-align: left; padding: 8px 10px; border: none; border-rad
 QPushButton#page:hover { background: %(hover_tint)s; }
 QPushButton#page:checked { background: %(accent_tint)s; color: %(accent_text)s; font-weight: 600; }
 QPushButton#page:focus { border: 2px solid %(accent)s; padding: 6px 8px; }
-QWidget#tabs { background: %(surface_card)s; border-bottom: 1px solid %(border_subtle)s; }
-QToolButton#tab { border: none; border-bottom: 3px solid transparent; border-radius: 0; padding: 5px 0 3px 0;
-                  background: transparent; color: %(text_muted)s; }
+QWidget#tabs { background: %(surface_window)s; }
+QToolButton#tab { border: none; border-radius: %(r_btn)s; padding: 6px 4px; background: transparent;
+                  color: %(text_muted)s; }
+QToolButton#tab[beside="true"] { padding: 7px 14px; }
+QToolButton#tab[beside="true"]:focus { padding: 5px 12px; }
 QToolButton#tab::menu-indicator { image: none; }
-QToolButton#tab:hover { background: %(hover_tint)s; }
-QToolButton#tab:checked { color: %(accent)s; border-bottom-color: %(accent)s; font-weight: 600; }
-QToolButton#tab:focus { background: %(hover_tint)s; border: 2px solid %(accent)s; padding: 3px 0 2px 0; }
+QToolButton#tab:hover { background: %(surface_button)s; color: %(text)s; }
+QToolButton#tab:checked { background: %(primary)s; color: %(on_primary)s; font-weight: 600; }
+QToolButton#tab:focus { border: 2px solid %(accent)s; padding: 4px 2px; }
+QToolButton#tab:checked:focus { border-color: %(on_primary)s; }
+QPushButton#choice { background: %(surface_card)s; border: 1px solid %(border_subtle)s; border-radius: %(r_card)s; }
+QPushButton#choice:hover { background: %(surface_button)s; border-color: %(accent)s; }
+QPushButton#choice:pressed { background: %(pressed_tint)s; }
+QPushButton#choice:focus { border: 2px solid %(accent)s; }
+QPushButton#choice QLabel { background: transparent; }
+QPushButton#choice QLabel#picture { background: %(primary)s; border-radius: %(r_btn)s; }
+QPushButton#recent { background: %(surface_button)s; border: 1px solid transparent; border-radius: %(r_btn)s; }
+QPushButton#recent:hover { background: %(hover_tint)s; }
+QPushButton#recent:focus { border: 2px solid %(accent)s; }
+QPushButton#recent QLabel { background: transparent; }
+QWidget#play QComboBox { background: %(surface_button)s; color: %(text)s; border: 1px solid transparent; border-radius: 14px;
+                         min-height: 26px; padding: 0 24px 0 12px; }
+QWidget#play QComboBox:hover { background: %(hover_tint)s; }
+QWidget#play QComboBox:focus { border: 2px solid %(accent)s; padding: 0 23px 0 11px; min-height: 24px; }
+QWidget#play QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: center right; width: 24px; border: none; }
+QWidget#play QComboBox::down-arrow { image: url("%(arrow)s"); width: 10px; height: 10px; }
 QFrame#foot { background: %(surface_card)s; border: none; border-top: 1px solid %(border_subtle)s; }
 QFrame#aside { background: %(surface_card)s; border: none; border-left: 1px solid %(border_subtle)s; }
 QFrame#row { background: transparent; border: none; border-bottom: 1px solid %(border_subtle)s; }
@@ -40,6 +59,21 @@ QScrollArea, QWidget#big, QWidget#inner { background: transparent; }
 QFrame#snack { background: %(surface_card)s; border: 1px solid %(border_strong)s; border-radius: %(r_btn)s; }
 QFrame#snack QLabel { background: transparent; border: none; }
 """
+
+
+def arrow(colour):
+    """A small ▾ in one colour (a style sheet can only show a file there)."""
+    path = os.path.join(cfgmod.CACHE_DIR, "ui", "arrow-%s.svg" % colour.strip("#"))
+    if not os.path.isfile(path):
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10"><path d="M1 3 L5 7 '
+                        'L9 3" fill="none" stroke="%s" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
+                        '</svg>' % colour)
+        except OSError:
+            pass
+    return path.replace("\\", "/")
 
 
 def with_icon(w, name, colour="text", on=None):
@@ -67,7 +101,7 @@ def square(b, words):
     b.setAccessibleName(words)
     b.setToolTip(words)
     b.setFixedWidth(40)
-    b.setStyleSheet("QPushButton { padding: 0; } QPushButton::menu-indicator { width: 0; image: none; }")
+    b.setStyleSheet("QPushButton { " + theme.icon_padding() + " } QPushButton::menu-indicator { width: 0; image: none; }")
     return b
 
 
@@ -121,7 +155,7 @@ class Tools(QWidget):
         self.wordy = words
         for b in self.buttons:
             b.setText(b.words if words else "")
-            b.setStyleSheet("" if words else "padding: 0;")
+            b.setStyleSheet("" if words else theme.icon_padding())
             b.setMinimumWidth(0 if words else 40)
             b.setMaximumWidth(16777215 if words else 40)
             b.ensurePolished()
@@ -286,7 +320,7 @@ class Everyday(QWidget):
             rows.append(Row(name, w))
         self.sources = settingspages.fill_sources(QComboBox())
         self.sources.activated.connect(lambda i: panel.set_sources(self.sources.itemData(i)))
-        rows.append(Row(_("Game language"), self.sources))
+        rows.append(Row(_("Translate from"), self.sources))
         self.into = QComboBox()
         self.into.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.into.setMinimumContentsLength(12)
@@ -473,26 +507,7 @@ class Snack(QFrame):
 
 
 # ------------------------------------------------------------------------------------------------------ More page
-class Recent(QPushButton):
-    """An area used before: its game on the left, its size and monitor on the right."""
 
-    def __init__(self, name, size, fn):
-        super().__init__()
-        set_role(self, "secondary")
-        self.setAccessibleName("%s, %s" % (name, size))
-        row = QHBoxLayout(self)
-        row.setContentsMargins(12, 7, 12, 7)
-        row.setSpacing(12)
-        a, b = QLabel(name), set_role(QLabel(size), "hint")
-        a.setTextFormat(Qt.PlainText)
-        a.setMinimumWidth(40)
-        a.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
-        for w in (a, b):
-            w.setAttribute(Qt.WA_TransparentForMouseEvents)
-        row.addWidget(a, 1)
-        row.addWidget(b)
-        self.setMinimumHeight(row.sizeHint().height())
-        self.clicked.connect(lambda _c=False: fn())
 
     def sizeHint(self):
         return self.layout().totalSizeHint()
@@ -514,3 +529,103 @@ def is_on(send, cmd):
     if not st:
         return None
     return bool(st.get("auto")) if cmd == "auto" else not st.get("hidden")
+
+
+# ------------------------------------------------------------------------------------------------- the start page
+class Choice(QPushButton):
+    """One kind of thing to translate: a picture, its name and what happens. A card, or a line in a thin window."""
+
+    def __init__(self, name, title, about, fn):
+        super().__init__()
+        self.setObjectName("choice")
+        self.setCursor(Qt.PointingHandCursor)
+        self.setAccessibleName(title)
+        self.setAccessibleDescription(about)
+        self.lay = QGridLayout(self)
+        self.lay.setContentsMargins(14, 13, 14, 13)
+        self.lay.setHorizontalSpacing(12)
+        self.lay.setVerticalSpacing(2)
+        self.pic = with_icon(QLabel(), name, "on_primary")
+        self.pic.setObjectName("picture")
+        self.pic.setFixedSize(40, 40)
+        self.pic.setAlignment(Qt.AlignCenter)
+        self.title, self.about = QLabel(title), set_role(QLabel(about), "hint")
+        f = self.title.font()
+        f.setWeight(f.Weight.DemiBold)
+        self.title.setFont(f)
+        for w in (self.pic, self.title, self.about):
+            w.setAttribute(Qt.WA_TransparentForMouseEvents)
+        for w in (self.title, self.about):
+            w.setWordWrap(True)
+        self.card = None
+        self.set_card(True)
+        self.clicked.connect(lambda _c=False: fn())
+
+    def set_card(self, on):
+        if on == self.card:
+            return
+        self.card = on
+        for w in (self.pic, self.title, self.about):
+            self.lay.removeWidget(w)
+        for i in range(4):
+            self.lay.setRowStretch(i, 0)
+        if on:
+            self.lay.addWidget(self.pic, 0, 0, Qt.AlignLeft)      # (else its fixed size is the column's)
+            self.lay.setRowMinimumHeight(1, 6)
+            self.lay.addWidget(self.title, 2, 0)
+            self.lay.addWidget(self.about, 3, 0, Qt.AlignTop)
+            self.lay.setRowStretch(3, 1)
+        else:
+            self.lay.setRowMinimumHeight(1, 0)
+            self.lay.addWidget(self.pic, 0, 0, 2, 1, Qt.AlignVCenter)
+            self.lay.addWidget(self.title, 0, 1, Qt.AlignBottom)
+            self.lay.addWidget(self.about, 1, 1, Qt.AlignTop)
+        self.lay.setColumnStretch(0, 1 if on else 0)
+        self.lay.setColumnStretch(1, 0 if on else 1)
+
+    def need(self, width):
+        return self.lay.totalHeightForWidth(width)
+
+    def minimumSizeHint(self):
+        return QSize(90, 40)
+
+
+def app_icon_of(game):
+    """The icon of the program a window belonged to, from the desktop's icon theme, or None."""
+    from PySide6.QtGui import QIcon
+    for n in (game, game.replace("-", "."), game.split("-")[0]) if game else ():
+        ic = QIcon.fromTheme(n)
+        if not ic.isNull():
+            return ic
+    return None
+
+
+class Recent(QPushButton):
+    """Something translated before: its program's icon and name on the left, its size and monitor on the right."""
+
+    HIGH = 44
+
+    def __init__(self, name, size, game, fn):
+        super().__init__()
+        self.setObjectName("recent")
+        self.setCursor(Qt.PointingHandCursor)
+        self.setAccessibleName("%s, %s" % (name, size))
+        self.setFixedHeight(self.HIGH)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(12, 0, 14, 0)
+        row.setSpacing(10)
+        ic, pic = app_icon_of(game), QLabel()
+        if ic is None:
+            with_icon(pic, "area", "text_muted")
+        else:
+            pic.setPixmap(ic.pixmap(QSize(22, 22), pic.devicePixelRatioF()))
+        a, b = QLabel(name), set_role(QLabel(size), "hint")
+        a.setTextFormat(Qt.PlainText)
+        a.setMinimumWidth(40)
+        a.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        for w in (pic, a, b):
+            w.setAttribute(Qt.WA_TransparentForMouseEvents)
+        row.addWidget(pic)
+        row.addWidget(a, 1)
+        row.addWidget(b)
+        self.clicked.connect(lambda _c=False: fn())

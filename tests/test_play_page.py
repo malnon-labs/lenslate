@@ -66,7 +66,7 @@ class Play(unittest.TestCase):
         p = self.make(o)
         self.assertFalse(p.empty_state.isHidden())
         self.assertTrue(p.actions_box.isHidden())
-        self.assertIn("Choose what to translate", p.empty_head.text())
+        self.assertIn("What do you want to translate", p.empty_head.text())
         p.choose_btn.click()
         self.assertEqual(o.sent[-1], "select")
 

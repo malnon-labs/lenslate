@@ -21,6 +21,8 @@ PATHS = {
     "copy": "M9 9h11v11H9zM5 15H4V4h11v1", "sound": "M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6",
     "adjust": "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4", "area": "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
     "saved": "M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h13v-4",
+    "translate": "M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6",
+    "screen": "M4 4h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM12 16v4M8 20h8",
     "games": "M7 8h10a5 5 0 0 1 5 5v1a3 3 0 0 1-5.5 1.7L15 14H9l-1.5 1.7A3 3 0 0 1 2 14v-1a5 5 0 0 1 5-5zM7 10.5v3M5.5 12h3"
              "M16.5 11.5v.1",
     "more": "M5 12h.1M12 12h.1M19 12h.1", "menu": "M4 6h16M4 12h16M4 18h16", "undo": "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
@@ -301,8 +303,8 @@ class Percent(QWidget):
         self.value.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         self.value.setMinimumWidth(QFontMetrics(self.value.font()).horizontalAdvance("300%") + 4)
         for b, way in ((self.less, -1), (self.more, 1)):
-            b.setFixedWidth(34)
-            b.setStyleSheet("padding: 0;")
+            b.setFixedWidth(38)
+            b.setStyleSheet(theme.icon_padding())
             b.clicked.connect(lambda _c=False, way=way: self.slider.setValue(self._next(way)))
         lay.addWidget(self.less)
         lay.addWidget(self.slider, 1)
@@ -511,8 +513,8 @@ class Segments(QWidget):
         for line in lines:
             for i, b in enumerate(line):
                 pos = ("only" if len(line) == 1 else "first" if i == 0 else "last" if i == len(line) - 1 else "mid")
-                if b.property("pos") != pos or b.property("role") != "segment":
-                    theme.set_role(b, "segment", pos=pos)
+                if b.property("place") != pos or b.property("role") != "segment":
+                    theme.set_role(b, "segment", place=pos)
 
     def resizeEvent(self, ev):
         super().resizeEvent(ev)
