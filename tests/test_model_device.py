@@ -200,6 +200,8 @@ class TranslatorControls(unittest.TestCase):
     def window(self):
         win = self.gui.MainWindow()
         self.addCleanup(win.close)
+        self.addCleanup(win.set_advanced, False)
+        win.set_advanced(True)
         return win
 
     def keys(self, win):

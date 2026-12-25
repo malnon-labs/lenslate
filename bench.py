@@ -262,6 +262,7 @@ def run(here, progress=lambda done, total, text="": None):
     progress(88, steps, _("Translating 4 lines: language model (graphics card; loading it can take a while)"))
     llm_model = models.find(cfgmod.get("translator.llm_model")) or models.BY_NAME["gemma-4-e2b"]
     res["llm"] = per_line("llm", llm_model.name) if llm_model.installed() else None
+    res["llm_model"] = llm_model.name
     import llm
     llm.unload(llm_model.name)
     try:

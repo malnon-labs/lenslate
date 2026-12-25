@@ -902,7 +902,7 @@ class DownloadsPage(Step):
             self.status.setText(_("<span style='%s'>⚠ Nothing is ticked or installed that can translate your "
                                   "languages, so lenslate could only read the text. Tick a translator above, or "
                                   "press Next again to continue anyway (the Downloads page can download one "
-                                  "later, or pick Online in Settings > Quality).</span>") % _c("warning_text"))
+                                  "later, or pick Online in Settings > Translation).</span>") % _c("warning_text"))
             return False
         return True
 

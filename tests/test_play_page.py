@@ -1,6 +1,6 @@
-"""The Play page (docs/SPEC.md chunk 3, design B 4.1): the status line and the area, the buttons (Translate now, Auto,
-Show boxes, Stop), Into and Quality, the lines with their own buttons, and its states: no area, stopped, boxes hidden,
-a download missing. No toolbar any more."""
+"""The Play page (docs/SPEC-combined.md): the status line, the newest line on its card, the earlier lines, the everyday
+settings (beside, in the free space, or behind Adjust), the card about this game, the buttons at the bottom, and its
+states: no area, stopped, boxes off, a download missing."""
 import json
 import unittest
 from unittest import mock
@@ -131,48 +131,59 @@ class Play(unittest.TestCase):
 
     def test_each_line_shows_original_reading_and_translation(self):
         p = self.make(FakeOverlay(RUNNING, LINES))
-        rows = p.line_rows()
-        self.assertEqual([(r.orig.text(), r.reading.text(), r.tr.text()) for r in rows],
-                         [("遅いよ", "osoi yo", "You are slow"), ("はい", "", "Yes")])
-        self.assertTrue(rows[1].reading.isHidden())
+        big = p.card.big                                     # the newest: the longest of those that came together
+        self.assertEqual((big.orig.text(), big.reading.text(), big.label.text()), ("遅いよ", "osoi yo", "You are slow"))
+        self.assertEqual([(r.orig.text(), r.reading.text(), r.tr.text()) for r in p.line_rows()], [("はい", "", "Yes")])
+        self.assertTrue(p.line_rows()[0].reading.isHidden())
+        self.assertGreater(big.label.font().pointSizeF(), p.line_rows()[0].tr.font().pointSizeF())
 
-    def test_the_selected_line_has_its_buttons(self):
+    def test_the_newest_line_and_the_chosen_one_have_their_buttons(self):
         o = FakeOverlay(RUNNING, LINES)
         p = self.make(o)
-        rows = p.line_rows()
-        self.assertTrue(all(r.buttons.isHidden() for r in rows))
-        p.lines_list.setCurrentRow(0)
-        self.assertFalse(rows[0].buttons.isHidden())
-        self.assertTrue(rows[1].buttons.isHidden())
-        line = json.dumps({"orig": "遅いよ"}, ensure_ascii=False)
-        rows[0].original_btn.click()
-        self.assertEqual(o.sent[-1].split(" ", 2)[:2], ["line", "original"])
-        rows[0].speak_btn.click()
-        self.assertIn("line speak " + line, o.sent)
-        more = {a.text(): a for a in rows[0].more_btn.menu().actions()}
-        self.assertEqual(list(more), ["Hide this box", "Report this line"])
-        more["Hide this box"].trigger()
-        self.assertIn("line hide " + line, o.sent)
+        row = p.line_rows()[0]
+        self.assertIsNone(row.tools)
+        p.choose_line("はい")
+        self.assertTrue(row.tools.isVisible())
+        p.choose_line("はい")                                # again: closed
+        self.assertFalse(row.tools.isVisible())
+        p.choose_line("はい")
+        for tools, orig in ((p.card.tools, "遅いよ"), (row.tools, "はい")):
+            line = json.dumps({"orig": orig}, ensure_ascii=False)
+            tools.speak_btn.click()
+            self.assertIn("line speak " + line, o.sent)
+            more = {a.text(): a for a in tools.more_btn.menu().actions()}
+            self.assertEqual(list(more), ["Original", "Hide this box", "Report this line"])
+            more["Original"].trigger()
+            self.assertIn("line original " + line, o.sent)
+            more["Hide this box"].trigger()
+            self.assertIn("line hide " + line, o.sent)
+            tools.copy_btn.click()
+        self.assertEqual(QApplication.clipboard().text(), "Yes")
 
     def test_correct_a_line_in_a_small_dialog(self):
         o = FakeOverlay(RUNNING, LINES)
         p = self.make(o)
-        p.lines_list.setCurrentRow(0)
-        d = p.correct(LINES[0])
+        opened = []
+        real = p.correct
+        p.correct = lambda line: opened.append(real(line))
+        p.card.tools.correct_btn.click()
+        d = opened[0]
         self.assertEqual(d.original.text(), "遅いよ")
         self.assertEqual(d.machine.text(), "You are slow")
         d.yours.setText("You're late")
         d.accept()
         self.assertIn("fix " + json.dumps({"orig": "遅いよ", "tr": "You're late"}, ensure_ascii=False), o.sent)
 
-    def test_copy_and_read_aloud_menus_above_the_lines(self):
+    def test_copy_and_read_aloud_all_lines_in_the_translate_menu(self):
         o = FakeOverlay(RUNNING, LINES)
         p = self.make(o)
-        copy = {a.text(): a for a in p.copy_btn.menu().actions()}
+        translate = next(m for m in p.menus if m.title().replace("&", "") == "Translate")
+        sub = {a.text(): a.menu() for a in translate.actions() if a.menu()}
+        copy = {a.text(): a for a in sub["Copy"].actions()}
         self.assertEqual(list(copy), ["Translations", "Originals", "For study"])
         copy["For study"].trigger()
         self.assertIn("copy study", o.sent)
-        speak = {a.text(): a for a in p.speak_btn.menu().actions()}
+        speak = {a.text(): a for a in sub["Read aloud"].actions()}
         self.assertEqual(list(speak), ["Read translations", "Read originals", "Stop reading"])
         speak["Read originals"].trigger()
         self.assertIn("speak original", o.sent)
@@ -189,11 +200,12 @@ class Play(unittest.TestCase):
         checked = [b for b in p.quality_buttons if b.isChecked()]
         self.assertEqual([b.property("level") for b in checked], [cfgmod.current_level()] if
                          cfgmod.current_level() in cfgmod.LEVEL_ORDER else [])
-        self.assertTrue(p.quality_note.text())
+        self.assertTrue(p.everyday.total.text())             # what it costs, in one line
         i = p.into.findText("Spanish")
         p.into.setCurrentIndex(i)
         p.into.activated.emit(i)
         self.assertEqual(cfgmod.get("translator.language"), "Spanish")
+        self.assertEqual(p.message.text(), "")               # changed by hand, in view: nothing is said about it
 
     def test_a_missing_download_shows_a_banner_that_leads_to_it(self):
         p = self.make(FakeOverlay(RUNNING, LINES), missing=[("quickmt Japanese → English", 0.4)])
@@ -202,41 +214,49 @@ class Play(unittest.TestCase):
         p.download_btn.click()
         self.assertEqual(p.current_page(), "Downloads")
 
-    def test_report_a_problem_under_the_lines(self):
+    def test_report_a_problem_on_the_more_page_and_in_the_file_menu(self):
+        import playpage
         o = FakeOverlay(RUNNING, LINES)
         p = self.make(o)
-        p.report = lambda: o.sent.append("REPORT")
-        p.report_btn.click()
-        self.assertIn("REPORT", o.sent)
+        p.report = lambda *a: o.sent.append("REPORT")
+        door = next(d for d in p.more_page.findChildren(playpage.Door) if d.accessibleName() == "Report a problem…")
+        door.click()
+        p.report_act.trigger()
+        self.assertEqual(o.sent.count("REPORT"), 2)
 
     def test_new_lines_update_the_rows_in_place(self):
-        """Auto changes the lines often: rows stay (an open ⋯ menu, the selection and the scroll position too)."""
+        """Auto changes the lines often: rows stay (an open ⋯ menu, the choice and the scroll position too)."""
         o = FakeOverlay(RUNNING, LINES)
-        p = self.make(o)
-        p.lines_list.setCurrentRow(1)
-        before = p.line_rows()
-        o.lines = [dict(LINES[0], tr="You're slow"), LINES[1]]
+        p = self.make(o, width=760)
+        p.choose_line("はい")
+        before = p.line_rows()[0]
+        o.lines = [LINES[0], dict(LINES[1], tr="Yes!")]
         p.refresh()
-        self.assertEqual([id(r) for r in p.line_rows()], [id(r) for r in before])
-        self.assertEqual(p.line_rows()[0].tr.text(), "You're slow")
-        self.assertEqual(p.lines_list.currentRow(), 1)
-        o.lines = [LINES[1], {"orig": "新しい", "tr": "New"}]       # other lines: built again, selection kept
+        self.assertIs(p.line_rows()[0], before)
+        self.assertEqual(before.tr.text(), "Yes!")
+        self.assertTrue(before.tools.isVisible())
+        o.lines = [LINES[1], {"orig": "新しい", "tr": "New"}]
         p.refresh()
-        self.assertEqual([r.orig.text() for r in p.line_rows()], ["はい", "新しい"])
-        self.assertEqual(p.lines_list.currentRow(), 0)
+        self.assertEqual(p.card.line["tr"], "New")
+        self.assertEqual([r.orig.text() for r in p.line_rows()], ["遅いよ", "はい"])     # (what went by stays readable)
+        self.assertIs(p.line_rows()[1], before)
+        self.assertTrue(before.tools.isVisible())
 
-    def test_rows_are_as_tall_as_their_text_and_never_wider_than_the_list(self):
+    def test_rows_are_as_tall_as_their_text_and_never_wider_than_the_page(self):
         long = {"orig": "ここは危ない。早く逃げろ！" * 3, "tr": "It's dangerous here. Run, quickly! " * 3}
-        p = self.make(FakeOverlay(RUNNING, [long, LINES[1]]), width=340)
+        o = FakeOverlay(RUNNING, [long])
+        p = self.make(o, width=340)
+        o.lines = [LINES[0]]
+        p.refresh()
+        p.all_btn.setChecked(True)
+        p.draw()
         for width in (340, 1200):
             p.resize(width, 700)
-            for _ in range(3):
+            for _ in range(4):
                 self.app.processEvents()
-            vw = p.lines_list.viewport().width()
-            for i, row in enumerate(p.line_rows()):
-                need = row.layout().totalHeightForWidth(vw)
-                self.assertLessEqual(abs(p.lines_list.item(i).sizeHint().height() - need), 2, (width, i))
-            self.assertFalse(p.lines_list.horizontalScrollBar().isVisible(), width)
+            row = p.line_rows()[0]
+            self.assertGreaterEqual(row.height(), row.layout().totalHeightForWidth(row.width()) - 2, width)
+            self.assertLessEqual(row.width(), p.scroll.viewport().width(), width)
 
     def test_a_line_that_has_gone_says_so(self):
         o = FakeOverlay(RUNNING, LINES)
@@ -253,20 +273,133 @@ class Play(unittest.TestCase):
         p = self.make(FakeOverlay(dict(RUNNING, region=None)))
         self.assertTrue(p.stop_act.isVisible())
 
-    def test_two_columns_only_when_the_page_itself_is_wide(self):
-        """900 px of page, not of window (the sidebar takes 170)."""
-        p = self.make(FakeOverlay(RUNNING, LINES), width=1000)
-        self.assertEqual(p.play_split.direction(), p.play_split.Direction.TopToBottom)
+    # ---- the three layouts, and what the free space is for
+    GAME = dict(RUNNING, game="moonharbor", program="", title="Moon Harbor", reading=True)
 
-    def test_wide_puts_the_lines_beside_the_controls(self):
-        p = self.make(FakeOverlay(RUNNING, LINES), width=1200)
-        self.assertGreater(p.lines_box.mapTo(p, p.lines_box.rect().topLeft()).x(),
-                           p.actions_box.mapTo(p, p.actions_box.rect().topLeft()).x() + 100)
-        p.resize(440, 700)
-        for _ in range(3):
+    def size(self, p, w, h):
+        p.resize(w, h)
+        for _ in range(4):
             self.app.processEvents()
-        self.assertGreater(p.lines_box.mapTo(p, p.lines_box.rect().topLeft()).y(),
-                           p.actions_box.mapTo(p, p.actions_box.rect().topLeft()).y())
+
+    def test_wide_has_the_settings_on_the_right_always(self):
+        p = self.make(FakeOverlay(RUNNING, LINES), width=1000)
+        self.assertTrue(p.everyday.isVisible() and p.aside.isAncestorOf(p.everyday))
+        self.assertGreater(p.aside.mapTo(p, p.aside.rect().topLeft()).x(), p.card.mapTo(p, p.card.rect().topRight()).x())
+        self.assertFalse(p.adjust_btn.isVisible())
+
+    def test_a_narrow_tall_window_shows_the_settings_in_its_free_space(self):
+        """Owner, 2026-12-26: "in this size it could also use some settings"."""
+        p = self.make(FakeOverlay(RUNNING, LINES), width=340)
+        self.size(p, 340, 900)
+        self.assertTrue(p.everyday.isVisible() and p.inline.isAncestorOf(p.everyday))
+        self.assertFalse(p.adjust_btn.isVisible())
+        self.assertTrue(p.card.isVisible())
+        for w in (*p.everyday.sliders.values(), p.everyday.sources, p.into, p.everyday.quality, p.stop_btn):
+            self.assertTrue(w.isVisible())
+            self.assertTrue(p.rect().contains(w.mapTo(p, w.rect().bottomRight())), w)
+
+    def test_without_the_room_they_are_behind_adjust(self):
+        for w, h in ((340, 520), (760, 560)):
+            p = self.make(FakeOverlay(RUNNING, LINES))
+            self.size(p, w, h)
+            self.assertFalse(p.everyday.isVisible(), (w, h))
+            p.adjust_btn.click()
+            self.assertTrue(p.everyday.isVisible(), (w, h))
+            self.assertTrue(p.card.isVisible(), (w, h))              # never in the place of the newest line
+            self.assertFalse(p.lines_list.isVisible(), (w, h))
+            p.adjust_btn.click()
+            self.assertFalse(p.everyday.isVisible(), (w, h))
+
+    def test_nothing_comes_or_goes_when_a_line_gets_longer(self):
+        o = FakeOverlay(self.GAME, LINES)
+        p = self.make(o)
+        for w, h in ((340, 900), (440, 700), (760, 800)):
+            seen = set()
+            for tr in ("Yes", "It is dangerous here. " * 3, "Run, quickly! " * 40):
+                o.lines = [dict(LINES[0], tr=tr), LINES[1]]
+                p.refresh()
+                self.size(p, w, h)
+                seen.add(tuple(x.isVisible() for x in (p.inline, p.game_card, p.adjust_btn, p.lines_list, p.card)))
+                self.assertTrue(p.now_btn.isVisible())
+            self.assertEqual(len(seen), 1, (w, h))
+
+    def test_the_newest_and_three_more_then_show_all(self):
+        o = FakeOverlay(RUNNING, [])
+        p = self.make(o, width=760)
+        for i in "一二三四五六":
+            o.lines = [{"orig": i * 5, "tr": "Line " + i}]
+            p.refresh()
+        self.assertEqual(p.card.line["tr"], "Line 六")
+        self.assertEqual([r.tr.text() for r in p.line_rows()], ["Line 五", "Line 四", "Line 三"])
+        self.assertEqual(p.all_btn.text(), "Show all 5")
+        p.all_btn.click()
+        self.assertEqual(len(p.line_rows()), 5)
+        p.all_btn.click()
+        self.assertEqual(len(p.line_rows()), 3)
+
+    def test_boxes_off_lists_every_line_and_says_it_reads_here(self):
+        o = FakeOverlay(RUNNING, [])
+        p = self.make(o)
+        for i in "一二三四五六":
+            o.lines = [{"orig": i * 5, "tr": "Line " + i}]
+            p.refresh()
+        o.status = dict(RUNNING, hidden=True, reading=True)
+        p.refresh()
+        self.assertIn("Reading here, boxes off", p.state_line.text())
+        self.assertEqual(len(p.line_rows()), 5)
+
+    def test_a_setting_changed_by_hand_is_saved_and_nothing_is_said(self):
+        self.addCleanup(cfgmod.set, "overlay.text_size", cfgmod.get("overlay.text_size"))
+        p = self.make(FakeOverlay(RUNNING, LINES), width=1000)
+        p.everyday.sliders["overlay.text_size"].moved.emit(140)
+        self.assertAlmostEqual(cfgmod.get("overlay.text_size"), 1.4)
+        self.assertEqual(p.message.text(), "")
+
+    def test_a_step_switched_because_of_the_language_is_said_with_undo(self):
+        """Ultrafast reads only Japanese: lenslate switches it by itself, maybe out of sight."""
+        keys = ("translator.sources", "translator.language", "ocr.reading")
+        self.addCleanup(cfgmod.set_many, {k: cfgmod.get(k) for k in keys})
+        for built in (False, True):                          # also with the Settings page built
+            cfgmod.set_many({"translator.sources": "ja", "translator.language": "English", "ocr.reading": "ultrafast"})
+            p = self.make(FakeOverlay(RUNNING, LINES), width=1000)
+            if built:
+                p.settings()
+            p.set_sources("ko,en")
+            self.assertNotEqual(cfgmod.get("ocr.reading"), "ultrafast", built)
+            self.assertTrue(p.message_btn.isVisible(), built)
+            p.message_btn.click()
+            self.assertEqual((cfgmod.get("translator.sources"), cfgmod.get("ocr.reading")), ("ja", "ultrafast"), built)
+
+    def test_this_game_can_be_saved_and_then_says_what_it_mostly_shows(self):
+        import savedgames
+        self.addCleanup(savedgames.store().remove, "saved_games")
+        self.addCleanup(cfgmod.set, "general.game_profiles", cfgmod.get("general.game_profiles"))
+        p = self.make(FakeOverlay(self.GAME, LINES))
+        self.size(p, 440, 960)
+        card = p.game_card
+        self.assertTrue(card.isVisible() and card.save_btn.isVisible())
+        self.assertEqual(card.name.text(), "Moon Harbor")
+        card.save_btn.click()
+        self.assertFalse(card.save_btn.isVisible())
+        self.assertEqual(card.mostly.value(), "none")
+        next(b for b in card.mostly.buttons if b.value == "dialogue").click()
+        self.assertEqual(savedgames.mostly(card.game), "dialogue")
+
+    def test_a_drawn_area_has_no_game_card(self):
+        p = self.make(FakeOverlay(RUNNING, LINES))
+        self.assertFalse(p.game_card.isVisible())
+
+    def test_the_lenslate_of_another_folder_offers_a_restart(self):
+        p = self.make(FakeOverlay(dict(RUNNING, home="/somewhere/else"), LINES))
+        self.assertTrue(p.stale_box.isVisible())
+
+    def test_a_hotkey_a_moment_ago_does_not_turn_the_switch_the_wrong_way(self):
+        o = FakeOverlay(dict(RUNNING, auto=False), LINES)
+        p = self.make(o)
+        o.status = dict(RUNNING, auto=True)                  # (turned on in the game; the page does not know yet)
+        p.auto_btn.click()
+        self.assertNotIn("auto", o.sent)
+        self.assertTrue(p.auto_btn.isChecked())
 
 
 if __name__ == "__main__":

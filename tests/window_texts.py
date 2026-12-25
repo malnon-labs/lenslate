@@ -75,17 +75,21 @@ def collect(lang):
 
     import gui
     win = gui.MainWindow()
+    win.set_advanced(True)                 # the rarely needed settings: their texts count too
     from adaptive import Expander
     for e in win.findChildren(Expander):   # folded settings: their texts count too
         e.btn.setChecked(True)
     for _i, _name, _page in win.each_page():
         walk(win, "settings window")
-    for width in (1200, 800, 500):        # names, icons only, the category drop-down
+    for width in (1200, 800, 500):        # bars, figures in the buttons, one column
         win.resize(width, 700)
         app.processEvents()
         walk(win, "settings window")
-    for i in range(win.category_box.count()):
-        add(win.category_box.itemText(i), "settings window")
+    for words in ("box", "zzz", "profile"):       # the search: results, nothing found, on another page
+        win.find(words)
+        walk(win, "settings window")
+    win.find("")
+    win.set_advanced(False)
     QSystemTrayIcon.isSystemTrayAvailable = staticmethod(lambda: True)
     import companion
     tray = gui.make_tray(app, companion.Panel(send=lambda *a: None, run=lambda *a: None))
@@ -104,12 +108,12 @@ def collect(lang):
     walk(panel, "panel")
     for a in panel.menuBar().actions():       # the menus are not children the walk finds
         menu(a.menu(), "panel")
-    answers.update(status=json.dumps(status), lines=json.dumps([{"orig": "はい", "tr": "OK"}]))
+    answers.update(status=json.dumps(status), lines=json.dumps([{"orig": "はい", "tr": "OK"}, {"orig": "ミ", "tr": "OK"}]))
     panel.refresh()
-    panel.lines_list.setCurrentRow(0)          # the selected line shows its own buttons
+    panel.choose_line("ミ")                    # the chosen line shows its own buttons
     walk(panel, "panel")
     panel._fill_change_menu()
-    for m in (panel.change_menu, panel.copy_btn.menu(), panel.speak_btn.menu(), panel.line_rows()[0].more_btn.menu()):
+    for m in (panel.change_menu, panel.card.tools.more_btn.menu(), panel.line_rows()[0].tools.more_btn.menu()):
         menu(m, "panel")
     d = panel.correct(panel.lines[0])
     walk(d, "panel")

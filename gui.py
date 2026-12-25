@@ -7,7 +7,6 @@ tooltip). The explanations come from config.py's SCHEMA, the same text that is w
 The window talks to the running overlay through the same local socket as the hotkeys (it never starts it by
 accident), and runs slow jobs (downloads, pre-translation, name scans) in background threads.
 """
-import json
 import os
 import re
 import shutil
@@ -54,8 +53,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QLayout,
     QLineEdit,
-    QListWidget,
-    QListWidgetItem,
     QMenu,
     QMessageBox,
     QPlainTextEdit,
@@ -63,7 +60,6 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSizePolicy,
-    QSlider,
     QSpinBox,
     QStackedWidget,
     QSystemTrayIcon,
@@ -82,7 +78,9 @@ import plat
 import theme
 import version
 from adaptive import Text
+from gamespage import GamesPage
 from i18n import N_, _, ngettext, pgettext
+from settingspages import TABS, SettingsPages
 from theme import set_role
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1044,7 +1042,7 @@ class ToolWindow(QWidget):
 
 
 # ----------------------------------------------------------------------------------------------- the window
-class Window(QWidget):
+class Window(SettingsPages, GamesPage, QWidget):
     def __init__(self):
         super().__init__()
         self.panel = None      # the companion panel that opens this window (None in tests and on its own)
@@ -1071,89 +1069,30 @@ class Window(QWidget):
         # pages are built; a notice above the page says what changed and stays until it is closed
         startup_changes = enforce_steps()
         self.notice_bar = self._make_notice_bar()
-        # (key, name, group, icon, about, builder). Settings only (docs/SPEC-0.6-settings.md, docs/adr/0001): the tools that used
-        # to be pages here (pictures, saved translations, game hooks, downloads) are their own windows (TOOL_DEFS).
-        # the settings categories (docs/SPEC.md chunk 2). The keys of the pages that were there before stay ("translation"
-        # is Quality, "cards" is Boxes): flows and old links open them by key
-        self.page_defs = (
-            ("languages", N_("Languages"), "", "\U0001F310",
-             N_("Which languages your games are in, and the language to translate into."), self.page_languages),
-            ("translation", N_("Quality"), "", "\u2728",
-             N_("How good and how fast the translations are, and what that costs on this PC."), self.page_presets),
-            ("cards", N_("Boxes"), "", "\U0001F5C2\uFE0F",
-             N_("How the translation boxes on the screen look."), self.page_cards),
-            ("timing", N_("Timing"), "", "\u23F1\uFE0F",
-             N_("When lenslate looks at the screen again."), self.page_timing),
-            ("shortcuts", N_("Shortcuts"), "", "\u2328\uFE0F",
-             N_("The keyboard shortcuts that work while you play, even in full screen."), self.page_shortcuts),
-            ("appearance", N_("Appearance"), "", "\U0001F3A8",
-             N_("How lenslate's own windows look: light or dark, the accent colour, corners, spacing, text size and "
-                "language. Every change shows at once."), self.page_appearance),
-            ("system", N_("System"), "", "\U0001F5A5\uFE0F",
-             N_("How lenslate sees the screen, the browser add-on, updates, and its files. Rarely needed."),
-             self.page_system))
-        self.page_keys = [d[0] for d in self.page_defs]
-        # (name, builder, about) by page index; the tool windows follow the settings pages (each_page shows them too)
-        self.page_specs = [(d[1], d[5], d[4]) for d in self.page_defs] + [(d[1], d[3], d[2]) for d in self.TOOL_DEFS]
-        icons = page_icons({d[0]: d[3] for d in self.page_defs})
-        self.nav = self._nav_list()
-        self.nav_items = {}     # page index -> its sidebar item
-        for i, (key, name, _g, _ic, about, builder) in enumerate(self.page_defs):
-            self.pages.addWidget(framed(_(name), _(about), builder()))
-            it = QListWidgetItem(icons[key], _(name))
-            it.setData(Qt.UserRole, i)
-            it.setData(Qt.AccessibleTextRole, _(name))
-            it.setData(Qt.AccessibleDescriptionRole, _(about))
-            it.setToolTip(_(about))
-            self.nav.addItem(it)
-            self.nav_items[i] = it
-        # a selection (a click, the arrow keys), not the current item: a list that gets the focus with nothing current
-        # makes its first item current by itself
-        self.nav.itemSelectionChanged.connect(self._nav_selected)
-        self.pages.currentChanged.connect(self._page_shown)
-        self.nav_side = QFrame()
-        self.nav_side.setObjectName("navside")
-        nv = QVBoxLayout(self.nav_side)
-        nv.setContentsMargins(0, 8, 0, 8)
-        nv.setSpacing(0)
-        nv.addWidget(self.nav, 1)
-
-        # a narrow window (a strip beside the game): no list, a drop-down of the categories on top instead
-        self.category_box = QComboBox()
-        self.category_box.setAccessibleName(_("Category"))
-        for key, name, *_r in self.page_defs:
-            self.category_box.addItem(icons[key], _(name))
-        self.category_box.currentIndexChanged.connect(
-            lambda i: self.pages.currentIndex() != i and self.show_index(i))
-        explain(self.category_box, "Every settings category. Make the window wider to see them as a list.", self.flt)
-        self.topbar = QFrame()
-        self.topbar.setObjectName("navside")
-        tb = QHBoxLayout(self.topbar)
-        tb.setContentsMargins(8, 6, 8, 6)
-        tb.addWidget(self.category_box, 1)
-
-        right = QWidget()
-        rlay = QVBoxLayout(right)
-        rlay.setContentsMargins(0, 0, 0, 0)
-        rlay.setSpacing(0)
-        rlay.addWidget(self._search_row())
-        rlay.addWidget(self.topbar)          # (narrow: the categories under the search, as design B has them)
-        rlay.addWidget(self.notice_bar)
-        rlay.addWidget(self.pages, 1)
-        body = QHBoxLayout()
-        body.setContentsMargins(0, 0, 0, 0)
-        body.setSpacing(0)
-        body.addWidget(self.nav_side)
-        body.addWidget(right, 1)
+        # Settings only (docs/adr/0001): the tools that used to be pages here (pictures, saved translations, game hooks,
+        # downloads) are pages of the main window (TOOL_DEFS). The five tabs: settingspages.TABS, opened by their key
+        self.advanced = self.gui_state.value("advanced", False, type=bool)
+        self.found_page, self.searched = None, ""       # the search's results, instead of the tabs
+        self.page_keys = [t[0] for t in TABS]
+        # (name, builder) by page index; the tool pages follow the settings (each_page shows them too)
+        self.page_specs = ([(t[1], lambda i=i: self.tab_page(i)) for i, t in enumerate(TABS)] +
+                           [(d[1], d[3]) for d in self.TOOL_DEFS])
+        self.stack = QStackedWidget()
+        self.stack.addWidget(self.pages)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(0)
-        lay.addLayout(body, 1)
+        lay.addWidget(self._head())
+        lay.addWidget(self.notice_bar)
+        lay.addWidget(self.stack, 1)
+        for i in range(len(TABS)):
+            self.pages.addWidget(self.tab_page(i))
+        self.pages.currentChanged.connect(self._page_shown)
+        self.mark_advanced()
         self.setMinimumSize(340, 420)
         self.nav_mode = None
-        self.nav_forced = None
         self.adapt()
-        self.show_page("languages")
+        self.show_page("translation")
 
         self.settled = steps_snapshot()
         if startup_changes:
@@ -1163,114 +1102,64 @@ class Window(QWidget):
         QTimer.singleShot(1500, self.check_for_updates)
 
     # ------------------------------------------------------------------------------------------------- search
-    def _search_row(self):
-        row = QWidget()
-        lay = QHBoxLayout(row)
-        lay.setContentsMargins(16, 10, 16, 0)
+    # ---------------------------------------------------------------------------- the search, Advanced and the tabs
+    def _head(self):
+        """Always in sight above the settings: the search, the Advanced button and the five tabs."""
+        w = QWidget()
+        v = QVBoxLayout(w)
+        v.setContentsMargins(16, 10, 16, 0)
+        v.setSpacing(6)
+        row = QHBoxLayout()
         self.search = QLineEdit()
-        self.search.setPlaceholderText(_("Search settings (for example: size, key, names, voice)"))
-        self.search.setAccessibleName(_("Search settings"))
+        self.search.setPlaceholderText(_("Find a setting"))
+        self.search.setAccessibleName(_("Find a setting"))
         self.search.setClearButtonEnabled(True)
         self.search_timer = QTimer(self, singleShot=True, interval=200, timeout=lambda: self.find(self.search.text()))
         self.search.textChanged.connect(lambda _t: self.search_timer.start())
+        self.advanced_btn = set_role(QPushButton(_("Advanced")), "advanced")
+        self.advanced_btn.setCheckable(True)
+        self.advanced_btn.clicked.connect(self.set_advanced)
+        row.addWidget(self.search, 1)
+        row.addWidget(self.advanced_btn)
+        v.addLayout(row)
+        tabs = QWidget()
+        flow = FlowLayout(tabs, vspacing=0)
+        group = self.tab_group = QButtonGroup(self)
+        self.tab_buttons = []
+        for i, (_key, name, _cards) in enumerate(TABS):
+            b = set_role(QPushButton(_(name)), "tab")
+            b.setCheckable(True)
+            b.clicked.connect(lambda _c=False, i=i: self.show_index(i))
+            f = b.font()
+            f.setWeight(QFont.DemiBold)
+            b.setMinimumWidth(QFontMetrics(f).horizontalAdvance(_(name)) + 14)     # (bold when chosen: nothing moves)
+            group.addButton(b)
+            flow.addWidget(b)
+            self.tab_buttons.append(b)
+        v.addWidget(tabs)
         self.search_none = QLabel()
         set_role(self.search_none, "muted")
         self.search_none.linkActivated.connect(self.show_page)     # (a setting on another page: its link)
         self.search_none.hide()
-        lay.addWidget(self.search, 1)
-        lay.addWidget(self.search_none)
-        row.setMaximumWidth(CONTENT_W + 32)
-        return row
-
-    @staticmethod
-    def _texts_of(w, visible_only=False):
-        """What a widget says, for the search: its text, title and items (no markup); with its hover explanation
-        unless visible_only (then only words that can be seen are marked)."""
-        out = []
-        for getter in ("text", "title", "placeholderText"):
-            fn = getattr(w, getter, None)
-            if callable(fn) and not (getter == "text" and isinstance(w, QLineEdit)):   # (not what someone typed)
-                try:
-                    v = fn()
-                except TypeError:
-                    continue
-                if isinstance(v, str) and v:
-                    out.append(v)
-        if isinstance(w, QComboBox):
-            out += [w.itemText(i) for i in range(w.count())]
-        h = w.property("help")
-        if isinstance(h, str) and not visible_only:
-            out.append(h)
-        return re.sub(r"<[^>]+>", " ", " ".join(out)).lower()
-
-    ON_GAMES_PAGE = ("hook.port", "general.game_profiles")     # settings of one game: on the Games page (chunk 2)
-
-    @staticmethod
-    def _today(q):
-        """A search with a name from before 0.6 (card font, hook mode port), in today's words."""
-        for old, new in ((r"\bcard(s?)\b", lambda m: "boxes" if m.group(1) else "box"), (r"\bhook mode\b", "game plugin"),
-                         (r"\bhook(s?)\b", r"plugin\1"), (r"\bfix\b", "correct"), (r"\bpick\b", "choose")):
-            q = re.sub(old, new, q)
-        return q
-
-    def find(self, query):
-        """Show only the pages that have the words and open the one where most of them can be seen; mark the
-        matching settings there and open the folds they are in. An empty search shows everything again."""
-        q = query.strip().lower()
-        score = {}
-        for i in range(self.pages.count()):
-            if not q:
-                score[i] = 1
-                continue
-            ws = [w for w in self.pages.widget(i).findChildren(QWidget) if not isinstance(w, QScrollArea)]
-            seen = sum(q in self._texts_of(w, True) for w in ws) + 3 * (q in _(self.page_defs[i][1]).lower())
-            score[i] = seen * 10 + sum(q in self._texts_of(w) for w in ws)
-        for i, it in self.nav_items.items():
-            it.setHidden(not score.get(i))
-            self.category_box.view().setRowHidden(i, not score.get(i))
-        found = [i for i, n in score.items() if n]
-        elsewhere = q and not found and any(q in ("%s %s" % (_(cfgmod.BY_KEY[k].label), _(cfgmod.BY_KEY[k].help))).lower()
-                                            for k in self.ON_GAMES_PAGE)
-        if q and not found and not elsewhere and self._today(q) != q:
-            return self.find(self._today(q))
-        self.search_none.setText(_("This setting is on the <a href='games'>Games page</a>.") if elsewhere else
-                                 _("No setting matches.") if q and not found else "")
-        theme.shown(self.search_none, bool(q and not found))
-        if q and found:
-            self.show_index(max(found, key=lambda i: score[i]))
-        for i in range(self.pages.count()):
-            self._mark_found(self.pages.widget(i), q if i == self.pages.currentIndex() else "")
-        return found
-
-    def _mark_found(self, page, q):
-        from adaptive import Expander
-        first = None
-        for w in page.findChildren(QWidget):
-            if isinstance(w, (QScrollArea, Expander, QFrame)) and not isinstance(w, QLabel):
-                continue
-            own = bool(q) and q in self._texts_of(w, True)
-            if bool(w.property("found")) != own:
-                w.setProperty("found", own)
-                w.style().unpolish(w)
-                w.style().polish(w)
-            if own:
-                first = first or w
-                p = w.parentWidget()
-                while p is not None and p is not page:
-                    if isinstance(p, Expander) and not p.btn.isChecked():
-                        p.btn.setChecked(True)
-                    p = p.parentWidget()
-        if first is not None:
-            area = page.findChild(QScrollArea)
-            if area is not None:
-                QTimer.singleShot(0, lambda: area.ensureWidgetVisible(first, 40, 80))
-
-    def _nav_list(self):
-        w = QListWidget()
-        w.setObjectName("nav")
-        w.setFrameShape(QFrame.NoFrame)
-        w.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        v.addWidget(self.search_none)
+        w.setMaximumWidth(1040)
         return w
+
+    def mark_tab(self, i):
+        """Underlines the open tab; None (search results, from every tab) underlines none."""
+        self.tab_group.setExclusive(False)
+        for n, b in enumerate(self.tab_buttons):
+            b.setChecked(n == i)
+        self.tab_group.setExclusive(True)
+
+    def adapt(self):
+        mode = "narrow" if self.width() < self.NARROW else "wide"
+        if mode != self.nav_mode:
+            self.nav_mode = mode
+            self.fit_forms()
+
+    def fit_forms(self, root=None):
+        fit_forms(root or self.pages, self.nav_mode == "narrow")
 
     def check_for_updates(self, by_hand=False):
         """Only with Check for updates on (off by default) and at most once a day, or by the Check for updates button: one
@@ -1357,9 +1246,10 @@ class Window(QWidget):
 
     # the pages' old names (links, --page=, scripts) and the place that now has what they held: a settings page key,
     # or "tool:<key>" for a tool window, or "about" for the About window
-    PAGE_ALIASES = {"languages & quality": "languages", "presets": "translation", "home": "languages",
-                    "quality": "translation", "boxes": "cards", "keys": "shortcuts", "hotkeys": "shortcuts",
-                    "timing & keys": "timing", "games & browser": "tool:gametools", "browser": "system",
+    PAGE_ALIASES = {"languages & quality": "translation", "presets": "translation", "home": "translation",
+                    "languages": "translation", "shortcuts": "playing", "timing": "playing", "appearance": "window",
+                    "quality": "translation", "boxes": "cards", "keys": "playing", "hotkeys": "playing",
+                    "timing & keys": "playing", "games & browser": "tool:gametools", "browser": "system",
                     "overlay": "cards", "cards & timing": "cards", "advanced": "system",
                     "models": "tool:downloads", "extras": "tool:downloads", "voices": "tool:downloads",
                     "dictionaries": "tool:downloads", "study": "tool:downloads", "voices & study": "tool:downloads",
@@ -1386,7 +1276,7 @@ class Window(QWidget):
             return t
         if want == "about":
             return self.show_about()
-        for i, (key, eng, *_r) in enumerate(self.page_defs):
+        for i, (key, eng, _cards) in enumerate(TABS):
             if want in (key, eng.lower()):
                 self.show_index(i)
                 if self.host is not None:
@@ -1400,8 +1290,14 @@ class Window(QWidget):
                 return self
 
     def show_index(self, i):
+        if self.found_page is not None:                # (a tab or a link leaves the search)
+            self.search_timer.stop()
+            self.search.blockSignals(True)
+            self.search.clear()
+            self.search.blockSignals(False)
+            self.find("")
         self.pages.setCurrentIndex(i)
-        self._sync_nav()
+        self.mark_tab(i)
 
     def each_page(self):
         """Show every settings page, then every tool window, in turn: yields (index, English name, page widget), the
@@ -1410,7 +1306,7 @@ class Window(QWidget):
         for i in range(self.pages.count()):
             self.show_index(i)
             QApplication.processEvents()
-            yield i, self.page_defs[i][1], self.pages.widget(i)
+            yield i, TABS[i][1], self.pages.widget(i)
         for j, d in enumerate(self.TOOL_DEFS):
             t = self.open_tool(d[0])
             t.resize(self.size())
@@ -1419,50 +1315,11 @@ class Window(QWidget):
             yield self.pages.count() + j, d[1], t.body
             t.hide()
 
-    def _nav_selected(self):
-        items = self.nav.selectedItems()
-        if items and items[0].data(Qt.UserRole) is not None:
-            i = items[0].data(Qt.UserRole)
-            if self.pages.currentIndex() != i:
-                self.pages.setCurrentIndex(i)
-
-    def _sync_nav(self):
-        """The sidebar (and the drop-down of a narrow window) marks the page shown."""
-        if self.pages.currentIndex() < self.category_box.count():
-            self.category_box.blockSignals(True)
-            self.category_box.setCurrentIndex(self.pages.currentIndex())
-            self.category_box.blockSignals(False)
-        it = self.nav_items.get(self.pages.currentIndex())
-        self.nav.blockSignals(True)
-        if it is not None:
-            self.nav.setCurrentItem(it)
-        else:
-            self.nav.setCurrentRow(-1)
-            self.nav.clearSelection()
-        self.nav.blockSignals(False)
-
-    # window width: >= WIDE a sidebar with names; >= MEDIUM a narrower sidebar, still with names (an icons-only
-    # sidebar hid what the pages are); below, a menu on top and every page in one column (a thin window beside a game)
-    WIDE, MEDIUM = 980, 700
-
-    def adapt(self):
-        w = self.width()
-        mode = self.nav_forced or ("wide" if w >= self.WIDE else "medium" if w >= self.MEDIUM else "narrow")
-        if mode == self.nav_mode:
-            return
-        self.nav_mode = mode
-        theme.shown(self.nav_side, mode != "narrow")
-        theme.shown(self.topbar, mode == "narrow")
-        self.nav.setFixedWidth(200 if mode == "wide" else 170)
-        self.nav.setIconSize(QSize(18, 18))
-        self.fit_forms()
-
-    def fit_forms(self, root=None):
-        fit_forms(root or self.pages, self.nav_mode == "narrow")
+    NARROW = 560               # below, the forms put their labels above the fields
 
     def resizeEvent(self, ev):
         super().resizeEvent(ev)
-        if hasattr(self, "topbar"):
+        if hasattr(self, "nav_mode"):
             self.adapt()
 
     def rebuild_pages(self):
@@ -1470,6 +1327,8 @@ class Window(QWidget):
         are built again when they are opened (building all of them made every click freeze for ~0.5 s)."""
         self.stale = set(range(self.pages.count()))
         self._rebuild_page(self.pages.currentIndex())
+        if self.found_page is not None:
+            self.find(self.searched)
         self.settled = steps_snapshot()
         # the tools that show what settings change: which models are installed (Downloads) and which translator's
         # saved lines are listed; Translate pictures and Game tools keep their state (a running job, a game folder)
@@ -1483,21 +1342,17 @@ class Window(QWidget):
             return
         if i in getattr(self, "stale", set()):
             self._rebuild_page(i)
-        self._sync_nav()
-        if getattr(self, "search", None) is not None and self.search.text().strip():
-            QTimer.singleShot(0, lambda: self._mark_found(self.pages.widget(i), self.search.text().strip().lower()))
+        self.mark_tab(i)
         self.fit_forms(self.pages.widget(i))       # (a page built again has new forms)
 
     def _rebuild_page(self, i):
         if i < 0:
             return
         self.stale.discard(i)
-        old = self.pages.widget(i)
-        a = old.findChild(QScrollArea)
+        old = a = self.pages.widget(i)
         pos = a.verticalScrollBar().value() if a is not None else 0
         cur = self.pages.currentIndex()
-        name, builder, about = self.page_specs[i]
-        new = framed(_(name), _(about), builder())
+        new = self.page_specs[i][1]()
         self.pages.blockSignals(True)
         self.pages.insertWidget(i, new)
         self.pages.removeWidget(old)
@@ -1507,9 +1362,7 @@ class Window(QWidget):
 
         def restore():
             try:
-                b = new.findChild(QScrollArea)
-                if b is not None:
-                    b.verticalScrollBar().setValue(pos)
+                new.verticalScrollBar().setValue(pos)
             except RuntimeError:          # (built again, or the window closed meanwhile)
                 pass
         QTimer.singleShot(0, restore)
@@ -1530,10 +1383,8 @@ class Window(QWidget):
             self.error(str(e))
             self.rebuild_pages()
             return
-        p = cfgmod.PRESETS[name]
         # (no command to the running overlay: it follows config.toml within 2 s, and only one program writes the file)
         self.rebuild_pages()
-        self.say(_("%s preset. %s Trade-off: %s") % (_(p["label"]), _(p["summary"]), _(p["tradeoff"])))
         QTimer.singleShot(0, self.offer_model)
 
     def pick_level(self, name, check=True):
@@ -1551,49 +1402,10 @@ class Window(QWidget):
             self.error(str(e))
             self.rebuild_pages()
             return
-        lv = cfgmod.LEVELS[name]
         self.rebuild_pages()
-        self.say(_("%s quality. %s Trade-off: %s") % (_(lv["label"]), _(lv["summary"]), _(lv["tradeoff"])))
         if self.panel is not None:
             self.panel._mark_level()
         QTimer.singleShot(0, self.offer_model)
-
-    def _level_row(self):
-        """Quick / Balanced / Detailed, and Custom (not clickable) when the steps below match none."""
-        f = self.flt
-        w = QWidget()
-        v = QVBoxLayout(w)
-        v.setContentsMargins(0, 0, 0, 0)
-        v.setSpacing(8)
-        sec = section_label("Quality")
-        explain(sec, "<b>How good the translations are, against how fast and how much memory.</b><br><i>Each "
-                "level sets the translator and the reading below; where they run is the Graphics card use choice.</i>", f)
-        v.addWidget(sec)
-        row = FlowLayout(hspacing=0, vspacing=6)
-        cur = cfgmod.current_level()
-        group = QButtonGroup(w)
-        buttons = []
-        for name in cfgmod.LEVEL_ORDER + ("custom",):
-            lv = cfgmod.LEVELS.get(name)
-            b = QPushButton(_(lv["label"]) if lv else _("Custom"))
-            b.setCheckable(True)
-            b.setChecked(name == cur)
-            if lv:
-                explain(b, _("<b>%s</b><br><i>Trade-off: %s</i>") % (_(lv["summary"]), _(lv["tradeoff"])), f)
-                if name != cur:
-                    b.clicked.connect(lambda _c=False, n=name: self.pick_level(n))
-            else:
-                b.setEnabled(cur == "custom")
-                explain(b, "<b>Your own combination of the steps below.</b><br><i>Ticked by itself whenever the "
-                        "translator or the reading match no level.</i>", f)
-            group.addButton(b)
-            buttons.append(b)
-            row.addWidget(b)
-        theme.segment_row(buttons)
-        holder = QWidget()
-        holder.setLayout(row)
-        v.addWidget(holder)
-        return w
 
     def level_fits(self, name):
         """The same hardware check as for Graphics card use, for a quality level: warn and ask. True = go ahead."""
@@ -1747,7 +1559,7 @@ class Window(QWidget):
         where it stays until OK (or Undo, when the change can be taken back). None hides it."""
         self._undo = undo
         if text and self._hidden_panel():
-            self.panel.say(text, kind="warning")
+            self.panel.say(text, kind="warning", button=(_("Undo"), self._notice_undo) if undo else None)
         self.notice_text.setText(text or "")
         theme.shown(self.notice_undo, undo is not None)
         theme.shown(self.notice_bar, bool(text))
@@ -1828,65 +1640,6 @@ class Window(QWidget):
             self.say(_("Copied to the clipboard."))
 
     # ------------------------------------------------------------------------------------------- overlay page
-    def page_cards(self):
-        """How the cards on the screen look."""
-        f = self.flt
-        op = cfgmod.BY_KEY["overlay.opacity"]
-        self.opacity = QSlider(Qt.Horizontal)
-        self.opacity.setRange(10, 100)
-        self.opacity.setAccessibleName(_(cfgmod.BY_KEY["overlay.opacity"].label))   # a screen reader says what it is
-        self.opacity.setValue(int(round(cfgmod.get("overlay.opacity") * 100)))
-        self.opacity.setting_key = "overlay.opacity"
-        self.opacity_label = QLabel(_("%d%%") % self.opacity.value())
-        self.opacity.valueChanged.connect(lambda v: (self.opacity_label.setText(_("%d%%") % v),
-                                                     save("overlay.opacity", v / 100, self.error)))
-        explain(self.opacity, "%s: %s" % (_(op.label), _(op.help)), f)
-        self.opacity.setMinimumWidth(140)       # (a fixed 320 px kept a narrow window from fitting)
-        self.opacity.setMaximumWidth(320)
-        orow = QHBoxLayout()
-        orow.setContentsMargins(0, 0, 0, 0)
-        orow.addWidget(self.opacity)
-        orow.addWidget(self.opacity_label)
-        orow.addStretch(1)
-        look = form([("Box style", setting_widget("overlay.style", f, self.error)),
-                     ("Box colours", setting_widget("overlay.colors", f, self.error)),
-                     ("Box text size", setting_widget("overlay.text_size", f, self.error)),
-                     ("Box opacity", self._wrap(orow)),
-                     ("Show boxes", setting_widget("overlay.show", f, self.error)),
-                     ("Placeholder boxes", setting_widget("overlay.placeholder", f, self.error)),
-                     ("Box buttons", setting_widget("overlay.card_bar", f, self.error))])
-        return page(look, self.fold(N_("Advanced"), ("overlay.font", "overlay.fade", "overlay.reading_tip")))
-
-    def page_timing(self):
-        """When lenslate looks again (the timing of one game is on the Games page)."""
-        f = self.flt
-        return page(form([(cfgmod.BY_KEY[k].label, setting_widget(k, f, self.error))
-                          for k in ("refresh.interval", "refresh.settle_step", "refresh.settle_max",
-                                    "overlay.remember_area")]))
-
-    def page_shortcuts(self):
-        """The keys that work while playing."""
-        f = self.flt
-        import shortcutsdialog
-        keys = shortcutsdialog.keys_now()
-        grid = QFormLayout()
-        grid.setObjectName("form")           # (a narrow window: the key under its action, like every form)
-        grid.setRowWrapPolicy(QFormLayout.WrapLongRows)
-        grid.setHorizontalSpacing(16)
-        grid.setVerticalSpacing(6)
-        for action, label in shortcutsdialog.LABELS.items():
-            k = keys.get(action)
-            grid.addRow(QLabel(_(label)), set_role(QLabel(k), "kbd") if k else hint(_("not set")))
-        b_change = set_role(QPushButton(_("Change keys…")), "secondary")
-        if plat.WIN:
-            explain(b_change, "See and change the four hotkeys. lenslate checks that a key is free before it uses it.", f)
-        else:
-            explain(b_change, "See and change the hotkeys. lenslate checks that a key is free before it uses it, and "
-                    "writes it to KDE, GNOME or Cinnamon.", f)
-        b_change.clicked.connect(self.edit_shortcuts)
-        b_change.setMaximumWidth(max(200, b_change.sizeHint().width()))
-        return page(self._wrap(grid), b_change)
-
     def _capture_section(self):
         """How lenslate sees the screen on this desktop, with the advice that goes with it (captureinfo.py)."""
         import captureinfo
@@ -1920,102 +1673,6 @@ class Window(QWidget):
         shortcutsdialog.ShortcutsDialog(self, on_saved=saved).exec()
 
     # ------------------------------------------------------------------------------------------- presets page
-    def _preset_row(self):
-        """Three presets by how much of the PC lenslate may use; 'Custom' when the steps below match none."""
-        f = self.flt
-        w = QWidget()
-        v = QVBoxLayout(w)
-        v.setContentsMargins(0, 0, 0, 0)
-        v.setSpacing(8)
-        head = QHBoxLayout()
-        sec = section_label("Graphics card use")
-        explain(sec, "<b>How much of your PC lenslate may use: the processor only, or the graphics card too.</b>"
-                "<br><i>The quality above stays as it is.</i>", f)
-        head.addWidget(sec)
-        head.addStretch(1)
-        v.addLayout(head)
-        row = FlowLayout(hspacing=0, vspacing=6)
-        cur = cfgmod.current_preset()
-        blocked = option_blocks()
-        group = QButtonGroup(w)
-        group.setExclusive(True)
-        buttons = []
-        for name in cfgmod.PRESET_ORDER:
-            p = cfgmod.PRESETS[name]
-            b = QPushButton(_(p["label"]))     # ("(recommended)" is a line below: a button cannot wrap)
-            b.setCheckable(True)
-            b.setChecked(name == cur)
-            why = blocked.get(("ocr.gpu", "all")) if p["values"].get("ocr.gpu") == "all" else None
-            if why:
-                b.setEnabled(False)
-            explain(b, _("%s<b>%s</b><br><i>Trade-off: %s</i>") % ("<b>⚠ %s</b><br>" % _(why) if why else "",
-                                                                    _(p["summary"]), _(p["tradeoff"])), f)
-            group.addButton(b)
-            if name != cur:
-                b.clicked.connect(lambda _c=False, n=name: self.pick_preset(n))
-            buttons.append(b)
-            row.addWidget(b)
-        mine = self._custom_steps()
-        if cur == "custom":     # remember the user's own combination, so the Custom button can bring it back
-            now = cfgmod.values_of("current")
-            # (since 0.6 this row says only where things run: the quality is not part of it)
-            self.gui_state.setValue("custom_steps", json.dumps({"ocr.gpu": now["ocr.gpu"],
-                                                                "translator.device": cfgmod.get("translator.device")}))
-            mine = self._custom_steps()
-        c = QPushButton(_("Custom"))
-        c.setCheckable(True)
-        c.setChecked(cur == "custom")
-        c.setEnabled(cur == "custom" or mine is not None)
-        explain(c, (_("<b>Your own combination of the steps below.</b><br><i>Ticked by itself whenever the steps "
-                      "match no preset. Click it to go back to the combination you made last (%s).</i>")
-                    % self._describe_steps(mine)) if mine else
-                _("<b>Your own combination of the steps below.</b><br><i>Ticked by itself whenever the steps "
-                  "match no preset. Click it to go back to the combination you made last: none yet.</i>"), f)
-        group.addButton(c)
-        if cur != "custom" and mine is not None:
-            c.clicked.connect(self.restore_custom)
-        buttons.append(c)
-        row.addWidget(c)
-        theme.segment_row(buttons)
-        holder = QWidget()
-        holder.setLayout(row)
-        v.addWidget(holder)
-        v.addWidget(hint(_("Recommended for most PCs: <b>%s</b>.") % _(cfgmod.PRESETS["balanced"]["label"])))
-        return w
-
-    def _custom_steps(self):
-        try:
-            d = json.loads(self.gui_state.value("custom_steps", "") or "null")
-        except ValueError:
-            return None
-        if not isinstance(d, dict):
-            return None
-        d = {k: v for k, v in d.items() if k in ("ocr.gpu", "translator.device")}   # (saved before 0.6: more keys)
-        return d or None
-
-    @staticmethod
-    def _describe_steps(d):
-        names = {k: {v: lab for v, lab, _t in opts} for _title, k, opts in STEPS}
-        names["translator.device"] = {"gpu": _("translator on the graphics card"), "cpu": _("translator on the processor"),
-                                      "auto": _("translator where it is fastest")}
-        return ", ".join(names[k].get(v, v) for k, v in d.items() if k in names)
-
-    def restore_custom(self):
-        d = self._custom_steps()
-        if not d:
-            return
-        self._click_log("custom -> %s" % d)
-        try:
-            cfgmod.set_many(d)
-        except cfgmod.ConfigError as e:
-            self.error(str(e))
-            return
-        changed = enforce_steps()     # e.g. the languages changed since: an option that no longer fits
-        self.rebuild_pages()
-        self.say(_("Custom: %s.") % self._describe_steps(d))
-        if changed:
-            self.notice(_("Some of your combination no longer fits, so lenslate switched it: %s.") % "; ".join(changed))
-
     def languages_changed(self):
         before = dict(self.settled)     # the languages and steps as they were before this change
         changed = enforce_steps()
@@ -2030,129 +1687,6 @@ class Window(QWidget):
                 self.rebuild_pages()
                 self.say(_("Undone: the languages and steps are as they were."))
             self.notice(_("Switched because of the languages: %s.") % "; ".join(changed), undo)
-
-    def _pixel_font_row(self):
-        """The anti-aliasing switch (for pixel fonts), with when to use it said under it (not only on hover)."""
-        f = self.flt
-        box = card_frame()
-        lay = QVBoxLayout(box)
-        lay.setContentsMargins(14, 12, 14, 12)
-        lay.setSpacing(4)
-        check = QCheckBox(_(cfgmod.BY_KEY["ocr.pixel_font"].label))
-        check.setObjectName("pixel_font")
-        check.setting_key = "ocr.pixel_font"
-        check.setChecked(bool(cfgmod.get("ocr.pixel_font")))
-        check.toggled.connect(lambda v: save("ocr.pixel_font", v, self.error))
-        hint = set_role(QLabel(_("Only use on pixelated fonts.")), "muted")
-        hint.setWordWrap(True)
-        for w in (check, hint):
-            explain(w, cfgmod.BY_KEY["ocr.pixel_font"].help, f)
-            lay.addWidget(w)
-        return box
-
-    def _steps_box(self, extra=None):
-        """The three steps. Each title has a "?" that shows how the chosen option works (hovering any option
-        shows its text in the help bar too); option buttons wrap when the box is narrow. Options the languages or
-        this PC cannot use are greyed out with the reason."""
-        f = self.flt
-        if not hasattr(self, "_help_open"):
-            self._help_open = set()
-        box = card_frame()
-        lay = QVBoxLayout(box)
-        lay.setContentsMargins(14, 12, 14, 14)
-        lay.setSpacing(14)
-        head = set_role(QLabel(_("How it reads and translates")), "section")
-        explain(head, "Two choices: how text is read (and on which chip: CPU or GPU), and who translates. Hover an "
-                "option, or press ?, to see how it works and what it costs; the panel estimates the speed of the "
-                "whole combination on this PC.", f)
-        lay.addWidget(head)
-        blocked = option_blocks()
-
-        def segment(key, options, cur, short=None):
-            """Buttons of one choice; returns (buttons, text of the current option). One exclusive group: a click
-            on the option already chosen does nothing (it used to untick it until the page was rebuilt)."""
-            group = QButtonGroup(box)
-            group.setExclusive(True)
-            buttons, now, now_label = [], "", ""
-            for val, label, text in options:
-                if (key, val) == ("translator.kind", "llm"):
-                    text = llm_description()
-                b = QPushButton((short or {}).get(val, label))
-                b.setCheckable(True)
-                b.setChecked(val == cur)
-                why = blocked.get((key, val))
-                if why:
-                    b.setEnabled(False)
-                text = rich(key, val, text, why)
-                buttons.append(b)
-                explain(b, ("<b>%s</b><br>%s" % (label, text)) if short else text, f)
-                if val == cur:
-                    now = text
-                    now_label = label
-                group.addButton(b)
-                # ("reader" shows as CPU, which must still save it; CPU also calls off a graphics-card check)
-                if val != cur or cur != cfgmod.get(key) or key == "ocr.gpu":
-                    b.clicked.connect(lambda _c=False, k=key, v=val: self.set_step(k, v))
-            theme.segment_row(buttons)
-            return buttons, now, now_label
-
-        def titled(what, label, text):
-            """One '?' paragraph, headed by the button it explains."""
-            return "<span style='color:%s'><b>%s: %s</b></span><br>%s" % (theme.color("accent_text"), what, label, text)
-
-        where = next(s for s in STEPS if s[1] == "ocr.gpu")
-        shown = [s for s in STEPS if s[1] != "ocr.gpu"]   # where reading runs = the CPU | GPU switch on Reading
-        for row, (title, key, options) in enumerate(shown):
-            cur = cfgmod.get(key)
-            options = [o for o in options if (key, o[0]) not in RETIRED]
-            right = QVBoxLayout()
-            right.setSpacing(6)
-            trow = QHBoxLayout()
-            trow.setSpacing(6)
-            trow.addWidget(QLabel(_("<span style='color:%s'><b>%d</b></span>&nbsp;&nbsp;<b>%s</b>") % (
-                theme.color("accent"), row + 1, title)))
-            q = QToolButton()
-            q.setText("?")
-            q.setCheckable(True)
-            q.setChecked(key in self._help_open)
-            q.setAutoRaise(True)
-            explain(q, "Show or hide how the chosen option works.", f)
-            trow.addWidget(q)
-            trow.addStretch(1)
-            right.addLayout(trow)
-            buttons, now, now_label = segment(key, options, cur)
-            seg = FlowLayout(hspacing=0, vspacing=6)
-            for b in buttons:
-                seg.addWidget(b)
-            texts = [titled(_("Reading mode") if key == "ocr.reading" else title, now_label, now)]
-            if key == "ocr.reading":
-                g = cfgmod.get("ocr.gpu")
-                g = "off" if g == "reader" else g      # (reader-only is an Advanced setting: reads like CPU here)
-                sw, gtext, glabel = segment("ocr.gpu", where[2], g, short={"off": "CPU", "all": "GPU"})
-                texts.append(titled(_("Runs on"), "%s (%s)" % (glabel, "GPU" if g == "all" else "CPU"), gtext))
-                holder = QWidget()
-                holder.setLayout(seg)
-                swl = QHBoxLayout()
-                swl.setSpacing(0)
-                for b in sw:
-                    b.setMinimumWidth(56)
-                    swl.addWidget(b)
-                width = lambda bs: sum(max(b.sizeHint().width(), b.minimumWidth()) for b in bs)  # noqa: E731
-                # the reading modes and CPU / GPU on one line, or CPU / GPU under them in a narrow window
-                right.addWidget(SideBySide(holder, swl, lambda bs=buttons, s2=sw: width(bs) + 16 + width(s2)))
-            else:
-                right.addLayout(seg)
-            how = hint("<br><br>".join(texts))
-            how.setMaximumWidth(16777215)   # a width cap made the layout plan too few lines (text cut off)
-            theme.shown(how, key in self._help_open)
-            q.toggled.connect(lambda on, k=key, how=how: (theme.shown(how, on), self._help_open.add(k) if on
-                                                          else self._help_open.discard(k)))
-            right.addWidget(how)
-            if key == "translator.kind" and extra is not None:
-                right.addWidget(extra)
-            lay.addLayout(right)
-        lay.addStretch(1)     # beside a taller panel: the extra room goes below the steps, not between them
-        return box
 
     def _click_log(self, text):
         """~/.cache/lenslate/gui-clicks.log: each step / preset click and what was saved (kept small)."""
@@ -2182,7 +1716,7 @@ class Window(QWidget):
             if not ocrgpu.allowed():
                 QMessageBox.information(self._host(), _("Older graphics card"), _(
                     "Reading on the processor is the better choice for this graphics card.\n\nTo try it anyway, "
-                    "turn on “Graphics-card reading on older cards (experimental)” in Settings > Quality, under Advanced: reading."))
+                    "turn on “Graphics-card reading on older cards (experimental)” in Settings > Translation, under Advanced."))
                 self.rebuild_pages()
                 return
             if checked is None:     # asking starts the engine's Python (up to a minute on a busy PC): not here
@@ -2230,8 +1764,6 @@ class Window(QWidget):
         self.rebuild_pages()
         if key == "translator.kind":
             QTimer.singleShot(0, self.offer_model)   # the language model is not downloaded yet: offer it
-        p = cfgmod.PRESETS.get(cfgmod.current_preset())
-        self.say(_("Now: %s preset.") % _(p["label"]) if p else _("Now: Custom (your own combination)."))
 
     def confirm_online(self):
         return QMessageBox.question(self._host(), _("Send text to an online service?"), _(
@@ -2256,186 +1788,6 @@ class Window(QWidget):
             return
         self.set_step("translator.kind", kind)
 
-    def page_presets(self):
-        """The Translation page: languages first (everything else depends on them), then the three steps with
-        this PC's live usage and an estimate for exactly those steps, then the language model and online options."""
-        import bench
-        import hwcheck
-        f = self.flt
-        self.bench = bench.load()
-        b_cmp = explain(QPushButton(_("Compare all…")), "Every translation method side by side: where it runs, memory, "
-                        "download, speed, menus, dialogue, names, languages, privacy and licence.", f)
-        b_cmp.clicked.connect(lambda: Compare(self).exec())
-        b_models = explain(QPushButton(_("Downloads…")), "Every translation model, voice and dictionary: "
-                                                         "download, remove, licences and disk space (also on "
-                                                         "the Downloads page).", f)
-        b_models.clicked.connect(lambda: self.open_tool("downloads"))
-        head = FlowLayout(hspacing=8, vspacing=4)
-        for b in (b_cmp, b_models):
-            head.addWidget(set_role(b, "quiet"))
-
-        pc = card_frame("panel")
-        pc.setMinimumWidth(250)
-        pc.setMaximumWidth(300)
-        rl = QVBoxLayout(pc)
-        rl.setContentsMargins(14, 12, 14, 14)
-        rl.setSpacing(4)
-        hw = bench.hardware()
-        g = hwcheck.best_gpu()
-        rl.addWidget(set_role(QLabel(_("Your PC")), "section"))
-        rl.addWidget(explain(hint(_("%s<br>%s") % (_(hw["cpu"]), (_("%s, %.0f GB") % (g["name"], g["vram_mb"] / 1024))
-                                                 if g and g["dedicated"] else (_("integrated %s graphics") % g["vendor"])
-                                                 if g else _("no graphics card found"))),
-                             "The processor and graphics card lenslate found. Live graphics-card usage below needs "
-                             "an NVIDIA card (nvidia-smi).", f))
-        self.bench_label = QLabel()
-        self.bench_label.setWordWrap(True)
-        self.bench_label.setVisible(False)
-        self.bench_bar = set_role(QProgressBar(), "thin")
-        self.bench_bar.setRange(0, 100)
-        self.bench_bar.setTextVisible(False)
-        self.bench_bar.setVisible(False)
-        rl.addSpacing(8)   # at the top: the panel bottom is often below the fold
-        rl.addWidget(self.bench_label)
-        rl.addWidget(self.bench_bar)
-        self.cpu_lab, self.gpu_lab, self.vram_lab = QLabel(_("Processor")), QLabel(_("Graphics card")), QLabel(_("GPU memory"))
-        for lab in (self.cpu_lab, self.gpu_lab, self.vram_lab):
-            lab.setWordWrap(True)         # "GPU memory 1.0 / 8.0 GB" at 2x text in the narrower 0.6 column
-        rl.addSpacing(6)
-        for lab, tip in ((self.cpu_lab, N_("How busy the processor is right now (all programs).")),
-                         (self.gpu_lab, N_("How busy the graphics card is right now (all programs).")),
-                         (self.vram_lab, N_("Graphics-card memory in use right now (all programs)."))):
-            rl.addWidget(explain(lab, tip, f))
-        rl.addSpacing(14)
-        self.est_label = QLabel()
-        self.est_label.setWordWrap(True)
-        rl.addWidget(explain(self.est_label, "<b>How long until the translation shows, with the choices on the left, "
-                             "measured on this PC.</b><br><i>Per new dialogue line: a small text box, where the reading "
-                             "mode hardly matters; the translator does. Whole screen: a menu (8 lines), a settings "
-                             "screen (28) and a wall of text (40), read whole. Best = every line was translated "
-                             "before (only reading); typical = half the lines are new; worst = every line is new. A "
-                             "busy game or other programs make it slower.</i>", f))
-        measuring = self.measuring()
-        b_measure = explain(QPushButton(_("Measuring…") if measuring else _("Measure again")), "Measure again how fast "
-                            "this PC reads and translates (about 1-2 minutes): a dialogue box and three whole screens, read in every "
-                            "reading mode on the processor and the graphics card, then four lines with every installed "
-                            "translator. The steps on the left are locked until it is done.", f)
-        b_measure.setEnabled(not measuring)
-        b_measure.clicked.connect(self.run_benchmark)
-        rl.addSpacing(8)
-        rl.addWidget(set_role(b_measure, "secondary"))
-        rl.addStretch(1)
-
-        extra_w = self._translation_settings()
-        presets_w = self._preset_row()
-        level_w = self._level_row()
-        steps_w = fit_height(self._steps_box(extra_w))
-        mid = Reflow(steps_w, pc)
-        outer = QWidget()
-        ov = QVBoxLayout(outer)
-        ov.setContentsMargins(0, 0, 0, 0)
-        ov.setSpacing(16)
-        ov.addWidget(self._wrap(head))
-        ov.addWidget(level_w)
-        ov.addWidget(presets_w)
-        ov.addWidget(mid)
-        ov.addWidget(self._pixel_font_row())
-        ov.addWidget(self.fold(N_("Advanced: language model and translator"), (
-            "translator.num_ctx", "translator.context_lines", "translator.runner_port",
-            "translator.ollama_url", "translator.mt_threads")))
-        ov.addWidget(self.fold(N_("Advanced: reading"), (
-            "ocr.threads", "ocr.big_text", "ocr.ultrafast_fallback", "ocr.gpu_auto", "ocr.old_gpu",
-            "ocr.engine", "ocr.vlm_model")))
-        self.cpu_meter = CpuMeter()
-        if not hasattr(self, "usage_timer"):
-            self.usage_timer = QTimer(self)
-            self.usage_timer.timeout.connect(self.sample_usage)
-            self.usage_timer.start(1000)
-        self.presets_widget = outer
-        if measuring:       # a click now would change what is being measured (and the numbers it shows)
-            for w in (level_w, presets_w, steps_w):
-                w.setEnabled(False)
-        self._show_bench_state()
-        self.show_estimate()
-        area = page(outer, wide=True)
-        return area
-
-    def show_estimate(self):
-        """What the steps chosen now cost on this PC."""
-        import bench
-        import hwcheck
-        if not hasattr(self, "est_label"):
-            return
-        v = cfgmod.values_of("current")
-        lv, use = cfgmod.current_level(), cfgmod.current_preset()
-        title = (_("%s quality, %s") % (_(cfgmod.LEVELS[lv]["label"]), _(cfgmod.PRESETS[use]["label"]))
-                 if lv in cfgmod.LEVELS and use in cfgmod.PRESETS else _("These settings"))
-        fs = theme.tokens()["fs_section"]
-        lines = ["<b>%s</b>" % title]
-        est = bench.estimate("current", self.bench)
-        if v["translator.kind"] == "online":
-            lines.append(_("speed: depends on the online service and your connection"))
-        elif est is not None:
-            lines.append(_("<span style='font-size:%spt'><b>≈ %.2f s</b></span> per new dialogue line") % (fs, est))
-        work = bench.cpu_work("current", self.bench)
-        if work is not None:
-            lines.append(_("processor work per read: %.2f s") % work)
-        elif self.bench is None:
-            lines.append(_("speed: not measured yet (Measure again)"))
-        elif bench._ocr_key(v, "ocr") not in self.bench:
-            lines.append(_("speed: not measured yet for this reading (Measure again)"))
-        needs = hwcheck.preset_needs("current")
-        need = needs["vram_gb"]
-        gnow = bench.gpu_now()
-        if needs.get("custom_model"):
-            lines.append(_("GPU memory: depends on %s%s") % (os.path.basename(needs["custom_model"]), (
-                _(" (+ ~%.1f GB for reading)") % need) if need else ""))
-        elif need:
-            if gnow:
-                free = (gnow[2] - gnow[1]) / 1024
-                ok = free >= need + 0.5
-                lines.append("<span style='color:%s'>%s</span>" % (theme.color("success_text" if ok else "warning_text"), (
-                    _("✓ GPU memory: needs ~%.1f GB, %.1f GB free now") if ok else
-                    _("⚠ GPU memory: needs ~%.1f GB, only %.1f GB free now")) % (need, free)))
-            else:
-                lines += ["<span style='color:%s'>⚠ %s</span>" % (theme.color("warning_text"), t)
-                          for t in hwcheck.check("current", downloads=False)]
-        else:
-            lines.append(_("no graphics-card memory used"))
-        sc = bench.scene_estimates(v, self.bench)
-        if sc:
-            def cell(x):
-                return "–" if x is None else ("%.1f" % x)
-            rows = "".join("<tr><td>%s</td><td align='right'>%s</td><td align='right'>%s</td>"
-                           "<td align='right'>%s</td></tr>" % (_(t), cell(b), cell(m), cell(w)) for t, _n, b, m, w in sc)
-            lines.append(_("<br><b>Whole screen, seconds</b><table cellspacing='0' cellpadding='2'>"
-                         "<tr><td></td><td><i>best</i></td><td><i>typical</i></td><td><i>worst</i></td></tr>%s</table>")
-                         % rows)
-        elif self.bench is not None:
-            lines.append(_("<br>whole screens: not measured yet (Measure again)"))
-        dl = hwcheck.missing_downloads("current")
-        if dl:
-            lines.append(_("<span style='color:%s'>needs a download: %s</span>") % (
-                theme.color("warning_text"), i18n.listed(_("%s (%.1f GB)") % (_(t), gb) for t, gb in dl)))
-        self.est_label.setText("<br>".join(lines))
-
-    def sample_usage(self):
-        import bench
-        if not hasattr(self, "cpu_lab") or self.pages.currentWidget() is None:
-            return
-        try:   # only while the Translation page is shown
-            if not self.pages.currentWidget().isAncestorOf(self.presets_widget):
-                self.cpu_meter.percent()
-                return
-        except RuntimeError:   # page rebuilt
-            return
-        c = self.cpu_meter.percent()
-        self.cpu_lab.setText(_("Processor %d%%") % c)
-        g = bench.gpu_now()
-        if g:
-            self.gpu_lab.setText(_("Graphics card %d%%") % g[0])
-            self.vram_lab.setText(_("GPU memory %.1f / %.1f GB") % (g[1] / 1024, g[2] / 1024))
-
     def maybe_benchmark(self):
         """First launch (or new hardware): say what will happen, then measure - or later."""
         import bench
@@ -2447,12 +1799,12 @@ class Window(QWidget):
             _("lenslate will now measure how fast this PC reads and translates text, so the Quality settings can show "
               "real numbers for your processor and graphics card.\n\nIt takes about 1-2 minutes. The processor is "
               "busy for a moment, and the language model (if downloaded) is loaded onto the graphics card briefly."
-              "\n\nMeasure now? (You can also do it later in Settings > Quality.)"),
+              "\n\nMeasure now? (You can also do it later in Settings > Translation.)"),
             QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes)
         if r == QMessageBox.Yes:
             self.show_page("Translation")
             self.run_benchmark()
-        else:   # No: not again at every start (it said "You can also do it later in Settings > Quality")
+        else:   # No: not again at every start (it said "You can also do it later in Settings > Translation")
             bench.decline()
 
     def start_job(self, job, key=None):
@@ -2547,161 +1899,6 @@ class Window(QWidget):
         job.start()
 
     # --------------------------------------------------------------------------------------- translation page
-    def page_languages(self):
-        """Which languages the games are in and the language to translate into (docs/SPEC.md chunk 2)."""
-        f = self.flt
-        # Translate from: Auto (every supported language, recognised per line) or one language only
-        self.src_combo = QComboBox()
-        self.src_combo.addItem(_("Auto (Japanese, Chinese, English)"), ",".join(langs.SOURCES))
-        for code, name in langs.SOURCES.items():
-            self.src_combo.addItem(_("%s only") % _(name), code)
-        for code, name in langs.OWN_READER.items():     # their own reader model: never part of Auto
-            self.src_combo.addItem(_("%s (and English)") % _(name), code + ",en")
-        for code, name in langs.LATIN_ALONE.items():    # the same letters as English: never together
-            self.src_combo.addItem(_("%s only") % _(name), code)
-        enabled = sorted(langs.sources(cfgmod.get("translator.sources")))
-        own = next((c for c in langs.ALONE if c in enabled), None)
-        idx = (max(0, self.src_combo.findData(own + ",en" if own in langs.OWN_READER else own)) if own else
-               0 if len(enabled) != 1 else max(0, self.src_combo.findData(enabled[0])))
-        self.src_combo.setCurrentIndex(idx)
-        self.src_combo.currentIndexChanged.connect(
-            lambda i: save("translator.sources", self.src_combo.itemData(i), self.error))
-        explain(self.src_combo, "Which languages lenslate translates. Auto: Japanese, Chinese (Simplified and "
-                "Traditional) and English, each line's language recognised automatically; text already in the "
-                "'Translate into' language is left alone. Pick one language to translate only that one (for example "
-                "English only, to leave Japanese signs in an English game alone).", f)
-        target = setting_widget("translator.language", f, self.error)
-        # the step options depend on the languages (Ultrafast / Visual novel are Japanese only): show them again
-        self.src_combo.currentIndexChanged.connect(lambda _i: QTimer.singleShot(0, self.languages_changed))
-        if isinstance(target, QComboBox):
-            target.currentIndexChanged.connect(lambda _i: QTimer.singleShot(0, self.languages_changed))
-        explain(target, "The language the translations are written in. Portuguese (Brazil) on the processor uses "
-                "the OPUS model (Brazilian Portuguese); the language model and online services write it too.", f)
-
-        only = langs.sources(cfgmod.get("translator.sources")) == {langs.target_code(cfgmod.get("translator.language"))}
-        self.same_lang = message(_("You translate from and into the same language, so nothing is translated."), "warning")
-        theme.shown(self.same_lang, only)
-        box = self._wrap(form([("Translate from", self.src_combo), ("Translate into", target),
-                               ("Ready-made menu translations",
-                                setting_widget("translator.seed_packs", f, self.error))]))
-        box.setEnabled(not self.measuring())   # (a change now would change what is being measured)
-        return page(box, self.same_lang)
-
-    def _translation_settings(self):
-        """Under the translator's step: online, and the language model's own options (when it translates)."""
-        f = self.flt
-        current = cfgmod.get("translator.kind")
-        self.online_warn = message(_("⚠ Online: the text on screen is sent to the online service."), "warning")
-        theme.shown(self.online_warn, current == "online")
-
-        import models
-        self.llm_combo = QComboBox()
-        for m in models.CATALOG:
-            if m.kind == "llm":
-                self.llm_combo.addItem("%s%s" % (_(short_title(m.title)), "" if m.installed() else _("  (not downloaded)")),
-                                       m.name)
-        cur = cfgmod.get("translator.llm_model")
-        known = models.find(cur)
-        if known is None and cur.lower().endswith(".gguf"):
-            self.llm_combo.addItem(_("%s (your model file)") % os.path.basename(cur), cur)
-        elif known is None:
-            self.llm_combo.addItem(_("%s (your Ollama model)") % cur, cur)
-        self.llm_combo.addItem(_("Model file (GGUF)…"), "__gguf__")
-        self.llm_combo.addItem(_("Other Ollama model…"), "__other__")
-        self.llm_combo.setCurrentIndex(max(0, self.llm_combo.findData(known.name if known else cur)))
-
-        def pick_model(i):
-            name = self.llm_combo.itemData(i)
-            if name == "__gguf__":     # any third-party translation model the built-in runner can load
-                from PySide6.QtWidgets import QFileDialog
-                path, _f = QFileDialog.getOpenFileName(self._host(), _("Model file"), os.path.expanduser("~"),
-                                                       _("Language model files (*.gguf)"))
-                if path:
-                    save("translator.llm_model", path, self.error)
-                    import llm
-                    if not llm.server_binary():   # a model file needs the built-in runner (llama.cpp)
-                        self.error(_("The built-in runner that loads model files is not installed yet: download "
-                                     "any language model on the Downloads page, or run: lenslate models runtime"))
-                QTimer.singleShot(0, self.rebuild_pages)
-                return
-            if name == "__other__":
-                from PySide6.QtWidgets import QInputDialog
-                text, ok = QInputDialog.getText(self._host(), _("Ollama model"), _("Name of a model in your Ollama (as "
-                                                "`ollama list` shows it), for example qwen3:8b:"))
-                if ok and text.strip():
-                    save("translator.llm_model", text.strip(), self.error)
-                QTimer.singleShot(0, self.rebuild_pages)
-                return
-            save("translator.llm_model", name, self.error)
-            QTimer.singleShot(0, self.rebuild_pages)    # the step's description and the estimate name the model
-        self.llm_combo.currentIndexChanged.connect(pick_model)
-        explain(self.llm_combo, "%s: %s" % (_(cfgmod.BY_KEY["translator.llm_model"].label),
-                                            _(cfgmod.BY_KEY["translator.llm_model"].help)), f)
-
-        provider = setting_widget("translator.online_provider", f, self.error)
-        self.deepl_row = self._wrap(small_form([(N_("DeepL API key"), setting_widget("translator.deepl_key", f, self.error))]))
-        provider.currentIndexChanged.connect(lambda _i: theme.shown(self.deepl_row, provider.currentData() == "deepl"))
-        theme.shown(self.deepl_row, cfgmod.get("translator.online_provider") == "deepl")
-        service = self._wrap(small_form([(N_("Online service"), provider)]))
-        explain(service, "Google, Bing and Yandex need no account but can stop working or limit you at any time; "
-                "DeepL needs a free API key. The text on screen is SENT TO THAT COMPANY.", f)
-
-        # step 2's own options, under its buttons. Fixed order so nothing jumps when the translator changes:
-        # the online checkbox first (always there; greyed out for Online), then that translator's options.
-        extra = QWidget()
-        el = QVBoxLayout(extra)
-        el.setContentsMargins(0, 6, 0, 0)
-        el.setSpacing(8)
-        fb = QCheckBox()
-        fb.setObjectName("online_fallback")
-        fb.setAccessibleName(_("If the local translator fails on a line, send that line to an online service"))
-        fb_text = QLabel(_("If the local translator fails on a line, send that line to an online service"))
-        fb_text.setWordWrap(True)     # (a checkbox's own text cannot wrap and kept the page wide)
-        for w_ in (fb, fb_text):
-            explain(w_, cfgmod.BY_KEY["translator.online_fallback"].help if current != "online" else
-                    N_("Online already translates every line."), f)
-        fb_text.mousePressEvent = lambda _e: fb.isEnabled() and fb.toggle()
-        fbr = QHBoxLayout()
-        fbr.setSpacing(8)
-        fbr.addWidget(fb, 0, Qt.AlignTop)
-        fbr.addWidget(fb_text, 1)
-        el.addLayout(fbr)
-        warn = message(_("⚠ With this on, lines the local translator cannot do leave this computer."), "warning")
-        if current == "online":
-            fb.setChecked(True)
-            fb.setEnabled(False)
-            fb_text.setEnabled(False)
-            warn = self.online_warn
-            on = True
-        else:
-            fb.setChecked(bool(cfgmod.get("translator.online_fallback")))
-            on = fb.isChecked()
-
-            def toggled(v):
-                save("translator.online_fallback", bool(v), self.error)
-                for x in (service, warn):
-                    theme.shown(x, bool(v))
-                theme.shown(self.deepl_row, bool(v) and cfgmod.get("translator.online_provider") == "deepl")
-            fb.toggled.connect(toggled)
-        theme.shown(warn, on)
-        theme.shown(service, on)
-        theme.shown(self.deepl_row, on and cfgmod.get("translator.online_provider") == "deepl")
-        el.addWidget(warn)
-        el.addWidget(service)
-        el.addWidget(self.deepl_row)
-        if current == "llm":
-            el.addWidget(self._wrap(small_form([(N_("Model"), self.llm_combo),
-                                                ("Runs on", setting_widget("translator.device", f, self.error)),
-                                                (N_("Runner"), setting_widget("translator.llm_backend", f, self.error)),
-                                                ("Show translation as it is written",
-                                                 setting_widget("translator.stream", f, self.error))])))
-        # always there, so it can be found; greyed out with a translator that takes no context
-        ctx = setting_widget("translator.context", f, self.error)
-        ctx.setEnabled(current == "llm")
-        el.addWidget(self._wrap(small_form([("Use earlier lines as context", ctx)])))
-
-        return extra
-
     @staticmethod
     def _wrap(layout):
         w = QWidget()
@@ -3047,404 +2244,7 @@ class Window(QWidget):
         self.say(_("Loading %s (%s)…") % (os.path.basename(path), ", ".join(names)))
         job.start()
 
-    # --------------------------------------------------------------------------------------------- games page
-    GAME_TABS = (N_("In-game"), N_("Names"), N_("Timing"), N_("Whole game"))
-    GAME_TAB_OF = {"names": 1, "hooks": 0}         # --page= names that are one tab of the Games page
-    ENGINES = {"rpgm-mv": "RPG Maker MV", "rpgm-mz": "RPG Maker MZ", "unity": "Unity", "renpy": "Ren'Py",
-               "wolf": "Wolf RPG", "rpgm-vxace": "RPG Maker VX Ace"}
-
-    def page_games(self):
-        """Everything of one game (docs/SPEC.md chunk 7, design B 4.7): a game chooser, then In-game (the plugin) /
-        Names / Timing / Whole game; under them what the last action on the game did."""
-        f = self.flt
-        # what a page built again needs: the game chosen, its tab, each game's log, whether a run was asked to stop
-        gs = self.__dict__.setdefault("game_state", {"id": "", "path": "", "logs": {}, "tab": 0, "stop": False})
-        self.game_box = explain(QComboBox(), "The game this page is about. It lists the folders you added and the games "
-                                "that have a names list or a timing of their own.", f)
-        self.game_box.setAccessibleName(_("Game"))
-        self.game_box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        self.game_box.setMinimumContentsLength(12)
-        self.game_box.setMaximumWidth(480)
-        self.game_box.currentIndexChanged.connect(lambda _i: self._game_picked())
-        add = set_role(explain(QPushButton(_("Add game folder…")), "Pick the game's folder (the one with its .exe, or with "
-                               "game/ for Ren'Py games).", f), "secondary")
-        add.clicked.connect(self.choose_game)
-        top = QHBoxLayout()
-        top.addWidget(self.game_box, 1)
-        top.addWidget(add)
-        top.addStretch(0)
-        tabs = FlowLayout(hspacing=0, vspacing=6)
-        group = QButtonGroup(self.game_box)
-        self.game_tabs = []
-        self.game_stack = QStackedWidget()
-        for i, name in enumerate(self.GAME_TABS):
-            b = QPushButton(_(name))
-            b.setCheckable(True)
-            b.setChecked(i == gs["tab"])
-            b.clicked.connect(lambda _c=False, i=i: self.show_game_tab(i))
-            group.addButton(b)
-            tabs.addWidget(b)
-            self.game_tabs.append(b)
-        theme.segment_row(self.game_tabs)
-        for build in (self._game_plugin, self._game_names, self._game_timing, self._game_whole):
-            self.game_stack.addWidget(build())
-        self.game_stack.setCurrentIndex(gs["tab"])
-        self.game_bar = QProgressBar()
-        self.game_bar.setVisible(False)
-        self.game_log = QPlainTextEdit()
-        self.game_log.setAccessibleName(_("Progress"))
-        self.game_log.setReadOnly(True)
-        set_role(self.game_log, "log")
-        from PySide6.QtGui import QFontDatabase
-        self.game_log.setFont(QFontDatabase.systemFont(QFontDatabase.FixedFont))
-        self.game_log.setVisible(False)
-        explain(self.game_log, "What the last game action did.", f)
-        head, foot = QVBoxLayout(), QVBoxLayout()
-        head.setContentsMargins(16, 8, 16, 8)
-        head.setSpacing(12)
-        head.addLayout(top)
-        head.addWidget(self._wrap(tabs))
-        foot.setContentsMargins(16, 0, 16, 8)
-        foot.addWidget(self.game_bar)
-        foot.addWidget(self.game_log)
-        w = QWidget()
-        v = QVBoxLayout(w)
-        v.setContentsMargins(0, 0, 0, 0)
-        v.setSpacing(0)
-        v.addLayout(head)
-        v.addWidget(self.game_stack, 1)
-        v.addLayout(foot)
-        self.fill_games()
-        return w
-
-    def show_game_tab(self, i):
-        self.game_state["tab"] = i
-        self.game_tabs[i].setChecked(True)
-        self.game_stack.setCurrentIndex(i)
-        self._show_game_task()
-
-    def _game_plugin(self):
-        f = self.flt
-        self.game_info = Text("", CONTENT_W)
-        self.b_install = explain(QPushButton(_("Install game plugin")), "Put lenslate inside the game, so it translates "
-                                 "the game's own text: no screen reading, no misread characters. Every file it "
-                                 "changes is backed up. Works for RPG Maker MV/MZ, Ren'Py and Unity (with XUnity).",
-                                 f)
-        self.b_remove = explain(QPushButton(_("Remove game plugin")), "Take lenslate out of the game and restore the "
-                                "backed-up files.", f)
-        self.b_install.clicked.connect(lambda: self.game_job("install"))
-        self.b_remove.clicked.connect(lambda: self.game_job("remove"))
-        set_role(self.b_install, "primary")
-        set_role(self.b_remove, "danger")
-        row = FlowLayout(hspacing=8, vspacing=8)
-        for b in (self.b_install, self.b_remove):
-            row.addWidget(b)
-        return page(note(_("Puts a small plugin into the game's folder, so its text is translated inside the game instead of "
-                           "read from the screen. For RPG Maker MV/MZ, Ren'Py and Unity games.")),
-                    self.game_info, self._wrap(row),
-                    hint(_("Remove restores the game's original files.")),
-                    hint(_("While you play with the plugin, lenslate's translation server must run: start it with "
-                           "lenslate serve (some game launchers do it for you).")),
-                    self.fold(N_("Advanced"), ("hook.port",)))
-
-    def _game_names(self):
-        self.b_names = explain(QPushButton(_("Find character names")), "Look for character names in the game's "
-                               "files and suggest their spelling. You confirm them in the list below.", self.flt)
-        self.b_names.clicked.connect(lambda: self.game_job("names"))
-        set_role(self.b_names, "secondary")
-        return page(note(_("Character names and game terms, so they are translated the same way every time.")),
-                    self.section_names(), wide=True)
-
-    def _game_timing(self):
-        f = self.flt
-        self.timing_buttons = []
-        row = FlowLayout(hspacing=0, vspacing=6)
-        group = QButtonGroup(self.game_box)
-        for key, label in (("none", N_("Not set")), ("dialogue", N_("Dialogue")), ("menu", N_("Menus")),
-                           ("subtitles", N_("Subtitles"))):
-            b = QPushButton(_(label))
-            b.setCheckable(True)
-            b.setProperty("profile", key)
-            if key in cfgmod.PROFILES:
-                explain(b, cfgmod.PROFILES[key]["summary"], f)
-            else:
-                explain(b, "No timing of its own: what is set under Settings > Timing applies.", f)
-            b.clicked.connect(lambda _c=False, k=key: self.pick_timing(k))
-            group.addButton(b)
-            row.addWidget(b)
-            self.timing_buttons.append(b)
-        theme.segment_row(self.timing_buttons)
-        self.timing_about = note("", TEXT_W)
-        self.timing_note = hint("")
-        raw = self.fold(N_("Advanced"), ("general.game_profiles",))
-        self.timing_field = next(w for w in raw.findChildren(QLineEdit) if getattr(w, "setting_key", None))
-        self.timing_field.editingFinished.connect(self._mark_timing)      # (after the setting is saved)
-        return page(note(_("How often lenslate looks at this game, and whether it waits for text that is still being "
-                           "typed out.")),
-                    self._wrap(row), self.timing_about, self.timing_note,
-                    hint(_("Used when lenslate sees the game's window. Your own numbers are under Settings > Timing.")), raw)
-
-    def _game_whole(self):
-        f = self.flt
-        self.b_pre = explain(QPushButton(_("Translate all text now")), "Read every line of the game from its files "
-                             "and translate it ahead of time, so everything appears instantly while you play "
-                             "(RPG Maker MV/MZ; Ren'Py games do this by themselves when they start).", f)
-        self.b_pre.clicked.connect(lambda: self.game_job("pretranslate"))
-        self.b_pre_stop = explain(QPushButton(_("Stop")), "Stops after the line being translated. What is done is kept, and "
-                                  "the next run goes on from there.", f)
-        self.b_pre_stop.clicked.connect(self._stop_game_job)
-        self.b_pre_stop.setVisible(False)
-        set_role(self.b_pre, "primary")
-        set_role(self.b_pre_stop, "secondary")
-        row = FlowLayout(hspacing=8, vspacing=8)
-        for b in (self.b_pre, self.b_pre_stop):
-            row.addWidget(b)
-        self.pre_info = Text("", CONTENT_W)
-        return page(note(_("Translates all of the game's text ahead of time, so it appears at once while you play with the "
-                           "game plugin.")), self.pre_info, self._wrap(row))
-
-    # which game: a folder the user added, or a game known only by its id (it has a names list or a timing)
-    def _game_folders(self):
-        """The game folders added before that are still there, the last one used first."""
-        try:
-            got = json.loads(self.gui_state.value("games") or "[]")
-        except (TypeError, ValueError):
-            got = []
-        return [d for d in got if isinstance(d, str) and os.path.isdir(d)]
-
-    def fill_games(self):
-        import hooks
-        import names as nm
-        gs, box = self.game_state, self.game_box
-        box.blockSignals(True)
-        box.clear()
-        box.addItem(_("Choose a game…"), ("", ""))
-        known = set()
-        for d in self._game_folders():
-            gid = hooks.game_id(d)
-            known.add(gid)
-            box.addItem(os.path.basename(d.rstrip("/\\")) or d, (gid, d))
-            box.setItemData(box.count() - 1, d, Qt.ToolTipRole)
-        lists = [f[:-4] for f in os.listdir(nm.NAMES_DIR) if f.endswith(".tsv")] if os.path.isdir(nm.NAMES_DIR) else []
-        for gid in sorted((set(lists) | set(cfgmod.game_profiles())) - known - {"global"}):
-            box.addItem(gid, (gid, ""))
-        at = next((i for i in range(box.count()) if tuple(box.itemData(i)) == (gs["id"], gs["path"])), 0)
-        box.setCurrentIndex(at)
-        box.blockSignals(False)
-        self._game_picked()
-
-    def _game_picked(self):
-        gid, d = self.game_box.currentData() or ("", "")
-        self.game_state.update(id=gid, path=d)
-        self.game_changed()
-        if gid:
-            self.reload_name_games(gid)
-
-    @staticmethod
-    def _timing_id(folder, gid):
-        """The name the overlay sees a game by: its program's. (The plugin's id is the folder's name when the program
-        is called Game.exe, like many others.)"""
-        import hooks
-        import names as nm
-        try:
-            exes = [f for f in sorted(os.listdir(folder)) if f.lower().endswith(".exe")] if folder else []
-        except OSError:
-            exes = []
-        ids = [nm.game_id(f) for f in exes]
-        if not ids or gid in ids:
-            return gid
-        return next((i for i in ids if i in hooks.GENERIC_EXE), gid)
-
-    def pick_timing(self, name):
-        gs = self.game_state
-        if not gs["id"]:
-            return
-        try:
-            cfgmod.set_game_profile(self._timing_id(gs["path"], gs["id"]), name)
-        except cfgmod.ConfigError as e:
-            self.error(str(e))
-        self.timing_field.setText(cfgmod.get("general.game_profiles"))
-        self._mark_timing()
-
-    def _mark_timing(self):
-        gs = self.game_state
-        tid = self._timing_id(gs["path"], gs["id"]) if gs["id"] else ""
-        now = cfgmod.game_profiles().get(tid, "none")
-        locked = cfgmod.overridden("general.game_profiles")
-        for b in self.timing_buttons:
-            b.setEnabled(bool(gs["id"]) and not locked)
-            b.setChecked(b.property("profile") == now)
-        self.timing_about.setText(
-            _("Choose a game first.") if not gs["id"] else _(cfgmod.PROFILES[now]["summary"]) if now in cfgmod.PROFILES
-            else _("No timing of its own: what is set under Settings > Timing applies."))
-        theme.shown(self.timing_note, bool(tid) and tid != gs["id"])
-        self.timing_note.setText(_("This game's program has a common name (%s): every game whose program is called that gets "
-                                   "the same timing.") % tid)
-
-    def _show_game_task(self):
-        """The running job (or what the last one did), and which buttons it locks."""
-        gs, st = self.game_state, self.tasks.get("game")
-        quiet = gs["tab"] == 2               # (nothing on the Timing tab starts a job)
-        log = gs["logs"].get(gs["id"], "")
-        if st is not None and st.get("game") != gs["id"]:
-            log = _("Working on %s…") % st.get("name", "")
-        try:
-            self.game_log.setPlainText(log)
-            theme.shown(self.game_log, bool(log) and not quiet)
-            # as tall as what it says, up to five lines (then it scrolls)
-            self.game_log.setFixedHeight(min(5, log.count("\n") + 1 + (len(log) > 60)) *
-                                         self.game_log.fontMetrics().lineSpacing() + 18)
-            if st is None:
-                self.game_bar.setVisible(False)
-            else:
-                self.show_task(st if st.get("bar") and not quiet else None, self.game_bar)
-                for b in (self.b_install, self.b_remove, self.b_pre, self.b_names):
-                    b.setEnabled(False)
-            theme.shown(self.b_pre_stop, bool(st and st.get("bar")))
-            self.b_pre_stop.setEnabled(not gs["stop"])
-        except RuntimeError:      # the page was just replaced
-            pass
-
-    def _stop_game_job(self):
-        self.game_state["stop"] = True
-        self.b_pre_stop.setEnabled(False)
-
-    def choose_game(self):
-        import hooks
-        start = self.game_state["path"] or os.path.expanduser("~/Games")
-        d = QFileDialog.getExistingDirectory(self._host(), _("Game folder"), start)
-        if not d:
-            return
-        self.gui_state.setValue("games", json.dumps(([d] + [x for x in self._game_folders() if x != d])[:30]))
-        self.gui_state.sync()
-        self.game_state.update(id=hooks.game_id(d), path=d)
-        self.fill_games()
-
-    def game_changed(self):
-        """Another game was chosen, or a job changed it: what the tabs say and which buttons work."""
-        import hooks
-        import unityloader
-        gs = self.game_state
-        d = gs["path"]
-        off = (self.b_install, self.b_remove, self.b_pre, self.b_names)
-        if not d or not os.path.isdir(d):
-            for b in off:
-                b.setEnabled(False)
-            text = (_("The game's folder is gone: add it again.") if d else
-                    _("lenslate knows this game by its name only. Add its folder to use this.") if gs["id"] else
-                    _("Choose a game first, or add its folder."))
-            self.game_info.setText(text)
-            self.pre_info.setText(text)
-            self.names_info.setText(_("Finding names needs the game's folder: add it above."))
-        else:
-            st = hooks.status(d)
-            ok_c, warn_c = theme.color("success_text"), theme.color("warning_text")
-            eng = self.ENGINES.get(st["engine"]) or _("unknown engine")
-            lines = [_("Detected: %s") % ("<b>%s</b>" % eng)]
-            if st["supported"]:
-                lines.append(_("Status: %s") % (("<span style='color:%s'>✓ %s</span>" % (ok_c, _("Installed")))
-                                                 if st["installed"] else _("Not installed")))
-            else:
-                lines.append("<span style='color:%s'>⚠ %s</span>" % (warn_c, _(
-                    "There is no game plugin for this engine: use the boxes on the screen instead.")))
-            u = st.get("unity")
-            if u and u.get("problem"):
-                lines.append(i18n.shown_text(u["problem"]))
-            elif u and u["missing"] and not st["installed"]:
-                lines.append(_("Install also downloads %s (about %.0f MB).") % (
-                    " + ".join("BepInEx" if m.startswith("bepinex") else "XUnity.AutoTranslator" for m in u["missing"]),
-                    max(1, sum(unityloader.SIZES_MB[m] for m in u["missing"]))))
-            if st.get("loader_off"):
-                lines.append(_("BepInEx is switched off: Install switches it back on."))
-            self.game_info.setText("<br>".join(lines))
-            self.b_install.setEnabled(st["supported"] and bool(not st["installed"] or st.get("loader_off")
-                                                                or (u and u["missing"])))
-            self.b_remove.setEnabled(st["installed"])
-            can = st["engine"] in ("rpgm-mv", "rpgm-mz")
-            self.b_pre.setEnabled(can)
-            self.pre_info.setText(
-                _("Detected: %s") % ("<b>%s</b>" % eng) if can else
-                _("Ren'Py games do this by themselves: with the plugin installed, they translate ahead when they start.")
-                if st["engine"] == "renpy" else
-                _("This works for RPG Maker MV and MZ games only. This one: %s.") % eng)
-            self.b_names.setEnabled(True)
-            self.names_info.setText("")
-        theme.shown(self.names_info, bool(self.names_info.text()))
-        self._mark_timing()
-        self._show_game_task()
-
-    @staticmethod
-    def _time_left(text):
-        """'about 40 s left' of a progress line, in the window's language ('' when it says none)."""
-        m = re.search(r"about (\d+) s left", text)
-        if not m:
-            return ""
-        s = int(m.group(1))
-        return " · " + _("about %s left") % (_("%d s") % s if s < 90 else _("%d min") % round(s / 60))
-
-    def game_job(self, what):
-        import hooks
-        import names as nm
-        gs = self.game_state
-        d, gid = gs["path"], gs["id"]
-        if "game" in self.tasks or not d:
-            return
-        gs["stop"] = False
-        log = []
-
-        def work(progress):
-            if what == "install":
-                eng, _game = hooks.install(d)
-                msg = _("The game plugin is installed.")
-                if eng == "unity" and not plat.WIN:
-                    msg += "\n" + _("Wine/Proton must load BepInEx's winhttp.dll. In Steam's launch options: %s") % (
-                        'WINEDLLOVERRIDES="winhttp=n,b" %command%')
-                return msg
-            if what == "remove":
-                hooks.remove(d)
-                return _("The game plugin is removed and the original files are back.")
-            if what == "pretranslate":
-                def p(*a, **_k):
-                    text = " ".join(str(x) for x in a).strip()        # (English: the numbers are read from it)
-                    m = re.search(r"(\d+) / (\d+)", text)
-                    if m:
-                        progress(int(m.group(1)), int(m.group(2)), text)
-                    else:
-                        log.append(" ".join(i18n.shown_text(x) for x in a).strip())
-                done, failed = hooks.pretranslate(d, p, stop=lambda: gs["stop"])
-                return "\n".join(log + [(_("Stopped: %d translated, %d failed. The next run goes on from there.") if gs["stop"]
-                                         else _("Done: %d translated, %d failed.")) % (done, failed)])
-            game, found, _ids = nm.scan(d, cfgmod.get("translator.llm_model"), cfgmod.get("translator.ollama_url"),
-                                        log=lambda s: log.append(i18n.shown_text(s)))
-            added = nm.append_entries(game, found, " from game files")
-            good = ["%s = %s" % (jp, en) for jp, en in added if en != "-"]
-            return "\n".join(log + [_("Names suggested: %s") % (", ".join(good) or _("none")),
-                                    _("Check them in the list: lenslate uses a name once its state is used.")])
-        job = self.start_job(Job(work), "game")
-        self.tasks["game"].update(bar=what == "pretranslate", game=gid, name=self.game_box.currentText())
-        gs["logs"][gid] = _("Working…")
-        self._show_game_task()
-
-        def prog(dn, tot, text):
-            st = self.tasks.get("game")
-            if st is not None:
-                st.update(value=1000 * dn / max(1.0, tot), text="%d / %d%s" % (dn, tot, self._time_left(text)))
-                self._show_game_task()
-
-        def end(text):
-            gs["logs"][gid] = text
-            gs["stop"] = False
-            try:
-                self.game_changed()
-                if what == "names":
-                    self.reload_name_games(gid if gs["id"] == gid else None)
-            except RuntimeError:       # the Games page is waiting to be built again: it reads game_state then
-                pass
-        job.progress.connect(prog)
-        job.finished_ok.connect(end)
-        job.failed.connect(lambda e: end("⚠ " + e))
-        job.start()
-
+    # (the Games page: gamespage.py)
     # --------------------------------------------------------------------------------------------- names page
     # ------------------------------------------------------------------------------------------- files page
     def page_pictures(self):
@@ -4184,45 +2984,6 @@ class Window(QWidget):
             plat.open_path(reply[len("saved: "):])
             self.notice(_("Report saved. The folder is open: attach its files to an issue if you want."))
 
-    def page_system(self):
-        """How lenslate sees the screen, updates, the app menu entry, and the rarely used files and debug log."""
-        f = self.flt
-
-        def check(key, text):
-            """A setting that is on or off, as a checkbox with its words beside it (like Use screen sharing)."""
-            w = setting_widget(key, f, self.error)
-            w.setText(_(text))
-            return w
-        notif = check("capture.ignore_notifications", cfgmod.BY_KEY["capture.ignore_notifications"].label)
-        upd = check("general.check_updates", N_("Check for updates once a day"))
-        now = explain(set_role(QPushButton(_("Check for updates")), "secondary"), "Ask GitHub once whether a newer lenslate "
-                      "is out. Nothing about you is sent.", f)
-        now.clicked.connect(lambda: (self.say(_("Checking for updates…")), self.check_for_updates(by_hand=True)))
-        urow = FlowLayout(hspacing=16, vspacing=6)
-        urow.addWidget(upd)
-        urow.addWidget(now)
-        files = FlowLayout(hspacing=8, vspacing=8)
-        import appmenu
-        if appmenu.appimage() and appmenu.state() != "installed":   # the AppImage: its own app menu entry
-            has = appmenu.state() == "ours"
-            menu = explain(QPushButton(_("Remove from app menu") if has else _("Add to app menu")),
-                           "lenslate's entry in your desktop's app menu, for this AppImage. The entry starts the "
-                           "AppImage file where it is now: after moving the file, add it again.", f)
-            menu.clicked.connect(self.toggle_app_menu)
-            files.addWidget(set_role(menu, "secondary"))
-        cfg = explain(QPushButton(_("Open config.toml")), "Open the settings file in your text editor. Every "
-                      "setting is explained in it; changes apply while lenslate runs.", f)
-        cfg.clicked.connect(lambda: plat.open_path(cfgmod.CONFIG_PATH))
-        files.addWidget(set_role(cfg, "secondary"))
-        sharing = [] if plat.WIN else [self._sharing_box()]      # (Windows has no such thing)
-        return page(*self._capture_section(), notif, *sharing,
-                    section_label("In your browser"), self._browser_box(),
-                    section_label("Updates"), self._wrap(urow),
-                    section_label("Troubleshooting"), self._wrap(files),
-                    self.fold(N_("Advanced: debug log"), ("debug.enabled",),
-                              _("A detailed log of what lenslate does, for a bug report. Off normally.")),
-                    self.fold(N_("Advanced: files and folders"), ("paths.cache", "paths.models")))
-
     def show_about(self):
         """Help > About lenslate: the version (to give in a bug report), a check for updates, the licences."""
         if self.about_box is None:
@@ -4266,80 +3027,6 @@ class Window(QWidget):
     ACCENTS = (("#1b6dac", N_("Blue (default)")), ("#3daee9", N_("Sky")), ("#1d7a3a", N_("Green")),
                ("#7b3fa0", N_("Purple")), ("#c2185b", N_("Pink")), ("#b8322a", N_("Red")),
                ("#c25e00", N_("Orange")), ("#5b6168", N_("Grey")))
-
-    def page_appearance(self):
-        """The theme customizer: each choice is applied to every lenslate window at once and saved."""
-        f = self.flt
-
-        def chooser(key, options):
-            row = QWidget()
-            row.setting_key = key         # (the window's list of settings: tests/test_gui_tasks.py)
-            lay = FlowLayout(row, hspacing=0, vspacing=6)       # wraps in a narrow window
-            group = QButtonGroup(row)
-            buttons = []
-            for value, label in options:
-                b = QPushButton(_(label))
-                b.setCheckable(True)
-                b.setChecked(cfgmod.get(key) == value)
-                b.clicked.connect(lambda _c=False, v=value: self.set_look(key, v))
-                group.addButton(b)
-                buttons.append(b)
-                lay.addWidget(b)
-            theme.segment_row(buttons)
-            explain(row, cfgmod.BY_KEY[key].help, f)
-            return row
-
-        swatches = QWidget()
-        swatches.setting_key = "appearance.accent"
-        sl = FlowLayout(swatches, hspacing=6, vspacing=6)
-        cur = str(cfgmod.get("appearance.accent")).lower()
-        for colour, name in self.ACCENTS:
-            b = QToolButton()
-            b.setCheckable(True)
-            b.setChecked(cur == colour)
-            b.setFixedSize(30, 30)
-            b.setAccessibleName(_(name))
-            b.setToolTip(_(name))
-            ring = theme.color("text") if cur == colour else "transparent"
-            b.setStyleSheet("QToolButton { background: %s; border: 3px solid %s; border-radius: 15px; }" % (colour, ring))
-            b.clicked.connect(lambda _c=False, c=colour: self.set_look("appearance.accent", c))
-            sl.addWidget(b)
-        other = set_role(QPushButton(_("Other colour…")), "quiet")
-        other.clicked.connect(self.pick_accent)
-        sl.addWidget(other)
-        explain(swatches, cfgmod.BY_KEY["appearance.accent"].help, f)
-
-        preview = card_frame()
-        pv = QVBoxLayout(preview)
-        pv.setContentsMargins(14, 12, 14, 12)
-        pv.addWidget(section_label("Preview"))
-        prow = QWidget()
-        pl = FlowLayout(prow, hspacing=8, vspacing=6)
-        for text, role in ((N_("Main button"), "primary"), (N_("Other button"), "secondary"), (N_("Quiet"), "quiet")):
-            pl.addWidget(set_role(QPushButton(_(text)), role))
-        pv.addWidget(prow)
-        crow = QHBoxLayout()
-        crow.addWidget(chip("Running", kind="success"))
-        crow.addWidget(chip("Balanced", kind="accent"))
-        crow.addStretch(1)
-        pv.addLayout(crow)
-        pv.addWidget(message("Messages look like this."))
-        reset = set_role(QPushButton(_("Back to the default look")), "secondary")
-        reset.clicked.connect(self.reset_look)
-        return page(form([(N_("Theme"), chooser("appearance.theme", (("system", N_("Follow the system")),
-                                                                      ("light", N_("Light")), ("dark", N_("Dark"))))),
-                          (N_("Accent colour"), swatches),
-                          (N_("Corners"), chooser("appearance.corners", (("square", N_("Square")),
-                                                                          ("slight", N_("Slightly round")),
-                                                                          ("round", N_("Round"))))),
-                          (N_("Spacing"), chooser("appearance.density", (("compact", N_("Compact")),
-                                                                          ("normal", N_("Normal")),
-                                                                          ("roomy", N_("Roomy"))))),
-                          (N_("Text size"), chooser("appearance.text", (("smaller", N_("Smaller")),
-                                                                         ("normal", N_("Normal")),
-                                                                         ("bigger", N_("Bigger"))))),
-                          (N_("Window language"), setting_widget("general.ui_language", self.flt, self.error))]),
-                    preview, reset)
 
     def set_look(self, key, value):
         save(key, value, self.error)

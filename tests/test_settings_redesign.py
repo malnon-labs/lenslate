@@ -6,7 +6,7 @@ import unittest
 from tests import ROOT  # noqa: F401 - sets up the scratch folders first
 from PySide6.QtWidgets import QApplication, QPushButton, QSystemTrayIcon, QWidget
 
-SETTINGS = ["Languages", "Quality", "Boxes", "Timing", "Shortcuts", "Appearance", "System"]   # docs/SPEC.md chunk 2
+SETTINGS = ["Translation", "Boxes", "Playing", "Window", "System"]   # docs/SPEC-combined.md
 
 
 class SettingsWindow(unittest.TestCase):
@@ -24,36 +24,39 @@ class SettingsWindow(unittest.TestCase):
 
     def test_only_settings_pages_in_this_order(self):
         win = self.make()
-        names = [win.nav_items[i].data(self.gui.Qt.AccessibleTextRole) for i in sorted(win.nav_items)]
-        self.assertEqual(names, SETTINGS)
+        self.assertEqual([b.text() for b in win.tab_buttons], SETTINGS)
         self.assertEqual(win.pages.count(), len(SETTINGS))
 
     def test_each_setting_lives_on_its_page(self):
         win = self.make()
+        self.addCleanup(win.set_advanced, False)
+        win.set_advanced(True)
         where = {}
         for i in range(win.pages.count()):
+            win.show_index(i)                              # (a tab is built again when it is opened)
             for w in win.pages.widget(i).findChildren(QWidget):
                 k = getattr(w, "setting_key", None)
                 if k:
                     where.setdefault(k, win.page_keys[i])
         expect = {"overlay.style": "cards", "overlay.opacity": "cards", "overlay.font": "cards",
-                  "refresh.interval": "timing", "overlay.remember_area": "timing",
-                  "general.ui_language": "appearance",       # (hook.port and the game profiles: the Games page)
+                  "refresh.interval": "playing", "overlay.remember_area": "playing",
+                  "general.ui_language": "window",           # (the game profiles: the Games page)
                   "general.check_updates": "system", "debug.enabled": "system", "paths.models": "system",
-                  "capture.ignore_notifications": "system"}
+                  "capture.ignore_notifications": "playing"}
         for key, page in expect.items():
             self.assertEqual(where.get(key), page, key)
 
-    def test_page_names_show_at_every_width_with_a_sidebar(self):
+    def test_page_names_show_at_every_width(self):
         win = self.make()
+        self.addCleanup(win.hide)
         win.show()
-        for width in (1200, 800):
+        for width in (1200, 800, 340):
             win.resize(width, 700)
             for _ in range(5):
                 self.app.processEvents()
-            self.assertTrue(win.nav_side.isVisible(), width)
-            texts = [win.nav_items[i].text() for i in sorted(win.nav_items)]
-            self.assertEqual(texts, SETTINGS, width)
+            self.assertEqual([b.text() for b in win.tab_buttons if b.isVisible()], SETTINGS, width)
+            for b in win.tab_buttons:
+                self.assertTrue(b.parentWidget().rect().contains(b.geometry()), (width, b.text()))
 
     def test_no_permanent_help_bar(self):
         win = self.make()
@@ -283,6 +286,8 @@ class StylesThatKeepFieldsSmall(unittest.TestCase):
         self.addCleanup(lambda: app.setStyle(before))
         win = gui.MainWindow()
         self.addCleanup(win.deleteLater)
+        self.addCleanup(win.set_advanced, False)
+        win.set_advanced(True)
         win.resize(1120, 800)
         win.show()
         win.show_page("appearance")

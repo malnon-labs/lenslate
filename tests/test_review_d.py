@@ -79,13 +79,13 @@ class PlayPage(unittest.TestCase):
         o = FakeOverlay(dict(RUNNING), LINES)
         p = self.make(o)
         p.refresh()
-        self.assertEqual(len(p.line_rows()), 2)
+        self.assertEqual(len(p.line_rows()), 1)
         for late in ("", '{"auto": tr'):
             real, o.send = o.send, lambda cmd, timeout=0, late=late: late
             p.send = o.send
             p.refresh()
             self.assertFalse(p.actions_box.isHidden(), late)
-            self.assertEqual(len(p.line_rows()), 2, late)
+            self.assertEqual(len(p.line_rows()), 1, late)
             p.send = o.send = real
 
     def test_a_late_first_answer_does_not_show_every_state_at_once(self):

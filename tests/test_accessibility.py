@@ -68,6 +68,8 @@ class AccessibilityTests(unittest.TestCase):
         from PySide6.QtGui import QAccessible
         from PySide6.QtWidgets import QCheckBox, QPlainTextEdit
         win = gui.MainWindow()
+        self.addCleanup(win.set_advanced, False)
+        win.set_advanced(True)
         nameless = []
         kinds = (QSlider, QLineEdit, QCheckBox, QTableWidget, QPlainTextEdit, QComboBox, QAbstractSpinBox)
         for i, _name, page in win.each_page():
@@ -81,33 +83,40 @@ class AccessibilityTests(unittest.TestCase):
         win.close()
         self.assertEqual(nameless, [])
 
-    def test_the_sidebar_names_its_pages_for_a_screen_reader(self):
+    def test_the_tabs_say_their_names_at_every_width(self):
         import gui
+        from PySide6.QtGui import QAccessible
         win = gui.MainWindow()
-        win.resize(800, 700)                                                 # the narrower sidebar: names too
-        seen = []
-        for r in range(win.nav.count()):
-            it = win.nav.item(r)
-            self.assertEqual(it.text(), win.page_specs[it.data(Qt.UserRole)][0])
-            self.assertEqual(it.data(Qt.AccessibleTextRole), it.text())
-            self.assertTrue(it.data(Qt.AccessibleDescriptionRole))
-            seen.append(it.data(Qt.UserRole))
-        self.assertEqual(len(seen), len(win.page_defs))
+        win.show()
+        for width in (800, 420):
+            win.resize(width, 700)
+            self.app.processEvents()
+            self.assertEqual([b.text() for b in win.tab_buttons], [n for n, _b in win.page_specs[:len(win.tab_buttons)]])
+            self.assertEqual(len(win.tab_buttons), win.pages.count())
+            for b in win.tab_buttons:
+                self.assertTrue(b.isVisible())
+                self.assertEqual(QAccessible.queryAccessibleInterface(b).text(QAccessible.Text.Name), b.text())
+                self.assertNotEqual(b.focusPolicy(), Qt.NoFocus)      # (Tab reaches them)
         win.close()
 
-    def test_the_narrow_window_drop_down_names_every_category(self):
+    def test_the_advanced_button_says_what_its_dot_means(self):
         import gui
+        import config as cfgmod
         win = gui.MainWindow()
-        win.resize(420, 700)
-        win.show()
-        self.app.processEvents()
-        self.assertTrue(win.topbar.isVisible())
-        self.assertFalse(win.nav_side.isVisible())
-        self.assertTrue(win.category_box.accessibleName())
-        names = [win.category_box.itemText(i) for i in range(win.category_box.count())]
-        for key, name, *_r in win.page_defs:
-            self.assertIn(name, names)
+        self.addCleanup(cfgmod.set, "overlay.fade", cfgmod.get("overlay.fade"))
+        cfgmod.set("overlay.fade", not cfgmod.BY_KEY["overlay.fade"].default)
+        win.mark_advanced()
+        self.assertIn("●", win.advanced_btn.text())
+        self.assertEqual(win.advanced_btn.accessibleName(), "Advanced")
+        self.assertIn("changed", win.advanced_btn.accessibleDescription())
         win.close()
+
+    def test_a_choice_says_its_name_without_the_figures(self):
+        from parts import Segments
+        s = Segments([("a", "Standard", "0.4 s", "Reads well", True)], "a", "Reading")
+        s.show_figures(True)
+        self.assertEqual(s.buttons[0].accessibleName(), "Standard")
+        self.assertEqual(s.buttons[0].accessibleDescription(), "Reads well")
 
 
 if __name__ == "__main__":

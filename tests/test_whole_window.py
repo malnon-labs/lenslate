@@ -77,7 +77,7 @@ class Following(unittest.TestCase):
         d.target = ls.Target("w", QRect(self.o + QPoint(10, 10), d.region.size()))
         d.history, d.junk, d.mem, d.cards, d.raw_cards = [], [], {}, ["c"], ["c"]
         d.gen, d.last_sig, d.text_scale = 0, None, None
-        d.selecting, d.worker = False, None
+        d.selecting, d.worker, d.hidden = False, None, False
         self.redrawn, self.reads = [], []
         d.show_cards = lambda cards: self.redrawn.append(d.region)
         d.run = lambda force: self.reads.append(force)    # (the instance's: Daemon.run is still the real one)

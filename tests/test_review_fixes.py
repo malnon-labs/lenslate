@@ -191,6 +191,8 @@ class SettingsWindowClicks(unittest.TestCase):
         from tests import APP
         theme.install(APP)
         cls.app, cls.gui, cls.win = APP, gui, gui.MainWindow()
+        cls.win.set_advanced(True)               # (where the reading runs is an advanced setting)
+        cls.addClassCleanup(cls.win.set_advanced, False)
 
     def buttons(self, text):
         from PySide6.QtWidgets import QPushButton
@@ -208,7 +210,7 @@ class SettingsWindowClicks(unittest.TestCase):
         self.win.show_page("Translation")
         self.win.rebuild_pages()
         self.app.processEvents()
-        for b in self.buttons("CPU"):
+        for b in self.buttons("Processor"):
             b.click()
         self.pump(lambda: cfgmod.get("ocr.gpu") == "off")
 
@@ -242,7 +244,7 @@ class SettingsWindowClicks(unittest.TestCase):
         self.addCleanup(self.win.__dict__.pop, "set_step", None)
         self.win.rebuild_pages()
         self.app.processEvents()
-        for b in self.buttons("CPU"):            # the current choice must still answer a click
+        for b in self.buttons("Processor"):            # the current choice must still answer a click
             if b.isEnabled():
                 b.click()
         self.assertIn(("ocr.gpu", "off"), clicked)

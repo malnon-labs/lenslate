@@ -114,7 +114,7 @@ class Overlay(unittest.TestCase):
         img = QImage(8, 8, QImage.Format_RGB32)
         img.fill(0)
         card = lambda o, t: {"orig": o, "tr": t, "rect": QRect(0, 0, 9, 9)}   # noqa: E731
-        d = self.d = types.SimpleNamespace(raw_cards=[card("a", "one"), card("b", "two")], line_flags={}, last_shot=img,
+        d = self.d = types.SimpleNamespace(hidden=False, raw_cards=[card("a", "one"), card("b", "two")], line_flags={}, last_shot=img,
                                            held_report=None, LINE_ACTIONS=ls.Daemon.LINE_ACTIONS,
                                            cache=types.SimpleNamespace(label=lambda: "test",
                                                                        corrected=lambda t: t == "b"))

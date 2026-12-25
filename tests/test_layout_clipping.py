@@ -20,8 +20,9 @@ def clipped(win, app):
         for w in page.findChildren(QPushButton) + page.findChildren(QCheckBox) + page.findChildren(QRadioButton):
             if not w.isVisible() or not w.text():
                 continue
-            need = w.fontMetrics().horizontalAdvance(w.text().replace("&", "")) + (12 if isinstance(w, QPushButton) else 16)
-            if w.width() < need:
+            lines = w.text().replace("&", "").split("\n")          # (a choice with its figure under it: two lines)
+            need = max(w.fontMetrics().horizontalAdvance(t) for t in lines) + (12 if isinstance(w, QPushButton) else 16)
+            if w.width() < need or w.height() < w.fontMetrics().height() * len(lines):
                 out.append((win.page_specs[i][0], w.text()[:40], w.width(), need))
         for w in page.findChildren(QLabel):
             if w.isVisible() and not w.wordWrap() and w.text() and not w.text().startswith("<") and w.width() > 0:
@@ -46,6 +47,8 @@ class ClippingTests(unittest.TestCase):
                 app.setFont(f)
                 import gui
                 win = gui.MainWindow()
+                win.set_advanced(True)
+                self.addCleanup(win.set_advanced, False)
                 win.resize(width, 800)
                 win.show()
                 app.processEvents()

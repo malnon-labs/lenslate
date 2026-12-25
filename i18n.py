@@ -306,7 +306,7 @@ def install_qt(app):
 SHOWN = {"_", "N_", "later", "QAction", "explain", "section_label", "note", "hint", "chip", "message", "QPushButton", "QLabel", "QCheckBox",
          "QRadioButton", "setTitle", "setSubTitle", "setWindowTitle", "setText", "setPlaceholderText", "say",
          "_label", "addItem"}
-FILES = ("gui.py", "companion.py", "firstrun.py", "shortcutsdialog.py", "hwcheck.py", "lenslate.py", "config.py",
+FILES = ("gui.py", "settingspages.py", "gamespage.py", "parts.py", "playpage.py", "companion.py", "firstrun.py", "shortcutsdialog.py", "hwcheck.py", "lenslate.py", "config.py",
          "bench.py", "textflow.py", "models.py", "llm.py", "ocrgpu.py", "voices.py", "dictionary.py", "online.py",
          "unityloader.py", "hooks.py", "appmenu.py", "portalcap.py", "hotkeys.py", "names.py")
 TABLES = {"STEPS", "PLAIN"}

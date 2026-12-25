@@ -1,5 +1,5 @@
-"""The Games and Pictures pages (docs/SPEC.md chunk 7, design B 4.6 and 4.7). Games: a game chooser, then In-game /
-Names / Timing / Whole game. Pictures: the folder, where to save, the options in a fold, progress and the preview."""
+"""The Games and Pictures pages (docs/SPEC-combined.md; docs/SPEC.md chunk 7, design B 4.6). Games: the saved games, each
+opening to what belongs to it, three ways to add one, and the names of a game. Pictures: the folder, where to save, the options in a fold, progress and the preview."""
 import json
 import os
 import shutil
@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QApplication, QLineEdit, QPushButton, QRadioButton
 
 import config as cfgmod
 import names as nm
+import savedgames as sg
 
 
 class Base(unittest.TestCase):
@@ -26,7 +27,8 @@ class Base(unittest.TestCase):
         theme.install(self.app)
         self.gui = gui
         st = QSettings("lenslate", "gui")
-        st.remove("games")
+        for k in ("games", "saved_games", "hidden_games"):
+            st.remove(k)
         st.sync()
         self.root = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.root, True)
@@ -54,7 +56,15 @@ class Base(unittest.TestCase):
 
     def add(self, win, folder):
         with mock.patch.object(self.gui.QFileDialog, "getExistingDirectory", return_value=folder):
-            win.choose_game()
+            win.b_pick_folder.click()
+
+    def open(self, win, name):
+        win.open_game(next(g for g in win.saved_games if g["name"] == name))
+
+    @staticmethod
+    def opened(win):
+        g = win.game_state["game"]
+        return g["name"] if g else None
 
     def pump(self, until, limit=5.0):
         end = time.time() + limit
@@ -74,16 +84,19 @@ class Base(unittest.TestCase):
 
 
 class Games(Base):
-    def chosen(self, win):
-        return [win.game_box.itemText(i) for i in range(win.game_box.count())]
+    def listed(self, win):
+        return [r.name for r in win.game_rows]
 
     def test_no_game_yet(self):
-        win = self.make()
-        tool = win.open_tool("gametools")
-        self.assertEqual([b.text().removeprefix("✓ ") for b in win.game_tabs], ["In-game", "Names", "Timing", "Whole game"])
+        cfgmod.set("general.game_profiles", "")
+        with mock.patch.object(nm, "NAMES_DIR", os.path.join(self.root, "none")):
+            win = self.make()
+            tool = win.open_tool("gametools")
+            self.assertFalse(win.no_games.isHidden())
+            self.assertEqual(win.game_rows, [])
         for b in (win.b_install, win.b_remove, win.b_pre, win.b_names):
             self.assertFalse(b.isEnabled())
-        self.assertFalse(any(b.isEnabled() for b in win.timing_buttons))
+        self.assertTrue(win.game_details.isHidden() or not win.game_details.isVisible())      # nothing of a game shows
         self.assertEqual(tool.findChildren(QRadioButton), [])
 
     def test_an_added_game_is_offered_again_next_time(self):
@@ -91,7 +104,8 @@ class Games(Base):
         win = self.make()
         win.open_tool("gametools")
         self.add(win, d)
-        self.assertEqual(win.game_box.currentText(), "Summer")
+        self.assertEqual(self.opened(win), "Summer")
+        self.assertEqual(win.game_folder.path, d)
         self.assertIn("Ren'Py", win.game_info.text())
         self.assertIn("Not installed", win.game_info.text())
         self.assertTrue(win.b_install.isEnabled())
@@ -100,9 +114,22 @@ class Games(Base):
         shutil.rmtree(gone)
         other = self.make()
         other.open_tool("gametools")
-        self.assertIn("Summer", self.chosen(other))
-        self.assertNotIn("Gone", self.chosen(other))
-        self.assertEqual(other.game_box.currentText(), "Choose a game…")
+        self.assertIn("Summer", self.listed(other))
+        self.assertNotIn("Gone", self.listed(other))
+        self.assertIsNone(self.opened(other))
+
+    def test_a_click_opens_a_game_and_another_one_closes_it(self):
+        win = self.make()
+        win.open_tool("gametools")
+        self.add(win, self.renpy("One"))
+        self.add(win, self.renpy("Two"))
+        self.assertEqual(self.listed(win)[:2], ["Two", "One"])
+        win.game_rows[1].click()
+        self.assertEqual(self.opened(win), "One")
+        self.assertTrue(win.game_rows[1].isChecked())
+        self.assertFalse(win.game_rows[0].isChecked())
+        win.game_rows[1].click()
+        self.assertIsNone(self.opened(win))
 
     def test_a_game_known_by_its_names_or_timing_is_offered_without_a_folder(self):
         cfgmod.set_game_profile("hades", "menu")
@@ -113,39 +140,134 @@ class Games(Base):
         self.addCleanup(os.remove, path)
         win = self.make()
         win.open_tool("gametools")
-        self.assertIn("hades", self.chosen(win))
-        win.game_box.setCurrentIndex(win.game_box.findText("zz-listed"))
+        self.assertIn("hades", self.listed(win))
+        self.open(win, "zz-listed")
         self.assertEqual(win.name_game.currentData(), "zz-listed")
+        self.assertEqual(win.b_names_open.text(), "1 name")
         self.assertFalse(win.b_install.isEnabled())             # (that needs its folder)
         self.assertFalse(win.b_names.isEnabled())
-        self.assertTrue(all(b.isEnabled() for b in win.timing_buttons))
+        self.assertTrue(win.mostly.isEnabled())
+        d = self.renpy("Listed")                                # say where it is: the same game, not a second one
+        with mock.patch.object(self.gui.QFileDialog, "getExistingDirectory", return_value=d):
+            win.choose_game(win.game_state["game"])
+        self.assertEqual((self.opened(win), win.game_state["id"], win.game_state["path"]), ("zz-listed", "zz-listed", d))
+        self.assertEqual(self.listed(win).count("zz-listed"), 1)
+        self.assertTrue(win.b_install.isEnabled())
 
-    def test_old_page_names_open_their_tab(self):
+    def test_a_game_that_moved_is_not_listed_twice(self):
+        a, b = self.renpy("Before"), self.renpy("After")
+        win = self.make()
+        win.open_tool("gametools")
+        self.add(win, a)
+        with mock.patch.object(self.gui.QFileDialog, "getExistingDirectory", return_value=b):
+            win.choose_game(win.game_state["game"])
+        self.assertEqual([g["folder"] for g in sg.games()], [b])
+
+    def test_a_game_added_by_its_program(self):
+        d = self.renpy()
+        exe = os.path.join(d, "Summer.exe")
+        win = self.make()
+        win.open_tool("gametools")
+        with mock.patch.object(self.gui.QFileDialog, "getOpenFileName", return_value=(exe, "")):
+            win.b_pick_program.click()
+        self.assertEqual((win.game_program.path, win.game_folder.path), (exe, d))
+        self.assertEqual(sg.find(exe, "")["name"], "Summer")
+        with mock.patch.object(self.gui.QFileDialog, "getOpenFileName", return_value=("", "")):
+            win.b_pick_program.click()                          # cancelled: nothing changes
+        self.assertEqual(len(sg.games()), 1)
+
+    def picker(self, win, *answers):
+        """Choose its window, with lenslate answering its status like this one after the other."""
+        left = [dict(a) for a in answers]
+
+        def send(cmd, _timeout=0):
+            if cmd != "status":
+                return "selecting"
+            return json.dumps(left.pop(0) if len(left) > 1 else left[0])
+        win.LOOK_MS = 1
+        with mock.patch.object(self.gui, "send", side_effect=send) as sent:
+            win.b_pick_window.click()
+            self.pump(lambda: not win.pick_timer.isActive())
+        self.assertIn(mock.call("select"), sent.call_args_list)
+
+    def test_a_picked_window_is_offered_and_only_saved_when_asked(self):
+        d = self.renpy("Harbor")
+        exe = os.path.join(d, "Harbor.exe")
+        done = {"picks": 1, "picking": False, "program": exe, "title": "Moon Harbor", "game": "steam-app-7"}
+        win = self.make()
+        win.open_tool("gametools")
+        self.picker(win, {"picks": 0}, {"picks": 0, "picking": True}, {"picks": 1, "picking": False}, done)
+        self.assertEqual(sg.games(), [])
+        self.assertFalse(win.picked_box.isHidden())
+        self.assertIn("Moon Harbor", win.picked_text.text())
+        win.tools["gametools"].build()                          # (a rebuilt page still asks)
+        self.assertFalse(win.picked_box.isHidden())
+        win.b_save_picked.click()
+        self.assertEqual(sg.games(), [{"name": "Moon Harbor", "program": exe, "folder": d, "id": "steam-app-7"}])
+        self.assertEqual(self.opened(win), "Moon Harbor")
+        self.assertTrue(win.picked_box.isHidden())
+        win.open_game(None)
+        self.picker(win, {"picks": 1}, {"picks": 1, "picking": True}, dict(done, picks=2))
+        self.assertTrue(win.picked_box.isHidden())              # known already: opened, not offered again
+        self.assertEqual(self.opened(win), "Moon Harbor")
+
+    def test_a_cancelled_pick_offers_nothing(self):
+        win = self.make()
+        win.open_tool("gametools")
+        before = {"picks": 3, "picking": False, "program": "/x/y.exe", "title": "Y", "game": "y"}
+        self.picker(win, before, dict(before, picking=True), before)
+        self.assertTrue(win.picked_box.isHidden())
+
+    def test_removing_can_be_undone(self):
+        d = self.renpy()
+        win = self.make()
+        tool = win.open_tool("gametools")
+        self.add(win, d)
+        win.b_unlist.click()
+        self.assertNotIn("Summer", self.listed(win))
+        self.assertTrue(os.path.exists(os.path.join(d, "Summer.exe")))
+        self.assertEqual(tool.messages.button.text(), "Undo")
+        tool.messages.button.click()
+        self.assertEqual(self.opened(win), "Summer")
+
+    def test_old_page_names_open_their_part(self):
         win = self.make()
         win.show_page("names")
         self.assertEqual(win.game_stack.currentIndex(), 1)
+        win.show_page("games")                                  # just the page: what was open stays
+        self.assertEqual(win.game_stack.currentIndex(), 1)
+        win.b_names_back.click()
+        self.assertEqual(win.game_stack.currentIndex(), 0)
+        win.show_page("names")
         win.show_page("hooks")
         self.assertEqual(win.game_stack.currentIndex(), 0)
-        win.game_tabs[2].click()
-        win.show_page("games")                                  # just the page: the tab stays
-        self.assertEqual(win.game_stack.currentIndex(), 2)
 
-    def test_timing_of_the_chosen_game(self):
+    def test_the_names_of_the_open_game(self):
         win = self.make()
         win.open_tool("gametools")
         self.add(win, self.renpy())
-        by = {b.property("profile"): b for b in win.timing_buttons}
-        self.assertTrue(by["none"].isChecked())
+        self.assertEqual(win.b_names_open.text(), "Add names")
+        win.b_names_open.click()
+        self.assertEqual(win.game_stack.currentIndex(), 1)
+        self.assertEqual(win.name_game.currentData(), "summer")
+
+    def test_timing_of_the_open_game(self):
+        win = self.make()
+        win.open_tool("gametools")
+        self.add(win, self.renpy())
+        self.assertEqual(win.mostly.value(), "none")
+        by = {b.value: b for b in win.timing_buttons}
         by["menu"].click()
         self.assertEqual(cfgmod.game_profiles(), {"summer": "menu"})
+        self.assertIn("Menus", win.game_rows[0].about)
         field = next(w for w in win.tools["gametools"].findChildren(QLineEdit)
                      if getattr(w, "setting_key", "") == "general.game_profiles")
         self.assertEqual(field.text(), "summer=menu")
         self.add(win, self.renpy("Winter"))
-        self.assertTrue(by["none"].isChecked())
+        self.assertEqual(win.mostly.value(), "none")
         field.setText("summer=menu,winter=subtitles")
         field.editingFinished.emit()
-        self.assertTrue(by["subtitles"].isChecked())
+        self.assertEqual(win.mostly.value(), "subtitles")
         by["none"].click()
         self.assertEqual(cfgmod.game_profiles(), {"summer": "menu"})
 
@@ -154,7 +276,7 @@ class Games(Base):
         win = self.make()
         win.open_tool("gametools")
         self.add(win, self.rpgm())
-        next(b for b in win.timing_buttons if b.property("profile") == "dialogue").click()
+        next(b for b in win.timing_buttons if b.value == "dialogue").click()
         self.assertEqual(cfgmod.game_profiles(), {"game": "dialogue"})
         self.assertIn("game", win.timing_note.text())
         self.assertFalse(win.timing_note.isHidden())
@@ -198,20 +320,18 @@ class Games(Base):
         a, b = self.rpgm("One"), self.rpgm("Two")
         self.add(win, b)
         self.add(win, a)
-        win.game_tabs[3].click()
         try:
             with mock.patch.object(hooks, "pretranslate", fake):
                 win.b_pre.click()
                 self.pump(lambda: (win.tasks.get("game") or {}).get("value") == 250)
                 tool.build()
-                self.assertEqual(win.game_stack.currentIndex(), 3)
-                self.assertEqual(win.game_box.currentText(), "One")
+                self.assertEqual(self.opened(win), "One")
                 self.assertFalse(win.game_bar.isHidden())
                 self.assertIn("16 / 64", win.game_bar.format())
                 self.assertIn("40 s", win.game_bar.format())
                 self.assertFalse(win.b_pre.isEnabled())
                 self.assertFalse(win.b_pre_stop.isHidden())
-                win.game_box.setCurrentIndex(win.game_box.findText("Two"))
+                self.open(win, "Two")
                 self.assertFalse(win.b_pre.isEnabled())           # one job at a time
                 self.assertIn("One", win.game_log.toPlainText())   # and which game it is for
                 win.b_pre_stop.click()
@@ -221,7 +341,7 @@ class Games(Base):
                 self.app.processEvents()
             self.assertTrue(win.b_pre.isEnabled())
             self.assertTrue(win.b_pre_stop.isHidden())
-            win.game_box.setCurrentIndex(win.game_box.findText("One"))
+            self.open(win, "One")
             self.assertIn("16", win.game_log.toPlainText())
         finally:
             gate.set()
@@ -230,8 +350,10 @@ class Games(Base):
         win = self.make()
         tool = win.open_tool("gametools")
         self.add(win, self.rpgm())
-        for i in range(4):
-            win.game_tabs[i].click()
+        self.add(win, self.renpy("A game with quite a long name that does not fit on one line of a thin window"))
+        win._offer({"name": "Another window with a long title that has to wrap", "program": "", "id": ""})
+        for i in range(2):
+            win.show_game_tab(i)
             self.fits(tool)
 
 
@@ -376,8 +498,7 @@ class ReviewNames(Base):
         return [(t.item(r, 0).text(), t.item(r, 1).text()) for r in range(t.rowCount())]
 
     def pick(self, win, gid):
-        i = next(i for i in range(win.game_box.count()) if win.game_box.itemData(i)[0] == gid)
-        win.game_box.setCurrentIndex(i)
+        win.open_game(next(g for g in win.saved_games if g["id"] == gid))
 
     def test_edits_survive_another_game_and_are_saved_later(self):
         self.lists(alpha=[("ユウキ", "Yuki", "used")], beta=[("町", "Town", "used")])
@@ -415,8 +536,8 @@ class ReviewNames(Base):
         self.lists(gamma=[("町", "Town", "used")])
         nm.append_entries("alpha", {"勇者": "Hero"})
         win.open_tool("gametools")
-        self.assertIn("gamma", [win.game_box.itemData(i)[0] for i in range(win.game_box.count())])
-        self.assertEqual(win.game_box.currentData()[0], "alpha")
+        self.assertIn("gamma", [g["id"] for g in win.saved_games])
+        self.assertEqual(win.game_state["id"], "alpha")
         self.assertIn(("勇者", "Hero"), self.names(win))
         win.open_tool("pictures")
         self.assertGreaterEqual(win.files_game.findData("gamma"), 0)

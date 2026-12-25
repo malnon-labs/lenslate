@@ -107,31 +107,31 @@ class Pages(unittest.TestCase):
         theme.install(cls.app)
         cls.gui = gui
 
-    def test_a_page_opens_by_its_english_name_and_the_sidebar_marks_it(self):
-        # the sidebar's texts are translated: pages are looked up by their English name or key
+    def test_a_page_opens_by_its_english_name_and_its_tab_is_marked(self):
+        # the tabs' texts are translated: pages are looked up by their English name or key
         win = self.gui.MainWindow()
         self.addCleanup(win.close_tools)
         win.show_page("Translation")
         self.assertEqual(win.page_keys[win.pages.currentIndex()], "translation")
-        self.assertIs(win.nav.currentItem(), win.nav_items[win.pages.currentIndex()])
+        self.assertEqual([b.isChecked() for b in win.tab_buttons], [k == "translation" for k in win.page_keys])
         win.show_page("Timing & keys")
-        self.assertIs(win.nav.currentItem(), win.nav_items[win.page_keys.index("timing")])
+        self.assertEqual([b.isChecked() for b in win.tab_buttons], [k == "playing" for k in win.page_keys])
         win.show_page("models")                # a tool: its own window; the settings stay where they were
         self.assertTrue(win.tools["downloads"].isVisible())
-        self.assertEqual(win.page_keys[win.pages.currentIndex()], "timing")
+        self.assertEqual(win.page_keys[win.pages.currentIndex()], "playing")
 
-    def test_a_page_outside_the_main_list_stays_open_when_the_window_gets_the_focus(self):
+    def test_a_tab_stays_open_when_the_tabs_get_the_focus(self):
         # the main list, with nothing current, made its first item (Home) current on focus: the window went Home
         win = self.gui.MainWindow()
         win.show()
-        for key in ("system", "appearance"):
+        for key in ("system", "window"):
             win.show_page(key)
-            win.nav.setFocus()
+            win.tab_buttons[0].setFocus()
             for _ in range(5):
                 self.app.processEvents()
             self.assertEqual(win.page_keys[win.pages.currentIndex()], key)
-        win.nav.item(win.nav.row(win.nav_items[win.page_keys.index("shortcuts")])).setSelected(True)   # a click
-        self.assertEqual(win.page_keys[win.pages.currentIndex()], "shortcuts")
+        win.tab_buttons[win.page_keys.index("playing")].click()
+        self.assertEqual(win.page_keys[win.pages.currentIndex()], "playing")
         win.close()
         win.close()
 
@@ -249,43 +249,56 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class Folds(unittest.TestCase):
-    """No Advanced page: rarely used settings are folded inside the page they belong to."""
+class RarelyUsed(unittest.TestCase):
+    """No Advanced page: rarely used settings are on the card they belong to, behind the Advanced button."""
 
-    def test_a_folded_group_names_what_is_inside_and_opens_on_a_click(self):
+    def test_the_advanced_button_shows_them_where_they_belong_and_is_remembered(self):
         import gui
-        from adaptive import Expander
+        from PySide6.QtWidgets import QWidget
         app = QApplication.instance() or QApplication(["test"])
         win = gui.MainWindow()
+        self.addCleanup(win.set_advanced, False)
         win.show()
         win.show_page("advanced")                # the old name opens System
         self.assertEqual(win.page_keys[win.pages.currentIndex()], "system")
-        box = next(e for e in win.pages.currentWidget().findChildren(Expander) if e.btn.text() == "Advanced: files and folders")
-        self.assertIn("Model folder", box.summary.text())  # says what is folded without opening it
-        self.assertTrue(box.body.isHidden())
-        box.btn.click()
+
+        def shown():
+            return {getattr(w, "setting_key", None) for w in win.pages.currentWidget().findChildren(QWidget)}
+        self.assertNotIn("paths.models", shown())
+        win.advanced_btn.click()
         app.processEvents()
-        self.assertFalse(box.body.isHidden())
-        self.assertTrue(box.summary.isHidden())
+        self.assertEqual(win.page_keys[win.pages.currentIndex()], "system")
+        self.assertIn("paths.models", shown())
+        again = gui.MainWindow()                 # the next window opens the same way
+        self.assertTrue(again.advanced and again.advanced_btn.isChecked())
+        again.close()
+        win.advanced_btn.click()
+        self.assertNotIn("paths.models", shown())
         win.close()
 
     def test_every_setting_can_be_changed_in_the_window_and_only_once(self):
         """Each setting has one place (no Advanced page listing them all again), except the ones the window sets
-        itself: the preset (the Translation page's cards), the setup-done flag, and what the setup asks (general.uses:
+        itself: the preset (Graphics card), the setup-done flag, and what the setup asks (general.uses:
         Help > Run setup again)."""
         import config as cfgmod
         import gui
         from PySide6.QtWidgets import QWidget
         win = gui.MainWindow()
+        self.addCleanup(win.set_advanced, False)
+        win.set_advanced(True)
         seen = {}
-        for _i, name, page in win.each_page():
-            for w in page.findChildren(QWidget):
-                k = getattr(w, "setting_key", None)
-                if k:
+        # some are there only while the translator they belong to is in use: with each of them
+        before = {k: cfgmod.get(k) for k in ("translator.kind", "translator.online_provider")}
+        self.addCleanup(cfgmod.set_many, before)
+        for use in ({"translator.kind": "llm"}, {"translator.kind": "online", "translator.online_provider": "deepl"}):
+            cfgmod.set_many(use)
+            win.rebuild_pages()
+            for _i, name, page in win.each_page():
+                here = [k for k in (getattr(w, "setting_key", None) for w in page.findChildren(QWidget)) if k]
+                self.assertEqual(sorted(k for k in set(here) if here.count(k) > 1), [], name)
+                for k in here:
                     seen.setdefault(k, set()).add(name)
-        own = {"general.preset", "general.setup_done", "general.uses", "overlay.opacity", "translator.kind", "translator.sources",
-               "translator.llm_model", "translator.online_fallback", "ocr.reading", "ocr.gpu"}  # own controls
-        own |= {"translator.stream", "translator.llm_backend", "translator.device"}   # only while a language model translates
+        own = {"general.preset", "general.setup_done", "general.uses"}
         # config file only (2026-12-17): a model split between card and processor was slower than either end;
         # Runs on (translator.device) is the choice in the window
         own |= {"translator.gpu_layers"}
@@ -380,16 +393,15 @@ class WheelGuard(unittest.TestCase):
         # one wheel notch over 'Model layers on the GPU' saved 98 (part of the model off the graphics card)
         import config as cfgmod
         import gui
-        from PySide6.QtWidgets import QComboBox, QScrollArea, QSpinBox
+        from PySide6.QtWidgets import QComboBox, QSpinBox
         app = QApplication.instance() or QApplication(["test"])
         win = gui.MainWindow()
         win.resize(1000, 700)
         win.show()
+        self.addCleanup(win.set_advanced, False)
+        win.set_advanced(True)                    # (the numbers are among them)
         win.show_page("translation")
         page = win.pages.currentWidget()
-        from adaptive import Expander
-        for e in page.findChildren(Expander):
-            e.btn.setChecked(True)
         app.processEvents()
         spin = next(s for s in page.findChildren(QSpinBox) if s.isVisible())
         combo = next(c for c in page.findChildren(QComboBox) if c.isVisible())
@@ -397,6 +409,6 @@ class WheelGuard(unittest.TestCase):
         self.wheel(spin)
         self.wheel(combo)
         self.assertEqual((spin.value(), combo.currentIndex(), cfgmod.get("translator.gpu_layers")), before)
-        self.assertGreater(page.findChild(QScrollArea).verticalScrollBar().value(), 0)
+        self.assertGreater(page.verticalScrollBar().value(), 0)
         app.processEvents()
         win.close()

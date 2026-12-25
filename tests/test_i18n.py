@@ -211,7 +211,8 @@ class LaterTexts(unittest.TestCase):
         for text in ("%s: download incomplete (%d of %d bytes); try again to resume", "checking %s", "already installed",
                      "this does not look like a Unity game (no <Game>_Data folder)", "rate limited (HTTP %d)",
                      "%s does not match its known checksum (got %s): refused", "Could not save %s: %s",
-                     "poor (lenslate sends menus to quickmt)", "Load offline pack", "Runner", "Reading mode",
+                     "poor (lenslate sends menus to quickmt)", "Load offline pack", "Model runs on",
+                     "Finding and reading the text", "Time for a whole screen", "The most natural wording",
                      "needs Ctrl, Alt or Super (a key alone would fire while you type)"):
             self.assertIn(text, known)
 

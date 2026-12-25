@@ -45,7 +45,8 @@ class Panel(unittest.TestCase):
         return p
 
     def rows(self, p):
-        return [(r.orig.text(), r.tr.text()) for r in p.line_rows()]
+        """The newest line on its card, then the rows."""
+        return [(p.card.big.orig.text(), p.card.big.label.text())] + [(r.orig.text(), r.tr.text()) for r in p.line_rows()]
 
     def correct(self, p, row, text):
         """Correct… on a line (docs/SPEC.md chunk 3: a small dialog instead of typing into a table)."""
@@ -179,7 +180,7 @@ class Review(unittest.TestCase):
         real = o.send
         p.send = lambda cmd, t=0: '[{"orig": "遅' if cmd == "lines" else real(cmd, t)
         p.refresh()
-        self.assertEqual(len(p.line_rows()), 2)
+        self.assertEqual([p.card.line["orig"]] + [r.orig.text() for r in p.line_rows()], ["遅いよ", "はい"])
         self.assertTrue(p.no_lines.isHidden())
 
     def test_messages_of_the_closed_settings_window_reach_the_panel(self):

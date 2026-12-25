@@ -1,11 +1,11 @@
-"""The settings window at any width: names in the sidebar, icons only, or a ☰ menu over one column; nothing on any
-page scrolls sideways, is cut off or sticks out (adaptive.problems), with every folded group open."""
+"""The settings window at any width: the tabs always in sight, two columns when there is room; nothing on any page
+scrolls sideways, is cut off or sticks out (adaptive.problems), with the advanced settings and every fold open."""
 import unittest
 
 from tests import SCRATCH  # noqa: F401 - sets the private config and cache folders
 
 try:
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication, QWidget
 except ImportError:
     QApplication = None
 
@@ -17,10 +17,12 @@ class Widths(unittest.TestCase):
         import gui
         cls.app = QApplication.instance() or QApplication(["test"])
         cls.win = gui.MainWindow()
+        cls.win.set_advanced(True)
         cls.win.show()
 
     @classmethod
     def tearDownClass(cls):
+        cls.win.set_advanced(False)
         cls.win.close()
 
     def settle(self):
@@ -40,24 +42,41 @@ class Widths(unittest.TestCase):
             found += ["%s: %s" % (name, p) for p in problems(page)]
         return found
 
-    def test_wide_window_has_the_sidebar_with_names(self):
+    def tabs_in_sight(self):
+        """Every tab with its name, inside the window."""
+        for b in self.win.tab_buttons:
+            self.assertTrue(b.isVisible() and b.text())
+            self.assertTrue(b.parentWidget().rect().contains(b.geometry()), (self.win.width(), b.text()))
+
+    def step(self):
+        from settingspages import Step
+        self.win.show_page("translation")
+        self.settle()
+        return self.win.pages.currentWidget().findChildren(Step)[0]
+
+    def test_wide_window_compares_the_choices_with_bars(self):
         self.assertEqual(self.layout_at(1200), [])
-        self.assertEqual(self.win.nav_mode, "wide")
-        self.assertTrue(self.win.nav_side.isVisible())
-        self.assertFalse(self.win.topbar.isVisible())
+        self.tabs_in_sight()
+        step = self.step()
+        self.assertTrue(step.bars.isVisible())
+        self.assertFalse(step.choices.figures)
 
-    def test_medium_window_keeps_the_page_names_in_a_narrower_sidebar(self):
-        self.assertEqual(self.layout_at(800), [])
-        self.assertEqual(self.win.nav_mode, "medium")
-        self.assertEqual(self.win.nav.width(), 170)
-        self.assertTrue(all(self.win.nav.item(r).text() for r in range(self.win.nav.count())))
+    def test_medium_window_has_the_figures_in_the_buttons(self):
+        for width in (800, 620):
+            self.assertEqual(self.layout_at(width), [], width)
+            self.tabs_in_sight()
+        self.assertFalse(self.step().bars.isVisible())
+        self.assertTrue(self.step().choices.figures)
 
-    def test_narrow_window_is_one_column_with_a_menu(self):
+    def test_narrow_window_is_one_column_and_keeps_the_tabs(self):
+        from parts import Rows
         for width in (520, 340):                            # 340: the window's smallest width
             self.assertEqual(self.layout_at(width), [], width)
-        self.assertEqual(self.win.nav_mode, "narrow")
-        self.assertFalse(self.win.nav_side.isVisible())
-        self.assertTrue(self.win.topbar.isVisible())
+            self.tabs_in_sight()
+        step = self.step()
+        self.assertFalse(step.bars.isVisible() or step.choices.figures)
+        for rows in self.win.pages.currentWidget().findChildren(Rows):
+            self.assertEqual(len({w.x() for w in rows.children() if isinstance(w, QWidget) and w.isVisible()}), 1)
 
 
 @unittest.skipIf(QApplication is None, "PySide6 is not installed")
@@ -72,6 +91,8 @@ class LongWords(unittest.TestCase):
         i18n.set_language("ru")
         try:
             win = gui.MainWindow()
+            self.addCleanup(win.set_advanced, False)
+            win.set_advanced(True)
             win.show()
             win.resize(340, 760)
             found = []

@@ -85,7 +85,7 @@ class ClipboardTests(unittest.TestCase):
 class DaemonCommandTests(unittest.TestCase):
     def handle(self, cmd, cards):
         import lenslate as ls
-        d = types.SimpleNamespace(raw_cards=cards)
+        d = types.SimpleNamespace(hidden=False, raw_cards=cards)
         orig = cardtext.to_clipboard
         cardtext.to_clipboard = lambda text, **kw: "test-tool"
         try:
@@ -123,7 +123,7 @@ class OneLine(unittest.TestCase):
     def daemon(self, cards):
         import lenslate as ls
         shown = []
-        d = types.SimpleNamespace(raw_cards=cards, line_flags={}, last_shot=None,
+        d = types.SimpleNamespace(hidden=False, raw_cards=cards, line_flags={}, last_shot=None,
                                   held_report=None,
                                   cache=types.SimpleNamespace(label=lambda: "test", corrected=lambda t: False))
         d.show_cards = lambda c, partial=False: shown.append(c)

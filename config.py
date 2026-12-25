@@ -106,7 +106,7 @@ SECTIONS = {
     "hook": "Game plugins (also called hooks): games that hand their text to lenslate directly (no screen "
             "reading).",
     "paths": "Where lenslate keeps its files.",
-    "appearance": "How lenslate's own windows look (Settings > Appearance).",
+    "appearance": "How lenslate's own windows look (Settings > Window).",
     "debug": "Troubleshooting.",
 }
 
@@ -191,8 +191,8 @@ SCHEMA = [
     S("translator.context", True, "LENSLATE_USE_CONTEXT", "Use earlier lines as context",
       "Language model only: a new line of dialogue is translated together with the lines before it, so the model "
       "knows who is speaking and what 'it' refers to. A little slower per line. Lines translated before keep their "
-      "translation, and menus and labels never get context. How many lines: Settings > Quality > "
-      "Advanced: language model and translator."),
+      "translation, and menus and labels never get context. How many lines: Settings > "
+      "Translation, under Advanced."),
     S("translator.context_lines", 5, "LENSLATE_CONTEXT", "Lines of context",
       "How many earlier dialogue lines go along with a new one while 'Use earlier lines as context' is on. More "
       "lines can help in long conversations and cost a little more time per line.", lo=0, hi=8),

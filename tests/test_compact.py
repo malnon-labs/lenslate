@@ -240,11 +240,14 @@ class Compact(unittest.TestCase):
                 p.resize(*size)
                 self.settle()
                 self.assertEqual((p.width(), p.height()), size, lang)             # nothing forces it bigger
+                low = size == (300, 60)                # the smallest strip: its buttons and nothing else
+                self.assertEqual(p.compact_state.isVisible(), not low, (lang, size))
                 parts = [w for w in (p.compact_state, p.compact_now, p.compact_auto, p.compact_boxes, p.compact_back)
                          if w.isVisible()]
                 self.assertIn(p.compact_now, parts)
                 self.assertIn(p.compact_back, parts)
-                self.assertEqual(p.compact_auto in parts, size != (300, 60), (lang, size))
+                self.assertIn(p.compact_auto, parts, (lang, size))
+                self.assertIn(p.compact_boxes, parts, (lang, size))
                 for w in parts:
                     self.assertGreaterEqual(w.width(), w.minimumSizeHint().width(), (lang, size, w))
                     self.assertGreaterEqual(w.height(), w.minimumSizeHint().height(), (lang, size, w))
@@ -252,7 +255,27 @@ class Compact(unittest.TestCase):
                 for i, a in enumerate(parts):
                     for b in parts[i + 1:]:
                         self.assertFalse(a.geometry().intersects(b.geometry()), (lang, size, a, b))
-                self.assertGreater(p.compact_state.width(), 150, (lang, size))
+                if not low:
+                    self.assertGreater(p.compact_state.width(), 150, (lang, size))
+
+    def test_a_problem_shows_in_the_smallest_strip_until_its_time_is_up(self):
+        """Buttons only: but an error must not go unseen."""
+        _o, p = self.strip([("もう帰らないと。", "We should go back now.")], size=(300, 60))
+        p.say("Copied to the clipboard.")
+        self.assertFalse(p.compact_state.isVisible())
+        p.say("No voice found.", kind="error")
+        self.assertTrue(p.compact_state.isVisible())
+        self.assertIn("No voice found.", p.compact_state.text())
+        p._message_done()
+        self.settle()
+        self.assertFalse(p.compact_state.isVisible())
+        self.assertTrue(p.compact_auto.isVisible() and p.compact_boxes.isVisible())
+
+    def test_boxes_off_but_read_here_the_strip_keeps_the_line(self):
+        o, p = self.strip([("もう帰らないと。", "We should go back now.")])
+        o.status = dict(RUNNING, hidden=True, reading=True)
+        p.refresh()
+        self.assertEqual(p.compact_state.text(), "We should go back now.")
 
     def newest(self, *looks):
         """The line the strip would show after these looks at the originals on screen."""

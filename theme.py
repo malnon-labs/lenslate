@@ -19,7 +19,8 @@ TOKENS = {
         success_text="#1d7a3a", success_tint="#dff3e5",
         warning_text="#9c4f00", warning_tint="#fdf0dc",
         danger="#b8322a", danger_text="#b8322a", danger_text_on_tint="#8f2a22", danger_tint="#fbe7e5",
-        badge_cpu="#5b6168", badge_gpu="#1b6dac", badge_allgpu="#7b3fa0"),
+        badge_cpu="#5b6168", badge_gpu="#1b6dac", badge_allgpu="#7b3fa0",
+        advanced="#8a5cc7", advanced_tint="#f3eefb", advanced_text="#5b2e99"),
     "dark": dict(
         surface_card="#2a2e32", surface_sunken="#1a1d20", text_muted="#a9b1b9", text_disabled="#6e757c",
         border_subtle="#454a50", border_strong="#7d848c",
@@ -30,7 +31,8 @@ TOKENS = {
         success_text="#5fcf80", success_tint="#1f3327",
         warning_text="#f5a742", warning_tint="#3a2f1c",
         danger="#b8322a", danger_text="#f2777a", danger_text_on_tint="#f2777a", danger_tint="#3a2224",
-        badge_cpu="#5b6168", badge_gpu="#1b6dac", badge_allgpu="#7b3fa0"),
+        badge_cpu="#5b6168", badge_gpu="#1b6dac", badge_allgpu="#7b3fa0",
+        advanced="#a98be0", advanced_tint="#2c2740", advanced_text="#d3c1f5"),
 }
 
 QSS = Template("""
@@ -58,6 +60,10 @@ QGroupBox { background: $surface_card; border: 1px solid $border_subtle; border-
             margin-top: 14px; padding: 12px 8px 8px 8px; }
 QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 10px; padding: 0 4px; }
 QPlainTextEdit[role="log"] { background: $surface_sunken; border: 1px solid $border_subtle; border-radius: $r_btn; }
+
+/* ---------- advanced settings: one colour, no words (violet: amber means a warning) ---------- */
+QFrame[role="advanced"] { background: $advanced_tint; border: 1px dashed $advanced; border-radius: $r_btn; }
+QFrame[role="advanced"] > QLabel { background: transparent; }
 
 /* ---------- text ---------- */
 QLabel[role="title"]   { font-size: ${fs_title}pt; font-weight: 600; }
@@ -117,8 +123,18 @@ QPushButton[role="quiet"]         { background: transparent; border-color: trans
 QPushButton[role="quiet"]:hover   { background: $hover_tint; border-color: transparent; }
 QPushButton[role="quiet"]:pressed { background: $pressed_tint; }
 
+QPushButton[role="advanced"]         { background: transparent; border: 1px dashed $advanced; color: $advanced_text; }
+QPushButton[role="advanced"]:hover   { background: $advanced_tint; border-color: $advanced; }
+QPushButton[role="advanced"]:checked { background: $advanced_tint; border: 1px solid $advanced; font-weight: 600; }
+
+/* ---------- the settings' tabs ---------- */
+QPushButton[role="tab"] { border: none; border-bottom: 3px solid transparent; border-radius: 0; min-height: 26px;
+                          padding: 2px 6px 0 6px; background: transparent; color: $text; }
+QPushButton[role="tab"]:hover   { background: $hover_tint; }
+QPushButton[role="tab"]:checked { color: $accent; border-bottom: 3px solid $accent; font-weight: 600; }
+
 /* segmented choosers: pos = first | mid | last | only */
-QPushButton[role="segment"]               { border-radius: 0; padding: $btn_pad; }
+QPushButton[role="segment"]               { border-radius: 0; padding: $seg_pad; }
 QPushButton[role="segment"][pos="first"]  { border-top-left-radius: $r_btn; border-bottom-left-radius: $r_btn; }
 QPushButton[role="segment"][pos="last"]   { border-top-right-radius: $r_btn; border-bottom-right-radius: $r_btn;
                                             border-left: 0; }
@@ -130,6 +146,8 @@ QPushButton[role="segment"]:checked:hover { background: $primary_hover; border-c
 
 /* focus: after hover so it wins; filled buttons get a ring in the text colour (contrasts with the fill) */
 QPushButton[role]:focus                    { border: 2px solid $accent; padding: $btn_pad_f; }
+QPushButton[role="tab"]:focus              { border: 2px solid $accent; border-radius: $r_small; padding: 1px 4px; }
+QPushButton[role="segment"]:focus          { padding: $seg_pad_f; }
 QPushButton[role="primary"]:focus,
 QPushButton[role="download"]:focus,
 QPushButton[role="segment"]:checked:focus  { border: 2px solid $on_primary; }
@@ -204,8 +222,15 @@ def tokens():
     t["r_btn"], t["r_card"], t["r_small"] = CORNERS[_choice("appearance.corners", CORNERS, "slight")]
     h, pad = DENSITY[_choice("appearance.density", DENSITY, "normal")]
     v, hz = (int(x[:-2]) for x in pad.split())
-    t.update(btn_h=h, btn_pad=pad, btn_pad_f="%dpx %dpx" % (max(0, v - 1), hz - 1))
+    t.update(btn_h=h, btn_pad=pad, btn_pad_f="%dpx %dpx" % (max(0, v - 1), hz - 1),
+             seg_pad="%dpx %dpx" % (v, hz - 4), seg_pad_f="%dpx %dpx" % (max(0, v - 1), hz - 5))
     return t
+
+
+def segment_padding():
+    """What a joined button needs beside its words (its padding and borders)."""
+    pad = DENSITY[_choice("appearance.density", DENSITY, "normal")][1]
+    return 2 * (int(pad.split()[1][:-2]) - 4) + 4
 
 
 def color(name):

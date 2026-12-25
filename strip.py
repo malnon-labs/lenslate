@@ -3,46 +3,10 @@ All of it is drawn in the colours of theme.tokens(), so light, dark and accent f
 import difflib
 
 import theme
+from parts import icon  # noqa: F401 - (the icons on the strip's buttons)
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt
-from PySide6.QtGui import (QColor, QFont, QFontMetrics, QIcon, QPainter, QPainterPath, QPen, QPixmap, QTextLayout,
-                           QTextOption)
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, QTextLayout, QTextOption
 from PySide6.QtWidgets import QApplication, QCheckBox, QLabel
-
-
-# ------------------------------------------------------------------------------------------------------- icons
-def _lines(*strokes):
-    path = QPainterPath()
-    for first, *rest in strokes:
-        path.moveTo(*first)
-        for at in rest:
-            path.lineTo(*at)
-    return path
-
-
-def _shape(name):
-    """An icon as lines on a 24 px grid."""
-    if name == "area":                                  # the four corners of a frame
-        return _lines([(4, 9), (4, 4), (9, 4)], [(15, 4), (20, 4), (20, 9)], [(20, 15), (20, 20), (15, 20)],
-                      [(9, 20), (4, 20), (4, 15)])
-    if name == "open":                                  # two arrows, outwards
-        return _lines([(14, 4), (20, 4), (20, 10)], [(10, 20), (4, 20), (4, 14)], [(20, 4), (13, 11)], [(4, 20), (11, 13)])
-    path = _lines([(20, 5), (20, 11), (14, 11)])        # "now": round again
-    path.arcMoveTo(QRectF(4, 4, 16, 16), 7)
-    path.arcTo(QRectF(4, 4, 16, 16), 7, 308)
-    return path
-
-
-def icon(name, colour):
-    """The icon in one colour, sharp on every screen."""
-    pm = QPixmap(96, 96)
-    pm.fill(Qt.transparent)
-    p = QPainter(pm)
-    p.setRenderHint(QPainter.Antialiasing)
-    p.scale(4, 4)
-    p.setPen(QPen(QColor(colour), 2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
-    p.drawPath(_shape(name))
-    p.end()
-    return QIcon(pm)
 
 
 # ------------------------------------------------------------------------------------------------------ switch

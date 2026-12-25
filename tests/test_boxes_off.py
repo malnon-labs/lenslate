@@ -28,7 +28,7 @@ class BoxesOff(unittest.TestCase):
     def setUp(self):
         d = self.d = types.SimpleNamespace(
             region=QRect(0, 0, 100, 50), hidden=False, boxes_off=False, auto=Timer(), auto_was=False, _lines_asked=-100.0,
-            READING=5.0, gen=0, pending=None, raw_cards=[], _parked=False, screen=None, selecting=False, worker=None,
+            READING=5.0, gen=0, pending=None, raw_cards=[], _parked=False, screen=None, selecting=False, picks=0, worker=None,
             overlay=mock.Mock(), bar_sync=lambda: None, cancel_worker=mock.Mock(), badge=lambda *a: None, ran=[],
             cache=mock.Mock())
         for name in ("read_in_window", "hide_overlay", "show_overlay", "handle"):

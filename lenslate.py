@@ -796,6 +796,22 @@ def window_program(uuid):
     return _PROGRAM_OF[uuid]
 
 
+_TITLE_OF = {}
+
+
+def window_title(uuid):
+    """The title a window had when it was first asked for ("" when the desktop does not say), cached per window."""
+    if PORTAL or not uuid:
+        return ""
+    if uuid not in _TITLE_OF:
+        try:
+            _TITLE_OF[uuid] = (xb.title(int(uuid)) or "") if X11 else subprocess.run(
+                ["kdotool", "getwindowname", uuid], capture_output=True, text=True, timeout=2).stdout.strip()
+        except (OSError, ValueError, subprocess.SubprocessError):
+            _TITLE_OF[uuid] = ""
+    return _TITLE_OF[uuid]
+
+
 def window_target(uuid):
     """Current geometry of a known window, or None if it is gone."""
     if PORTAL:
@@ -2908,6 +2924,7 @@ class Daemon(QObject):
         self._traced_settings = settings_snapshot() if LOG is not None and LOG.on else None
         self.selwins = []          # area pickers, one per monitor (made when first needed: _picker)
         self._pick_screens = {}    # picker index -> the monitor it shows
+        self.picks = 0             # how often something was chosen in the picker (the Games page waits for the next one)
         self._pick_list = []       # the windows a click can take (pick_windows), while the picker is open
         self._frame_paths = []
         self._waiting_share = False
@@ -3135,6 +3152,8 @@ class Daemon(QObject):
                                "reading": not self.hidden or self.read_in_window(), "home": HERE,
                                "game": self.cache.names.game if self.target is not None else None,
                                "program": window_program(self.target.uuid) if self.target is not None else "",
+                               "title": window_title(self.target.uuid) if self.target is not None else "",
+                               "picking": self.selecting, "picks": self.picks,
                                "region": None if self.region.isEmpty() else list(self.region.getRect()),
                                "screen": self.screen.name() if self.screen else None,
                                "translator": self.cache.label(), "busy": self.worker is not None,
@@ -3501,6 +3520,7 @@ class Daemon(QObject):
 
     def on_chosen_xywh(self, x, y, w, h, k=0):
         self.selecting = False
+        self.picks += 1
         self.hide_pickers()
         self.drop_frame()
         self.screen = self._pick_screens.get(k) or QGuiApplication.primaryScreen()
