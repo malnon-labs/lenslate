@@ -47,7 +47,7 @@ class OneWindow(unittest.TestCase):
     def test_the_pages_in_order(self):
         p = self.panel()
         self.assertEqual([b.text() for b in p.side_buttons], PAGES)
-        self.assertEqual([b.text() for b in p.tab_buttons], ["Play", "Games", "Saved", "Settings", "More"])
+        self.assertEqual([b.text() for b in p.tab_buttons], ["Play", "Games", "Saved", "Settings"])
         self.assertEqual(p.current_page(), "Play")
 
     def test_wide_has_a_sidebar_with_settings_at_the_bottom(self):
@@ -58,19 +58,21 @@ class OneWindow(unittest.TestCase):
         tops = [b.mapTo(p, b.rect().topLeft()).y() for b in p.side_buttons]
         self.assertGreater(tops[-1] - tops[-2], 3 * (tops[1] - tops[0]), "Settings sits at the bottom")
 
-    def test_narrow_has_tabs_with_words_and_the_rest_under_more(self):
+    def test_narrow_has_tabs_with_words_and_the_rest_in_a_menu(self):
         p = self.panel(440)
         self.assertFalse(p.sidebar.isVisible())
         self.assertTrue(p.tabs.isVisible())
         self.assertFalse(p.menuBar().isVisible())
-        p.tab_buttons[-1].click()
-        self.assertEqual(p.current_page(), "More")
-        self.assertEqual([b.menu() for b in p.menu_buttons], list(p.menus))
-        self.assertTrue(all(b.isVisible() for b in p.menu_buttons))
-        for page in ("Pictures", "Downloads"):               # two pages without a tab: their name is above them
+        self.assertTrue(p.menu_btn.isVisible())
+        acts = p.menu_btn.menu().actions()
+        words = [a.text() for a in acts if not a.isSeparator()]
+        for has in ("Translate pictures…", "Downloads", "Copy", "Read aloud", "Theme", "Report a problem…", "&Help", "Quit"):
+            self.assertIn(has, words)
+        self.assertLessEqual(len(words), 15)                 # (KDE's guide: more than that is a menu bar)
+        for page, tab in (("Pictures", 0), ("Downloads", 3)):          # two pages without a tab: their name is above them
             p.show_page(page)
             self.assertEqual((p.page_title.isVisible(), p.page_title.text()), (True, page))
-            self.assertTrue(p.tab_buttons[-1].isChecked())
+            self.assertTrue(p.tab_buttons[tab].isChecked())
         p.show_page("Saved")
         self.assertFalse(p.page_title.isVisible())           # (its tab says it)
         name = p.settings().tools["saved"].heading       # the page's own title: not a second time under the tabs
@@ -79,19 +81,12 @@ class OneWindow(unittest.TestCase):
         self.assertTrue(p.sidebar.isVisible() and not p.tabs.isVisible() and p.menuBar().isVisible())
         self.assertTrue(p.settings().tools["saved"].heading.isVisible())
 
-    def test_a_wider_window_leaves_more(self):
-        """The More page is for the tabs: with a sidebar everything on it is in the sidebar or the menu bar."""
-        p = self.panel(440)
-        p.show_page("More")
-        self.size(p, 900)
-        self.assertEqual(p.current_page(), "Play")
-
     def test_the_buttons_stay_at_the_bottom_of_every_page(self):
         import json
         p = self.panel(440)
         p.send = lambda cmd, t=0: json.dumps({"region": [0, 0, 9, 9], "auto": True}) if cmd == "status" else "[]"
         p.refresh()
-        for page in ("Play", "Saved", "Settings", "More"):
+        for page in ("Play", "Saved", "Settings", "Pictures"):
             p.show_page(page)
             for _ in range(3):
                 self.app.processEvents()

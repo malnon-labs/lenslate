@@ -3575,7 +3575,8 @@ class Daemon(QObject):
         recent areas get the game in any case."""
         import lastarea
         if game and win is not None and not self.region.isEmpty() and self.screen is not None:
-            lastarea.set_recent_game(self.screen.name(), self.region.getRect(), game)
+            lastarea.set_recent_game(self.screen.name(), self.region.getRect(), game, title=window_title(win.uuid)
+                                     if window_program(win.uuid).lower().endswith(".exe") else "")
         if not cfgmod.get("overlay.remember_area") or self.region.isEmpty() or self.screen is None:
             return
         e = {"screen": self.screen.name(), "screen_rect": list(self.screen.geometry().getRect()),

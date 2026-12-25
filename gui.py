@@ -507,6 +507,36 @@ def _limit(widget):
     return widget
 
 
+class Across(QWidget):
+    """Two things beside each other, or under each other when their words do not fit on one line."""
+
+    def __init__(self, a, b):
+        super().__init__()
+        self.a, self.b = a, b
+        self.lay = QBoxLayout(QBoxLayout.TopToBottom, self)
+        self.lay.setContentsMargins(0, 0, 0, 0)
+        self.lay.setSpacing(8)
+        self.lay.addWidget(a, 1)
+        self.lay.addWidget(b)
+
+    @staticmethod
+    def one_line(w):
+        """What a widget takes when its buttons do not wrap."""
+        items = [w.layout().itemAt(i) for i in range(w.layout().count())] if w.layout() is not None else []
+        return sum(i.sizeHint().width() + 8 for i in items if not i.isEmpty()) or w.minimumWidth()
+
+    def minimumSizeHint(self):
+        return QSize(100, super().minimumSizeHint().height())       # (it may always get narrower: then it stacks)
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        beside = self.width() >= self.one_line(self.a) + self.one_line(self.b) + 8
+        way = QBoxLayout.LeftToRight if beside else QBoxLayout.TopToBottom
+        if way != self.lay.direction():
+            self.b.setMinimumWidth(self.one_line(self.b) if beside else 0)
+            self.lay.setDirection(way)
+
+
 def form(rows):
     f = QFormLayout()
     f.setObjectName("form")         # Window.fit_forms: labels above their fields in a narrow window
@@ -647,7 +677,8 @@ def framed(title, about, body):
     head.setSpacing(4)
     w.heading = set_role(QLabel(title), "title")
     head.addWidget(w.heading)
-    head.addWidget(note(about, CONTENT_W))
+    w.about = note(about, CONTENT_W)
+    head.addWidget(w.about)
     lay.addLayout(head)
     lay.addWidget(body, 1)
     return theme.guard_wheel(w)
@@ -1018,7 +1049,10 @@ class ToolWindow(QWidget):
             fit_forms(self.body, narrow)
         if self.embedded:          # (a narrow main window has the page's name under its tabs already)
             import companion
-            theme.shown(self.heading, self.window().width() >= companion.NARROW)
+            wide = self.window().width() >= companion.NARROW
+            theme.shown(self.heading, wide)
+            if self.key == "saved":        # (the list says what it is; the room is for the list)
+                theme.shown(self.body.about, wide)
 
     # as the main window's sidebar calls them
     PAGE_NAMES = {"gametools": N_("Games"), "pictures": N_("Pictures")}
@@ -2613,7 +2647,7 @@ class Window(SettingsPages, GamesPage, QWidget):
         head.sectionResized.connect(lambda *_a: fit.start())       # (the text wraps at another width: other heights)
         self.fix_table.verticalHeader().hide()
         self.fix_table.setSelectionBehavior(QTableWidget.SelectRows)
-        self.fix_table.setMinimumHeight(280)
+        self.fix_table.setMinimumHeight(140)
         self.fix_table.setWordWrap(True)
         explain(self.fix_table, "Double-click a translation to correct it, then Save. Only the translation can be "
                 "edited: the original is what the game showed.", f)
@@ -2632,19 +2666,43 @@ class Window(SettingsPages, GamesPage, QWidget):
         self.fix_table.itemChanged.connect(self._fix_edited)
         self.fix_count = hint("")
         row = FlowLayout(hspacing=8, vspacing=8)
-        row.addWidget(set_role(self.fix_save, "primary"))
         row.addWidget(set_role(b_one, "secondary"))
         row.addWidget(set_role(b_del, "danger"))
+        row.addWidget(set_role(self.fix_save, "primary"))       # (last: it comes and goes)
         self.fix_empty = set_role(QLabel(_("No saved translations yet: they appear here after lenslate has "
                                            "translated something.")), "muted")
         self.fix_empty.setWordWrap(True)
         self.reload_fix_files()
-        area = page(form([(N_("Translator"), self.fix_file), (N_("Find"), self.fix_search), (N_("Show"), show)]),
-                    self.fix_empty, self.fix_count, self.fix_table, self._wrap(row), wide=True)
+        # the list first: one line to find with, the list, and under it what can be done with a line
+        self.fix_file.setAccessibleName(_("Translator"))
+        self.fix_search.setAccessibleName(_("Find"))
+        self.fix_search.setMinimumWidth(180)
+        find = Across(self.fix_search, show)
+        whose = QHBoxLayout()
+        whose.addWidget(set_role(QLabel(_("Translator")), "muted"))
+        whose.addWidget(self.fix_file, 1)
+        translator = QWidget()
+        translator.setLayout(whose)
+        whose.setContentsMargins(0, 0, 0, 0)
+        acts = QWidget()
+        acts.setLayout(row)
+        row.setContentsMargins(0, 0, 0, 0)
+        under = Across(acts, translator)
+        area = page(find, self.fix_empty, self.fix_count, self.fix_table, under, wide=True)
+        self.fix_table.itemSelectionChanged.connect(lambda: self._fix_buttons())
+        self.fix_one = (b_one, b_del)
+        self._fix_buttons()
         lay = area.widget().layout()          # the list takes the height there is, not the empty space under it
         lay.takeAt(lay.count() - 1)
         lay.setStretchFactor(self.fix_table, 1)
         return area
+
+    def _fix_buttons(self):
+        """The buttons work on the selected lines; Save is there while something is not saved."""
+        some = bool(self.fix_table.selectedIndexes())
+        for b in getattr(self, "fix_one", ()):
+            b.setEnabled(some)
+        theme.shown(self.fix_save, self.fix_save.isEnabled())
 
     def _filter_fixes(self, what):
         self.fix_filter = what
@@ -2721,6 +2779,7 @@ class Window(SettingsPages, GamesPage, QWidget):
         self.fix_count.setText(_("Lines: %d") % len(rows) if len(rows) <= self.FIX_ROWS else
                                _("The newest %d of %d lines. Search to find the others.") % (self.FIX_ROWS, len(rows)))
         self.fix_save.setEnabled(bool(pending))
+        self._fix_buttons()
 
     FIX_ROWS = 500       # (a table of 50,000 rows takes seconds to fill)
 
@@ -2751,6 +2810,7 @@ class Window(SettingsPages, GamesPage, QWidget):
         self._mark_fix(item.row())
         self.fix_table.blockSignals(False)
         self.fix_save.setEnabled(bool(pending))
+        self._fix_buttons()
 
     def _fix_keys(self):
         """The keys of the selected rows."""

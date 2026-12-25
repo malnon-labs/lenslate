@@ -26,6 +26,7 @@ QPushButton#page:focus { border: 2px solid %(accent)s; padding: 6px 8px; }
 QWidget#tabs { background: %(surface_card)s; border-bottom: 1px solid %(border_subtle)s; }
 QToolButton#tab { border: none; border-bottom: 3px solid transparent; border-radius: 0; padding: 5px 0 3px 0;
                   background: transparent; color: %(text_muted)s; }
+QToolButton#tab::menu-indicator { image: none; }
 QToolButton#tab:hover { background: %(hover_tint)s; }
 QToolButton#tab:checked { color: %(accent)s; border-bottom-color: %(accent)s; font-weight: 600; }
 QToolButton#tab:focus { background: %(hover_tint)s; border: 2px solid %(accent)s; padding: 3px 0 2px 0; }
@@ -303,6 +304,7 @@ class Everyday(QWidget):
         for r in rows:
             r.NAME = 96                      # (narrower than on the Settings page: beside each other at 340 px)
         self.rows = Rows(rows)
+        self.rows.TWO = 280                  # (short names and short controls: two columns sooner than on Settings)
         v.addWidget(self.rows)
         self.total = set_role(QLabel(), "muted")
         self.total.setWordWrap(True)
@@ -332,7 +334,7 @@ class Everyday(QWidget):
     def need(self, width):
         """The height it takes at this width, also while it is not shown."""
         self.rows.place(width)
-        two = width >= 2 * Rows.TWO + 24
+        two = width >= 2 * self.rows.TWO + 24
         col = (width - 24) // 2 if two else width
         for r in self.rows.rows:
             r.fit(col)
@@ -471,41 +473,26 @@ class Snack(QFrame):
 
 
 # ------------------------------------------------------------------------------------------------------ More page
-class Door(QPushButton):
-    """A page or a job on the More page: its name, and a line saying what it is for."""
+class Recent(QPushButton):
+    """An area used before: its game on the left, its size and monitor on the right."""
 
-    def __init__(self, name, title, about, fn):
+    def __init__(self, name, size, fn):
         super().__init__()
         set_role(self, "secondary")
-        self.setAccessibleName(title)
-        self.setAccessibleDescription(about)
+        self.setAccessibleName("%s, %s" % (name, size))
         row = QHBoxLayout(self)
-        row.setContentsMargins(12, 9, 12, 9)
+        row.setContentsMargins(12, 7, 12, 7)
         row.setSpacing(12)
-        pic = with_icon(QLabel(), name)
-        words = QVBoxLayout()
-        words.setSpacing(0)
-        t, a = QLabel(title), set_role(QLabel(about), "hint")
-        f = t.font()
-        f.setWeight(f.Weight.DemiBold)
-        t.setFont(f)
-        for w in (pic, t, a):
+        a, b = QLabel(name), set_role(QLabel(size), "hint")
+        a.setTextFormat(Qt.PlainText)
+        a.setMinimumWidth(40)
+        a.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        for w in (a, b):
             w.setAttribute(Qt.WA_TransparentForMouseEvents)
-        for w in (t, a):
-            w.setWordWrap(True)
-            words.addWidget(w)
-        row.addWidget(pic, 0, Qt.AlignTop)
-        row.addLayout(words, 1)
+        row.addWidget(a, 1)
+        row.addWidget(b)
+        self.setMinimumHeight(row.sizeHint().height())
         self.clicked.connect(lambda _c=False: fn())
-        sp = QSizePolicy(QSizePolicy.Preferred, QSizePolicy.Minimum)      # (Fixed: no taller than on one line)
-        sp.setHeightForWidth(True)
-        self.setSizePolicy(sp)
-
-    def hasHeightForWidth(self):
-        return True
-
-    def heightForWidth(self, w):
-        return self.layout().totalHeightForWidth(w)
 
     def sizeHint(self):
         return self.layout().totalSizeHint()

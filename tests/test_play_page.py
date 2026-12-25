@@ -214,15 +214,10 @@ class Play(unittest.TestCase):
         p.download_btn.click()
         self.assertEqual(p.current_page(), "Downloads")
 
-    def test_report_a_problem_on_the_more_page_and_in_the_file_menu(self):
-        import playpage
-        o = FakeOverlay(RUNNING, LINES)
-        p = self.make(o)
-        p.report = lambda *a: o.sent.append("REPORT")
-        door = next(d for d in p.more_page.findChildren(playpage.Door) if d.accessibleName() == "Report a problem…")
-        door.click()
-        p.report_act.trigger()
-        self.assertEqual(o.sent.count("REPORT"), 2)
+    def test_report_a_problem_in_both_menus(self):
+        p = self.make(FakeOverlay(RUNNING, LINES))
+        self.assertIn(p.report_act, p.menu_btn.menu().actions())
+        self.assertIn(p.report_act, p.menus[0].actions())
 
     def test_new_lines_update_the_rows_in_place(self):
         """Auto changes the lines often: rows stay (an open ⋯ menu, the choice and the scroll position too)."""

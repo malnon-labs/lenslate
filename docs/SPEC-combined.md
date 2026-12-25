@@ -6,7 +6,7 @@ One window with three layouts and a strip, agreed with the owner on a clickable 
 
 | | Small (below 680 px) | Medium (from 680 px) | Wide (from 920 px) |
 |---|---|---|---|
-| Pages | tabs with words: Play, Games, Saved, Settings, More | sidebar and menu bar | sidebar and menu bar |
+| Pages | tabs with words: Play, Games, Saved, Settings; ☰ Menu beside them (Pictures, Downloads, small strip, help) | sidebar and menu bar | sidebar and menu bar |
 | Lines on Play | the newest, and up to 3 earlier where there is room | the newest and 3 earlier | the newest and 3 earlier |
 | Everyday settings | in the free space; behind Adjust when there is none | the same | always on the right of Play |
 | What each step costs | one total line | a short number in each button | bars that compare the options |
@@ -43,3 +43,19 @@ said about that either.
 
 Saved games in a list, each with its program, folder, names, what it mostly shows, and its tools. Add one by its window, its
 program or its folder. Taking one off the list deletes nothing and can be undone.
+
+## After the first look at the real thing (2026-12-26)
+
+The owner tried it with nothing running and did not like it: a page called More that said nothing, an almost empty start
+page, and an old Saved page. What changed, and what it rests on:
+
+- **Four tabs and ☰ Menu instead of More.** GNOME's guide wants three to five views in a tab row, a sidebar for more;
+  KDE's wants the rest in one menu of at most about 15 entries. More was a tab without a meaning of its own.
+  https://developer.gnome.org/hig/patterns/nav/view-switchers.html, https://develop.kde.org/hig/layout_and_nav/
+- **The start page has the next step ready.** Continue goes on with the last area, the ones before it are under it, and
+  the everyday settings are there before anything runs. KDE: show something actionable at the first launch, preselect what
+  was used last; Nielsen Norman: an empty page should say the state and give a direct way into the main task.
+  https://develop.kde.org/hig/simple_by_default/, https://www.nngroup.com/articles/empty-state-interface-design/
+- Recent areas have names people know: a Windows game goes by its window's title (kept only for those: a browser's
+  title says which page was open); the logout and lock screens are not offered.
+- **Saved: the list first.** One line to find with, the list, and under it what can be done with a line.

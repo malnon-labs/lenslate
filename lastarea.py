@@ -57,7 +57,11 @@ def _rect(r):
 
 # ------------------------------------------------------------------------------------------------- recent areas
 # The last RECENT_MAX areas picked (direction C of the 0.6 redesign): the window offers them to pick again. Kept
-# whatever remember_area says, as they are only rectangles: {"screen", "rect" (inside the screen), "game" or None}.
+# whatever remember_area says, as they are only rectangles: {"screen", "rect" (inside the screen), "game" or None}, and
+# for a Windows game its window's title: Wine calls many of them the same. (Other windows' titles are not kept: a
+# browser's say which page was open.)
+NOT_GAMES = ("ksmserver", "kscreenlocker", "lenslate")         # the logout screen, the lock screen, lenslate itself
+DESKTOP = ("plasmashell", "org-kde-plasmashell", "kwin", "gnome-shell", "cinnamon", "explorer")      # no name to show
 RECENT_MAX = 5
 
 
@@ -75,7 +79,8 @@ def recent(where=None):
     if not isinstance(got, list):
         return []
     return [e for e in got if isinstance(e, dict) and isinstance(e.get("screen"), str) and _rect(e.get("rect"))
-            and (e.get("game") is None or isinstance(e.get("game"), str))][:RECENT_MAX]
+            and (e.get("game") is None or isinstance(e.get("game"), str))
+            and not (e.get("game") or "").startswith(NOT_GAMES)][:RECENT_MAX]
 
 
 def add_recent(screen, rect, where=None):
@@ -87,12 +92,15 @@ def add_recent(screen, rect, where=None):
     save([entry] + [e for e in old if e is not entry][:RECENT_MAX - 1], where or recent_path())
 
 
-def set_recent_game(screen, rect, game, where=None):
+def set_recent_game(screen, rect, game, where=None, title=""):
     rect = [int(v) for v in rect]
     got = recent(where)
     for e in got:
-        if e["screen"] == screen and e["rect"] == rect and e.get("game") != game:
+        if e["screen"] == screen and e["rect"] == rect and (e.get("game"), e.get("title", "")) != (game, title):
             e["game"] = game
+            e.pop("title", None)
+            if title:
+                e["title"] = title
             save(got, where or recent_path())
             return
 
@@ -101,9 +109,23 @@ def forget_recent(where=None):
     forget(where or recent_path())
 
 
-def recent_label(e):
-    """'Risk of rain 2 · 1280×300 on DP-1' (the game's id made readable, when known)."""
+def recent_name(e):
+    """The game's name: its title, else its id made readable; "" when nobody said one."""
     from i18n import _
-    size = _("%d×%d on %s") % (e["rect"][2], e["rect"][3], e["screen"])
-    game = (e.get("game") or "").replace("-", " ").strip()
-    return "%s · %s" % (game[:1].upper() + game[1:], size) if game else size
+    if isinstance(e.get("title"), str) and e["title"]:
+        return e["title"]
+    game = e.get("game") or ""
+    if game in ("steam-proton", "unknown") or game in DESKTOP:
+        return _("Windows game") if game == "steam-proton" else ""
+    game = game.removeprefix("org-kde-").replace("-", " ").strip()
+    return game[:1].upper() + game[1:]
+
+
+def recent_size(e):
+    from i18n import _
+    return _("%d×%d on %s") % (e["rect"][2], e["rect"][3], e["screen"])
+
+
+def recent_label(e):
+    """'Risk of rain 2 · 1280×300 on DP-1'."""
+    return " · ".join(t for t in (recent_name(e), recent_size(e)) if t)
