@@ -526,6 +526,15 @@ def strip_stray_brackets(text):
     return t or text
 
 
+# 一 (one) and ー (a long vowel) are the same stroke, and the reader takes one for the other: マーサとー緒に made a
+# language model invent a third friend, "Oo" (2026-12-26). Only where a long vowel cannot be.
+_ICHI = re.compile(r"(?<![\u30a1-\u30ff])ー(?=[緒瞬旦切斉応度番])|(?<=[第唯統万均同単])ー")
+
+
+def fix_ichi(text):
+    return _ICHI.sub("一", text)
+
+
 def _text_width(t):
     return sum(2 if ord(c) > 0x2E7F else 1 for c in t) or 1
 
@@ -552,6 +561,27 @@ def split_touching(lines):
             out.append(dict(ln, text=p, box=[x, y1, x + w, y2], apart=True))   # merge_rows keeps them apart
             x += w
     return out
+
+
+def _inside_text(r, ln, lines):
+    """Two pieces of one Japanese row, up to a wide space and a half apart: one line of a text box, or two items? One line
+    when a line right above or below, from the same left edge and in the same size, runs on across the gap. (Also for
+    pieces the helper split as tabs, gapsplit.py: it saw only that one row.)"""
+    x1, y1, x2, y2 = ln["box"]
+    rx1, ry1, rx2, ry2 = r["box"]
+    h = min(y2 - y1, ry2 - ry1)
+    a, b = r["text"].strip(), ln["text"].strip()
+    if x1 - rx2 > 1.6 * h or len(langs.CJK.findall(a + b)) < 8 or not langs.CJK.match(a[-1:]) or not langs.CJK.match(b[:1]):
+        return False
+    if (_KATAKANA_WORD.match(a) or _KATAKANA_WORD.match(b)) and a[-1:] not in PARTICLES:
+        return False                 # アイテム　ステータス
+    for o in lines:
+        ox1, oy1, ox2, oy2 = o["box"]
+        gap = max(oy1 - max(y2, ry2), min(y1, ry1) - oy2)
+        if (-0.4 * h <= gap <= 0.8 * h and abs(ox1 - rx1) <= 0.5 * h and ox2 >= x1 and langs.KANA.search(o["text"])
+                and max(oy2 - oy1, h) <= 1.35 * min(oy2 - oy1, h) and _running_text(o["text"])):
+            return True
+    return False
 
 
 def merge_rows(lines):
@@ -584,10 +614,13 @@ def merge_rows(lines):
             # (also a Chinese/Japanese word next to a Latin one: separate map tiles "戦闘" "SHOP" "休憩" on one row)
             if reach > 1 and (langs.CJK.match(r["text"].rstrip()[-1:] or " ") or langs.CJK.match(ln["text"].lstrip()[:1] or " ")):
                 reach = 1.0
+            inside = _inside_text(r, ln, lines)
+            if inside:
+                reach = max(reach, 1.6)
             # pieces of one line may overlap a little (the detector's boxes include some margin)
             if _TOUCHING.search(r["text"].rstrip() + ln["text"].lstrip()[:1]) and r["text"].rstrip()[-1:] in "]】」』》〉":
                 continue             # "[tab one]" "[tab two]": two items, however close
-            if r.get("apart") or ln.get("apart"):
+            if (r.get("apart") or ln.get("apart")) and not inside:
                 continue             # a piece of a split row of tabs (split_touching): a tab, never part of a line
             if overlap >= 0.6 * min(h, rh) and -0.6 * min(h, rh) <= gap <= reach * min(h, rh):
                 # two kana-only pieces of one row a word gap apart (retro games written without kanji put spaces
@@ -666,6 +699,11 @@ SENTENCE_END = "。．！？!?」』）)…♪～〜】"   # 】: "ノーマル�
 FIELD_ROW = re.compile(r"^\s*[^\W\d_](?:[^\W\d_]|[ '’&/\-]){0,23}[:：]")
 
 
+# a Japanese line that ends in one of these goes on in the next one, however short it is (a game breaks its lines where
+# the words end)
+PARTICLES = "はがをにでとのへもや"
+
+
 LIST_MARKS = "・•‐-*◦▪▸►"
 
 
@@ -740,7 +778,9 @@ def group_blocks(rows):
             above = b["rows"][-1]["text"].strip()
             labels = (len(b["rows"]) == 1 and len(above.split()) <= 4 and above[:1].isupper()
                       and r["text"].strip()[:1].isupper())
-            if similar and full and not ends and not heading and not field and not labels and aligned and same_lang \
+            goes_on = (above[-1:] in PARTICLES + "、" and _running_text(above, 8, 99) and langs.KANA.search(above)
+                       and abs(x1 - lx1) <= 0.6 * max(h, lh) and r["text"].lstrip()[:1] not in LIST_MARKS)
+            if similar and (full or goes_on) and not ends and not heading and not field and not labels and aligned and same_lang \
                     and -0.4 * max(h, lh) <= gap <= 0.8 * min(h, lh):
                 target = b
                 break

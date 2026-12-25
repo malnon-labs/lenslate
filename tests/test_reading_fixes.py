@@ -63,9 +63,6 @@ class KanaSpaces(unittest.TestCase):
         self.assertEqual([r["text"] for r in tf.merge_rows(got)], ["難易度を"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 def ln(text, y, h=20):
     return {"box": [10, y, 200, y + h], "text": text, "score": 0.9}
@@ -242,3 +239,59 @@ class TabsApart(unittest.TestCase):
         for x in range(10, 150, 8):
             one[8:32, x:x + 2] = 230
         self.assertEqual(gapsplit.stacked_rows(one), [])
+
+
+def row(x1, y1, x2, y2, text):
+    return {"box": [x1, y1, x2, y2], "text": text, "score": .97}
+
+
+def texts(lines):
+    return [b["text"] for b in tf.group_blocks(tf.merge_rows(lines))]
+
+
+class OneSentence(unittest.TestCase):
+    """An RPG Maker text box (2026-12-26): the finder cut a line at its wide spaces, and one sentence over three short
+    lines became four cards, most of it left in Japanese."""
+    BOX = [row(18, 457, 670, 489, "それは　とある日の　学校の帰りのホームルームの時…"), row(20, 495, 71, 524, "俺は"),
+           row(99, 495, 277, 524, "同じ学校に通う"), row(307, 495, 434, 524, "幼なじみの"),
+           row(17, 529, 308, 561, "チルル、マーサと一緒に"), row(16, 564, 414, 597, "校長先生の長い話を聞いていた")]
+
+    def test_a_line_cut_at_its_wide_spaces_is_one_line(self):
+        self.assertEqual(texts(self.BOX), ["それは　とある日の　学校の帰りのホームルームの時…",
+                                           "俺は同じ学校に通う幼なじみのチルル、マーサと一緒に校長先生の長い話を聞いていた"])
+
+    def test_also_when_the_helper_took_the_pieces_for_tabs(self):
+        self.assertEqual(texts([dict(ln, apart=True) if 1 <= i <= 3 else ln for i, ln in enumerate(self.BOX)]), texts(self.BOX))
+
+    def test_choices_under_a_question_stay_apart(self):
+        ask = row(18, 10, 420, 40, "ここまでの冒険を記録しますか")
+        for a, b in (("はい", "いいえ"), ("アイテム", "ステータス"), ("どうぐ", "そうび")):
+            got = texts([ask, row(18, 46, 130, 76, a), row(165, 46, 300, 76, b)])
+            self.assertIn(b, got, (a, b))
+
+    def test_menu_items_beside_each_other_stay_apart(self):
+        self.assertEqual(len(texts([row(18, 10, 200, 40, "設定を変更する"), row(240, 10, 420, 40, "記録を読み込む")])), 2)
+
+    def test_a_short_finished_line_ends_its_text(self):
+        got = texts([row(18, 10, 420, 40, "俺は学校の長い話を聞いていた"), row(18, 46, 300, 76, "そして家に帰った")])
+        self.assertEqual(len(got), 1)                 # (a full line without an end: as before)
+        got = texts([row(18, 10, 520, 40, "俺は学校の長い話を聞いていたのだった。"), row(18, 46, 300, 76, "そして家に帰った")])
+        self.assertEqual(len(got), 2)
+
+    def test_a_menu_with_wide_steps_stays_a_menu(self):
+        self.assertEqual(len(texts([row(18, 10, 330, 40, "仲間の装備を変更するには"), row(18, 80, 200, 110, "作戦を立てる")])), 2)
+
+
+class OneIsNotADash(unittest.TestCase):
+    def test_the_kanji_for_one_read_as_a_long_vowel(self):
+        for got, want in (("マーサとー緒に", "マーサと一緒に"), ("もうー度", "もう一度"), ("ー瞬の事", "一瞬の事"),
+                          ("第ー章", "第一章"), ("唯ーの", "唯一の")):
+            self.assertEqual(tf.fix_ichi(got), want)
+
+    def test_long_vowels_stay(self):
+        for t in ("スーパー銭湯", "らーめん", "チームー度", "超ー強い", "パーティー", "コーヒー", "あー人が", "ー"):
+            self.assertEqual(tf.fix_ichi(t), t)
+
+
+if __name__ == "__main__":
+    unittest.main()
