@@ -132,19 +132,21 @@ code-signed, so SmartScreen may ask once: *More info* > *Run anyway*. Running a 
 permission. It downloads no translation model in a desktop session: the setup window asks first.
 
 In a desktop session the first start of the window (`lenslate gui`, or the installer's last question) opens the
-**setup window**, five steps:
+**setup window**, six steps:
 1. *Welcome*: what lenslate does and what it can see. *Skip setup* keeps the settings as they are.
-2. *Languages*: tick the ones you read (Japanese, Chinese, English, Korean, Russian - Korean and Russian one at a time,
+2. *What do you want to translate?*: games, images, manga, or several. Manga adds the manga reader (21 MB, for Japanese) to
+   the downloads, and the last step says how to start with each.
+3. *Languages*: tick the ones you read (Japanese, Chinese, English, Korean, Russian - Korean and Russian one at a time,
    with English) and choose the one to translate into.
-3. *This PC*: what was found, and the choices suggested for it: *Quality* (Quick, Balanced, Detailed) and *Graphics card
+4. *This PC*: what was found, and the choices suggested for it: *Quality* (Quick, Balanced, Detailed) and *Graphics card
    use*. A choice that does not fit shows a warning and a button back to the suggested one.
-4. *Downloads*: only what the languages and choices need, with sizes and licences: the small processor translators
+5. *Downloads*: only what the languages and choices need, with sizes and licences: the small processor translators
    (always, ~0.4 GB each), Sugoi for Quick from Japanese into English (1.1 GB, non-commercial licence), and for Balanced
    and Detailed one language model - for Balanced PLaMo 3 Translate 0.8B for Japanese into English (most natural
    dialogue, 0.6 GB of GPU memory, non-commercial licence) and on weaker PCs, else Gemma 4 E2B; for Detailed Gemma 4 E4B.
    A model you chose yourself is kept. Nothing is fetched until you press the button; then you can go on, and even
    finish: the downloads continue, and the Downloads page shows the models' progress.
-5. *Shortcuts*: press *Test*, then the key: it lights up when the desktop passes it on (and does nothing else during the
+6. *Shortcuts*: press *Test*, then the key: it lights up when the desktop passes it on (and does nothing else during the
    test). On a desktop where lenslate cannot set keys itself, the lines to paste are shown.
 
 Your choices are saved with *Finish*. `lenslate setup` opens it again (also: Help > Run setup again);

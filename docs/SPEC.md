@@ -78,7 +78,7 @@ B was written from a feature list alone. Where it guessed, the real behaviour st
 8. **Dialogs:**
    - Correct this line: original, machine translation, your translation.
    - Report a problem: what went wrong, and whether to include a screenshot.
-9. **Setup:** five steps.
+9. **Setup:** six steps (the second, What do you want to translate: games, images, manga, was added on 2026-12-25).
    1. Welcome.
    2. Languages.
    3. This PC: quality and graphics card, with a warning when a choice won't fit.

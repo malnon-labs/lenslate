@@ -137,6 +137,9 @@ SCHEMA = [
     S("general.setup_done", False, "LENSLATE_SETUP_DONE", "Setup done",
       "Set when the first-launch setup window was finished or closed, so it does not open again by itself. Set it to "
       "false (or run `lenslate setup`) to see it again."),
+    S("general.uses", "games", "LENSLATE_USES", "What to translate",
+      "What you said in the setup window that you want to translate, separated by commas: games, images, manga. The setup "
+      "window offers downloads and tips for these; nothing is turned off for the others."),
     S("translator.kind", "mt", "LENSLATE_TRANSLATOR", "Translator",
       "Which model translates new text. llm = a language model on the graphics card: best quality, uses GPU "
       "memory. mt = quickmt on the processor: no GPU memory, fast, literal; fine for menus. sugoi = Sugoi on the "

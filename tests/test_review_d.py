@@ -33,13 +33,13 @@ class Settings(unittest.TestCase):
         cfgmod.set("translator.llm_model", f.name)
         w = firstrun.Setup()
         self.addCleanup(w.deleteLater)
-        self.assertIn(os.path.basename(f.name), w.page(1).plan.text())
-        w.page(2).initializePage()
+        self.assertIn(os.path.basename(f.name), w.languages.plan.text())
+        w.pc.initializePage()
         for name in cfgmod.PRESET_ORDER:
-            w.page(2).pick(name)
-        w.page(2).pick("balanced")
-        w.page(2).pick_level("balanced")
-        self.assertIn(os.path.basename(f.name), w.page(2).trade.text())
+            w.pc.pick(name)
+        w.pc.pick("balanced")
+        w.pc.pick_level("balanced")
+        self.assertIn(os.path.basename(f.name), w.pc.trade.text())
 
     def test_a_target_the_model_does_not_know_changes_the_model(self):
         import gui

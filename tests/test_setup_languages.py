@@ -68,7 +68,7 @@ class LanguagesPage(unittest.TestCase):
         hwcheck.summary = lambda max_age=5.0: pc(8)       # a PC with room for Gemma (the test machine may have none)
         cfgmod.set("translator.llm_model", "gemma-4-e2b")
         self.w = setup.Setup()
-        self.p = self.w.page(1)
+        self.p = self.w.languages
 
     def tearDown(self):
         hwcheck.summary = self.real_summary
@@ -153,8 +153,8 @@ class DownloadsNext(unittest.TestCase):
         cfgmod.set_many({"translator.sources": "ja", "translator.language": "English",
                          "translator.llm_model": "gemma-4-e2b"})
         self.w = setup.Setup()
-        self.p = self.w.page(3)
-        self.w.page(2).chosen = "nogpu"
+        self.p = self.w.downloads
+        self.w.pc.chosen = "nogpu"
         self.p.initializePage()
         self.models = models
         self.old = models.download
@@ -183,13 +183,13 @@ class DownloadsNext(unittest.TestCase):
             open(os.path.join(path, ".complete"), "w").close()
         self.models.download = fake
         self.addCleanup(lambda: [os.remove(os.path.join(self.models.BY_NAME[n].path, ".complete")) for n in got])
-        self.w.setStartId(3)                          # the wizard on the Downloads page
+        self.w.setStartId(4)                          # the wizard on the Downloads page
         self.w.restart()
         self.assertIs(self.w.currentPage(), self.p)
         self.assertTrue(self.p.selected())            # quickmt ja-en is ticked for Japanese
         self.assertNotEqual(self.p.buttonText(setup_wizard().NextButton), self.p.next_text)
         self.w.next()                                 # Next starts the downloads and goes on at once
-        self.assertEqual(self.w.currentId(), 4)
+        self.assertIs(self.w.currentPage(), self.w.keys)
         self.pump(lambda: not self.p.running())
         self.assertIn("quickmt-ja-en", got)
 

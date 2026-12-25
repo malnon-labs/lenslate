@@ -271,7 +271,8 @@ class Folds(unittest.TestCase):
 
     def test_every_setting_can_be_changed_in_the_window_and_only_once(self):
         """Each setting has one place (no Advanced page listing them all again), except the ones the window sets
-        itself: the preset (the Translation page's cards) and the setup-done flag."""
+        itself: the preset (the Translation page's cards), the setup-done flag, and what the setup asks (general.uses:
+        Help > Run setup again)."""
         import config as cfgmod
         import gui
         from PySide6.QtWidgets import QWidget
@@ -282,7 +283,7 @@ class Folds(unittest.TestCase):
                 k = getattr(w, "setting_key", None)
                 if k:
                     seen.setdefault(k, set()).add(name)
-        own = {"general.preset", "general.setup_done", "overlay.opacity", "translator.kind", "translator.sources",
+        own = {"general.preset", "general.setup_done", "general.uses", "overlay.opacity", "translator.kind", "translator.sources",
                "translator.llm_model", "translator.online_fallback", "ocr.reading", "ocr.gpu"}  # own controls
         own |= {"translator.stream", "translator.llm_backend", "translator.device"}   # only while a language model translates
         # config file only (2026-12-17): a model split between card and processor was slower than either end;

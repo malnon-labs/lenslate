@@ -1,4 +1,4 @@
-"""First-launch setup window in five steps (docs/SPEC.md chunk 9): Welcome, Languages, This PC (quality and graphics
+"""First-launch setup window in six steps (docs/SPEC.md chunk 9): Welcome, What to translate, Languages, This PC (quality and graphics
 card, with a warning when a choice does not fit), Downloads, and the shortcuts with a Test for each.
 
 Opens by itself the first time lenslate's window starts ([general] setup_done = false), or with `lenslate setup` / Help >
@@ -34,7 +34,7 @@ def _c(token):
 
 _JOBS = []   # running download threads outlive a closed window (a QThread must not be destroyed while running)
 _KEPT = []   # finished setup windows whose downloads still run
-STEPS = 5
+STEPS = 6
 
 
 def _label(text, wrap=True, style=""):
@@ -83,9 +83,9 @@ class Setup(QWizard):
         self.finished_open = False       # Finish was pressed while downloads run
         # the settings window: downloads show on its Downloads page too, and go on there after Finish
         self.window_tasks = parent if hasattr(parent, "tasks") else None
-        self.welcome, self.languages, self.pc = WelcomePage(self), LanguagesPage(self), PcPage(self)
+        self.welcome, self.uses, self.languages, self.pc = WelcomePage(self), UsesPage(self), LanguagesPage(self), PcPage(self)
         self.downloads, self.keys = DownloadsPage(self), KeysPage(self)
-        for p in (self.welcome, self.languages, self.pc, self.downloads, self.keys):
+        for p in (self.welcome, self.uses, self.languages, self.pc, self.downloads, self.keys):
             self.addPage(p)
         self.setButtonText(QWizard.FinishButton, _("Finish"))
         self.welcome.setButtonText(QWizard.CancelButton, _("Skip setup"))
@@ -158,7 +158,7 @@ class Setup(QWizard):
             values["translator.kind"] = "mt"      # its download was not wanted: Quick with the small translators alone
         values.setdefault("translator.llm_model", self.llm())
         try:
-            cfgmod.set_many(dict(values, **{"translator.sources": self.sources(), "translator.language": self.target(),
+            cfgmod.set_many(dict(values, **{"general.uses": ",".join(self.uses.chosen()), "translator.sources": self.sources(), "translator.language": self.target(),
                                             "general.preset": self.preset(), "general.setup_done": True}))
         except cfgmod.ConfigError as e:
             QMessageBox.warning(self, _("lenslate setup"), str(e))
@@ -254,7 +254,49 @@ class WelcomePage(Step):
         lay.addStretch(1)
 
 
-# ------------------------------------------------------------------------------------------------ 2. languages
+# ------------------------------------------------------------------------------------------------ 2. what to translate
+USES = {
+    "games": (N_("Games"), N_("Any game or window on the screen: menus, dialogue, subtitles.")),
+    "images": (N_("Images"), N_("Pictures on web pages, screenshots and picture files.")),
+    "manga": (N_("Manga"), N_("Pages with speech bubbles. For Japanese, a reader trained on manga is added to the "
+                              "downloads (21 MB).")),
+}
+
+
+class UsesPage(Step):
+    """What the user wants to translate: decides which downloads are offered and what the last step explains."""
+
+    def __init__(self, wiz):
+        super().__init__(wiz, 2, N_("What do you want to translate?"))
+        lay = scrolled(self)
+        lay.setSpacing(12)
+        lay.addWidget(_label(_("Tick everything you want to use lenslate for.")))
+        cur = {u.strip() for u in cfgmod.get("general.uses").split(",")}
+        self.boxes = {}
+        for name, (title, about) in USES.items():
+            card = set_role(QFrame(), "card")
+            cl = QVBoxLayout(card)
+            cl.setContentsMargins(12, 10, 12, 10)
+            cb = self.boxes[name] = QCheckBox(_(title))
+            cb.setChecked(name in cur)
+            cb.toggled.connect(lambda _on: self.completeChanged.emit())
+            wiz.explain(cb, about)
+            text = set_role(_label(about), "muted")
+            text.setContentsMargins(26, 0, 0, 0)
+            cl.addWidget(cb)
+            cl.addWidget(text)
+            lay.addWidget(card)
+        lay.addWidget(set_role(_label(_("Nothing is turned off for what you leave out.")), "muted"))
+        lay.addStretch(1)
+
+    def chosen(self):
+        return [n for n, b in self.boxes.items() if b.isChecked()]
+
+    def isComplete(self):
+        return bool(self.chosen())
+
+
+# ------------------------------------------------------------------------------------------------ 3. languages
 LANG_HELP = {
     "ja": N_("Japanese games, visual novels, manga, video subtitles."),
     "zh": N_("Chinese games and text, Simplified and Traditional characters."),
@@ -285,7 +327,7 @@ class LanguagesPage(Step):
     need) and which language model is suggested."""
 
     def __init__(self, wiz):
-        super().__init__(wiz, 2, N_("Languages"))
+        super().__init__(wiz, 3, N_("Languages"))
         cur = langs.sources(cfgmod.get("translator.sources"))
         from gui import FlowLayout
         col = QVBoxLayout()
@@ -417,12 +459,12 @@ class LanguagesPage(Step):
         return bool(self.codes())
 
 
-# -------------------------------------------------------------------------------------------------- 3. this PC
+# -------------------------------------------------------------------------------------------------- 4. this PC
 class PcPage(Step):
     """What was found in this PC, and the two choices that depend on it: Quality and Graphics card use."""
 
     def __init__(self, wiz):
-        super().__init__(wiz, 3, N_("This PC"))
+        super().__init__(wiz, 4, N_("This PC"))
         self.chosen = None           # Graphics card use (config.PRESETS), None until this step was shown
         self.level = None            # Quality (config.LEVELS)
         self.recommended, self.rec_level, self.problems = None, None, []
@@ -550,13 +592,18 @@ class PcPage(Step):
             self.use_rec.setText(_("Use %s instead") % self._names(self.rec_level, self.recommended))
 
 
-# ------------------------------------------------------------------------------------------------ 4. downloads
+# ------------------------------------------------------------------------------------------------ 5. downloads
+def _size(gb):
+    """A download's size: the small ones in MB ("0.0 GB" says nothing)."""
+    return _("%.1f GB") % gb if gb >= 0.1 else _("%d MB") % round(gb * 1000)
+
+
 class DownloadsPage(Step):
     """What the choices need, with sizes. The downloads run one after another in the background: the user goes on
     meanwhile, comes back and adds more, or finishes the setup (then lenslate's window shows them)."""
 
     def __init__(self, wiz):
-        super().__init__(wiz, 4, N_("Downloads"))
+        super().__init__(wiz, 5, N_("Downloads"))
         lay = scrolled(self)
         lay.addWidget(_label(_("What your languages and choices need. Nothing is downloaded until you press "
                                "Download and continue. Everything can also be added or removed later on the Downloads page.")))
@@ -597,11 +644,17 @@ class DownloadsPage(Step):
     def elsewhere(self, key):
         """Is lenslate's window (or a setup finished before) downloading this already?"""
         win = self.wiz.window_tasks
-        name = "ocrgpu" if key == "ocr-gpu" else "model:" + key
+        name = self._task(key)
         return key not in self.active and win is not None and name in win.tasks
+
+    @staticmethod
+    def _task(key):
+        """The name of this download in lenslate's window."""
+        return {"ocr-gpu": "ocrgpu", "mangareader": "mangareader"}.get(key) or "model:" + key
 
     def _wanted(self):
         """[(key, title, GB, licence, why, ticked, installed)] for the choices made."""
+        import mangareader
         import models
         import ocrgpu
         src, tgt = self.wiz.sources(), self.wiz.target()
@@ -621,6 +674,9 @@ class DownloadsPage(Step):
         for name in hwcheck.language_models(src, tgt, "mt"):   # processor models: menus, and the fallback
             if name not in need["models"]:
                 add(name, _("for menus, and the backup when the language model is missing or busy"))
+        if "manga" in self.wiz.uses.chosen() and "ja" in langs.sources(src):
+            out.append(("mangareader", _("Manga reader (vertical Japanese)"), mangareader.SIZE / 1e9, "Apache-2.0",
+                        _("for speech bubbles"), True, mangareader.installed()))
         return out
 
     def initializePage(self):
@@ -678,7 +734,7 @@ class DownloadsPage(Step):
             it["cb"].setChecked(False)
         end = (_("<span style='%s'>✓ installed</span>") % _c("success_text") if it["installed"] else
                _("already being downloaded") if other else self.failed.get(key) or it["about"])
-        it["info"].setText(_("%.1f GB · %s") % (it["gb"], end))
+        it["info"].setText("%s · %s" % (_size(it["gb"]), end))
         theme.shown(it["bar"], a is not None)
         if a is not None:
             it["bar"].setRange(0, 1000 if a["value"] is not None or key in self.queue else 0)
@@ -695,8 +751,8 @@ class DownloadsPage(Step):
         free = self.wiz.info.get("disk_free_gb")
         need = gb + sum(a["gb"] for a in self.active.values())
         low = bool(left) and free is not None and need + 1 > free
-        self.total.setText(_("<b><span style='%s'>%sSelected: %.1f GB · free disk space: %s</span></b>") % (
-            _c("warning_text") if low else "", _("⚠ Not enough disk space. ") if low else "", gb,
+        self.total.setText(_("<b><span style='%s'>%sSelected: %s · free disk space: %s</span></b>") % (
+            _c("warning_text") if low else "", _("⚠ Not enough disk space. ") if low else "", _size(gb),
             _("%.0f GB") % free if free is not None else "?"))
         theme.shown(self.total, bool(left) or not self.active)
         # Next downloads what is ticked (pressing Next without downloading left people with no translator)
@@ -739,9 +795,9 @@ class DownloadsPage(Step):
                 win.tasks["ocrgpu"] = {"value": None, "text": _("waiting") if key in self.queue else ""}
             return
         if a is None:
-            win.tasks.pop("model:" + key, None)
+            win.tasks.pop(self._task(key), None)
         else:
-            win.tasks["model:" + key] = {"value": a["value"], "text": a["text"] or _("waiting")}
+            win.tasks[self._task(key)] = {"value": a["value"], "text": a["text"] or _("waiting")}
         if key in getattr(win, "model_rows", {}):       # (that page is built when first shown)
             try:
                 win._update_model_row(models.BY_NAME[key])
@@ -772,6 +828,7 @@ class DownloadsPage(Step):
             import ocrgpu
             fn = lambda progress: ocrgpu.install(turn_on=False)   # noqa: E731 - pip shows no byte progress: busy bar
         else:
+            import mangareader
             import models
 
             def fn(progress):
@@ -779,7 +836,7 @@ class DownloadsPage(Step):
                     if self.cancelled:
                         raise RuntimeError("cancelled")
                     progress(*a)
-                return models.download(key, guarded)
+                return mangareader.install(guarded) if key == "mangareader" else models.download(key, guarded)
         job = gui.Job(fn)
 
         def prog(done, total, text):
@@ -858,14 +915,14 @@ class DownloadsPage(Step):
         return any(models.BY_NAME[n].installed(wait=True) for n in names if n in models.BY_NAME)
 
 
-# ------------------------------------------------------------------------------------------------ 5. shortcuts
+# ------------------------------------------------------------------------------------------------ 6. shortcuts
 class KeysPage(Step):
     """The four hotkeys, each with a Test: the key is pressed as in a game, and lights up here (keytest.py)."""
 
     WAIT_MS = 20000
 
     def __init__(self, wiz):
-        super().__init__(wiz, 5, N_("Shortcuts"))
+        super().__init__(wiz, 6, N_("Shortcuts"))
         self._asked = False
         self.desk = hotkeys.desktop()
         lay = scrolled(self)
@@ -952,8 +1009,15 @@ class KeysPage(Step):
             for head, body in hotkeys.lines(self.desk, keys={a: k for a, k in keys.items() if k} or None):
                 text += [head] + list(body)
             self.paste.setPlainText("\n".join(text))
-        self.text.setText(_("<b>Try it:</b> press Finish, open your game, press %s and click the game's window. The other "
-                            "buttons are on the Play page of lenslate's window.") % (keys.get("select") or _("Choose area")))
+        uses, tips = self.wiz.uses.chosen(), []
+        if "games" in uses:
+            tips.append(_("<b>Try it:</b> press Finish, open your game, press %s and click the game's window. The other "
+                          "buttons are on the Play page of lenslate's window.") % (keys.get("select") or _("Choose area")))
+        if "images" in uses or "manga" in uses:
+            tips.append(_("<b>Pictures and manga on web pages:</b> lenslate's browser extension translates them in the page. "
+                          "<b>Picture files:</b> the Pictures page of lenslate's window. For a reader app, press %s and "
+                          "choose the page.") % (keys.get("select") or _("Choose area")))
+        self.text.setText("<br><br>".join(tips))
 
     def change_keys(self):
         self.stop()

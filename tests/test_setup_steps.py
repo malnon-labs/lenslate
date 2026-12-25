@@ -1,4 +1,4 @@
-"""The setup window in five steps (docs/SPEC.md chunk 9, design B 4.11): Welcome, Languages, This PC, Downloads (which go
+"""The setup window in six steps (docs/SPEC.md chunk 9, design B 4.11): Welcome, What to translate, Languages, This PC, Downloads (which go
 on while the user does), and the shortcuts, each with a Test that lights up when the key is pressed."""
 import os
 import subprocess
@@ -17,7 +17,7 @@ import hwcheck
 from tests.test_setup_languages import pc
 
 KEYS = ("translator.sources", "translator.language", "translator.llm_model", "translator.kind", "translator.device",
-        "ocr.gpu", "ocr.reading", "general.preset", "general.setup_done")
+        "ocr.gpu", "ocr.reading", "general.preset", "general.setup_done", "general.uses")
 
 
 class Base(unittest.TestCase):
@@ -31,7 +31,7 @@ class Base(unittest.TestCase):
         self.addCleanup(cfgmod.set_many, before)
         cfgmod.set_many({"translator.sources": "ja", "translator.language": "English", "translator.kind": "mt",
                          "translator.llm_model": "gemma-4-e2b", "translator.device": "auto", "ocr.gpu": "off",
-                         "ocr.reading": "fast", "general.setup_done": False})
+                         "ocr.reading": "fast", "general.setup_done": False, "general.uses": "games"})
         self.info = pc(8)
         self.patch(hwcheck, "summary", lambda max_age=5.0: self.info)
         self.keys = {"select": "Ctrl+Alt+Z", "now": "Ctrl+Alt+X", "auto": None, "toggle": "Ctrl+Alt+V"}
@@ -72,12 +72,12 @@ class Base(unittest.TestCase):
 
 
 class Steps(Base):
-    def test_five_steps_each_says_which(self):
+    def test_six_steps_each_says_which(self):
         w = self.make()
-        pages = [w.welcome, w.languages, w.pc, w.downloads, w.keys]
+        pages = [w.welcome, w.uses, w.languages, w.pc, w.downloads, w.keys]
         self.assertEqual([w.page(i) for i in w.pageIds()], pages)
         for i, p in enumerate(pages):
-            self.assertIn("Step %d of 5" % (i + 1), p.title())
+            self.assertIn("Step %d of 6" % (i + 1), p.title())
         self.assertEqual(w.findChildren(QRadioButton), [])
 
     def test_skip_is_on_the_first_step_only_and_changes_no_choice(self):
@@ -85,7 +85,9 @@ class Steps(Base):
         self.assertEqual(w.button(QWizard.CancelButton).text().replace("&", ""), "Skip setup")
         w.next()
         self.assertNotIn("Skip", w.button(QWizard.CancelButton).text())
+        w.next()
         w.languages.boxes["zh"].setChecked(True)
+        w.back()
         w.back()
         self.assertIn("Skip", w.button(QWizard.CancelButton).text())
         w.reject()
@@ -98,6 +100,79 @@ class Steps(Base):
             w.page(i).initializePage()
         self.assertLessEqual(w.minimumSizeHint().height(), 560)
         self.assertLessEqual(w.minimumSizeHint().width(), 700)
+
+
+class Uses(Base):
+    """What do you want to translate: games, images, manga (2026-12-25)."""
+    def setUp(self):
+        super().setUp()
+        import mangareader
+        self.reader, self.got = [False], []
+        self.patch(mangareader, "installed", lambda: self.reader[0])
+
+        def install(progress=None):
+            self.got.append("mangareader")
+            self.reader[0] = True
+        self.patch(mangareader, "install", install)
+
+    def at(self, *uses, parent=None):
+        w = self.make(parent)
+        for name, box in w.uses.boxes.items():
+            box.setChecked(name in uses)
+        self.go(w, w.downloads)
+        return w
+
+    def keys_of(self, w):
+        return [it["key"] for it in w.downloads.items]
+
+    def test_games_are_ticked_first_and_one_is_needed(self):
+        w = self.make()
+        self.assertEqual({n: b.isChecked() for n, b in w.uses.boxes.items()}, {"games": True, "images": False, "manga": False})
+        w.uses.boxes["games"].setChecked(False)
+        self.assertFalse(w.uses.isComplete())
+        w.uses.boxes["manga"].setChecked(True)
+        self.assertTrue(w.uses.isComplete())
+
+    def test_the_manga_reader_comes_with_manga_only(self):
+        self.assertNotIn("mangareader", self.keys_of(self.at("games", "images")))
+        w = self.at("manga")
+        row = w.downloads.row("mangareader")
+        self.assertTrue(row["cb"].isChecked())
+        self.assertIn("21 MB", row["info"].text())
+
+    def test_not_for_manga_in_another_language(self):
+        cfgmod.set("translator.sources", "zh")
+        self.assertNotIn("mangareader", self.keys_of(self.at("manga")))
+
+    def test_it_is_downloaded_and_shown_in_the_window(self):
+        win = types.SimpleNamespace(tasks={})
+        w = self.at("manga", parent=win)
+        for it in w.downloads.items:
+            it["cb"].setChecked(it["key"] == "mangareader")
+        w.downloads.start()
+        self.assertIn("mangareader", win.tasks)
+        self.pump(lambda: not w.downloads.running())
+        self.assertEqual(self.got, ["mangareader"])
+        self.assertNotIn("mangareader", win.tasks)
+        self.assertTrue(w.downloads.row("mangareader")["installed"])
+
+    def test_the_last_step_says_how_to_start_with_each(self):
+        w = self.at("games")
+        w.keys.initializePage()
+        self.assertIn("Ctrl+Alt+Z", w.keys.text.text())
+        self.assertNotIn("extension", w.keys.text.text())
+        w = self.at("manga")
+        w.keys.initializePage()
+        self.assertIn("extension", w.keys.text.text())
+        self.assertNotIn("open your game", w.keys.text.text())
+
+    def test_the_answer_is_kept_for_the_next_setup(self):
+        w = self.at("images", "manga")
+        self.assertEqual(cfgmod.get("general.uses"), "games")        # (only Finish writes)
+        w.accept()
+        self.assertEqual(cfgmod.get("general.uses"), "images,manga")
+        w = self.make()
+        self.assertEqual([n for n, b in w.uses.boxes.items() if b.isChecked()], ["images", "manga"])
 
 
 class ThisPc(Base):
@@ -362,7 +437,7 @@ class Downloads(Base):
 class Shortcuts(Base):
     def at_keys(self):
         w = self.make()
-        w.setStartId(4)
+        w.setStartId(w.pageIds()[-1])
         w.restart()
         self.app.processEvents()
         return w
