@@ -51,7 +51,20 @@ def _derived_id(name, program, folder):
 def key_of(game):
     """What a game is recognised by: its folder, else its program, else its id."""
     return ("folder:" + _same(game["folder"]) if game["folder"] else
-            "program:" + _same(game["program"]) if game["program"] else "id:" + game["id"])
+            "program:" + _same(game["program"]) + ("|" + game["name"].casefold() if _shared(game["program"]) else "")
+            if game["program"] else "id:" + game["id"])
+
+
+def _shared(program):
+    """A program of the system (an emulator, a player, an interpreter) runs many games: its title tells which."""
+    return bool(program) and not gameprogram.folder_of(program)
+
+
+def _whole_folder(game):
+    """Whether everything in its folder is this game. Not when the folder is only where its program happens to be:
+    that may be Downloads."""
+    return not game["program"] or _same(game["folder"]) != _same(os.path.dirname(game["program"])) or \
+        "/steamapps/common/" in game["folder"].replace("\\", "/")
 
 
 def _dicts():
@@ -90,9 +103,11 @@ def find(program, title):
     all_games = games()
     if program:
         p = _same(program)
-        got = next((g for g in all_games if _same(g["program"]) == p), None)
+        called = {(title or "").strip().casefold(), os.path.splitext(os.path.basename(program))[0].casefold()}
+        got = next((g for g in all_games if _same(g["program"]) == p and
+                    (not _shared(program) or g["name"].casefold() in called)), None)
         if got is None:
-            inside = [g for g in all_games if g["folder"] and p.startswith(_same(g["folder"]).rstrip(os.sep) + os.sep)]
+            inside = [g for g in all_games if g["folder"] and _whole_folder(g) and p.startswith(_same(g["folder"]).rstrip(os.sep) + os.sep)]
             got = max(inside, key=lambda g: len(g["folder"]), default=None)
         if got is not None:
             return got
@@ -108,12 +123,19 @@ def save(name, program, folder, id=""):  # noqa: A002 - the dict's own word
     folder = os.path.abspath(folder) if folder else gameprogram.folder_of(program)
     if id == "unknown":                                  # (the desktop did not say which window it is)
         id = ""  # noqa: A001
-    name = (name or "").strip() or os.path.basename(folder) or os.path.splitext(os.path.basename(program))[0] or id
+    every, said = _dicts(), (name or "").strip()
+    old = next((g for g in every if program and _same(g["program"]) == _same(program) and
+                (not _shared(program) or g["name"].casefold() == said.casefold())), None)
+    if old is None and folder:
+        there = next((g for g in every if _same(g["folder"]) == _same(folder)), None)
+        if there and program and there["program"]:       # another program in the same folder: a game of its own
+            folder = ""
+        else:
+            old = there
+    name = said or (old or {}).get("name") or os.path.basename(folder) or os.path.splitext(os.path.basename(program))[0] or id
     if not name:
         raise ValueError("a game needs a name, a program or a folder")
-    every = _dicts()
-    old = next((g for g in every if folder and _same(g["folder"]) == _same(folder)), None) or \
-        next((g for g in every if program and _same(g["program"]) == _same(program)), None) or \
+    old = old or \
         next((g for g in every if id and g["id"] == id and not (g["folder"] or g["program"])), None)
     game = {"name": name, "program": program or (old or {}).get("program", ""), "folder": folder,
             "id": id or (old or {}).get("id") or _derived_id(name, program, folder)}

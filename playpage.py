@@ -3,6 +3,7 @@ while playing, the card about this game, and the message that floats above the b
 together and decides what there is room for."""
 import json
 import os
+import time
 
 import config as cfgmod
 import langs
@@ -11,7 +12,7 @@ from i18n import N_, _
 from parts import Big, Percent, Row, Rows, Segments, icon
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QSizePolicy,
+from PySide6.QtWidgets import (QAbstractButton, QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QSizePolicy,
                                QVBoxLayout, QWidget)
 from theme import set_role
 
@@ -212,7 +213,10 @@ class LineRow(QFrame):
             self.panel.choose_line(self.line["orig"])
 
     def keyPressEvent(self, ev):
-        if ev.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
+        on = self.focusWidget()
+        if ev.key() in (Qt.Key_Return, Qt.Key_Enter) and on is not self and isinstance(on, QAbstractButton):
+            on.click()                       # (a button leaves Return to what it is in)
+        elif ev.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
             self.panel.choose_line(self.line["orig"])
         else:
             super().keyPressEvent(ev)
@@ -231,6 +235,7 @@ class LineList(QWidget):
 
     def show_lines(self, lines, on):
         """lines: what to list; on: the originals that are on the screen now."""
+        lines = list({ln["orig"]: ln for ln in reversed(lines)}.values())[::-1]      # (two boxes can say the same)
         old = {r.line["orig"]: r for r in self.rows}
         want = [ln["orig"] for ln in lines]
         for o, r in old.items():
@@ -340,7 +345,7 @@ class GameCard(QFrame):
 
     def __init__(self, panel):
         super().__init__()
-        self.panel, self.game, self.found = panel, None, ("", "", "")
+        self.panel, self.game, self.found, self.looked = panel, None, ("", "", ""), 0
         set_role(self, "card")
         self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Minimum)
         v = QVBoxLayout(self)
@@ -372,9 +377,14 @@ class GameCard(QFrame):
     def show_game(self, program, gid, title):
         """The game lenslate looks at. Returns whether there is one (a drawn area has no program and no name)."""
         import savedgames
-        title = title or gid
-        self.found = (program or "", gid or "", title or "")
-        if not title or gid == "unknown":
+        if gid == "unknown":             # (no Latin letters in its name)
+            gid = ""
+        title = title or gid or os.path.splitext(os.path.basename(program or ""))[0]
+        found = (program or "", gid or "", title or "")
+        if found == self.found and time.monotonic() - self.looked < 10:      # (it reads folders: not at every step
+            return bool(title)                                               # of a resize)
+        self.found, self.looked = found, time.monotonic()
+        if not title:
             return False
         self.game = savedgames.find(program, title)
         self.name.setText(self.game["name"] if self.game else title)
@@ -385,6 +395,7 @@ class GameCard(QFrame):
         if self.game:
             self.names_btn.setText(_("Names: %d") % savedgames.names_count(self.game))
             now = savedgames.mostly(self.game) or "none"
+            self.mostly.setEnabled(not cfgmod.overridden("general.game_profiles"))
             if now != self.mostly.value():
                 self.mostly.set(now)
         return True
@@ -396,12 +407,18 @@ class GameCard(QFrame):
         if not os.path.isfile(program):          # (a path from inside Wine that leads nowhere here: go by the name)
             program = ""
         savedgames.save(title, program, gameprogram.folder_of(program) if program else "", gid)
+        self.looked = 0
         self.show_game(*self.found)
         self.panel.games_changed()
 
     def pick(self, value):
         import savedgames
-        savedgames.set_mostly(self.game, value)
+        try:
+            savedgames.set_mostly(self.game, value)
+        except cfgmod.ConfigError as e:
+            self.looked = 0
+            self.panel.say(str(e), kind="error")
+            return
         self.panel.games_changed()
 
     def need(self, width):

@@ -3149,7 +3149,7 @@ class Daemon(QObject):
             return "asking your desktop what to share"
         if cmd == "status":   # for the GUI: one line of JSON
             return json.dumps({"auto": self.auto.isActive(), "hidden": self.hidden,
-                               "reading": not self.hidden or self.read_in_window(), "home": HERE,
+                               "reading": not self.hidden or self.read_in_window(), "home": os.environ.get("LENSLATE_APPIMAGE") or HERE,
                                "game": self.cache.names.game if self.target is not None else None,
                                "program": window_program(self.target.uuid) if self.target is not None else "",
                                "title": window_title(self.target.uuid) if self.target is not None else "",
@@ -3170,6 +3170,9 @@ class Daemon(QObject):
                 return "error: nothing is translated on screen yet"
             how = cardtext.to_clipboard(text, qt=QGuiApplication.clipboard().setText)
             return "copied %d lines (%s)" % (text.count("\n") + 1, how or "no clipboard tool")
+        if cmd == "lines closed":      # the window was closed: with the boxes off nobody reads the lines now
+            self._lines_asked = float("-inf")
+            return "ok"
         if cmd == "lines":   # for the main window's Play page: the lines on screen, in reading order (JSON)
             import cardtext
             paused = self.hidden and not self.read_in_window()

@@ -411,6 +411,7 @@ class Story:
     def show(self, lines):
         """What is on screen now. New lines go to the front, the longest of them first: the sentence, not the name or
         the menu entry beside it."""
+        lines = list({ln["orig"]: ln for ln in reversed(lines)}.values())[::-1]      # (two boxes can say the same)
         was, now = self.on, [ln["orig"] for ln in lines]
         gone = [o for o in was if o not in now]
         fresh = []

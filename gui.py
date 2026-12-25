@@ -422,6 +422,8 @@ def save(key, value, on_error):
                 fh.write("  SAVE FAILED %s=%r: %s\n" % (key, "(hidden)" if "key" in key else value, e))
         except OSError:
             pass
+        return False
+    return True
 
 
 GAP = 24          # space before a section header (docs/dev/UX-GUIDE.md spacing scale)
@@ -3190,7 +3192,7 @@ def make_tray(app, panel):
 
     def update(ask=True):
         if ask:                    # (a hidden window does not ask lenslate by itself)
-            panel.refresh()
+            panel.refresh(lines=False)
         words, where = panel.status_words()
         state.setText(words)
         area.setText(where)

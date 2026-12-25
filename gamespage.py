@@ -309,7 +309,10 @@ class GamesPage:
         except cfgmod.ConfigError as e:
             self.error(str(e))
         self.timing_field.setText(cfgmod.get("general.game_profiles"))
+        on = self.game_details.focusWidget()
         self.fill_games()
+        if on is not None:
+            on.setFocus()                    # (the list was built again around it)
 
     # ------------------------------------------------------------------------------------------------- add a game
     def _add_card(self):
@@ -388,8 +391,9 @@ class GamesPage:
         """The area picker, for a game that is running. What was picked is offered for saving, not saved."""
         g = self._g()
         self._offer(None)
-        before = self._overlay_status().get("picks", 0)
+        before = self._overlay_status().get("picks")       # (None: lenslate is busy, or not running)
         if g.send("select") is None:
+            before = 0
             g.run_lenslate("select")                   # (starts lenslate, which then asks)
             self.say(_("Starting lenslate…"))
         self._pick = {"before": before, "opened": False, "tries": 0}
@@ -406,11 +410,13 @@ class GamesPage:
 
     def _look_for_pick(self):
         st, p = self._overlay_status(), self._pick
+        if p["before"] is None:
+            p["before"] = st.get("picks")
         if st.get("picking"):
             p.update(opened=True, tries=0)
             return
         p["tries"] += 1
-        picked = st.get("picks", 0) > p["before"]
+        picked = p["before"] is not None and st.get("picks", 0) > p["before"]
         if picked and (st.get("game") or st.get("program") or p["tries"] > 8):       # (which window: known a moment later)
             self.pick_timer.stop()
             if st.get("game") or st.get("program"):

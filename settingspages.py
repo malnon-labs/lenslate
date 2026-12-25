@@ -13,7 +13,7 @@ import plat
 import theme
 from i18n import N_, _
 from parts import Bars, Percent, Rail, Row, Rows, Segments
-from PySide6.QtCore import QSize, Qt, QTimer
+from PySide6.QtCore import QSettings, QSize, Qt, QTimer
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton, QSizePolicy,
                                QToolButton, QVBoxLayout, QWidget)
@@ -99,6 +99,13 @@ def family(kind=None, model=None):
         return kind
     model = (model or cfgmod.get("translator.llm_model")).lower()
     return next((f for f in ("plamo", "gemma") if model.startswith(f)), "own")
+
+
+def own_model():
+    """The language model that is not from lenslate's list: the one set now, else the last one that was ("" for none)."""
+    import models
+    now = cfgmod.get("translator.llm_model")
+    return now if now and models.find(now) is None else QSettings("lenslate", "gui").value("own_model") or ""
 
 
 def figure(what, dev, data):
@@ -556,7 +563,7 @@ class SettingsPages:
         texts = {v: (name, text) for v, name, text in next(s[2] for s in g.STEPS if s[1] == "translator.kind")}
         dev = "gpu" if hwcheck.model_on_card() else "cpu"
         names = [("mt", "quickmt"), ("sugoi", "Sugoi"), ("plamo", "PLaMo"), ("gemma", "Gemma"), ("online", _("Online"))]
-        if cur == "own":
+        if cur == "own" or own_model():
             names.append(("own", _("Other model")))
         src, into = langs.sources(cfgmod.get("translator.sources")), langs.target_code(cfgmod.get("translator.language"))
         options = []
@@ -592,12 +599,19 @@ class SettingsPages:
                 return
             self.set_step("translator.kind", name)
             return
-        if name == "own" or self.measuring():
+        if self.measuring() or name == "own" and not own_model():
             self.rebuild_pages()
             return
+        now = cfgmod.get("translator.llm_model")
+        if name == "own" or family("llm", now) == name:            # the model of one's own, or the one in use before
+            if name == "own" and self._g().save("translator.llm_model", own_model(), self.error) is False:
+                return
+            self.set_step("translator.kind", "llm")
+            return
+        if own_model() == now:
+            QSettings("lenslate", "gui").setValue("own_model", now)      # (Other model brings it back)
         ours = [m for m in models.CATALOG if m.kind == "llm" and family("llm", m.name) == name]
-        now = models.find(cfgmod.get("translator.llm_model"))
-        pick = now if now in ours else next((m for m in reversed(ours) if m.installed()), ours[0])
+        pick = next((m for m in reversed(ours) if m.installed()), ours[0])
         if self._g().save("translator.llm_model", pick.name, self.error) is False:
             return
         self.set_step("translator.kind", "llm")

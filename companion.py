@@ -32,6 +32,12 @@ from theme import set_role
 
 POLL_MS = 1500
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def home():
+    """Which lenslate this is. An AppImage is mounted in another folder at every start: there it is the file."""
+    return os.environ.get("LENSLATE_APPIMAGE") or HERE
+
 NARROW = 680                 # below: tabs with words instead of the sidebar and the menu bar
 WIDE_PLAY = 920              # from this width the everyday settings are always open, on the right of Play
 ASIDE = 330                  # how wide they are there
@@ -863,7 +869,7 @@ class Panel(QMainWindow):
                 room -= max(w.sizeHint().height(), w.heightForWidth(width)) + 8
         # the settings come before the earlier lines (those are one click away, and in a small window it was the settings
         # that were missing); what they leave is for up to three lines
-        need = self.everyday.need(width - 26) + 18 + 8
+        need = self.everyday.need((ASIDE if wide else width) - 26) + 18 + 8      # (it lays the rows out for that width)
         free = room - CARD - 30
         inline = picked and not wide and free >= need + (0 if self.mode == "small" else 3 * ROW)
         self.few = 3 if self.mode != "small" else max(0, min(3, (free - (need if inline else 0)) // ROW))
@@ -885,8 +891,10 @@ class Panel(QMainWindow):
         self.draw()
 
     # ------------------------------------------------------------------------------------------------ state
-    def refresh(self):
-        self._refresh()
+    def refresh(self, lines=True):
+        """lines=False: only how lenslate is doing (the tray's menu). Asking for the lines tells it that they are read
+        here, and with the boxes off it then goes on translating."""
+        self._refresh(lines and not self.isMinimized())
         if getattr(self, "tray", None) is not None:
             self.tray.setToolTip("lenslate\n" + self.status_words()[0])
         self.everyday.follow()
@@ -898,7 +906,7 @@ class Panel(QMainWindow):
             b.setEnabled(picked)
             b.setChecked(picked and page.isChecked())
 
-    def _refresh(self):
+    def _refresh(self, ask_lines=True):
         r = self.send("status", 300)    # (blocks the window: short, and no polling while it is hidden)
         st = None
         if r is not None:
@@ -915,7 +923,7 @@ class Panel(QMainWindow):
             self._stopped = False
         stopped = st is None and self._stopped and bool(self._recent())
         # (an older lenslate, or the one of another folder: its answers may lack what this window asks for)
-        theme.shown(self.stale_box, bool(st and (st.get("stale") or st.get("home", HERE) != HERE)))
+        theme.shown(self.stale_box, bool(st and (st.get("stale") or st.get("home", home()) != home())))
         theme.shown(self.empty_state, not picked and not stopped)
         theme.shown(self.start_box, stopped)
         theme.shown(self.actions_box, picked)
@@ -945,6 +953,8 @@ class Panel(QMainWindow):
                                            _("working…") if st.get("busy") else "") if t)
         self.state_line.setText(state)
         self.area_label.setText(_("Area: %d×%d on %s") % (w, h, st.get("screen") or _("the screen")))
+        if not ask_lines:
+            return
         r = self.send("lines", 400)
         try:
             lines = json.loads(r) if r else None
@@ -1016,6 +1026,7 @@ class Panel(QMainWindow):
 
     def games_changed(self):
         """A game was saved or changed on Play: the Games page shows it too."""
+        self.game_card.looked = 0
         if self._settings is not None:
             self._settings.fill_games()
 
@@ -1362,6 +1373,8 @@ class Panel(QMainWindow):
         super().hideEvent(ev)
         if not self.isVisible():      # in the tray: no polling (each poll blocks for a moment)
             self.timer.stop()
+            if self.status:
+                self.send("lines closed", 300)     # (nobody reads them here any more)
 
     def closeEvent(self, ev):
         self.remember()

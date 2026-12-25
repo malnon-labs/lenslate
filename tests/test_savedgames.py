@@ -48,7 +48,10 @@ class SavedGames(unittest.TestCase):
         g = sg.save("Moon Harbor", os.path.join(d, "harbor.exe"), "")
         self.assertEqual(g, {"name": "Moon Harbor", "program": os.path.join(d, "harbor.exe"), "folder": d, "id": "harbor"})
         self.assertEqual(sg.find(g["program"], "whatever"), g)
-        self.assertEqual(sg.find(os.path.join(d, "tool.exe"), ""), g)
+        self.assertIsNone(sg.find(os.path.join(d, "tool.exe"), ""))      # (its folder could be Downloads)
+        d2 = self.game("Castle", "castle.exe")
+        whole = sg.save("Castle", "", d2)                                # added by its folder: all of it is the game
+        self.assertEqual(sg.find(os.path.join(d2, "castle.exe"), ""), whole)
         self.assertIsNone(sg.find(d + "-2/harbor.exe", ""))
         self.assertIsNone(sg.find("", ""))
 
