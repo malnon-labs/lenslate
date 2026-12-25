@@ -76,6 +76,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 import cardbar
 import columns
 import config as cfgmod
+import gamebar
 import names as nm
 import plat
 import notifications as notif
@@ -2918,6 +2919,7 @@ class Daemon(QObject):
         self.bar_timer.setInterval(250)
         self.bar_timer.timeout.connect(self.follow_bar)
         self.bar_pointer_got.connect(self._bar_got)
+        self.game_bar = gamebar.GameBar(self, lambda: QmlWindow(self.engine, "gamebar.qml"), X11)
         self._bar_asking, self._bar_misses, self._bar_blind = False, 0, False
         import speech
         speech.on_event = lambda **what: trace("speech", **what)
@@ -3379,6 +3381,7 @@ class Daemon(QObject):
                 notify(_("Translating the whole shared window. To read only part of it, choose an area again."))
                 return
         self.selecting = True
+        self.game_bar.sync()
         self.overlay.set("showCards", False)
         QTimer.singleShot(200, self._select_capture)
 
@@ -3560,6 +3563,7 @@ class Daemon(QObject):
         self.overlay.set("regionW", rect.width()); self.overlay.set("regionH", rect.height())
         self.overlay.set("showCards", True)
         self.overlay.place(self.screen)
+        self.game_bar.sync()
         self._remembered = None
         self._bar_blind, self._bar_misses = False, 0      # a new area: try the pointer again
         if not restored:   # a restored area keeps its saved window until lenslate sees the game again
@@ -3754,6 +3758,7 @@ class Daemon(QObject):
         """Nothing of lenslate's own may be in a picture of the whole screen: the cards and the bar on them go until
         it is taken (on_captured)."""
         self._shooting = True
+        self.game_bar.sync()
         self.overlay.set("showCards", False)
         if (self.bar_follow.editing or getattr(self, "bar_keys", False)) and self.bar is not None:
             # a correction is being typed (or a box picked by its number): only see-through
@@ -3765,6 +3770,7 @@ class Daemon(QObject):
         if self._shooting and self.bar is not None:
             self.bar.root.setProperty("barOpacity", 1)
         self._shooting = False
+        self.game_bar.sync()
 
     def on_captured(self):
         dbg("captured")
@@ -3836,7 +3842,7 @@ class Daemon(QObject):
     def watch_cover(self):
         """Another window over the game (or a menu): the overlay is above every window, so the cards under it are
         put away, and brought back when the game is in front there again."""
-        if not self.cards or self.target is None or self.screen is None:
+        if self.target is None or self.screen is None or not (self.cards or self.game_bar.wanted()):
             self.cover_timer.stop()
             cover = []
         else:
@@ -3887,6 +3893,8 @@ class Daemon(QObject):
 
     def bar_sync(self):
         """Follow the pointer while cards are up and the bar is on; otherwise put the bar away."""
+        if getattr(self, "game_bar", None) is not None:
+            self.game_bar.sync()
         want = (bool(cfgmod.get("overlay.card_bar")) and bool(self.cards) and not self.hidden
                 and self.screen is not None and not getattr(self, "_bar_blind", False))
         if want and not self.bar_timer.isActive():
@@ -4222,6 +4230,8 @@ class Daemon(QObject):
             self.overlay.set("family", card_family())
             self.show_cards(self.raw_cards)
         self._look = look
+        if getattr(self, "game_bar", None) is not None:
+            self.game_bar.sync()
         if applied:
             self._cfg_mtime = m
 

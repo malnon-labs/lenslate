@@ -220,8 +220,8 @@ class Menus(unittest.TestCase):
         menus = {m.title().replace("&", ""): m for m in p.menus}
         self.assertIn("Translate pictures…", self.entries(menus["File"]))
         view = {a.text(): a for a in menus["View"].actions()}
-        for page in ("Downloads", "Games"):
-            view[page].trigger()
+        for page, name in (("Downloads", "Downloads"), ("Games", "Games and plugins")):
+            view[name].trigger()
             self.assertEqual(p.current_page(), page)
         self.assertIs(p.page_widgets["Games"].layout().itemAt(0).widget(), p.settings().tools["gametools"])
 

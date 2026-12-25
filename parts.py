@@ -7,30 +7,14 @@ import re
 
 import theme
 from i18n import _
+from iconpaths import PATHS
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea,
                                QSizePolicy, QSlider, QVBoxLayout, QWidget)
 
 # ------------------------------------------------------------------------------------------------------- icons
-# drawn on a 24 px grid with a 2 px line
-PATHS = {
-    "now": "M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6",
-    "eye": "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
-    "stop": "M6 6h12v12H6z", "play": "M7 4l13 8-13 8z", "edit": "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
-    "copy": "M9 9h11v11H9zM5 15H4V4h11v1", "sound": "M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6",
-    "adjust": "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4", "area": "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
-    "saved": "M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h13v-4",
-    "translate": "M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6",
-    "screen": "M4 4h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM12 16v4M8 20h8",
-    "games": "M7 8h10a5 5 0 0 1 5 5v1a3 3 0 0 1-5.5 1.7L15 14H9l-1.5 1.7A3 3 0 0 1 2 14v-1a5 5 0 0 1 5-5zM7 10.5v3M5.5 12h3"
-             "M16.5 11.5v.1",
-    "more": "M5 12h.1M12 12h.1M19 12h.1", "menu": "M4 6h16M4 12h16M4 18h16", "undo": "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
-    "open": "M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7", "close": "M6 6l12 12M18 6L6 18",
-    "report": "M5 21V4h11l-2 4 2 4H5", "shrink": "M20 4l-6 6M14 5v5h5M4 20l6-6M5 14h5v5",
-    "search": "M10.5 4a6.5 6.5 0 1 0 .1 0M15.5 15.5L20 20", "chevron": "M9 5l7 7-7 7", "folder": "M3 6h6l2 3h10v10H3z",
-    "downloads": "M12 4v11M7 10l5 5 5-5M4 20h16", "pictures": "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"}
-
+# drawn on a 24 px grid with a 2 px line (iconpaths.py)
 
 def _arc(path, p0, rx, ry, big, sweep, p1):
     """An SVG arc (no rotation) as part of a circle Qt can draw."""

@@ -29,7 +29,7 @@ TABS = (
     ("cards", N_("Boxes"), (
         (N_("Boxes in the game"), ("preview", "overlay.text_size", "overlay.opacity", "overlay.style", "overlay.colors",
                                    "overlay.show", "overlay.font", "overlay.fade", "overlay.reading_tip",
-                                   "overlay.placeholder", "overlay.card_bar")),)),
+                                   "overlay.placeholder", "overlay.game_bar", "overlay.card_bar")),)),
     ("playing", N_("Playing"), (
         (N_("Timing"), ("refresh.interval", "typed_out", "overlay.remember_area", "capture.ignore_notifications",
                         "refresh.settle_step", "refresh.settle_max")),
@@ -70,6 +70,7 @@ WORDS = {
     "overlay.opacity": "transparent see-through opacity box darker", "overlay.style": "box style place original erase",
     "overlay.colors": "box color high contrast", "overlay.show": "boxes mouse hide", "overlay.font": "letters typeface box",
     "overlay.fade": "animation", "overlay.reading_tip": "hint", "overlay.placeholder": "wait", "overlay.card_bar": "bar hover correct copy",
+    "overlay.game_bar": "bar floating buttons toolbar overlay",
     "refresh.interval": "auto timing interval refresh", "typed_out": "typewriter slow text visual novel",
     "refresh.settle_step": "slow text", "refresh.settle_max": "slow text", "overlay.remember_area": "game save",
     "capture.ignore_notifications": "messages popups", "keys": "shortcuts hotkeys keyboard", "hook.port": "network game plugin",

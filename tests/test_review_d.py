@@ -142,7 +142,7 @@ class Bar(unittest.TestCase):
     def test_the_bar_is_not_in_a_whole_screen_picture(self):
         props, calls = {}, []
         d = types.SimpleNamespace(overlay=types.SimpleNamespace(set=lambda k, v: props.__setitem__(k, v)),
-                                  bar_hide=lambda: calls.append("bar hidden"), selecting=False, _shooting=False,
+                                  game_bar=mock.Mock(), bar_hide=lambda: calls.append("bar hidden"), selecting=False, _shooting=False,
                                   bar=None, bar_follow=types.SimpleNamespace(editing=False))
         d.picture_taken = lambda: ls.Daemon.picture_taken(d)
         ls.Daemon.cards_away(d)
@@ -168,7 +168,7 @@ class Bar(unittest.TestCase):
             self.addCleanup(engine.deleteLater)
             bar = ls.QmlWindow(engine, "cardbar.qml")          # the real one
         d = types.SimpleNamespace(overlay=types.SimpleNamespace(set=lambda k, v: None), selecting=False, _shooting=False,
-                                  bar=bar,
+                                  bar=bar, game_bar=mock.Mock(),
                                   bar_hide=lambda: calls.append("bar hidden"),
                                   bar_follow=types.SimpleNamespace(editing=True))
         d.picture_taken = lambda: ls.Daemon.picture_taken(d)

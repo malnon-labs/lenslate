@@ -52,7 +52,7 @@ msgstr "バランス"
 msgid "Fastest"
 msgstr "最速"
 
-#: gui.py:298 settingspages.py:451
+#: gui.py:298 settingspages.py:452
 msgid "Custom"
 msgstr "カスタム"
 
@@ -65,7 +65,7 @@ msgid "Language model"
 msgstr "言語モデル"
 
 #: gui.py:300 gui.py:303 gui.py:307 gui.py:716
-#: gui.py:949 settingspages.py:622 firstrun.py:529
+#: gui.py:949 settingspages.py:623 firstrun.py:529
 msgid "Processor"
 msgstr "プロセッサー"
 
@@ -73,7 +73,7 @@ msgstr "プロセッサー"
 msgid "Visual novel (processor)"
 msgstr "ビジュアルノベル（プロセッサー）"
 
-#: gui.py:301 settingspages.py:683
+#: gui.py:301 settingspages.py:684
 msgid "Online service"
 msgstr "オンラインサービス"
 
@@ -86,7 +86,7 @@ msgid "Built-in (llama.cpp)"
 msgstr "内蔵（llama.cpp）"
 
 #: gui.py:303 gui.py:307 gui.py:718 gui.py:949
-#: settingspages.py:313 settingspages.py:452 settingspages.py:622 firstrun.py:529
+#: settingspages.py:314 settingspages.py:453 settingspages.py:623 firstrun.py:529
 msgid "Graphics card"
 msgstr "グラフィックカード"
 
@@ -118,7 +118,7 @@ msgstr "超高速"
 msgid "Reader on the graphics card"
 msgstr "読み取りモデルだけグラフィックカード"
 
-#: gui.py:308 settingspages.py:826 settingspages.py:833
+#: gui.py:308 settingspages.py:827 settingspages.py:834
 msgid "Normal"
 msgstr "通常"
 
@@ -146,11 +146,11 @@ msgstr "原文のすぐ上に表示（学習用）"
 msgid "Game colours"
 msgstr "ゲームの色"
 
-#: gui.py:312 settingspages.py:823 companion.py:276
+#: gui.py:312 settingspages.py:824 companion.py:280
 msgid "Dark"
 msgstr "ダーク"
 
-#: gui.py:312 settingspages.py:823 companion.py:276
+#: gui.py:312 settingspages.py:824 companion.py:280
 msgid "Light"
 msgstr "ライト"
 
@@ -170,7 +170,7 @@ msgstr "マウスポインターの位置だけ"
 msgid "System font"
 msgstr "システムフォント"
 
-#: gui.py:367 settingspages.py:359
+#: gui.py:367 settingspages.py:360
 #, python-format
 msgid " (Locked: set by the environment variable %s.)"
 msgstr "（ロック中：環境変数 %s で設定されています。）"
@@ -240,7 +240,7 @@ msgstr "ビジュアルノベル（quickmt + Sugoi）"
 msgid "Each line is sorted first: short labels (up to 12 characters, no sentence ending) go to quickmt, sentences to Sugoi, a model trained on visual-novel dialogue. Better dialogue on the processor (~0.3 s a line, 1.6 GB memory), still no context. Sugoi: Japanese to English only, 1.1 GB download, non-commercial licence."
 msgstr "各行をまず振り分けます。短いラベル（12 文字まで、文末の記号なし）は quickmt へ、文はビジュアルノベルの会話で学習した Sugoi へ送ります。プロセッサーでも会話がより自然になりますが（1 行約 0.3 秒、メモリ 1.6 GB）、文脈は考慮しません。Sugoi は日本語 → 英語のみ、ダウンロード 1.1 GB、非商用ライセンスです。"
 
-#: gui.py:731 settingspages.py:565
+#: gui.py:731 settingspages.py:566
 msgid "Online"
 msgstr "オンライン"
 
@@ -541,7 +541,7 @@ msgstr "合わなくなった設定を lenslate が変更しました：%s。"
 msgid "Find a setting"
 msgstr "設定を検索"
 
-#: gui.py:1155 settingspages.py:389 settingspages.py:390
+#: gui.py:1155 settingspages.py:390 settingspages.py:391
 msgid "Advanced"
 msgstr "詳細設定"
 
@@ -661,7 +661,7 @@ msgstr ""
 "今すぐダウンロードしますか？しない場合は「高速」（プロセッサーで動く小さな翻訳エンジン）を使います。"
 
 #: gui.py:1582 gui.py:1598 gui.py:2874 gamespage.py:301
-#: companion.py:1329
+#: companion.py:1341
 msgid "Undo"
 msgstr "元に戻す"
 
@@ -701,15 +701,15 @@ msgstr "lenslate に見せるウィンドウか画面を選ぶよう、デスク
 msgid "Nothing is translated on screen yet: translate something first."
 msgstr "画面にはまだ翻訳されたものがありません。先に何か翻訳してください。"
 
-#: gui.py:1671 companion.py:1096
+#: gui.py:1671 companion.py:1108
 msgid "No voice found: download one on the Downloads page, or install speech-dispatcher or espeak-ng."
 msgstr "音声が見つかりません。「ダウンロード」ページでダウンロードするか、speech-dispatcher または espeak-ng をインストールしてください。"
 
-#: gui.py:1676 companion.py:1045 companion.py:1101
+#: gui.py:1676 companion.py:1057 companion.py:1113
 msgid "Copied to the clipboard."
 msgstr "クリップボードにコピーしました。"
 
-#: gui.py:1684 settingspages.py:42 settingspages.py:315
+#: gui.py:1684 settingspages.py:42 settingspages.py:316
 msgid "How lenslate sees the screen"
 msgstr "lenslate が画面を見る方法"
 
@@ -722,11 +722,11 @@ msgstr "キャプチャ方法はデスクトップによって決まります（
 msgid "Hotkeys saved: %s"
 msgstr "ショートカットキーを保存しました：%s"
 
-#: gui.py:1724 companion.py:1342
+#: gui.py:1724 companion.py:1354
 msgid "Undone: the languages and steps are as they were."
 msgstr "元に戻しました。言語と各項目は変更前のとおりです。"
 
-#: gui.py:1725 companion.py:1328
+#: gui.py:1725 companion.py:1340
 #, python-format
 msgid "Switched because of the languages: %s."
 msgstr "言語に合わせて切り替えました：%s。"
@@ -898,7 +898,7 @@ msgstr "ビジュアルノベル翻訳（Sugoi、プロセッサー）"
 msgid "Open the folder with the translation models. Voices and dictionaries are kept in lenslate's data folder."
 msgstr "翻訳モデルのフォルダーを開きます。音声と辞書は lenslate のデータフォルダーにあります。"
 
-#: gui.py:1993 companion.py:1289
+#: gui.py:1993 companion.py:1301
 msgid "Open folder"
 msgstr "フォルダーを開く"
 
@@ -1146,7 +1146,7 @@ msgstr "フォルダーを翻訳"
 msgid "Stops the run now. Pictures already finished are kept, and the next run goes on from there."
 msgstr "処理をすぐに止めます。済んだ画像は残り、次回はそこから続きます。"
 
-#: gui.py:2367 gamespage.py:201 companion.py:192 companion.py:510
+#: gui.py:2367 gamespage.py:201 companion.py:192 companion.py:520
 msgid "Stop"
 msgstr "停止"
 
@@ -1162,7 +1162,7 @@ msgstr "結果フォルダーを開く"
 msgid "Progress"
 msgstr "進行状況"
 
-#: gui.py:2391 settingspages.py:259
+#: gui.py:2391 settingspages.py:260
 msgid "Preview"
 msgstr "プレビュー"
 
@@ -1240,8 +1240,8 @@ msgstr "どのゲームのリストを表示するかを選びます。「すべ
 msgid "Names && terms"
 msgstr "名前と用語"
 
-#: gui.py:2585 gui.py:2641 playpage.py:142 companion.py:1452
-#: lenslate.py:3884
+#: gui.py:2585 gui.py:2641 playpage.py:142 companion.py:1464
+#: lenslate.py:3890
 msgid "Original"
 msgstr "原文"
 
@@ -1433,7 +1433,7 @@ msgstr "デバッグ情報をコピーしました。不具合報告に貼り付
 msgid "Report saved. The folder is open: attach its files to an issue if you want."
 msgstr "レポートを保存しました。フォルダーを開いたので、必要ならファイルを issue に添付してください。"
 
-#: gui.py:3053 companion.py:291
+#: gui.py:3053 companion.py:295
 msgid "About lenslate"
 msgstr "lenslate について"
 
@@ -1450,11 +1450,11 @@ msgstr "画面上のゲームやほかのウィンドウの文字を、お使い
 msgid "lenslate: GPL-3.0. Each model's, voice's and dictionary's licence is on the Downloads page."
 msgstr "lenslate：GPL-3.0。各モデル、音声、辞書のライセンスは「ダウンロード」ページにあります。"
 
-#: gui.py:3070 settingspages.py:900 companion.py:288 config.py:general.check_updates
+#: gui.py:3070 settingspages.py:901 companion.py:292 config.py:general.check_updates
 msgid "Check for updates"
 msgstr "アップデートを確認"
 
-#: gui.py:3071 settingspages.py:901
+#: gui.py:3071 settingspages.py:902
 msgid "Checking for updates…"
 msgstr "アップデートを確認中…"
 
@@ -1585,11 +1585,11 @@ msgid "Downloading %s…"
 msgstr "%s をダウンロード中…"
 
 #: gui.py:3269 playpage.py:116 companion.py:258 firstrun.py:956
-#: lenslate.py:3884
+#: lenslate.py:3890
 msgid "Copy"
 msgstr "コピー"
 
-#: gui.py:3270 playpage.py:117 companion.py:258 lenslate.py:3884
+#: gui.py:3270 playpage.py:117 companion.py:258 lenslate.py:3890
 msgid "Read aloud"
 msgstr "読み上げ"
 
@@ -1609,7 +1609,7 @@ msgstr "翻訳"
 msgid "Reading and translating"
 msgstr "読み取りと翻訳"
 
-#: settingspages.py:29 companion.py:508 companion.py:655
+#: settingspages.py:29 companion.py:518 companion.py:667 gamebar.py:15
 msgid "Boxes"
 msgstr "ボックス"
 
@@ -1645,7 +1645,7 @@ msgstr "このウィンドウの見た目"
 msgid "System"
 msgstr "システム"
 
-#: settingspages.py:43 settingspages.py:315
+#: settingspages.py:43 settingspages.py:316
 msgid "In your browser"
 msgstr "ブラウザーで使う"
 
@@ -1653,7 +1653,7 @@ msgstr "ブラウザーで使う"
 msgid "Updates"
 msgstr "アップデート"
 
-#: settingspages.py:45 settingspages.py:315
+#: settingspages.py:45 settingspages.py:316
 msgid "Troubleshooting"
 msgstr "トラブルシューティング"
 
@@ -1661,11 +1661,11 @@ msgstr "トラブルシューティング"
 msgid "Files"
 msgstr "ファイル"
 
-#: settingspages.py:59 config.py:appearance.text
+#: settingspages.py:59 gamebar.py:17 config.py:appearance.text
 msgid "Text size"
 msgstr "文字サイズ"
 
-#: settingspages.py:59
+#: settingspages.py:59 gamebar.py:17
 msgid "Background"
 msgstr "背景"
 
@@ -1705,455 +1705,455 @@ msgstr "ウィンドウの文字"
 msgid "Check once a day"
 msgstr "1 日 1 回確認する"
 
-#: settingspages.py:82
+#: settingspages.py:83
 msgid "Japanese only, misses tiny text"
 msgstr "日本語のみ。小さな文字を見落とします"
 
-#: settingspages.py:82
+#: settingspages.py:83
 msgid "Misses about 1 small line in 14"
 msgstr "小さな行を約 14 行に 1 行見落とします"
 
-#: settingspages.py:83
+#: settingspages.py:84
 msgid "Standard, then a second look for missed lines"
 msgstr "標準のあと、見落とした行をもう一度探します"
 
-#: settingspages.py:83
+#: settingspages.py:84
 msgid "Read every small line in tests"
 msgstr "テストでは小さな行もすべて読み取りました"
 
-#: settingspages.py:84
+#: settingspages.py:85
 msgid "Word for word: fine for menus, stiff dialogue"
 msgstr "直訳です。メニューには十分ですが、会話は硬くなります"
 
-#: settingspages.py:84
+#: settingspages.py:85
 msgid "Better dialogue, Japanese to English only"
 msgstr "会話はより自然です。日本語から英語のみ"
 
-#: settingspages.py:85
+#: settingspages.py:86
 msgid "Natural dialogue in a small model"
 msgstr "小さなモデルで自然な会話"
 
-#: settingspages.py:85
+#: settingspages.py:86
 msgid "The most natural wording"
 msgstr "いちばん自然な言い回し"
 
-#: settingspages.py:86
+#: settingspages.py:87
 msgid "Good, but the text on screen is sent to that company"
 msgstr "品質は良好ですが、画面の文字がその会社に送られます"
 
-#: settingspages.py:86
+#: settingspages.py:87
 msgid "The model you chose below"
 msgstr "下で選んだモデル"
 
-#: settingspages.py:137
+#: settingspages.py:138
 msgid "Custom:"
 msgstr "カスタム："
 
-#: settingspages.py:139
+#: settingspages.py:140
 msgid "the speed depends on the online service"
 msgstr "速さはオンラインサービスによります"
 
-#: settingspages.py:141
+#: settingspages.py:142
 #, python-format
 msgid "%.1f GB graphics memory"
 msgstr "グラフィックメモリ %.1f GB"
 
-#: settingspages.py:142
+#: settingspages.py:143
 msgid "graphics memory depends on your model"
 msgstr "グラフィックメモリはモデルによります"
 
-#: settingspages.py:142
+#: settingspages.py:143
 msgid "no graphics memory"
 msgstr "グラフィックメモリ不要"
 
-#: settingspages.py:145
+#: settingspages.py:146
 #, python-format
 msgid "speed not measured yet, %s"
 msgstr "速さは未測定、%s"
 
-#: settingspages.py:146
+#: settingspages.py:147
 #, python-format
 msgid "about %s s a line, %s"
 msgstr "1 行あたり約 %s 秒、%s"
 
-#: settingspages.py:151
+#: settingspages.py:152
 msgid "Auto (Japanese, Chinese, English)"
 msgstr "自動（日本語・中国語・英語）"
 
-#: settingspages.py:153 settingspages.py:157 i18n.py:EXTRA
+#: settingspages.py:154 settingspages.py:158 i18n.py:EXTRA
 #, python-format
 msgid "%s only"
 msgstr "%s のみ"
 
-#: settingspages.py:155 i18n.py:EXTRA
+#: settingspages.py:156 i18n.py:EXTRA
 #, python-format
 msgid "%s (and English)"
 msgstr "%s（と英語）"
 
-#: settingspages.py:176 settingspages.py:180
+#: settingspages.py:177 settingspages.py:181
 msgid "On"
 msgstr "オン"
 
-#: settingspages.py:176 settingspages.py:180 settingspages.py:436
+#: settingspages.py:177 settingspages.py:181 settingspages.py:437
 msgid "Off"
 msgstr "オフ"
 
-#: settingspages.py:313 settingspages.py:431 playpage.py:327 playpage.py:331
+#: settingspages.py:314 settingspages.py:432 playpage.py:327 playpage.py:331
 #: companion.py:206 firstrun.py:483
 msgid "Quality"
 msgstr "品質"
 
-#: settingspages.py:313
+#: settingspages.py:314
 msgid "Finding and reading the text"
 msgstr "文字を見つけて読み取る"
 
-#: settingspages.py:314
+#: settingspages.py:315
 msgid "Translating it"
 msgstr "翻訳する"
 
-#: settingspages.py:314
+#: settingspages.py:315
 msgid "Wait for typed-out text"
 msgstr "文字送りが終わるまで待つ"
 
-#: settingspages.py:314
+#: settingspages.py:315
 msgid "Keys"
 msgstr "キー"
 
-#: settingspages.py:391
+#: settingspages.py:392
 msgid "An advanced setting was changed"
 msgstr "詳細設定に変更があります"
 
-#: settingspages.py:391
+#: settingspages.py:392
 msgid "Show or hide the settings that are rarely needed"
 msgstr "めったに使わない設定を表示または非表示にします"
 
-#: settingspages.py:401
+#: settingspages.py:402
 msgid "Which languages lenslate translates. Auto: Japanese, Chinese (Simplified and Traditional) and English, each line's language recognised automatically; text already in the 'Translate into' language is left alone. Pick one language to translate only that one (for example English only, to leave Japanese signs in an English game alone)."
 msgstr "lenslate が翻訳する言語。「自動」では日本語、中国語（簡体字・繁体字）、英語を翻訳し、各行の言語を自動で判別します。すでに翻訳先の言語になっている文字はそのままです。言語を 1 つ選ぶと、その言語だけを翻訳します（例：英語だけにすると、英語のゲーム内にある日本語の看板は訳しません）。"
 
-#: settingspages.py:414
+#: settingspages.py:415
 msgid "The language the translations are written in. Portuguese (Brazil) on the processor uses the OPUS model (Brazilian Portuguese); the language model and online services write it too."
 msgstr "訳文の言語。プロセッサーでのポルトガル語（ブラジル）は OPUS モデル（ブラジルポルトガル語）を使います。言語モデルとオンラインサービスも対応しています。"
 
-#: settingspages.py:421
+#: settingspages.py:422
 msgid "You translate from and into the same language, so nothing is translated."
 msgstr "翻訳元と翻訳先が同じ言語なので、何も翻訳されません。"
 
-#: settingspages.py:429
+#: settingspages.py:430
 #, python-format
 msgid "<b>%s</b><br><i>Trade-off: %s</i>"
 msgstr "<b>%s</b><br><i>注意点：%s</i>"
 
-#: settingspages.py:436
+#: settingspages.py:437
 msgid "Translates"
 msgstr "翻訳に使う"
 
-#: settingspages.py:436
+#: settingspages.py:437
 msgid "Does both"
 msgstr "両方に使う"
 
-#: settingspages.py:445
+#: settingspages.py:446
 #, python-format
 msgid "%s<b>%s</b><br><i>Trade-off: %s</i>"
 msgstr "%s<b>%s</b><br><i>注意点：%s</i>"
 
-#: settingspages.py:451
+#: settingspages.py:452
 #, python-format
 msgid "Your own combination: %s."
 msgstr "自分で選んだ組み合わせ：%s。"
 
-#: settingspages.py:468
+#: settingspages.py:469
 msgid "reading on the processor"
 msgstr "読み取りはプロセッサー"
 
-#: settingspages.py:468 settingspages.py:469
+#: settingspages.py:469 settingspages.py:470
 msgid "reading on the graphics card"
 msgstr "読み取りはグラフィックカード"
 
-#: settingspages.py:470
+#: settingspages.py:471
 msgid "translator on the graphics card"
 msgstr "翻訳エンジンはグラフィックカード"
 
-#: settingspages.py:470
+#: settingspages.py:471
 msgid "translator on the processor"
 msgstr "翻訳エンジンはプロセッサー"
 
-#: settingspages.py:471
+#: settingspages.py:472
 msgid "translator where it is fastest"
 msgstr "翻訳エンジンは速い方"
 
-#: settingspages.py:487
+#: settingspages.py:488
 #, python-format
 msgid "Some of your combination no longer fits, so lenslate switched it: %s."
 msgstr "組み合わせの一部が合わなくなったため、lenslate が切り替えました：%s。"
 
-#: settingspages.py:505
+#: settingspages.py:506
 #, python-format
 msgid "processor work per read: %.2f s"
 msgstr "1 回の読み取りのプロセッサー負荷：%.2f 秒"
 
-#: settingspages.py:509
+#: settingspages.py:510
 #, python-format
 msgid "✓ GPU memory: needs ~%.1f GB, %.1f GB free now"
 msgstr "✓ GPU メモリ：約 %.1f GB 必要、現在の空き %.1f GB"
 
-#: settingspages.py:510
+#: settingspages.py:511
 #, python-format
 msgid "⚠ GPU memory: needs ~%.1f GB, only %.1f GB free now"
 msgstr "⚠ GPU メモリ：約 %.1f GB 必要ですが、現在の空きは %.1f GB だけです"
 
-#: settingspages.py:516
+#: settingspages.py:517
 #, python-format
 msgid "<br><b>Whole screen, seconds</b><table cellspacing='0' cellpadding='2'><tr><td></td><td><i>best</i></td><td><i>typical</i></td><td><i>worst</i></td></tr>%s</table>"
 msgstr "<br><b>画面全体（秒）</b><table cellspacing='0' cellpadding='2'><tr><td></td><td><i>最良</i></td><td><i>通常</i></td><td><i>最悪</i></td></tr>%s</table>"
 
-#: settingspages.py:520
+#: settingspages.py:521
 #, python-format
 msgid "<span style='color:%s'>needs a download: %s</span>"
 msgstr "<span style='color:%s'>ダウンロードが必要：%s</span>"
 
-#: settingspages.py:521 companion.py:1006
+#: settingspages.py:522 companion.py:1018
 #, python-format
 msgid "%s (%.1f GB)"
 msgstr "%s（%.1f GB）"
 
-#: settingspages.py:539
+#: settingspages.py:540
 #, python-format
 msgid "%s (~ typical, not measured here)"
 msgstr "%s（~ は目安、この PC では未測定）"
 
-#: settingspages.py:553
+#: settingspages.py:554
 msgid "Time for a whole screen"
 msgstr "画面全体にかかる時間"
 
-#: settingspages.py:567
+#: settingspages.py:568
 msgid "Other model"
 msgstr "その他のモデル"
 
-#: settingspages.py:579
+#: settingspages.py:580
 msgid "Model"
 msgstr "モデル"
 
-#: settingspages.py:582
+#: settingspages.py:583
 msgid "Time for one line"
 msgstr "1 行にかかる時間"
 
-#: settingspages.py:642
+#: settingspages.py:643
 msgid "  (not downloaded)"
 msgstr "  （未ダウンロード）"
 
-#: settingspages.py:646
+#: settingspages.py:647
 #, python-format
 msgid "%s (your model file)"
 msgstr "%s（自分のモデルファイル）"
 
-#: settingspages.py:647
+#: settingspages.py:648
 #, python-format
 msgid "%s (your Ollama model)"
 msgstr "%s（自分の Ollama モデル）"
 
-#: settingspages.py:648
+#: settingspages.py:649
 msgid "Model file (GGUF)…"
 msgstr "モデルファイル（GGUF）…"
 
-#: settingspages.py:649
+#: settingspages.py:650
 msgid "Other Ollama model…"
 msgstr "その他の Ollama モデル…"
 
-#: settingspages.py:662
+#: settingspages.py:663
 msgid "Model file"
 msgstr "モデルファイル"
 
-#: settingspages.py:663
+#: settingspages.py:664
 msgid "Language model files (*.gguf)"
 msgstr "言語モデルファイル (*.gguf)"
 
-#: settingspages.py:668
+#: settingspages.py:669
 msgid "The built-in runner that loads model files is not installed yet: download any language model on the Downloads page, or run: lenslate models runtime"
 msgstr "モデルファイルを読み込む内蔵の実行環境が、まだインストールされていません。「ダウンロード」ページで言語モデルをどれか 1 つダウンロードするか、次を実行してください：lenslate models runtime"
 
-#: settingspages.py:672
+#: settingspages.py:673
 msgid "Ollama model"
 msgstr "Ollama のモデル"
 
-#: settingspages.py:672
+#: settingspages.py:673
 msgid "Name of a model in your Ollama (as `ollama list` shows it), for example qwen3:8b:"
 msgstr "Ollama にあるモデルの名前を、`ollama list` の表示どおりに入力してください（例：qwen3:8b）："
 
-#: settingspages.py:685
+#: settingspages.py:686
 msgid "Google, Bing and Yandex need no account but can stop working or limit you at any time; DeepL needs a free API key. The text on screen is SENT TO THAT COMPANY."
 msgstr "Google、Bing、Yandex はアカウント不要ですが、いつでも使えなくなったり制限されたりする可能性があります。DeepL には無料の API キーが必要です。画面の文字はその会社に送信されます。"
 
-#: settingspages.py:688 config.py:translator.deepl_key
+#: settingspages.py:689 config.py:translator.deepl_key
 msgid "DeepL API key"
 msgstr "DeepL API キー"
 
-#: settingspages.py:702
+#: settingspages.py:703
 msgid "⚠ Online: the text on screen is sent to the online service."
 msgstr "⚠ オンライン：画面の文字がオンラインサービスに送られます。"
 
-#: settingspages.py:703
+#: settingspages.py:704
 msgid "⚠ With this on, lines the local translator cannot do leave this computer."
 msgstr "⚠ オンにすると、ローカル翻訳が失敗した行はこの PC の外に送られます。"
 
-#: settingspages.py:718
+#: settingspages.py:719
 #, python-format
 msgid "%s, %.0f GB"
 msgstr "%s、%.0f GB"
 
-#: settingspages.py:719
+#: settingspages.py:720
 #, python-format
 msgid "integrated %s graphics"
 msgstr "内蔵 %s グラフィックス"
 
-#: settingspages.py:719 firstrun.py:526
+#: settingspages.py:720 firstrun.py:526
 msgid "no graphics card found"
 msgstr "グラフィックカードが見つかりません"
 
-#: settingspages.py:723
+#: settingspages.py:724
 msgid "How busy this PC is right now (all programs)."
 msgstr "この PC が今どれだけ忙しいか（すべてのプログラム）。"
 
-#: settingspages.py:732
+#: settingspages.py:733
 msgid "Measure again how fast this PC reads and translates (about 1-2 minutes): a dialogue box and three whole screens, read in every reading mode on the processor and the graphics card, then four lines with every installed translator. The steps are locked until it is done."
 msgstr "この PC の読み取りと翻訳の速さを測り直します（約 1〜2 分）。会話ボックス 1 つと画面全体 3 つを、すべての読み取りモードでプロセッサーとグラフィックカードの両方で読み取り、続けてインストール済みの各翻訳エンジンで 4 行を訳します。終わるまで読み取りと翻訳の項目は変更できません。"
 
-#: settingspages.py:732
+#: settingspages.py:733
 msgid "Measuring…"
 msgstr "測定中…"
 
-#: settingspages.py:732
+#: settingspages.py:733
 msgid "Measure this PC"
 msgstr "この PC を測定"
 
-#: settingspages.py:738
+#: settingspages.py:739
 msgid "Every translation method side by side: where it runs, memory, download, speed, menus, dialogue, names, languages, privacy and licence."
 msgstr "すべての翻訳方法を並べて比較します（実行場所、メモリ、ダウンロード、速度、メニュー、会話、名前、言語、プライバシー、ライセンス）。"
 
-#: settingspages.py:738
+#: settingspages.py:739
 msgid "Compare all…"
 msgstr "すべて比較…"
 
-#: settingspages.py:741
+#: settingspages.py:742
 msgid "Every translation model, voice and dictionary: download, remove, licences and disk space (also on the Downloads page)."
 msgstr "すべての翻訳モデル、音声、辞書の一覧です。ダウンロードや削除、ライセンスとディスク使用量の確認ができます（「ダウンロード」ページにもあります）。"
 
-#: settingspages.py:741
+#: settingspages.py:742
 msgid "Downloads…"
 msgstr "ダウンロード…"
 
-#: settingspages.py:762
+#: settingspages.py:763
 #, python-format
 msgid "Processor %d%%"
 msgstr "プロセッサー %d%%"
 
-#: settingspages.py:764
+#: settingspages.py:765
 #, python-format
 msgid "Graphics card %d%%"
 msgstr "グラフィックカード %d%%"
 
-#: settingspages.py:764
+#: settingspages.py:765
 #, python-format
 msgid "GPU memory %.1f / %.1f GB"
 msgstr "GPU メモリ %.1f / %.1f GB"
 
-#: settingspages.py:771
+#: settingspages.py:772
 msgid "This is how a box looks."
 msgstr "ボックスはこのように表示されます。"
 
-#: settingspages.py:802
+#: settingspages.py:803
 msgid "not set"
 msgstr "未設定"
 
-#: settingspages.py:805 firstrun.py:944
+#: settingspages.py:806 firstrun.py:944
 msgid "Change keys…"
 msgstr "キーを変更…"
 
-#: settingspages.py:806
+#: settingspages.py:807
 msgid "See and change the four hotkeys. lenslate checks that a key is free before it uses it."
 msgstr "4 つのショートカットキーを確認・変更します。lenslate はキーが空いているか確かめてから使います。"
 
-#: settingspages.py:807
+#: settingspages.py:808
 msgid "See and change the hotkeys. lenslate checks that a key is free before it uses it, and writes it to KDE, GNOME or Cinnamon."
 msgstr "ショートカットキーを確認・変更します。lenslate はキーが空いているか確かめてから使い、KDE、GNOME、Cinnamon の設定に書き込みます。"
 
-#: settingspages.py:823 companion.py:276
+#: settingspages.py:824 companion.py:280
 msgid "Follow the system"
 msgstr "システムに合わせる"
 
-#: settingspages.py:826
+#: settingspages.py:827
 msgid "Smaller"
 msgstr "小さく"
 
-#: settingspages.py:826
+#: settingspages.py:827
 msgid "Bigger"
 msgstr "大きく"
 
-#: settingspages.py:829
+#: settingspages.py:830
 msgid "Square"
 msgstr "四角"
 
-#: settingspages.py:829
+#: settingspages.py:830
 msgid "Slightly round"
 msgstr "少し丸く"
 
-#: settingspages.py:830
+#: settingspages.py:831
 msgid "Round"
 msgstr "丸く"
 
-#: settingspages.py:833
+#: settingspages.py:834
 msgid "Compact"
 msgstr "コンパクト"
 
-#: settingspages.py:833
+#: settingspages.py:834
 msgid "Roomy"
 msgstr "ゆったり"
 
-#: settingspages.py:852
+#: settingspages.py:853
 msgid "Other colour…"
 msgstr "ほかの色…"
 
-#: settingspages.py:870
+#: settingspages.py:871
 msgid "Back to the default look"
 msgstr "既定の見た目に戻す"
 
-#: settingspages.py:902
+#: settingspages.py:903
 msgid "Ask GitHub once whether a newer lenslate is out. Nothing about you is sent."
 msgstr "新しい lenslate が公開されているか、GitHub に 1 回だけ問い合わせます。個人に関する情報は何も送信しません。"
 
-#: settingspages.py:911
+#: settingspages.py:912
 msgid "lenslate's entry in your desktop's app menu, for this AppImage. The entry starts the AppImage file where it is now: after moving the file, add it again."
 msgstr "デスクトップのアプリメニューに表示される、この AppImage の lenslate の項目です。AppImage ファイルを今ある場所から起動するので、ファイルを移動したらもう一度追加してください。"
 
-#: settingspages.py:911
+#: settingspages.py:912
 msgid "Remove from app menu"
 msgstr "アプリメニューから外す"
 
-#: settingspages.py:911
+#: settingspages.py:912
 msgid "Add to app menu"
 msgstr "アプリメニューに追加"
 
-#: settingspages.py:916
+#: settingspages.py:917
 msgid "Open the settings file in your text editor. Every setting is explained in it; changes apply while lenslate runs."
 msgstr "設定ファイルをテキストエディターで開きます。各設定の説明が書かれていて、変更は lenslate の動作中に反映されます。"
 
-#: settingspages.py:916
+#: settingspages.py:917
 msgid "Open config.toml"
 msgstr "config.toml を開く"
 
-#: settingspages.py:919
+#: settingspages.py:920
 msgid "Copies what this PC and lenslate are set to, to paste into a bug report. Nothing is sent."
 msgstr "この PC と lenslate の設定内容を、不具合の報告に貼り付けられるようにコピーします。何も送信されません。"
 
-#: settingspages.py:919 companion.py:289
+#: settingspages.py:920 companion.py:293
 msgid "Copy debug info"
 msgstr "デバッグ情報をコピー"
 
-#: settingspages.py:985
+#: settingspages.py:986
 msgid "This setting is on the <a href='games'>Games page</a>."
 msgstr "この設定は<a href='games'>「ゲーム」ページ</a>にあります。"
 
-#: settingspages.py:986
+#: settingspages.py:987
 msgid "No setting matches."
 msgstr "一致する設定はありません。"
 
@@ -2328,7 +2328,7 @@ msgstr "すべてのファイル (*)"
 msgid "Game folder"
 msgstr "ゲームフォルダー"
 
-#: gamespage.py:398 companion.py:1214 companion.py:1225
+#: gamespage.py:398 companion.py:1226 companion.py:1237
 msgid "Starting lenslate…"
 msgstr "lenslate を起動中…"
 
@@ -2465,12 +2465,12 @@ msgstr "残り約 %s"
 msgid "%d min"
 msgstr "%d 分"
 
-#: parts.py:295
+#: parts.py:279
 #, python-format
 msgid "%s: smaller"
 msgstr "%s：小さく"
 
-#: parts.py:296
+#: parts.py:280
 #, python-format
 msgid "%s: bigger"
 msgstr "%s：大きく"
@@ -2491,11 +2491,11 @@ msgstr "この行の翻訳を読み上げる"
 msgid "More for this line"
 msgstr "この行のその他の操作"
 
-#: playpage.py:131 lenslate.py:3885
+#: playpage.py:131 lenslate.py:3891
 msgid "Hide this box"
 msgstr "このボックスを隠す"
 
-#: playpage.py:132 lenslate.py:3885
+#: playpage.py:132 lenslate.py:3891
 msgid "Report this line"
 msgstr "この行を報告"
 
@@ -2503,7 +2503,7 @@ msgstr "この行を報告"
 msgid "Its box is hidden until you choose another area."
 msgstr "別の範囲を選ぶまで、この行のボックスは表示されません。"
 
-#: playpage.py:260 companion.py:1036
+#: playpage.py:260 companion.py:1048
 msgid "Earlier lines"
 msgstr "前の行"
 
@@ -2528,7 +2528,7 @@ msgstr "名前：%d"
 msgid "Translate"
 msgstr "翻訳"
 
-#: companion.py:51 companion.py:421 firstrun.py:260
+#: companion.py:51 companion.py:431 firstrun.py:260
 msgid "Images"
 msgstr "画像"
 
@@ -2540,7 +2540,7 @@ msgstr "設定"
 msgid "Games and plugins"
 msgstr "ゲームとプラグイン"
 
-#: companion.py:179 companion.py:1161
+#: companion.py:179 companion.py:1173
 msgid "Choose area…"
 msgstr "範囲を選ぶ…"
 
@@ -2549,17 +2549,17 @@ msgstr "範囲を選ぶ…"
 msgid "Click a window to translate all of it, or drag a box around the text. In a game: %s."
 msgstr "ウィンドウをクリックすると全体を、文字を囲むようにドラッグするとその部分を翻訳します。ゲーム中：%s。"
 
-#: companion.py:183 companion.py:505 companion.py:676 companion.py:841
-#: shortcutsdialog.py:40
+#: companion.py:183 companion.py:515 companion.py:688 companion.py:853
+#: gamebar.py:15 shortcutsdialog.py:40
 msgid "Translate now"
 msgstr "今すぐ翻訳"
 
-#: companion.py:184 companion.py:506
+#: companion.py:184 companion.py:516
 #, python-format
 msgid "Read the whole area again. In a game: %s."
 msgstr "範囲全体を読み直します。ゲーム中：%s。"
 
-#: companion.py:185 companion.py:508 companion.py:655
+#: companion.py:185 companion.py:518 companion.py:667 gamebar.py:15
 msgid "Auto"
 msgstr "自動"
 
@@ -2572,12 +2572,12 @@ msgstr "新しい文字が出たら翻訳し続けます。ゲーム中：%s。"
 msgid "Show boxes"
 msgstr "ボックスを表示"
 
-#: companion.py:191 companion.py:536
+#: companion.py:191 companion.py:546
 #, python-format
 msgid "Show the translations on the game screen, or hide them. In a game: %s."
 msgstr "ゲーム画面に翻訳を表示、または隠します。ゲーム中：%s。"
 
-#: companion.py:193 companion.py:511
+#: companion.py:193 companion.py:521
 msgid "Stop translating and free the memory lenslate uses."
 msgstr "翻訳を止めて、lenslate が使っているメモリを解放します。"
 
@@ -2645,7 +2645,7 @@ msgstr "lenslate を完全に終了します（ウィンドウ、トレイアイ
 msgid "&Translate"
 msgstr "翻訳(&T)"
 
-#: companion.py:262 companion.py:1244
+#: companion.py:262 companion.py:1256
 msgid "lenslate is not running."
 msgstr "lenslate は動いていません。"
 
@@ -2653,7 +2653,7 @@ msgstr "lenslate は動いていません。"
 msgid "&View"
 msgstr "表示(&V)"
 
-#: companion.py:270 companion.py:394
+#: companion.py:270 companion.py:404
 msgid "Small strip"
 msgstr "小さなバー"
 
@@ -2661,319 +2661,360 @@ msgstr "小さなバー"
 msgid "Only the status and Translate now, Auto and Boxes: a small strip beside the game"
 msgstr "状態と「今すぐ翻訳」「自動」「ボックス」だけを表示し、ゲームの横に置ける細い帯にします"
 
-#: companion.py:274 config.py:appearance.theme
+#: companion.py:274 config.py:overlay.game_bar
+msgid "Bar over the game"
+msgstr "ゲーム上のバー"
+
+#: companion.py:278 config.py:appearance.theme
 msgid "Theme"
 msgstr "テーマ"
 
-#: companion.py:284
+#: companion.py:288
 msgid "&Help"
 msgstr "ヘルプ(&H)"
 
-#: companion.py:285 shortcutsdialog.py:52
+#: companion.py:289 shortcutsdialog.py:52
 msgid "Keyboard shortcuts"
 msgstr "キーボードショートカット"
 
-#: companion.py:286
+#: companion.py:290
 msgid "Run setup again…"
 msgstr "セットアップをやり直す…"
 
-#: companion.py:287
+#: companion.py:291
 msgid "Measure this PC's speed…"
 msgstr "この PC の速さを測る…"
 
-#: companion.py:323
+#: companion.py:313
+msgid "The bar shows beside the area once you choose one."
+msgstr "範囲を選ぶと、その横にバーが表示されます。"
+
+#: companion.py:333
 msgid "Quit lenslate?"
 msgstr "lenslate を終了しますか？"
 
-#: companion.py:324
+#: companion.py:334
 msgid "Downloads are still running, and quitting stops them. A model goes on where it left off when you start its download again."
 msgstr "ダウンロードがまだ続いています。終了すると止まります。モデルは、もう一度ダウンロードを始めると続きから再開します。"
 
-#: companion.py:346
+#: companion.py:356
 msgid "Download…"
 msgstr "ダウンロード…"
 
-#: companion.py:347
+#: companion.py:357
 msgid "Open the Downloads page"
 msgstr "「ダウンロード」ページを開く"
 
-#: companion.py:356
+#: companion.py:366
 msgid "An older version of lenslate is running. Restart it to use the new one."
 msgstr "古いバージョンの lenslate が動いています。再起動すると新しいバージョンになります。"
 
-#: companion.py:359
+#: companion.py:369
 msgid "Restart"
 msgstr "再起動"
 
-#: companion.py:386 companion.py:388 companion.py:823
+#: companion.py:396 companion.py:398 companion.py:835
 msgid "Adjust"
 msgstr "調整"
 
-#: companion.py:389
+#: companion.py:399
 msgid "The settings you use while playing"
 msgstr "プレイ中に使う設定"
 
-#: companion.py:395
+#: companion.py:405
 msgid "Only the newest line and the buttons, beside the game"
 msgstr "最新の行とボタンだけを、ゲームの横に表示します"
 
-#: companion.py:415 firstrun.py:270
+#: companion.py:425 firstrun.py:270
 msgid "What do you want to translate?"
 msgstr "何を翻訳しますか？"
 
-#: companion.py:419
+#: companion.py:429
 msgid "Window or area"
 msgstr "ウィンドウまたは範囲"
 
-#: companion.py:419
+#: companion.py:429
 msgid "Click a window, or drag a box around the text"
 msgstr "ウィンドウをクリックするか、文字を枠で囲みます"
 
-#: companion.py:420
+#: companion.py:430
 msgid "Whole screen"
 msgstr "画面全体"
 
-#: companion.py:420
+#: companion.py:430
 msgid "Everything on it, each time you press Translate now"
 msgstr "「今すぐ翻訳」を押すたびに、画面のすべて"
 
-#: companion.py:421
+#: companion.py:431
 msgid "Screenshots, comics or a whole folder"
 msgstr "スクリーンショット、漫画、フォルダーごと"
 
-#: companion.py:429
+#: companion.py:439
 #, python-format
 msgid "Window or area, from anywhere: %s"
 msgstr "どこからでもウィンドウまたは範囲を選択：%s"
 
-#: companion.py:429 companion.py:448
+#: companion.py:439 companion.py:458
 msgid "no key set"
 msgstr "キー未設定"
 
-#: companion.py:436
+#: companion.py:446
 msgid "Translated before"
 msgstr "以前に翻訳したもの"
 
-#: companion.py:448
+#: companion.py:458
 #, python-format
 msgid "No lines yet. Press Translate now (%s)."
 msgstr "まだ行がありません。「今すぐ翻訳」（%s）を押してください。"
 
-#: companion.py:463
+#: companion.py:473
 msgid "<b>Tip:</b> in the game's settings, a solid text-box background, bigger text and the standard font make lenslate read faster and make fewer mistakes."
 msgstr "<b>ヒント：</b> ゲームの設定で、テキストボックスの背景を不透明に、文字を大きく、標準フォントにすると、lenslate の読み取りが速く正確になります。"
 
-#: companion.py:467
+#: companion.py:477
 msgid "Got it"
 msgstr "了解"
 
-#: companion.py:486
+#: companion.py:496
 msgid "Everyday settings"
 msgstr "よく使う設定"
 
-#: companion.py:520
+#: companion.py:530
 msgid "Start"
 msgstr "開始"
 
-#: companion.py:521
+#: companion.py:531
 msgid "Translate the last area again"
 msgstr "前回の範囲をもう一度翻訳"
 
-#: companion.py:523
+#: companion.py:533
 msgid "Choose another area…"
 msgstr "別の範囲を選ぶ…"
 
-#: companion.py:535
+#: companion.py:545
 #, python-format
 msgid "Look again every second and translate what changed. In a game: %s."
 msgstr "1 秒ごとに画面を見直し、変わったところを翻訳します。ゲーム中：%s。"
 
-#: companion.py:583 bench.py:22
+#: companion.py:593 bench.py:22
 msgid "Menu"
 msgstr "メニュー"
 
-#: companion.py:659
+#: companion.py:671
 msgid "Back to the whole window (Ctrl+Shift+M)"
 msgstr "ウィンドウ全体に戻る（Ctrl+Shift+M）"
 
-#: companion.py:660
+#: companion.py:672
 msgid "Back to the whole window"
 msgstr "ウィンドウ全体に戻る"
 
-#: companion.py:662 companion.py:676 firstrun.py:1015 firstrun.py:1019
-#: shortcutsdialog.py:40
+#: companion.py:674 companion.py:688 gamebar.py:16 firstrun.py:1015
+#: firstrun.py:1019 shortcutsdialog.py:40
 msgid "Choose area"
 msgstr "範囲を選ぶ"
 
-#: companion.py:829 companion.py:830
+#: companion.py:841 companion.py:842
 msgid "Change"
 msgstr "変更"
 
-#: companion.py:831
+#: companion.py:843
 msgid "Choose another area, or one you used before"
 msgstr "別の範囲、または前に使った範囲を選ぶ"
 
-#: companion.py:957
+#: companion.py:969
 msgid "○ Stopped. Memory freed."
 msgstr "○ 停止しました。メモリを解放しました。"
 
-#: companion.py:958
+#: companion.py:970
 #, python-format
 msgid "● Ready · %s"
 msgstr "● 準備完了 · %s"
 
-#: companion.py:959
+#: companion.py:971
 msgid "○ Not running"
 msgstr "○ 停止中"
 
-#: companion.py:968
+#: companion.py:980
 msgid "◐ Reading here, boxes off"
 msgstr "◐ ここで表示中、ボックスはオフ"
 
-#: companion.py:968 companion.py:972
+#: companion.py:980 companion.py:984
 msgid "Auto on"
 msgstr "自動：オン"
 
-#: companion.py:968 companion.py:972
+#: companion.py:980 companion.py:984
 msgid "Auto off"
 msgstr "自動：オフ"
 
-#: companion.py:970
+#: companion.py:982
 msgid "◐ Paused: boxes hidden"
 msgstr "◐ 一時停止中（ボックスは非表示）"
 
-#: companion.py:972
+#: companion.py:984
 msgid "● Translating"
 msgstr "● 翻訳中"
 
-#: companion.py:973
+#: companion.py:985
 msgid "working…"
 msgstr "処理中…"
 
-#: companion.py:975
+#: companion.py:987
 #, python-format
 msgid "Area: %d×%d on %s"
 msgstr "範囲：%d×%d（%s）"
 
-#: companion.py:975
+#: companion.py:987
 msgid "the screen"
 msgstr "画面"
 
-#: companion.py:1005
+#: companion.py:1017
 #, python-format
 msgid "Your settings need a download: %s."
 msgstr "今の設定にはダウンロードが必要です：%s。"
 
-#: companion.py:1035
+#: companion.py:1047
 msgid "Show fewer"
 msgstr "表示を減らす"
 
-#: companion.py:1036
+#: companion.py:1048
 #, python-format
 msgid "Show all %d"
 msgstr "%d 行すべてを表示"
 
-#: companion.py:1057
+#: companion.py:1069
 msgid "That box is hidden until you choose another area."
 msgstr "別の範囲を選ぶまで、このボックスは表示されません。"
 
-#: companion.py:1090 companion.py:1275
+#: companion.py:1102 companion.py:1287
 msgid "lenslate is not running: pick what to translate first."
 msgstr "lenslate は動いていません。まず翻訳するものを選んでください。"
 
-#: companion.py:1092 companion.py:1279
+#: companion.py:1104 companion.py:1291
 msgid "Nothing is translated on screen yet."
 msgstr "画面にはまだ翻訳がありません。"
 
-#: companion.py:1094 companion.py:1277
+#: companion.py:1106 companion.py:1289
 msgid "That line is not on the screen any more."
 msgstr "その行はもう画面にありません。"
 
-#: companion.py:1152
+#: companion.py:1164
 msgid "None yet"
 msgstr "まだありません"
 
-#: companion.py:1154
+#: companion.py:1166
 msgid "Clear recent areas"
 msgstr "最近の範囲を消去"
 
-#: companion.py:1182
+#: companion.py:1194
 msgid "Part of the screen"
 msgstr "画面の一部"
 
-#: companion.py:1185
+#: companion.py:1197
 msgid "Translate this area again"
 msgstr "この範囲をもう一度翻訳"
 
-#: companion.py:1204
+#: companion.py:1216
 msgid "this one"
 msgstr "この画面"
 
-#: companion.py:1235
+#: companion.py:1247
 msgid "Restarting lenslate…"
 msgstr "lenslate を再起動中…"
 
-#: companion.py:1241
+#: companion.py:1253
 msgid "Saved. lenslate uses your wording for this line from now on."
 msgstr "保存しました。今後、この行には保存した訳が使われます。"
 
-#: companion.py:1244
+#: companion.py:1256
 #, python-format
 msgid "Could not save the correction: %s"
 msgstr "訂正を保存できませんでした：%s"
 
-#: companion.py:1281
+#: companion.py:1293
 #, python-format
 msgid "The report could not be saved: %s"
 msgstr "レポートを保存できませんでした：%s"
 
-#: companion.py:1288
+#: companion.py:1300
 msgid "Report saved. Look at the files before you share them: they hold the text that was on your screen."
 msgstr "レポートを保存しました。共有する前にファイルを確認してください。画面にあった文字が入っています。"
 
-#: companion.py:1356
+#: companion.py:1368
 msgid "Hotkeys saved."
 msgstr "ショートカットキーを保存しました。"
 
-#: companion.py:1439
+#: companion.py:1451
 msgid "Correct this line"
 msgstr "この行を訂正"
 
-#: companion.py:1453
+#: companion.py:1465
 msgid "Your translation until now"
 msgstr "これまでの自分の訳"
 
-#: companion.py:1453
+#: companion.py:1465
 msgid "Machine translation"
 msgstr "機械翻訳"
 
-#: companion.py:1455
+#: companion.py:1467
 msgid "Your translation"
 msgstr "自分の訳"
 
-#: companion.py:1457
+#: companion.py:1469
 msgid "Used from now on whenever this exact line appears. Edit or remove it on the Saved page."
 msgstr "今後、まったく同じ行が出るたびに使われます。「保存済み」ページで編集・削除できます。"
 
-#: companion.py:1478
+#: companion.py:1490
 msgid "Report a problem"
 msgstr "問題を報告"
 
-#: companion.py:1481
+#: companion.py:1493
 msgid "Saves the lines on screen and your settings into a folder on this PC. Nothing is sent."
 msgstr "画面の行と設定をこの PC のフォルダーに保存します。何も送信されません。"
 
-#: companion.py:1490
+#: companion.py:1502
 msgid "What went wrong? (optional)"
 msgstr "何がおかしかったですか？（任意）"
 
-#: companion.py:1495
+#: companion.py:1507
 msgid "Include a screenshot"
 msgstr "スクリーンショットを含める"
 
-#: companion.py:1499
+#: companion.py:1511
 msgid "Save report"
 msgstr "レポートを保存"
+
+#: gamebar.py:15
+msgid "Text size and background"
+msgstr "文字サイズと背景"
+
+#: gamebar.py:16
+msgid "Close this bar"
+msgstr "このバーを閉じる"
+
+#: gamebar.py:16
+msgid "Fold"
+msgstr "折りたたむ"
+
+#: gamebar.py:16
+msgid "Unfold"
+msgstr "展開する"
+
+#: gamebar.py:154
+msgid "The bar is closed. Menu > Bar over the game brings it back."
+msgstr "バーを閉じました。「メニュー > ゲーム上のバー」で再び表示できます。"
+
+#: adaptive.py:105
+msgid "Click to show or hide these settings."
+msgstr "クリックすると、この設定を表示または非表示にします。"
+
+#: lastarea.py:119
+msgid "Windows game"
+msgstr "Windowsゲーム"
+
+#: lastarea.py:126
+#, python-format
+msgid "%d×%d on %s"
+msgstr "%d×%d、%s"
 
 #: firstrun.py:70
 #, python-format
@@ -3588,57 +3629,57 @@ msgstr "お使いの %s のメモリは %.0f GB しかなく、ゲームのた�
 msgid "no graphics card with its own memory was found"
 msgstr "専用メモリのあるグラフィックカードが見つかりませんでした"
 
-#: lenslate.py:271
+#: lenslate.py:272
 #, python-format
 msgid "Your desktop now asks what lenslate may see. %s"
 msgstr "lenslate に見せるものを選ぶ確認が、これからデスクトップに表示されます。%s"
 
-#: lenslate.py:275
+#: lenslate.py:276
 #, python-format
 msgid "screen capture needs %s"
 msgstr "画面のキャプチャには %s が必要です"
 
-#: lenslate.py:306
+#: lenslate.py:307
 msgid "screen sharing stopped (lenslate share to start it again)"
 msgstr "画面共有が停止しました（もう一度始めるには lenslate share）"
 
-#: lenslate.py:308
+#: lenslate.py:309
 msgid "Screen sharing stopped. Run `lenslate share` to start it again."
 msgstr "画面共有が停止しました。もう一度始めるには `lenslate share` を実行してください。"
 
-#: lenslate.py:317
+#: lenslate.py:318
 msgid "answer your desktop's screen-sharing question first"
 msgstr "先にデスクトップの画面共有の確認に答えてください"
 
-#: lenslate.py:318
+#: lenslate.py:319
 msgid "screen sharing is not running (lenslate share)"
 msgstr "画面共有が動いていません（lenslate share）"
 
-#: lenslate.py:321
+#: lenslate.py:322
 msgid "no picture from the shared window yet"
 msgstr "共有中のウィンドウの画像がまだ届いていません"
 
-#: lenslate.py:322
+#: lenslate.py:323
 msgid "no picture from the shared screen yet"
 msgstr "共有中の画面の画像がまだ届いていません"
 
-#: lenslate.py:350 lenslate.py:367
+#: lenslate.py:351 lenslate.py:368
 msgid "screen capture failed"
 msgstr "画面をキャプチャできませんでした"
 
-#: lenslate.py:589
+#: lenslate.py:590
 msgid "Click the game once, so lenslate knows which window to read"
 msgstr "ゲームを 1 回クリックしてください。lenslate が読み取るウィンドウを判別します"
 
-#: lenslate.py:867
+#: lenslate.py:868
 msgid "The shared window does not fill the screen. Your desktop does not tell lenslate where a window is, so make the game fullscreen or borderless - or run `lenslate share` and share the whole screen (the boxes then blink while lenslate reads)."
 msgstr "共有したウィンドウが画面全体を覆っていません。デスクトップはウィンドウの位置を lenslate に伝えないため、ゲームをフルスクリーンかボーダーレスにするか、`lenslate share` を実行して画面全体を共有してください（その場合、読み取り中はボックスが点滅します）。"
 
-#: lenslate.py:2973
+#: lenslate.py:2975
 msgid "The language model is not downloaded, so lenslate translates with the fast processor translator (machine-like wording). Download it in lenslate (Downloads page) for better translations."
 msgstr "言語モデルがダウンロードされていないため、プロセッサー用の高速な翻訳エンジンで訳しています（機械的な言い回しになります）。より良い翻訳にするには、lenslate の「ダウンロード」ページで言語モデルをダウンロードしてください。"
 
-#: lenslate.py:2979
+#: lenslate.py:2981
 #, python-format
 msgid ""
 "New names to check: %s\n"
@@ -3647,117 +3688,117 @@ msgstr ""
 "確認が必要な新しい名前：%s\n"
 "lenslate names %s"
 
-#: lenslate.py:2981
+#: lenslate.py:2983
 msgid "OCR helper not installed (ocr-venv); using the vision model"
 msgstr "OCR ヘルパー（ocr-venv）がインストールされていません。画像モデルを使います"
 
-#: lenslate.py:2988 lenslate.py:3148
+#: lenslate.py:2990 lenslate.py:3150
 #, python-format
 msgid "Screen sharing: %s"
 msgstr "画面共有：%s"
 
-#: lenslate.py:3083
+#: lenslate.py:3085
 msgid "auto on"
 msgstr "自動：オン"
 
-#: lenslate.py:3083
+#: lenslate.py:3085
 msgid "auto off"
 msgstr "自動：オフ"
 
-#: lenslate.py:3126
+#: lenslate.py:3128
 #, python-format
 msgid "translator: %s"
 msgstr "翻訳エンジン：%s"
 
-#: lenslate.py:3243
+#: lenslate.py:3245
 msgid "no report was started"
 msgstr "報告が始まっていません"
 
-#: lenslate.py:3379
+#: lenslate.py:3381
 msgid "Translating the whole shared window. To read only part of it, choose an area again."
 msgstr "共有中のウィンドウ全体を翻訳します。一部だけを読むには、もう一度範囲を選んでください。"
 
-#: lenslate.py:3394
+#: lenslate.py:3397
 msgid "Click a window to translate all of it, or drag a box around the text  ·  Esc or right-click to cancel"
 msgstr "ウィンドウをクリックすると全体を翻訳、文字を囲むようにドラッグするとその部分を翻訳  ·  Esc か右クリックでキャンセル"
 
-#: lenslate.py:3395
+#: lenslate.py:3398
 msgid "Click to translate this window"
 msgstr "クリックでこのウィンドウを翻訳"
 
-#: lenslate.py:3431
+#: lenslate.py:3434
 msgid "No window found there. Drag a box around the text instead."
 msgstr "そこにはウィンドウがありません。代わりに、文字を囲むようにドラッグしてください。"
 
-#: lenslate.py:3446
+#: lenslate.py:3449
 #, python-format
 msgid "Capture failed: %s"
 msgstr "キャプチャに失敗しました：%s"
 
-#: lenslate.py:3603
+#: lenslate.py:3607
 msgid "The monitors changed since last time: choose the area again."
 msgstr "前回からモニターが変わりました。範囲を選び直してください。"
 
-#: lenslate.py:3615
+#: lenslate.py:3619
 msgid "The area from last time: click the game to read it, or choose a new area"
 msgstr "前回の範囲です。ゲームをクリックすると読み取ります。新しい範囲を選ぶこともできます"
 
-#: lenslate.py:3627 lenslate.py:3632
+#: lenslate.py:3631 lenslate.py:3636
 msgid "translating…"
 msgstr "翻訳中…"
 
-#: lenslate.py:3688
+#: lenslate.py:3692
 msgid "auto needs a shared window, not a whole screen (lenslate share)"
 msgstr "自動翻訳には、画面全体ではなくウィンドウの共有が必要です（lenslate share）"
 
-#: lenslate.py:3884
+#: lenslate.py:3890
 msgid "Correct"
 msgstr "訂正"
 
-#: lenslate.py:3886
+#: lenslate.py:3892
 msgid "Enter saves your wording, Esc cancels"
 msgstr "Enter で保存、Esc でキャンセル"
 
-#: lenslate.py:4091
+#: lenslate.py:4099
 msgid "Report saved: File > Open reports folder in lenslate's window"
 msgstr "レポートを保存しました。lenslate のウィンドウの「ファイル > レポートフォルダーを開く」で見られます"
 
-#: lenslate.py:4099
+#: lenslate.py:4107
 msgid "Copied"
 msgstr "コピーしました"
 
-#: lenslate.py:4106
+#: lenslate.py:4114
 msgid "No voice found: install speech-dispatcher (spd-say) or espeak-ng"
 msgstr "音声が見つかりません。speech-dispatcher（spd-say）か espeak-ng をインストールしてください"
 
-#: lenslate.py:4128
+#: lenslate.py:4136
 msgid "This desktop does not tell where the mouse pointer is: all boxes are shown"
 msgstr "このデスクトップではマウスポインターの位置が分からないため、すべてのボックスを表示します"
 
-#: lenslate.py:4268
+#: lenslate.py:4278
 #, python-format
 msgid "error: %s"
 msgstr "エラー：%s"
 
-#: lenslate.py:4274
+#: lenslate.py:4284
 msgid "Another window is in front of the game"
 msgstr "ゲームの前に別のウィンドウがあります"
 
-#: config.py:449
+#: config.py:452
 #, python-format
 msgid "Your settings file had a mistake in it, so lenslate went back to the last settings that worked. The file with the mistake was kept as %s."
 msgstr "設定ファイルに誤りがあったため、lenslate は最後に正しく動いた設定に戻しました。誤りのあるファイルは %s として保存されています。"
 
-#: config.py:452
+#: config.py:455
 #, python-format
 msgid "Your settings file had a mistake in it and there was no earlier copy, so lenslate started with the standard settings. The file with the mistake was kept as %s."
 msgstr "設定ファイルに誤りがあり、以前のコピーもなかったため、lenslate は標準の設定で起動しました。誤りのあるファイルは %s として保存されています。"
 
-#: config.py:591
+#: config.py:594
 msgid "lenslate settings. Lines starting with # are explanations or unchanged defaults: remove the # in front of a setting to change it. lenslate picks up changes while running."
 msgstr "lenslate の設定。# で始まる行は、説明か、変更していない既定値です。設定の前の # を消すと変更できます。変更は lenslate の動作中に反映されます。"
 
-#: config.py:604
+#: config.py:607
 #, python-format
 msgid "one of: %s"
 msgstr "次のいずれか：%s"
@@ -4666,6 +4707,10 @@ msgstr "マウスポインターをボックスの上に 0.5 秒置くと、そ�
 #: config.py:overlay.card_bar
 msgid "Rest the mouse pointer on a box for half a second and a small bar shows above it with that line's buttons: Original (the text it was translated from), Read aloud, Correct (type it right there), Copy, and ⋯ to hide the box or report the line. Only the bar takes clicks; it goes when the pointer leaves."
 msgstr "マウスポインターをボックスの上に 0.5 秒置くと、その行のボタンが並んだ小さなバーがボックスの上側に出ます。「原文」（翻訳前の文）、「読み上げ」、「訂正」（その場で入力）、「コピー」、そしてボックスを隠したり行を報告したりする「⋯」です。クリックを受け取るのはバーだけで、ポインターが離れると消えます。"
+
+#: config.py:overlay.game_bar
+msgid "A small bar just outside the translated area: Translate now, Auto, Boxes, text size and background, Choose area. Drag it by its dot, or fold it. Only the bar takes clicks."
+msgstr "翻訳範囲のすぐ外側に出る小さなバーです：今すぐ翻訳、自動、ボックス、文字サイズと背景、範囲を選ぶ。点をドラッグして動かしたり、折りたたんだりできます。クリックを受け取るのはバーだけです。"
 
 #: config.py:overlay.fade
 msgid "Fade in new boxes"

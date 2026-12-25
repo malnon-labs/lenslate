@@ -5,6 +5,12 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 ## Unreleased
 
+- **Bar over the game** (off by default; Menu > Bar over the game): a small bar just outside the area with Translate now,
+  Auto, Boxes, text size and background, and Choose area. It can be dragged and folded; only the bar takes clicks.
+- The tabs stay on top at every width; there is no sidebar and no menu bar. Images is a tab, Games and plugins is in the menu.
+- The everyday settings no longer disappear while the text size or the background is being changed.
+- A Japanese text-box line that was cut at its wide spaces, or that ends in a particle, stays one sentence with the lines
+  around it. 一 (one) read as the long vowel ー is put right where it cannot be one.
 - **Compact mode shows the newest line**, with its original under it when there is room, instead of only the status. Auto
   and Boxes are switches there, and Translate now is an icon: at the smallest size its words were cut.
 - After choosing another area, Copy and the Lines list no longer give the old area's lines until the first new reading.

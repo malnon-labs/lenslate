@@ -271,6 +271,10 @@ class Panel(QMainWindow):
                                      tip=_("Only the status and Translate now, Auto and Boxes: a small strip beside "
                                            "the game"), checkable=True)
         v.addAction(self.compact_act)
+        self.bar_act = self._act(N_("Bar over the game"), self.set_game_bar, tip=_(cfgmod.BY_KEY["overlay.game_bar"].help),
+                                 checkable=True)
+        v.addAction(self.bar_act)
+        v.aboutToShow.connect(lambda: self.bar_act.setChecked(bool(cfgmod.get("overlay.game_bar"))))
         self.theme_menu = v.addMenu(_("Theme"))
         self.theme_group = QActionGroup(self.theme_menu)
         for key, label in (("system", N_("Follow the system")), ("light", N_("Light")), ("dark", N_("Dark"))):
@@ -301,6 +305,12 @@ class Panel(QMainWindow):
         level = cfgmod.LEVELS.get(cfgmod.current_level())
         return (self.state_line.text() + (" · " + _(level["label"]) if picked and level else ""),
                 self.area_label.text() if picked else "")
+
+    def set_game_bar(self, on):
+        """The bar over the game (gamebar.py): shown by the translating part as soon as there is an area."""
+        self.change("overlay.game_bar", on)
+        if on and not (self.status and self.status.get("region")):
+            self.say(_("The bar shows beside the area once you choose one."))
 
     def measure(self):
         self.open_settings("translation")
@@ -628,6 +638,8 @@ class Panel(QMainWindow):
         m.addAction(self.share_act)
         m.addSeparator()
         m.addAction(self.compact_act)
+        m.addAction(self.bar_act)
+        m.aboutToShow.connect(self.menus[2].aboutToShow.emit)   # (is the bar on)
         m.addMenu(self.theme_menu)
         m.addSeparator()
         m.addAction(self.report_act)

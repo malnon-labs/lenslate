@@ -252,6 +252,9 @@ SCHEMA = [
       "buttons: Original (the text it was translated from), Read aloud, Correct (type it right there), Copy, and ⋯ to "
       "hide the box or report the line. Only the bar takes clicks; it goes when the pointer leaves. Needs a desktop "
       "that tells where the pointer is (KDE, X11, Hyprland); everywhere else, give Line actions a key under Shortcuts."),
+    S("overlay.game_bar", False, "", "Bar over the game",
+      "A small bar just outside the translated area: Translate now, Auto, Boxes, text size and background, Choose "
+      "area. Drag it by its dot, or fold it. Only the bar takes clicks."),
     S("overlay.fade", True, "LENSLATE_FADE", "Fade in new boxes",
       "New translations fade in over a tenth of a second instead of appearing at once. Turn it off to have no "
       "motion at all."),

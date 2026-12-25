@@ -19,6 +19,7 @@ class Covered(unittest.TestCase):
     def daemon(self, windows):
         d = ls.Daemon.__new__(ls.Daemon)
         d.bar_sync = lambda: None          # (the bar on the cards has its own tests: test_cardbar.py)
+        d.game_bar = types.SimpleNamespace(wanted=lambda: False)        # (and so has this one: test_gamebar.py)
         self.shown, self.stopped = [], []
         d.overlay = types.SimpleNamespace(set=lambda k, v: self.shown.append([m["text"] for m in v]))
         d.cover_timer = types.SimpleNamespace(stop=lambda: self.stopped.append(1))
@@ -52,6 +53,14 @@ class Covered(unittest.TestCase):
         d.cards = []
         ls.Daemon.watch_cover(d)
         self.assertEqual((self.stopped, self.shown), ([1], []))
+
+    def test_without_cards_it_goes_on_for_the_bar_over_the_game(self):
+        d = self.daemon([QRect(0, 0, 4000, 2000)])
+        d.cards = []
+        d.game_bar.wanted = lambda: True
+        ls.Daemon.watch_cover(d)
+        self.assertEqual(self.stopped, [])
+        self.assertEqual(len(d.cover), 1)
 
 
 if __name__ == "__main__":

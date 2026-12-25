@@ -11,6 +11,14 @@ SPEC = re.compile(r"%[-.0-9]*[sdfr%]")
 
 
 class Catalogs(unittest.TestCase):
+    def test_every_module_with_window_texts_is_scanned(self):
+        """gamebar.py was not on the list: its words would have stayed English, with every check green (2026-12-26)."""
+        import glob
+        import i18n
+        with_texts = {os.path.basename(f) for f in glob.glob(os.path.join(ROOT, "*.py"))
+                      if re.search(r"^\s*from i18n import .*(\b_\b|\bN_)", open(f, encoding="utf-8").read(), re.M)}
+        self.assertEqual(sorted(with_texts - set(i18n.FILES)), [])
+
     def test_the_po_files_are_in_step_with_the_code_and_valid(self):
         # `python3 popo.py update` was run after the last change of a window text, and nothing in them is broken
         import shutil

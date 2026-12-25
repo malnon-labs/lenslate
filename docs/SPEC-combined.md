@@ -6,7 +6,7 @@ One window with three layouts and a strip, agreed with the owner on a clickable 
 
 | | Small (below 680 px) | Medium (from 680 px) | Wide (from 920 px) |
 |---|---|---|---|
-| Pages | tabs with words: Translate, Games, Saved, Settings; ☰ Menu beside them (Pictures, Downloads, small strip, help) | sidebar and menu bar | sidebar and menu bar |
+| Pages | tabs with words on top: Translate, Images, Saved, Settings; ☰ Menu beside them (Games and plugins, Downloads, small strip, bar over the game, help) | the same | the same |
 | Lines on Translate | the newest, and up to 3 earlier where there is room | the newest and 3 earlier | the newest and 3 earlier |
 | Everyday settings | in the free space; behind Adjust when there is none | the same | always on the right of Translate |
 | What each step costs | one total line | a short number in each button | bars that compare the options |
@@ -39,7 +39,18 @@ One window with three layouts and a strip, agreed with the owner on a clickable 
 For what lenslate changed by itself, and for what happens out of sight. Not for a setting changed by hand in view, and nothing is
 said about that either.
 
+## The bar over the game
+
+`gamebar.py`, `GameBar.qml`; setting `overlay.game_bar`, off by default (Menu > Bar over the game, Settings > Boxes).
+A pill just outside the area: a dot (grey: Auto off, green: Auto on, yellow: working; drag by it), Translate now, Auto, Boxes,
+text size and background, Choose area, close, fold. Above the area, else below it, else folded in its corner; its panel
+opens away from the text. It goes while another window is over its place, while an area is picked, and out of pictures of
+the whole screen. Only the bar takes clicks. Dragged, it goes along with the game's window until another area is chosen.
+
 ## Games
+
+Not a tab (2026-12-26): it is set up once per game, and lenslate is for anything on the screen. In ☰ Menu.
+
 
 Saved games in a list, each with its program, folder, names, what it mostly shows, and its tools. Add one by its window, its
 program or its folder. Taking one off the list deletes nothing and can be undone.
