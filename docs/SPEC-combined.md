@@ -6,12 +6,12 @@ One window with three layouts and a strip, agreed with the owner on a clickable 
 
 | | Small (below 680 px) | Medium (from 680 px) | Wide (from 920 px) |
 |---|---|---|---|
-| Pages | tabs with words: Play, Games, Saved, Settings; ☰ Menu beside them (Pictures, Downloads, small strip, help) | sidebar and menu bar | sidebar and menu bar |
-| Lines on Play | the newest, and up to 3 earlier where there is room | the newest and 3 earlier | the newest and 3 earlier |
-| Everyday settings | in the free space; behind Adjust when there is none | the same | always on the right of Play |
+| Pages | tabs with words: Translate, Games, Saved, Settings; ☰ Menu beside them (Pictures, Downloads, small strip, help) | sidebar and menu bar | sidebar and menu bar |
+| Lines on Translate | the newest, and up to 3 earlier where there is room | the newest and 3 earlier | the newest and 3 earlier |
+| Everyday settings | in the free space; behind Adjust when there is none | the same | always on the right of Translate |
 | What each step costs | one total line | a short number in each button | bars that compare the options |
 
-## Play
+## Translate (was Play)
 
 - Status and area, with Change (and Adjust where it is needed).
 - The newest line on a card: translation large, original under it, Correct, Copy, Read aloud, and the rest behind ⋯.
@@ -59,3 +59,15 @@ page, and an old Saved page. What changed, and what it rests on:
 - Recent areas have names people know: a Windows game goes by its window's title (kept only for those: a browser's
   title says which page was open); the logout and lock screens are not offered.
 - **Saved: the list first.** One line to find with, the list, and under it what can be done with a line.
+
+## Screen by screen, 1: Translate (2026-12-26)
+
+The owner likes the look of their own Chira launcher, and said what lenslate is not: it does not start games and is not only
+for games. It is started on its own and sits beside anything: a game, the live desktop, images.
+
+- The page is called Translate and asks "What do you want to translate?": window or area, whole screen, images. This
+  replaces Continue. What was translated before is a list under it, one click each.
+- "Game language" is now "Translate from".
+- From Chira: round buttons, surfaces with a little of the accent colour, rounded tabs. Not its game covers.
+- The whole screen is read each time Translate now is pressed. Auto needs one window, as before.
+- The other pages keep their old layout until their turn.
