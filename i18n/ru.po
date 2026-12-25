@@ -1933,7 +1933,7 @@ msgid "Names && terms"
 msgstr "Имена и термины"
 
 #: gui.py:3749 gui.py:3805 companion.py:1346 companion.py:1373
-#: lenslate.py:3622
+#: lenslate.py:3815
 msgid "Original"
 msgstr "Оригинал"
 
@@ -2402,12 +2402,12 @@ msgid "Downloading %s…"
 msgstr "Скачивание: %s…"
 
 #: gui.py:4512 companion.py:212 companion.py:466 firstrun.py:899
-#: lenslate.py:3622
+#: lenslate.py:3815
 msgid "Copy"
 msgstr "Копировать"
 
 #: gui.py:4513 companion.py:213 companion.py:470 companion.py:1311
-#: lenslate.py:3622
+#: lenslate.py:3815
 msgid "Read aloud"
 msgstr "Прочитать вслух"
 
@@ -2812,11 +2812,11 @@ msgstr "Ещё"
 msgid "More for this line"
 msgstr "Другие действия для этой строки"
 
-#: companion.py:1323 lenslate.py:3623
+#: companion.py:1323 lenslate.py:3816
 msgid "Hide this box"
 msgstr "Скрыть этот блок"
 
-#: companion.py:1324 lenslate.py:3623
+#: companion.py:1324 lenslate.py:3816
 msgid "Report this line"
 msgstr "Сообщить об ошибке в строке"
 
@@ -3437,57 +3437,57 @@ msgstr "%s: всего %.0f ГБ памяти, а она нужна игре"
 msgid "no graphics card with its own memory was found"
 msgstr "видеокарта с собственной памятью не найдена"
 
-#: lenslate.py:270
+#: lenslate.py:271
 #, python-format
 msgid "Your desktop now asks what lenslate may see. %s"
 msgstr "Сейчас система спросит, что lenslate может видеть. %s"
 
-#: lenslate.py:274
+#: lenslate.py:275
 #, python-format
 msgid "screen capture needs %s"
 msgstr "для захвата экрана нужен %s"
 
-#: lenslate.py:305
+#: lenslate.py:306
 msgid "screen sharing stopped (lenslate share to start it again)"
 msgstr "демонстрация экрана остановлена (начать снова: lenslate share)"
 
-#: lenslate.py:307
+#: lenslate.py:308
 msgid "Screen sharing stopped. Run `lenslate share` to start it again."
 msgstr "Демонстрация экрана остановлена. Чтобы начать её снова, выполните `lenslate share`."
 
-#: lenslate.py:316
+#: lenslate.py:317
 msgid "answer your desktop's screen-sharing question first"
 msgstr "сначала ответьте на запрос системы о демонстрации экрана"
 
-#: lenslate.py:317
+#: lenslate.py:318
 msgid "screen sharing is not running (lenslate share)"
 msgstr "демонстрация экрана не запущена (lenslate share)"
 
-#: lenslate.py:320
+#: lenslate.py:321
 msgid "no picture from the shared window yet"
 msgstr "от выбранного окна пока нет изображения"
 
-#: lenslate.py:321
+#: lenslate.py:322
 msgid "no picture from the shared screen yet"
 msgstr "от выбранного экрана пока нет изображения"
 
-#: lenslate.py:349 lenslate.py:366
+#: lenslate.py:350 lenslate.py:367
 msgid "screen capture failed"
 msgstr "не удалось сделать снимок экрана"
 
-#: lenslate.py:588
+#: lenslate.py:589
 msgid "Click the game once, so lenslate knows which window to read"
 msgstr "Щёлкните по игре один раз, чтобы lenslate знал, какое окно читать"
 
-#: lenslate.py:829
+#: lenslate.py:830
 msgid "The shared window does not fill the screen. Your desktop does not tell lenslate where a window is, so make the game fullscreen or borderless - or run `lenslate share` and share the whole screen (the boxes then blink while lenslate reads)."
 msgstr "Показанное окно не занимает весь экран. Система не сообщает lenslate, где находится окно, поэтому включите в игре полноэкранный режим или окно без рамки — или выполните `lenslate share` и покажите весь экран (тогда блоки будут мигать, пока lenslate читает)."
 
-#: lenslate.py:2740
+#: lenslate.py:2933
 msgid "The language model is not downloaded, so lenslate translates with the fast processor translator (machine-like wording). Download it in lenslate (Downloads page) for better translations."
 msgstr "Языковая модель не скачана, поэтому переводит быстрый переводчик на процессоре (звучит по-машинному). Чтобы переводы были лучше, скачайте модель в lenslate (страница «Загрузки»)."
 
-#: lenslate.py:2746
+#: lenslate.py:2939
 #, python-format
 msgid ""
 "New names to check: %s\n"
@@ -3496,99 +3496,99 @@ msgstr ""
 "Новые имена для проверки: %s\n"
 "lenslate names %s"
 
-#: lenslate.py:2748
+#: lenslate.py:2941
 msgid "OCR helper not installed (ocr-venv); using the vision model"
 msgstr "Модуль OCR не установлен (ocr-venv); используется модель изображений"
 
-#: lenslate.py:2755 lenslate.py:2908
+#: lenslate.py:2948 lenslate.py:3101
 #, python-format
 msgid "Screen sharing: %s"
 msgstr "Демонстрация экрана: %s"
 
-#: lenslate.py:2843
+#: lenslate.py:3036
 msgid "auto on"
 msgstr "авто вкл."
 
-#: lenslate.py:2843
+#: lenslate.py:3036
 msgid "auto off"
 msgstr "авто выкл."
 
-#: lenslate.py:2886
+#: lenslate.py:3079
 #, python-format
 msgid "translator: %s"
 msgstr "переводчик: %s"
 
-#: lenslate.py:2989
+#: lenslate.py:3182
 msgid "no report was started"
 msgstr "отчёт не был начат"
 
-#: lenslate.py:3121
+#: lenslate.py:3314
 msgid "Translating the whole shared window. To read only part of it, choose an area again."
 msgstr "Переводится всё показанное окно. Чтобы читать только часть, выберите область ещё раз."
 
-#: lenslate.py:3136
+#: lenslate.py:3329
 msgid "Click a window to translate all of it, or drag a box around the text  ·  Esc or right-click to cancel"
 msgstr "Щёлкните по окну, чтобы переводить его целиком, или обведите текст рамкой  ·  Esc или правая кнопка — отмена"
 
-#: lenslate.py:3137
+#: lenslate.py:3330
 msgid "Click to translate this window"
 msgstr "Щёлкните, чтобы переводить это окно"
 
-#: lenslate.py:3173
+#: lenslate.py:3366
 msgid "No window found there. Drag a box around the text instead."
 msgstr "Окно здесь не найдено. Обведите текст рамкой."
 
-#: lenslate.py:3188
+#: lenslate.py:3381
 #, python-format
 msgid "Capture failed: %s"
 msgstr "Не удалось сделать снимок: %s"
 
-#: lenslate.py:3343
+#: lenslate.py:3536
 msgid "The monitors changed since last time: choose the area again."
 msgstr "Набор мониторов изменился с прошлого раза: выберите область заново."
 
-#: lenslate.py:3355
+#: lenslate.py:3548
 msgid "The area from last time: click the game to read it, or choose a new area"
 msgstr "Прежняя область: щёлкните по игре, чтобы прочитать её, или выберите новую"
 
-#: lenslate.py:3367 lenslate.py:3371
+#: lenslate.py:3560 lenslate.py:3564
 msgid "translating…"
 msgstr "перевод…"
 
-#: lenslate.py:3427
+#: lenslate.py:3620
 msgid "auto needs a shared window, not a whole screen (lenslate share)"
 msgstr "автоперевод работает, только если показано окно, а не весь экран (lenslate share)"
 
-#: lenslate.py:3622
+#: lenslate.py:3815
 msgid "Correct"
 msgstr "Исправить"
 
-#: lenslate.py:3624
+#: lenslate.py:3817
 msgid "Enter saves your wording, Esc cancels"
 msgstr "Enter сохраняет ваш вариант, Esc отменяет"
 
-#: lenslate.py:3829
+#: lenslate.py:4022
 msgid "Report saved: File > Open reports folder in lenslate's window"
 msgstr "Отчёт сохранён: «Файл > Открыть папку отчётов» в окне lenslate"
 
-#: lenslate.py:3837
+#: lenslate.py:4030
 msgid "Copied"
 msgstr "Скопировано"
 
-#: lenslate.py:3844
+#: lenslate.py:4037
 msgid "No voice found: install speech-dispatcher (spd-say) or espeak-ng"
 msgstr "Голос не найден: установите speech-dispatcher (spd-say) или espeak-ng"
 
-#: lenslate.py:3866
+#: lenslate.py:4059
 msgid "This desktop does not tell where the mouse pointer is: all boxes are shown"
 msgstr "Это окружение не сообщает, где указатель мыши: показаны все блоки"
 
-#: lenslate.py:4006
+#: lenslate.py:4199
 #, python-format
 msgid "error: %s"
 msgstr "ошибка: %s"
 
-#: lenslate.py:4012
+#: lenslate.py:4205
 msgid "Another window is in front of the game"
 msgstr "Игру закрывает другое окно"
 
@@ -3682,69 +3682,69 @@ msgstr "%s: подготовка, каждый экран один раз чит
 msgid "%s: %s (%d of %d)"
 msgstr "%s: %s (%d из %d)"
 
-#: textflow.py:110
+#: textflow.py:111
 #, python-format
 msgid "%s helper crashed; trying again in %d s"
 msgstr "вспомогательный процесс %s аварийно завершился; новая попытка через %d с"
 
-#: textflow.py:132
+#: textflow.py:133
 #, python-format
 msgid "%s helper failed to start"
 msgstr "не удалось запустить вспомогательный процесс %s"
 
-#: textflow.py:145
+#: textflow.py:146
 #, python-format
 msgid "%s helper did not answer within %d s (stopped; it starts again on the next request)"
 msgstr "вспомогательный процесс %s не ответил за %d с (остановлен; запустится снова при следующем запросе)"
 
-#: textflow.py:234
+#: textflow.py:235
 #, python-format
 msgid "%s helper was stopped"
 msgstr "вспомогательный процесс %s остановлен"
 
-#: textflow.py:237
+#: textflow.py:238
 #, python-format
 msgid "%s helper keeps dying"
 msgstr "вспомогательный процесс %s постоянно завершается"
 
-#: textflow.py:1186
+#: textflow.py:1207
 #, python-format
 msgid "PLaMo 3 Translate cannot translate into %s: choose another language model"
 msgstr "PLaMo 3 Translate не поддерживает перевод на этот язык (%s): выберите другую языковую модель"
 
-#: textflow.py:1833
+#: textflow.py:1854
 #, python-format
 msgid "%s: not downloaded: %s (Downloads page, or: lenslate models get %s)"
 msgstr "%s: не скачано: %s (страница «Загрузки» или команда lenslate models get %s)"
 
-#: textflow.py:1836
+#: textflow.py:1857
 #, python-format
 msgid "%s has no model for %s (%s)"
 msgstr "%s: нет модели для %s (%s)"
 
-#: textflow.py:1837
+#: textflow.py:1858
 msgid "the online fallback translates those lines"
 msgstr "эти строки переведёт запасной онлайн-переводчик"
 
-#: textflow.py:1839
+#: textflow.py:1860
 msgid "those lines stay untranslated; the online fallback could take them"
 msgstr "эти строки останутся без перевода; их может переводить запасной онлайн-переводчик"
 
-#: textflow.py:1870
+#: textflow.py:1891
 #, python-format
 msgid "%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now (Downloads page, or: lenslate models get %s)"
 msgstr "Модель %s не скачана, поэтому lenslate пока использует быстрый переводчик на процессоре (quickmt). Скачать её: страница «Загрузки» или команда lenslate models get %s"
 
-#: textflow.py:1878
+#: textflow.py:1899
 #, python-format
 msgid "%s; staying on %s"
 msgstr "%s; пока остаётся %s"
 
-#: textflow.py:1974
+#: textflow.py:1995
 msgid "a correction cannot be empty"
 msgstr "исправление не может быть пустым"
 
-#: textflow.py:2048
+#: textflow.py:2069
 #, python-format
 msgid "%s is not downloaded (lenslate models get %s)"
 msgstr "%s: не скачано (lenslate models get %s)"

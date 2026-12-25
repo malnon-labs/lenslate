@@ -69,11 +69,12 @@ import urllib.request
 
 import numpy as np
 from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QLockFile, QObject, QPoint, QRect, QThread, QTimer, QUrl, Qt, Signal, qVersion
-from PySide6.QtGui import QColor, QColorSpace, QFont, QGuiApplication, QImage, QPainter
+from PySide6.QtGui import QColor, QColorSpace, QFont, QGuiApplication, QImage, QPainter, QPolygon
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtQml import QQmlApplicationEngine
 
 import cardbar
+import columns
 import config as cfgmod
 import names as nm
 import plat
@@ -957,6 +958,8 @@ def to_logical(c):
     out = dict(c, rect=scaled(r), lh=max(1, int(round(c["lh"] / s))), px_scale=1.0)
     if c.get("panel") is not None:
         out["panel"] = scaled(c["panel"])
+    if c.get("shape"):
+        out["shape"] = [[int(round(v / s)) for v in row] for row in c["shape"]]
     return out
 
 
@@ -1547,7 +1550,26 @@ class OcrPipeline(QThread):
                 if gray is None:
                     gray = tf.gray_array(self.grey(crop))
                 line_boxes = [ln["box"] for ln in got]
-                for b in [b for b in tf.group_blocks(tf.merge_rows(got)) if tf.wants_translation(b["text"])]:
+                found = tf.blocks_of(got, gray)
+                shapes = {}
+                bubbles = bubble_shapes(found, gray, shapes, lambda: self.cancelled)
+                missed = unread([o for f in bubbles.values() for o in f[1]], got)
+                if missed and not self.cancelled:       # ink in a bubble that is no known column: read just that
+                    more, s3 = self.read_known(crop, [0, 0, crop.width(), H], missed)
+                    secs += s3
+                    more = tf.plausible([ln for ln in more or [] if ln.get("score", 0.0) >= WEAK_SCORE], H)
+                    dbg("in the bubbles: %d more columns of %d" % (len(more), len(missed)))
+                    if more:
+                        for ln in more:
+                            tf.langs.note(ln["text"])
+                        got = got + more
+                        lines += more
+                        line_boxes += [ln["box"] for ln in more]
+                        found = tf.blocks_of(got, gray)
+                        bubbles = bubble_shapes(found, gray, shapes, lambda: self.cancelled)
+                # still something else in it, unread or flat text: it is not painted over, the card keeps to its text
+                bubbles = {k: f for k, f in bubbles.items() if not f[1]}
+                for b in [b for b in found if tf.wants_translation(b["text"])]:
                     blocks.append(b)
                     x1, y1, x2, y2 = [int(round(v)) for v in b["box"]]
                     rect_q = QRect(x1, y1, max(1, x2 - x1), max(1, y2 - y1)).intersected(crop.rect())
@@ -1566,12 +1588,15 @@ class OcrPipeline(QThread):
                             with lock:
                                 cards.append(made[-1])
                             continue
-                    bg, fg = sample_colors(crop, rect_q)
-                    pan = tf.find_panel(gray, b["box"], b["line_h"],
-                                        [o for o in line_boxes if not tf._hit(o, b["box"])])
+                    # (a bubble's paper is under the text; round it there may be the outline and the drawing)
+                    bg, fg = sample_colors(crop, rect_q) if not b.get("vertical") else paper_colors(crop, rect_q)
+                    form = bubbles.get(id(b))
+                    pan = columns.bubble(gray, b["box"], b["line_h"]) if b.get("vertical") else tf.find_panel(
+                        gray, b["box"], b["line_h"], [o for o in line_boxes if not tf._hit(o, b["box"])])
                     card = {"rect": rect_q, "orig": b["text"], "tr": self.cache.get(b["text"]), "bg": bg, "fg": fg,
                             "lh": int(b["line_h"]), "px_scale": ps, "score": b["score"],
                             "look": tf.gray_patch(gray, rect_box(rect_q)),
+                            "shape": form[0] if form else None,
                             "panel": None if pan is None else
                             QRect(pan[0], pan[1], max(1, pan[2] - pan[0]), max(1, pan[3] - pan[1]))}
                     made.append(card)
@@ -1864,6 +1889,47 @@ def sample_colors(crop, rect):
     return bg, QColor(255, 255, 255) if lum < 140 else QColor(20, 20, 20)
 
 
+def paper_colors(crop, rect):
+    """The same for text in a bubble: the background is the commonest shade under the text itself."""
+    img = crop.copy(rect.intersected(crop.rect())).convertToFormat(QImage.Format_RGB32)
+    if img.isNull():
+        return sample_colors(crop, rect)
+    px = np.frombuffer(img.constBits(), np.uint8, count=img.bytesPerLine() * img.height())
+    px = px.reshape(img.height(), img.bytesPerLine() // 4, 4).reshape(-1, 4)[:, :3]
+    shade = px.astype(np.int32).sum(axis=1) // 48          # 16 steps of brightness
+    b, g, r = (int(v) for v in np.median(px[shade == np.bincount(shade).argmax()], axis=0))
+    return QColor(r, g, b), QColor(255, 255, 255) if 0.299 * r + 0.587 * g + 0.114 * b < 140 else QColor(20, 20, 20)
+
+
+def unread(boxes, lines):
+    """The boxes of ink that are no line read already. (A wrong reading that only touches a missed column does not count:
+    the column is read.)"""
+    def same(a, b):
+        w, h = min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
+        both = max(0, w) * max(0, h)
+        return both > 0.5 * ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - both)
+    return [o for o in boxes if not any(same(o, ln["box"]) for ln in lines)]
+
+
+def bubble_shapes(blocks, gray, known=None, stop=lambda: False):
+    """{id(block): (rows, left_over)} of the vertical texts that stand in a closed speech bubble (columns.shape).
+    known: a dict that keeps the answers for one picture (some 0.07 s each). stop: asked before each."""
+    known = {} if known is None else known
+    out = {}
+    for b in blocks:
+        if stop():
+            break
+        if b.get("vertical"):
+            others = [o["box"] for o in blocks if o is not b and o.get("vertical")]
+            key = repr((b["columns"], b["line_h"], others))
+            if key not in known:
+                known[key] = columns.shape(gray, b, others)
+            f = known[key]
+            if f is not None:
+                out[id(b)] = f
+    return out
+
+
 # ------------------------------------------------------------------------------- layout
 MIN_PX = 10            # the smallest card text
 SLACK = 2              # px kept free beside the text: QML draws a line up to ~1.2 px wider than QTextLayout measures it
@@ -2100,6 +2166,113 @@ def fit_card(rect, text, region, line_h, widen=True, family=None, obstacles=(), 
             "anywhere": anywhere}
 
 
+def bubble_model(c):
+    """What Cards.qml needs to draw a card in its speech bubble's own form: the points and where the lines stand, both
+    from the card's corner. Nothing for an ordinary card."""
+    if not c.get("shape"):
+        return {"points": [], "lines": "", "at": []}
+    x, y, at = c["layout"][0].x(), c["layout"][0].y(), c["at"]
+    return {"points": [[p.x() - x, p.y() - y] for p in shape_polygon(c["shape"])], "lines": c["lines"],
+            "at": [at.x() - x, at.y() - y, at.width(), at.height()]}
+
+
+def paper_provider():
+    """The paper of a speech bubble for Cards.qml, image://paper/<colour>/<width>/<height>/<x,y;x,y;…>: there with the
+    card's first frame (a QML Canvas paints two frames later: the cards flickered while a translation came in)."""
+    from PySide6.QtQuick import QQuickImageProvider
+
+    class Paper(QQuickImageProvider):
+        def __init__(self):
+            super().__init__(QQuickImageProvider.ImageType.Image)
+
+        def requestImage(self, what, size, _requested):
+            color, w, h, points = what.split("/")
+            img = QImage(2 * int(w), 2 * int(h), QImage.Format_ARGB32_Premultiplied)     # (sharp on a scaled screen)
+            img.fill(0)
+            p = QPainter(img)
+            p.setRenderHint(QPainter.Antialiasing)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor("#" + color))
+            p.drawPolygon(QPolygon([QPoint(*(2 * int(v) for v in xy.split(","))) for xy in points.split(";")]))
+            p.end()
+            if size is not None:
+                size.setWidth(img.width()); size.setHeight(img.height())
+            return img
+    return Paper()
+
+
+def shape_polygon(shape, dx=0, dy=0):
+    """A speech bubble's shape (columns.shape) as a closed polygon."""
+    return QPolygon([QPoint(x1 + dx, y + dy) for y, x1, _x2 in shape] +
+                    [QPoint(x2 + dx, y + dy) for y, _x1, x2 in reversed(shape)])
+
+
+def _flow(text, font, widths):
+    """text broken into lines of the given widths: the lines, or None when it needs more, or a word is too wide."""
+    from PySide6.QtGui import QTextLayout, QTextOption
+    lay = QTextLayout(" ".join(text.split()), font)
+    opt = QTextOption()
+    opt.setWrapMode(QTextOption.WordWrap)
+    opt.setUseDesignMetrics(True)
+    lay.setTextOption(opt)
+    lay.beginLayout()
+    out = []
+    ok = True
+    while ok:
+        line = lay.createLine()
+        if not line.isValid():
+            break
+        if len(out) == len(widths) or widths[len(out)] < font.pixelSize():
+            ok = False
+            break
+        line.setLineWidth(widths[len(out)])
+        ok = line.naturalTextWidth() <= widths[len(out)]
+        out.append(lay.text()[line.textStart():line.textStart() + line.textLength()].strip())
+    lay.endLayout()
+    return out if ok else None
+
+
+def fit_shape(shape, text, line_h, family=None, max_px=None, text_size=1.0):
+    """The translation inside a speech bubble of any form (shape: rows [y, x1, x2], screen-local), as fit_card() gives
+    it, or None when it does not fit at a readable size. The card is the whole bubble; every line is as long as the
+    bubble is wide where it stands. "lines" are the lines, "at" is where they are drawn."""
+    base = QGuiApplication.font()
+    if family:
+        base = QFont(base)
+        base.setFamily(family)
+    ts = max(0.5, min(2.0, float(text_size or 1.0)))
+    start = int(max(11, min(48 * ts, line_h * 0.8 * ts)))
+    if max_px:
+        start = max(MIN_PX, min(start, int(max_px)))
+    ys, x1s, x2s = (np.array(v) for v in zip(*shape))
+    wide = x2s - x1s
+    cx = float((wide * (x1s + x2s) / 2).sum() / wide.sum())      # its centre of gravity (a tail weighs little)
+    cy = float((wide * ys).sum() / wide.sum())
+    half = np.minimum(cx - x1s, x2s - cx)
+    top, bottom = int(ys[0]), int(ys[-1])
+    for size in range(start, MIN_PX - 1, -1):
+        f = QFont(base)
+        f.setPixelSize(size)
+        _w, lh, _n = measure_text("X", f, 1000)
+        air = max(3, size // 3)
+        for n in range(1, int((bottom - top) / lh) + 1):
+            y0 = max(top, min(bottom - n * lh, cy - n * lh / 2))
+            widths = []
+            for i in range(n):
+                on = (ys >= y0 + i * lh) & (ys <= y0 + (i + 1) * lh)
+                widths.append(2 * float(half[on].min()) - 2 * air if on.any() else 0.0)
+            lines = _flow(text, f, widths)
+            if lines is None:
+                continue
+            y0 += (n - len(lines)) * lh / 2
+            r = QRect(int(x1s.min()), top, int(x2s.max() - x1s.min()), bottom - top + 1)
+            room = int(max(widths)) + SLACK + 2
+            return {"card": r, "px": size, "align": "center", "mx": 0, "my": 0, "anywhere": False,
+                    "lines": "\n".join(lines),
+                    "at": QRect(int(round(cx - room / 2)), int(round(y0)), room, int(np.ceil(len(lines) * lh)) + 1)}
+    return None
+
+
 def layout_card(rect, text, region, line_h, widen=True, family=None, obstacles=()):
     """fit_card() as (card, px, align, mx, my)."""
     r = fit_card(rect, text, region, line_h, widen, family, obstacles)
@@ -2291,10 +2464,22 @@ def layout_cards(cards, region, style=None, text_size=None):
                     if j != i and j not in done and cards[j]["place"] is not cards[j]["rect"]]
         return obs
 
+    for i, c in enumerate(cards):       # speech bubbles: the card has the bubble's own form
+        rows = c.pop("shape", None) if style == "cover" and see_through() else None
+        rows = [[y + region.y(), a + region.x(), b + region.x()] for y, a, b in rows] if rows else None
+        if rows and (rows[0][0] < region.top() or rows[-1][0] > region.bottom() + 1 or min(r[1] for r in rows) < region.left()
+                     or max(r[2] for r in rows) > region.right() + 1
+                     or any(any(o.top() <= y <= o.bottom() and a <= o.right() and b >= o.left() for y, a, b in rows)
+                            for j, o in enumerate(origs) if j != i)
+                     or fit_shape(rows, c["tr"], c["fit_lh"], fam, text_size=ts) is None):
+            rows = None
+        c["shape"] = rows
+
     for i, c in enumerate(cards):
         aside = c["place"] is not c["rect"]
-        r = fit_card(c["place"], c["tr"], region, c["fit_lh"], family=fam, obstacles=obstacles_for(i, aside),
-                     text_size=ts, panel=None if aside else c.get("panel"))
+        r = fit_shape(c["shape"], c["tr"], c["fit_lh"], fam, text_size=ts) if c["shape"] else fit_card(
+            c["place"], c["tr"], region, c["fit_lh"], family=fam, obstacles=obstacles_for(i, aside),
+            text_size=ts, panel=None if aside else c.get("panel"))
         later = [cards[j]["place"].translated(region.x(), region.y()) for j in range(len(cards))
                  if j > i and cards[j]["place"] is not cards[j]["rect"]]
         if aside and any(r["card"].intersects(o) for o in later + [p for _j, p in placed]):
@@ -2304,7 +2489,8 @@ def layout_cards(cards, region, style=None, text_size=None):
             r = fit_card(c["place"], c["tr"], region, c["fit_lh"], family=fam, obstacles=obstacles_for(i, False),
                          text_size=ts, panel=c.get("panel"))
         placed.append((i, r["card"]))
-        out.append(dict(c, layout=(r["card"], r["px"], r["align"], r["mx"], r["my"]), anywhere=r["anywhere"]))
+        out.append(dict(c, layout=(r["card"], r["px"], r["align"], r["mx"], r["my"]), anywhere=r["anywhere"],
+                              lines=r.get("lines"), at=r.get("at")))
     for group in same_size_groups(out):
         sizes = sorted(out[i]["layout"][1] for i in group)
         cap = max(MIN_PX, int(round(sizes[len(sizes) // 4] * HARMONY)))
@@ -2318,9 +2504,11 @@ def layout_cards(cards, region, style=None, text_size=None):
                 obstacles = [o for o in obstacles if not mine.intersects(o)]
                 if c["place"] is not c["rect"]:
                     obstacles.append(mine)
-                r = fit_card(c["place"], c["tr"], region, c["fit_lh"], family=fam, obstacles=obstacles,
+                r = fit_shape(c["shape"], c["tr"], c["fit_lh"], fam, cap, ts) if c["shape"] else fit_card(
+                             c["place"], c["tr"], region, c["fit_lh"], family=fam, obstacles=obstacles,
                              max_px=cap, text_size=ts, panel=None if c["place"] is not c["rect"] else c.get("panel"))
-                out[i] = dict(c, layout=(r["card"], r["px"], r["align"], r["mx"], r["my"]), anywhere=r["anywhere"])
+                out[i] = dict(c, layout=(r["card"], r["px"], r["align"], r["mx"], r["my"]), anywhere=r["anywhere"],
+                              lines=r.get("lines"), at=r.get("at"))
     out.sort(key=lambda c: -(c["layout"][0].width() * c["layout"][0].height()))
     return out
 
@@ -2583,7 +2771,10 @@ class QmlWindow:
         reg = QRegion()
         if self.vals.get("showCards", True):
             for c in self.vals.get("cards") or []:
-                reg += QRect(int(c["x"]), int(c["y"]), int(c["w"]) + 1, int(c["h"]) + 1)
+                if c.get("points"):
+                    reg += QRegion(QPolygon([QPoint(int(c["x"]) + x, int(c["y"]) + y) for x, y in c["points"]]))
+                else:
+                    reg += QRegion(int(c["x"]), int(c["y"]), int(c["w"]) + 1, int(c["h"]) + 1)
             b = self.root.property("badgeRect")
             if b is not None and b.width() > 0:
                 reg += b.toAlignedRect()
@@ -2667,6 +2858,8 @@ class Daemon(QObject):
                 return self.img
         self.patches = Patches()
         self.engine.addImageProvider("lenslate", self.patches)
+        self.paper = paper_provider()
+        self.engine.addImageProvider("paper", self.paper)
         self.patch = None          # (picture, keys) of the erase style
         self.patch_n = 0
         self.ptr_timer = QTimer(self)
@@ -3613,7 +3806,7 @@ class Daemon(QObject):
                         "text": c["tr"], "orig": c.get("orig", ""), "bg": "#00000000" if erased else (bg if solid else self.card_bg(bg)),
                         "bgs": bg, "fg": fg, "outline": erased or (not solid and self.opacity < 0.95),
                         "px": px, "anywhere": c.get("anywhere", False), "align": align, "mx": mx, "my": my,
-                        "patch": patch_url if erased else "", "fresh": bool(fade) and c["tr"] not in before})
+                        **bubble_model(c), "patch": patch_url if erased else "", "fresh": bool(fade) and c["tr"] not in before})
         return out
 
     # ------------------------------------------------------------------------- the bar on the cards (cardbar.py)

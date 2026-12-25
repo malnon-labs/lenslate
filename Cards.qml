@@ -20,7 +20,8 @@ Item {
         delegate: Rectangle {
             x: modelData.x; y: modelData.y; width: modelData.w; height: modelData.h
             radius: 3
-            color: modelData.bg
+            property bool bubble: !!modelData.points && modelData.points.length > 0
+            color: bubble ? "transparent" : modelData.bg
             clip: !!modelData.patch
             // [overlay] fade: a new translation fades in (a tenth of a second); cards seen before do not
             NumberAnimation on opacity { from: 0; to: 1; duration: 120; running: modelData.fresh === true }
@@ -33,18 +34,27 @@ Item {
                 width: win.regionW; height: win.regionH
                 smooth: true; cache: false
             }
-            Text {
+            Image {          // a speech bubble: the card has its form (paper_provider() in lenslate.py)
+                visible: parent.bubble
                 anchors.fill: parent
-                // margins must match layout_card() in lenslate.py, which measured the text with them
-                anchors.leftMargin: modelData.mx; anchors.rightMargin: modelData.mx
-                anchors.topMargin: modelData.my; anchors.bottomMargin: modelData.my
-                text: modelData.text
+                source: parent.bubble ? "image://paper/" + ("" + modelData.bg).slice(1) + "/" + modelData.w + "/" + modelData.h
+                                        + "/" + modelData.points.join(";") : ""
+                smooth: true; cache: false
+            }
+            Text {
+                // margins must match layout_card() in lenslate.py, which measured the text with them; in a bubble
+                // fit_shape() has broken the lines already
+                x: parent.bubble ? modelData.at[0] : modelData.mx
+                y: parent.bubble ? modelData.at[1] : modelData.my
+                width: parent.bubble ? modelData.at[2] : parent.width - 2 * modelData.mx
+                height: parent.bubble ? modelData.at[3] : parent.height - 2 * modelData.my
+                text: parent.bubble ? modelData.lines : modelData.text
                 textFormat: Text.PlainText   // game text like "<b>" or "&lt;" must show as written, not as markup
                 color: modelData.fg
                 font.pixelSize: modelData.px
                 font.family: win.family
                 // a word too long for the card even at the smallest size is broken (layout_card measured it so)
-                wrapMode: modelData.anywhere ? Text.WrapAtWordBoundaryOrAnywhere : Text.WordWrap
+                wrapMode: parent.bubble ? Text.NoWrap : modelData.anywhere ? Text.WrapAtWordBoundaryOrAnywhere : Text.WordWrap
                 verticalAlignment: Text.AlignVCenter
                 horizontalAlignment: modelData.align === "left" ? Text.AlignLeft : Text.AlignHCenter
                 // see-through cards and the erase style: a thin outline in the card colour keeps the text readable

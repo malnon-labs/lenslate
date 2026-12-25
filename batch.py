@@ -132,6 +132,12 @@ def entries_from_cards(cards):
         r = c["rect"]
         rows.append({"rect": [r.x(), r.y(), r.width(), r.height()], "orig": c["orig"], "tr": c["tr"] or "",
                      "lh": int(c.get("lh") or 16), "bg": c["bg"].name(), "fg": c["fg"].name()})
+    # where a card may go (its text box or speech bubble): the picture is drawn from this list
+    for row, c in zip(rows, cards):
+        if c.get("panel") is not None:
+            row["panel"] = list(c["panel"].getRect())
+        if c.get("shape"):
+            row["shape"] = c["shape"]
     rows.sort(key=lambda e: (e["rect"][1], e["rect"][0]))
     return rows
 
@@ -152,6 +158,21 @@ def read_list(path):
     return data.get("language", ""), data.get("source", ""), data["lines"]
 
 
+FAR = 100000     # px: no picture is larger (a huge number crashes the drawing)
+
+
+def whole_box(v):
+    """x, y, width, height as whole numbers (a side list may have been edited by hand)."""
+    return isinstance(v, (list, tuple)) and len(v) == 4 and all(type(n) is int and abs(n) <= FAR for n in v) and v[2] > 0 and v[3] > 0
+
+
+def whole_shape(v):
+    """A bubble's rows [y, x1, x2], from top to bottom."""
+    return isinstance(v, list) and len(v) >= 4 and all(
+        isinstance(r, list) and len(r) == 3 and all(type(n) is int and abs(n) <= FAR for n in r) and r[1] < r[2] for r in v) \
+        and all(a[0] < b[0] for a, b in zip(v, v[1:]))
+
+
 def cards_from_entries(entries):
     from PySide6.QtCore import QRect
     from PySide6.QtGui import QColor
@@ -162,7 +183,9 @@ def cards_from_entries(entries):
         x, y, w, h = e["rect"]
         cards.append({"rect": QRect(x, y, w, h), "orig": e.get("orig", ""), "tr": e["tr"],
                       "bg": QColor(e.get("bg", "#000000")), "fg": QColor(e.get("fg", "#ffffff")),
-                      "lh": int(e.get("lh") or 16), "px_scale": 1.0, "score": 1.0})
+                      "lh": int(e.get("lh") or 16), "px_scale": 1.0, "score": 1.0,
+                      "panel": QRect(*e["panel"]) if whole_box(e.get("panel")) else None,
+                      "shape": e["shape"] if whole_shape(e.get("shape")) else None})
     return cards
 
 

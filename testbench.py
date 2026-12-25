@@ -397,19 +397,23 @@ def _render(img, cards, opacity):
         bg.setAlphaF(opacity)
         p.setPen(Qt.NoPen)
         p.setBrush(bg)
-        p.drawRoundedRect(card, 3, 3)
+        if c.get("shape"):
+            p.drawPolygon(ls.shape_polygon(c["shape"]))
+        else:
+            p.drawRoundedRect(card, 3, 3)
         f = QFont(QGuiApplication.font())
         f.setPixelSize(px)
         p.setFont(f)
-        r = card.adjusted(mx, my, -mx, -my)
+        r = c["at"] if c.get("shape") else card.adjusted(mx, my, -mx, -my)
+        words = c["lines"] if c.get("shape") else c["tr"] or ""
         flags = (Qt.TextWrapAnywhere if c.get("anywhere") else Qt.TextWordWrap) | Qt.AlignVCenter | \
             (Qt.AlignLeft if align == "left" else Qt.AlignHCenter)
         if opacity < 0.95:   # the overlay's thin outline in the card colour
             p.setPen(QColor(c["bg"]))
             for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-                p.drawText(r.translated(dx, dy), flags, c["tr"] or "")
+                p.drawText(r.translated(dx, dy), flags, words)
         p.setPen(QColor(c["fg"]))
-        p.drawText(r, flags, c["tr"] or "")
+        p.drawText(r, flags, words)
     p.end()
     return out
 

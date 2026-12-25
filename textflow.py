@@ -21,6 +21,7 @@ import time
 
 import numpy as np
 
+import columns
 import config as cfgmod
 from i18n import _, later
 import ocrgpu
@@ -442,10 +443,23 @@ def plausible(lines, height):
     and vertical boxes stacked across horizontal lines."""
     flat = sorted(l["box"][3] - l["box"][1] for l in lines if (l["box"][3] - l["box"][1]) <= (l["box"][2] - l["box"][0]))
     typical = flat[len(flat) // 2] if flat else None
+    real = [ln for ln in lines if columns.stands_alone(ln, lines)]      # columns of a manga bubble
     out = []
     for ln in lines:
         w, h = ln["box"][2] - ln["box"][0], ln["box"][3] - ln["box"][1]
         n = len(re.sub(r"\s", "", ln["text"]))
+        if any(ln is o for o in real):           # as tall as it may be
+            # tall among flat text, with no other column that is surely read, it is more often a stack of icons
+            # (口日回田口 at 0.75). On a page of columns, one that is hardly read is read again (lenslate.unread)
+            page = any(o is not ln and o.get("score", 1.0) >= LONE_COLUMN_SCORE for o in real)
+            sure = LONE_CHAR_SCORE if page else LONE_COLUMN_SCORE if typical and h > 2 * typical else JUNK_SCORE
+            if ln.get("score", 1.0) >= sure:
+                out.append(ln)
+            continue
+        # a whole column read as one kanji (事故です as 性): not read at all. (A narrow kanji alone, 日 or 剣, is up to 1.9
+        # times as tall as wide.)
+        if n == 1 and h > (1.7 if columns.beside(ln, real) else 2.1) * w and "\u4e00" < ln["text"].strip() <= "\u9fff":
+            continue
         if h > 0.4 * height or (h > max(120, 0.15 * height) and n <= 3):
             continue
         # a tall narrow "vertical line" among horizontal text is the detector stacking the first characters of
@@ -469,6 +483,7 @@ def plausible(lines, height):
 
 
 LONE_CHAR_SCORE = 0.7
+LONE_COLUMN_SCORE = 0.9
 FRAGMENT_HEIGHT = 16     # px of the read picture
 FRAGMENT_SCORE = 0.9
 _FRAGMENT = re.compile(r"[a-z]{1,4}")
@@ -757,6 +772,12 @@ def group_blocks(rows):
             "score": min(r["score"] for r in rs),
         })
     return out
+
+
+def blocks_of(lines, gray):
+    """The texts of an area: vertical columns joined bubble by bubble, everything else as rows and paragraphs."""
+    texts, rest = columns.join(lines, gray)
+    return texts + group_blocks(merge_rows(rest))
 
 
 PLACEHOLDER = re.compile(r"<\d+>")

@@ -245,6 +245,31 @@ class Erase(unittest.TestCase):
         self.assertEqual(outside.name(), "#ff0000")                    # only the card's own part is drawn
         view.close()
 
+    def test_a_bubble_has_its_paper_in_the_first_frame(self):
+        """Its cards flickered: the paper came two frames after the text at every update (review 2026-12-25)."""
+        from PySide6.QtQuick import QQuickItem, QQuickView
+        path = os.path.join(SCRATCH, "bubble-stage.qml")
+        with open(path, "w") as f:
+            f.write('import QtQuick\nimport "%s"\nRectangle { width: 500; height: 500; color: "#0000ff"\n'
+                    '  Cards { objectName: "cards" } }\n' % QUrl.fromLocalFile(ROOT).toString())
+        view = QQuickView()
+        paper = ls.paper_provider()
+        view.engine().addImageProvider("paper", paper)
+        view.setSource(QUrl.fromLocalFile(path))
+        view.show()
+        cards = view.rootObject().findChild(QQuickItem, "cards")
+        for _ in range(10):
+            APP.processEvents()
+        for bg, inside in (("#ffffff", "#ffffff"), ("#80ffffff", "#8080ff")):
+            cards.setProperty("cards", [{
+                "x": 100, "y": 100, "w": 200, "h": 200, "text": "", "bg": bg, "bgs": "#ffffff", "fg": "#141414",
+                "outline": False, "px": 20, "anywhere": False, "align": "center", "mx": 0, "my": 0, "patch": "",
+                "fresh": False, "points": [[100, 0], [0, 100], [100, 200], [200, 100]], "lines": "", "at": [50, 90, 100, 20]}])
+            shot = view.grabWindow()
+            self.assertEqual(QColor(shot.pixel(200, 160)).name(), inside)
+            self.assertEqual(QColor(shot.pixel(105, 105)).name(), "#0000ff")      # its corner is left alone
+        view.close()
+
 
 if __name__ == "__main__":
     unittest.main()
