@@ -223,6 +223,12 @@ Try them and read their code, to see what they do better and what is worth borro
 - [AurexTranslator](https://github.com/Kirizaku/AurexTranslator) (Windows, Linux X11): an in-game overlay.
 - [Translumo](https://github.com/ramjke/Translumo) (Windows): a separate translation window.
 
+- **In-depth case studies of similar tools** (2026-12-26). Not a feature table: use each one properly, on the same games and
+  pictures, and write down what it does well, what is annoying, and what lenslate should learn from it. LunaTranslator
+  first, then OverTranslate, MORT, Translumo and UGTLive, and similar tools for Linux and phones. For each: the first
+  start, choosing what to translate, the controls while playing, how original and translation are shown, the settings,
+  reading and translation on the same screens, and speed. What comes out of it goes into the redesign, screen by screen.
+
 ### From the Linux Mint test (2026-12-08)
 Tried on Linux Mint 22.3 Cinnamon (X11, 125 % scaling): every card look, pointer mode, remember the area (also after
 the game window moved), Stop reading, the Pictures page, the tray menu, *Measure this PC* (77 s) and Slay the Spire 2
