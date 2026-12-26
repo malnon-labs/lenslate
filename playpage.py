@@ -7,7 +7,6 @@ import re
 import time
 
 import config as cfgmod
-import langs
 import theme
 
 from i18n import N_, _
@@ -317,11 +316,7 @@ class Everyday(QWidget):
         self.sources = settingspages.fill_sources(QComboBox())
         self.sources.activated.connect(lambda i: panel.set_sources(self.sources.itemData(i)))
         rows.append(Row(_("Translate from"), self.sources))
-        self.into = QComboBox()
-        self.into.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        self.into.setMinimumContentsLength(12)
-        for name in langs.TARGETS.values():
-            self.into.addItem(_(name), name)
+        self.into = settingspages.fill_targets(QComboBox())
         self.into.activated.connect(lambda i: self.into.itemData(i) != cfgmod.get("translator.language")
                                     and panel.set_target(self.into.itemData(i)))
         rows.append(Row(_("Translate into"), self.into))
@@ -356,6 +351,8 @@ class Everyday(QWidget):
             self.into.setCurrentIndex(max(0, self.into.findData(cfgmod.get("translator.language"))))
         if not self.sources.view().isVisible():
             self.pages.mark_sources(self.sources)
+        for b in self.quality.buttons:
+            b.setEnabled(cfgmod.level_fits(b.value))
         if self.quality.value() != cfgmod.current_level():
             self.quality.set(cfgmod.current_level())
         import bench

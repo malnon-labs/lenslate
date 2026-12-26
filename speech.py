@@ -30,7 +30,9 @@ def _note(**what):
 
 
 def voice_for(language):
-    return TARGET_VOICE.get(language, "en")
+    import langs
+    code = langs.target_code(language)
+    return TARGET_VOICE.get(language) or ("zh" if code == "zh-hant" else code)
 
 
 def source_voice(text):

@@ -320,7 +320,11 @@ def setting_widget(key, flt, on_error):
     """A control for one setting from config.SCHEMA; changes are saved to config.toml at once."""
     s = cfgmod.BY_KEY[key]
     val = cfgmod.get(key)
-    if s.choices:
+    if key == "translator.language":
+        import settingspages
+        w = settingspages.fill_targets(QComboBox())
+        w.currentIndexChanged.connect(lambda _i: save(key, w.currentData(), on_error))
+    elif s.choices:
         w = QComboBox()          # shown in the window language, saved as the setting's own value
         names = CHOICE_LABELS.get(key, {})
         for c in s.choices:
@@ -769,6 +773,8 @@ OPTION_LIMITS = {
         _("Only for Japanese text (Translate from includes no Japanese)."),
     ("translator.kind", "sugoi"): lambda src, tgt, nv: None if ("ja" in src and tgt == "en") else
         _("Only Japanese to English (pick Japanese and English above)."),
+    ("translator.kind", "mt"): lambda src, tgt, nv: None if tgt not in langs.EXPERIMENTAL else
+        _("The processor translators do not know this language yet."),
     ("ocr.gpu", "all"): lambda src, tgt, nv: None if nv else _("Needs an NVIDIA graphics card; none was found."),
 }
 # options not shown at all (other blocked options are shown greyed out). Careful reading was here from 2026-11-10 (it
@@ -818,6 +824,15 @@ def enforce_steps():
             break     # a broken config.toml: the settings window must still open
         changed.append("%s → %s: %s" % (_(labels[key].get(val, val)), _(labels[key].get(new, new)),
                                          why.rstrip(".。")))     # (the message around it ends the sentence)
+    if ("translator.kind", "mt") in blocked and cfgmod.get("translator.kind") == "llm" and changed:
+        import hwcheck                    # a language model has to do it now: the one that suits the language, or the
+        import models                     # chosen one when only that is here already
+        now, best = models.find(cfgmod.get("translator.llm_model")), models.find(hwcheck.pick_llm()[0])
+        if best.installed() or now is None or not now.installed():
+            try:
+                cfgmod.set("translator.llm_model", best.name)
+            except cfgmod.ConfigError:
+                return changed
     old = cfgmod.get("translator.llm_model")
     if cfgmod.get("translator.kind") == "llm" and old.startswith("plamo") and \
             "pt" in langs.sources(cfgmod.get("translator.sources")) | {langs.target_code(cfgmod.get("translator.language"))}:

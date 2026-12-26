@@ -20,7 +20,21 @@ ALL_SOURCES = dict(SOURCES, **ALONE)
 READER_OF = {"ko": "korean", "ru": "eslav", "es": "latin", "pt": "latin"}   # PaddleOCR reader family per language
 TARGETS = {"en": "English", "es": "Spanish", "pt": "Portuguese (Brazil)", "zh": "Chinese (Simplified)",
            "ja": "Japanese", "ko": "Korean", "ru": "Russian"}
-TARGET_CODES = {v.lower(): k for k, v in TARGETS.items()}
+# Experimental, only to translate into (2026-12-26): the other languages of PLaMo 3 Translate's model card, by its own
+# codes. No processor translator, no ready-made menu words; each one tried on six lines, none read by a speaker.
+EXPERIMENTAL = {
+    "ar": "Arabic", "hy": "Armenian", "az": "Azerbaijani", "eu": "Basque", "be": "Belarusian", "bn": "Bengali",
+    "bg": "Bulgarian", "my": "Burmese", "ca": "Catalan", "ceb": "Cebuano", "zh-hant": "Chinese (Traditional)",
+    "hr": "Croatian", "nl": "Dutch", "et": "Estonian", "fr": "French", "ka": "Georgian", "de": "German",
+    "gu": "Gujarati", "he": "Hebrew", "hi": "Hindi", "hu": "Hungarian", "id": "Indonesian", "it": "Italian",
+    "jv": "Javanese", "kk": "Kazakh", "km": "Khmer", "lv": "Latvian", "lt": "Lithuanian", "ms": "Malay",
+    "ml": "Malayalam", "mr": "Marathi", "ne": "Nepali", "fa": "Persian", "pl": "Polish", "pa": "Punjabi",
+    "sr": "Serbian", "si": "Sinhala", "sk": "Slovak", "sl": "Slovenian", "sw": "Swahili", "tl": "Tagalog",
+    "ta": "Tamil", "te": "Telugu", "th": "Thai", "ur": "Urdu", "uz": "Uzbek", "vi": "Vietnamese",
+}
+ALL_TARGETS = dict(TARGETS, **EXPERIMENTAL)
+RIGHT_TO_LEFT = {"ar", "fa", "he", "ur"}
+TARGET_CODES = {v.lower(): k for k, v in ALL_TARGETS.items()}
 TARGET_CODES.update({"portuguese": "pt", "brazilian portuguese": "pt", "chinese": "zh", "simplified chinese": "zh"})
 
 KANA = re.compile(r"[぀-ヿｦ-ﾟ]")
@@ -133,7 +147,16 @@ def wants(text, enabled, target):
     return True
 
 
-OWN_SCRIPT = {"ja": re.compile("[\u3040-\u30ff\uff66-\uff9f\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]"), "zh": HAN, "ko": HANGUL, "ru": CYRILLIC}
+_ARABIC, _DEVANAGARI = re.compile("[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]"), re.compile("[\u0900-\u097f]")
+OWN_SCRIPT = {"ja": re.compile("[\u3040-\u30ff\uff66-\uff9f\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]"), "zh": HAN, "ko": HANGUL, "ru": CYRILLIC,
+              # (Serbian is written in both alphabets, so it is not here)
+              "zh-hant": HAN, "be": CYRILLIC, "bg": CYRILLIC, "kk": CYRILLIC, "ar": _ARABIC, "fa": _ARABIC, "ur": _ARABIC,
+              "hi": _DEVANAGARI, "mr": _DEVANAGARI, "ne": _DEVANAGARI}
+OWN_SCRIPT.update({code: re.compile("[%s]" % span) for code, span in {
+    "he": "\u0590-\u05ff", "hy": "\u0530-\u058f", "bn": "\u0980-\u09ff", "pa": "\u0a00-\u0a7f", "gu": "\u0a80-\u0aff",
+    "ta": "\u0b80-\u0bff", "te": "\u0c00-\u0c7f", "ml": "\u0d00-\u0d7f", "si": "\u0d80-\u0dff", "th": "\u0e00-\u0e7f",
+    "my": "\u1000-\u109f", "ka": "\u10a0-\u10ff", "km": "\u1780-\u17ff"}.items()})
+SAME_SCRIPT = {("zh", "zh-hant"), ("ru", "be"), ("ru", "bg"), ("ru", "kk"), ("ru", "sr")}   # the letters tell nothing here
 
 
 def source_left(text, tr, lang, target="en"):
@@ -146,6 +169,10 @@ def source_left(text, tr, lang, target="en"):
         return 0.0       # a number, or a short term every language writes like this (확인 -> OK, 体力 -> HP)
     if target == "ja" and not KANA.search(tr) and chinese_only_chars(tr):
         return 1.0       # Chinese instead of Japanese (Settings -> 设置). With kana it is a sentence with a rare 頰 or a name
+    if (lang, target) in SAME_SCRIPT and (script is None or script.search(tr)):
+        # short lines may rightly stay the same (Меню, 攻擊); a longer one that did was not translated
+        return 1.0 if same and len(letters) > (6 if lang == "zh" else 20) and not (
+            lang == "zh" and not chinese_only_chars(text)) else 0.0
     if script is not None:
         if not script.search(tr) and (not latin or re.search(r"\b[a-z]{3,}", text)):
             return 1.0   # nothing in the target's script (a model answered in English) - a lone name may stay
@@ -156,7 +183,7 @@ def source_left(text, tr, lang, target="en"):
             # the same in the original
             keep = {w for w in re.findall(r"[A-Za-z]+", text) if (w.isupper() and len(w) <= 4) or w[:1].isupper()}
             return sum(len(w) for w in re.findall(r"[A-Za-z]+", tr) if w not in keep) / count
-        if (lang, target) == ("ja", "zh"):       # Chinese characters are both languages': only kana left over counts
+        if lang == "ja" and target in ("zh", "zh-hant"):       # Chinese characters are both languages': only kana left over counts
             return sum(1 for c in letters if KANA.match(c)) / count
         if (lang, target) == ("zh", "ja"):       # (戦闘 may stay as it is; a sentence, or a character Japanese lacks, not)
             left = len(HAN.findall(tr)) > 4 and not KANA.search(tr) and (same or bool(ZH_MARKERS.search(tr)))

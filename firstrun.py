@@ -366,10 +366,8 @@ class LanguagesPage(Step):
         col.addWidget(self.same)
         col.addWidget(set_role(_label(_("Languages with a button of their own cannot be read together with Japanese "
                                       "or Chinese. You can change this later.")), "muted"))
-        self.tgt = QComboBox()
-        for c in cfgmod.BY_KEY["translator.language"].choices:   # shown translated, the value is kept as data
-            self.tgt.addItem(_(c), c)
-        self.tgt.setCurrentIndex(max(0, self.tgt.findData(cfgmod.get("translator.language"))))
+        import settingspages
+        self.tgt = settingspages.fill_targets(QComboBox())
         wiz.explain(self.tgt, "The language the translations are written in.")
         self.tgt.currentIndexChanged.connect(lambda _i: self.refresh())
         row = QHBoxLayout()

@@ -220,7 +220,8 @@ class Panel(QMainWindow):
             m.addAction(a)
         grp.setExclusionPolicy(QActionGroup.ExclusionPolicy.ExclusiveOptional)      # (Custom: none is ticked)
         # the settings can change elsewhere: the tick shows what is set when the menu opens
-        m.aboutToShow.connect(lambda: [a.setChecked(a.data() == cfgmod.current_level()) for a in grp.actions()])
+        m.aboutToShow.connect(lambda: [(a.setChecked(a.data() == cfgmod.current_level()),
+                                              a.setEnabled(cfgmod.level_fits(a.data()))) for a in grp.actions()])
         return m
 
     def copy_menu(self, menu):
@@ -1109,6 +1110,14 @@ class Panel(QMainWindow):
             a.triggered.connect(lambda _c=False, n=name: self.set_target(n))
             grp.addAction(a)
             m.addAction(a)
+        more = m.addMenu(_("Experimental"))
+        import settingspages
+        for shown, name in settingspages.experimental_targets():
+            a = QAction(shown, more, checkable=True)
+            a.setChecked(name == cur)
+            a.triggered.connect(lambda _c=False, n=name: self.set_target(n))
+            grp.addAction(a)
+            more.addAction(a)
 
     # ---------------------------------------------------------------------------------------------- actions
     def _cmd(self, cmd):

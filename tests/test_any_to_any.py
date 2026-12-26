@@ -21,7 +21,7 @@ class AnyToAny(unittest.TestCase):
     def test_the_same_languages_on_both_sides(self):
         self.assertEqual(set(langs.TARGETS), set(CODES))
         self.assertEqual(set(langs.ALL_SOURCES), set(CODES))
-        self.assertEqual(set(cfgmod.BY_KEY["translator.language"].choices), set(langs.TARGETS.values()))
+        self.assertEqual(set(cfgmod.BY_KEY["translator.language"].choices), set(langs.ALL_TARGETS.values()))
 
     def test_every_pair_has_processor_models_from_the_catalog(self):
         for src, tgt in itertools.permutations(CODES, 2):

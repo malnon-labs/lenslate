@@ -60,8 +60,8 @@ def _req(url, data=None, headers=None, timeout=15):
 
 
 # lenslate's language codes -> each service's own (Chinese: Simplified for targets; a Chinese source may be either)
-GOOGLE = {"zh": "zh-CN", "pt": "pt"}
-BING = {"zh": "zh-Hans", "pt": "pt", "auto": "auto-detect"}
+GOOGLE = {"zh": "zh-CN", "zh-hant": "zh-TW", "pt": "pt"}
+BING = {"zh": "zh-Hans", "zh-hant": "zh-Hant", "sr": "sr-Latn", "tl": "fil", "pt": "pt", "auto": "auto-detect"}
 
 
 def google(text, src, dst):

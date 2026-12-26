@@ -158,7 +158,10 @@ def language_models(sources=None, target=None, kind="mt"):
     target = langs.target_code(target or cfgmod.get("translator.language"))
     need = []
     for src in sorted(sources):
-        for m in mt_route(kind, src, target):
+        hops = mt_route(kind, src, target)
+        if None in hops and target in langs.EXPERIMENTAL:
+            continue                     # (half a way there is no use: ja -> en for Japanese -> French)
+        for m in hops:
             if m and m not in need:
                 need.append(m)
     return need
@@ -209,6 +212,8 @@ def pick_llm(sources=None, target=None, info=None):
     tgt = langs.target_code(target or cfgmod.get("translator.language"))
     if tgt == "en" and src - {"en"} == {"ja"}:
         return "plamo-3-translate-0.8b", _("Japanese into English: the most natural dialogue, little GPU memory")
+    if tgt in langs.EXPERIMENTAL and "pt" not in src:
+        return "plamo-3-translate-0.8b", _("made for this language too (experimental)")
     if "pt" not in src | {tgt} and (cfgmod.get("translator.device") == "cpu"      # on the processor PLaMo is ~2x quicker too
                         or not fits_next_to_game(models.BY_NAME["gemma-4-e2b"].vram_gb, info)):
         return "plamo-3-translate-0.8b", _("the small model: little GPU memory, and quick even on a weaker PC")

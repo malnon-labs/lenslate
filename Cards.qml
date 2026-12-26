@@ -12,6 +12,7 @@ Item {
     property real regionW: 0        // the area's size: the erase style's picture covers it
     property real regionH: 0
     property string family: "sans-serif"
+    property bool rightToLeft: false        // Arabic, Hebrew, Persian, Urdu: lines start at the right
     // where the badge is drawn (the X11 window is cut to the cards and the badge)
     property rect badgeRect: badgeBox.visible ? Qt.rect(badgeBox.x, badgeBox.y, badgeBox.width, badgeBox.height) : Qt.rect(0, 0, 0, 0)
 
@@ -56,7 +57,7 @@ Item {
                 // a word too long for the card even at the smallest size is broken (layout_card measured it so)
                 wrapMode: parent.bubble ? Text.NoWrap : modelData.anywhere ? Text.WrapAtWordBoundaryOrAnywhere : Text.WordWrap
                 verticalAlignment: Text.AlignVCenter
-                horizontalAlignment: modelData.align === "left" ? Text.AlignLeft : Text.AlignHCenter
+                horizontalAlignment: modelData.align === "left" ? (win.rightToLeft ? Text.AlignRight : Text.AlignLeft) : Text.AlignHCenter
                 // see-through cards and the erase style: a thin outline in the card colour keeps the text readable
                 // over what shows through
                 style: modelData.outline ? Text.Outline : Text.Normal

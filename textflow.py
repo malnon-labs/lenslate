@@ -1227,7 +1227,8 @@ HY_PROMPT = ("Translate the following text into {lang}. Note that you should onl
              "without any additional explanation:\n\n{text}")
 
 
-PLAMO_TARGETS = {"en": "en", "es": "es", "zh": "zh-hans", "ru": "ru", "ja": "ja", "ko": "ko"}     # (no Portuguese)
+PLAMO_TARGETS = {"en": "en", "es": "es", "zh": "zh-hans", "ru": "ru", "ja": "ja", "ko": "ko",
+                 **{code: code for code in langs.EXPERIMENTAL}}     # (no Portuguese)
 _HINT_PAIR = re.compile(r"(?:: |, )(.+?) = (.+?)(?=, |\.$)")
 
 
@@ -1295,7 +1296,8 @@ def _ask(messages, model, max_tokens, stop, on_text=None):
 def translate_one(text, lang, model, stop=lambda: False, names="", on_partial=None, context=()):
     """One request per text block: a numbered batch let the 4B model skip a number, which shifted every later
     translation onto the wrong block. Returns None if the model would not translate it (not cached then)."""
-    max_tokens = 64 + 4 * len(text)
+    # (Burmese, Khmer, Tamil ... take several tokens for one letter)
+    max_tokens = 64 + (10 if langs.target_code(lang) in langs.EXPERIMENTAL else 4) * len(text)
     for template in (PROMPT, STRICT):
         got = []
 
@@ -1940,6 +1942,9 @@ class Translator:
             if m is not None and not m.installed():
                 fallback = self.set_kind("mt") if self.kind != "mt" else ""
                 self.waits_for = m                   # (the overlay looks whether its download has ended)
+                if self.target in langs.EXPERIMENTAL:
+                    return _("%s is not downloaded, and the processor translators do not know %s: nothing is translated "
+                             "until it is (Downloads page, or: lenslate models get %s)") % (_(m.title), _(self.lang), m.name)
                 note = _("%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now "
                          "(Downloads page, or: lenslate models get %s)") % (_(m.title), m.name)
                 return note + ("; " + fallback if fallback else "")

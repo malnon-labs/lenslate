@@ -24,6 +24,10 @@ _LONE = re.compile(r"^[\W_]{1,3}$|^[A-Za-z0-9]$")   # punctuation only, or a sin
 
 def target_of(path):
     """The target language code a cache file belongs to (translations-<language name>-...)."""
+    slugs = {re.sub(r"[^a-z]+", "-", full).strip("-"): code for full, code in langs.TARGET_CODES.items()}
+    for slug in sorted(slugs, key=len, reverse=True):          # (the longest first; Malay is not Malayalam)
+        if re.match(r"translations-%s[-.]" % slug, os.path.basename(path)):
+            return slugs[slug]
     m = re.match(r"translations-([a-z]+(?:-[a-z]+)*?)(?:-(?:mt|sugoi|online(?:-[a-z]+)?|[A-Za-z0-9_.]+))?\.json$", os.path.basename(path))
     name = (m.group(1) if m else "english").replace("-", " ")
     for full, code in langs.TARGET_CODES.items():

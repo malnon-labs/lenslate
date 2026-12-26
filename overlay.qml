@@ -25,12 +25,13 @@ Window {
     property real regionW: 0
     property real regionH: 0
     property string family: "sans-serif"
+    property bool rightToLeft: false
     property alias badgeRect: view.badgeRect
 
     Cards {
         id: view
         cards: win.cards; showCards: win.showCards; badge: win.badge
         regionX: win.regionX; regionY: win.regionY; regionW: win.regionW; regionH: win.regionH
-        family: win.family
+        family: win.family; rightToLeft: win.rightToLeft
     }
 }

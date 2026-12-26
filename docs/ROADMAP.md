@@ -41,9 +41,9 @@ release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.m
   - *One quickmt downloader instead of a list of pairs*: two menus, language 1 and language 2, and it
     fetches what the pair needs. quickmt has 29 languages to and from English and no pair without English (looked up
     2026-12-23), so Romanian to Greek is two downloads (ro-en, en-el). A new model's commit has to be pinned like the others.
-  - *One model for many languages:* PLaMo 3 Translate lists 53 languages (no Portuguese, Romanian or Esperanto) and needs
-    no pair downloads, only its language list in the menus. Gemma and the online translators take any language; Gemma's
-    quality in the rarer ones is not measured.
+  - *Experimental, in since 2026-12-26:* the other 47 languages of PLaMo 3 Translate's list, to translate into only. Each was
+    tried on six short lines with PLaMo 0.8B and Gemma E2B; PLaMo came out better in most (Gemma's Basque and Lithuanian were
+    partly nonsense), so it is the automatic choice there. Still open: speakers to check them, and quickmt for those it has.
   - *What decides whether a language works as a source is the reader:* each script needs a reader model (Arabic, Hebrew,
     Thai, Hindi, Greek ... each to be tried), Arabic and Hebrew cards run right to left, and languages in Latin letters
     cannot be told from English line by line. As a target a language only needs a translator and a font, so targets come first.

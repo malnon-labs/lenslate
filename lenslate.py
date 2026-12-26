@@ -2643,6 +2643,12 @@ def card_family(language=None):
                   ("Noto Sans CJK KR", "Noto Sans KR", "Source Han Sans KR", "Malgun Gothic")):
             if f in fams:
                 return f
+    if code == "zh-hant":
+        from PySide6.QtGui import QFontDatabase
+        fams = set(QFontDatabase.families())
+        for f in ("Noto Sans CJK TC", "Source Han Sans TC", "Noto Sans TC", "Microsoft JhengHei UI", "Microsoft JhengHei"):
+            if f in fams:
+                return f
     if code == "zh":
         from PySide6.QtGui import QFontDatabase
         fams = set(QFontDatabase.families())
@@ -2809,6 +2815,7 @@ class QmlWindow:
             raise RuntimeError("lenslate could not open its %s window: %s.%s" % (name, why, hint))
         self.root = engine.rootObjects()[before]
         self.root.setProperty("family", card_family())
+        self.root.setProperty("rightToLeft", tf.langs.target_code(cfgmod.get("translator.language")) in tf.langs.RIGHT_TO_LEFT)
         self.want = None
         self.cut, self.keys = cut and X11 and not WIN, keys and X11
         if WIN:       # never taken for a window over the game, nor in lenslate's own pictures of the screen
@@ -4259,6 +4266,7 @@ class Daemon(QObject):
             if note:
                 notify(note)
             self.overlay.set("family", card_family(lang))
+            self.overlay.set("rightToLeft", tf.langs.target_code(lang) in tf.langs.RIGHT_TO_LEFT)
             self.cards, self.raw_cards = [], []   # cards in the old language would stay up otherwise
             self.lines_since = time.time()
             self.history = []

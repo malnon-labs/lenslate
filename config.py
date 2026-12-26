@@ -18,6 +18,7 @@ import sys
 import threading
 import tomllib
 
+import langs
 import plat
 
 CONFIG_DIR = plat.folder("config")
@@ -198,7 +199,7 @@ SCHEMA = [
       "lines can help in long conversations and cost a little more time per line.", lo=0, hi=8),
     S("translator.language", "English", "LENSLATE_LANG", "Translate into",
       "The language the translations are written in.",
-      choices=("English", "Spanish", "Portuguese (Brazil)", "Chinese (Simplified)", "Japanese", "Korean", "Russian")),
+      choices=tuple(langs.ALL_TARGETS.values())),
     S("translator.sources", "ja,zh,en", "LENSLATE_SOURCES", "Translate from",
       "Which languages lenslate translates when it finds them on screen or in a game, separated by commas: "
       "ja = Japanese, zh = Chinese (Simplified and Traditional), en = English. Each line's language is "
@@ -756,6 +757,10 @@ def level_values(name, sources=None, target=None):
     src = langs.sources(sources if sources is not None else get("translator.sources"))     # (a set already)
     target = target if target is not None else get("translator.language")
     english = langs.target_code(target) == "en"
+    if langs.target_code(target) in langs.EXPERIMENTAL and name != "detailed":
+        # no processor translator goes there; PLaMo did better than Gemma E2B in most of them (six lines each, 2026-12-26)
+        return {"translator.kind": "llm", "ocr.reading": "fast",
+                "translator.llm_model": "gemma-4-e2b" if "pt" in src else "plamo-3-translate-0.8b"}
     if name == "quick":
         return {"translator.kind": "sugoi" if english and "ja" in src else "mt", "ocr.reading": "fast"}
     plamo = english and not (src & {"ko", "es", "pt"})   # PLaMo: strongest into English; no Portuguese
@@ -780,6 +785,11 @@ _LEVEL_FITS = {
     "detailed": {"translator.kind": ("llm",), "translator.llm_model": ("gemma-4-e4b", "plamo-3-translate-0.8b"),
                  "ocr.reading": ("accurate",)},
 }
+
+
+def level_fits(name):
+    """Quick is the processor translators: an experimental language has none, so there it is Balanced or Detailed."""
+    return name != "quick" or langs.target_code(get("translator.language")) not in langs.EXPERIMENTAL
 
 
 def current_level():

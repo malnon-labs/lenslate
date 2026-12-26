@@ -23,7 +23,7 @@ from theme import set_role
 # (key, name, its cards: (title, the settings on it)). A word without a dot is a part of its own (_part_NAME)
 TABS = (
     ("translation", N_("Translation"), (
-        (N_("Languages"), ("translator.sources", "translator.language", "same_language", "translator.seed_packs")),
+        (N_("Languages"), ("translator.sources", "translator.language", "same_language", "experimental", "translator.seed_packs")),
         (N_("Reading and translating"), ("level", "card_use", "total", "steps", "translator.online_fallback",
                                          "online_note", "measure")))),
     ("cards", N_("Boxes"), (
@@ -159,6 +159,32 @@ def fill_sources(box):
     box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
     box.setMinimumContentsLength(12)
     mark_sources(box)
+    return box
+
+
+def experimental_targets():
+    """[(name in the window language, the setting's value)] of the experimental languages, in alphabetical order."""
+    return sorted(((_(n), n) for n in langs.EXPERIMENTAL.values()), key=lambda x: x[0].casefold())
+
+
+EXPERIMENTAL_NOTE = N_("Experimental: tried on a few lines only, and no speaker has checked it. It needs a language model "
+                       "(PLaMo or Gemma) or an online translator; menu words are not ready-made.")
+
+
+def fill_targets(box):
+    """The languages to translate into: the seven lenslate knows well, then the experimental ones under a heading."""
+    for name in langs.TARGETS.values():
+        box.addItem(_(name), name)
+    box.insertSeparator(box.count())
+    box.addItem(_("Experimental"))
+    box.model().item(box.count() - 1).setEnabled(False)
+    for shown, name in experimental_targets():
+        box.addItem(shown, name)
+        box.setItemData(box.count() - 1, _(EXPERIMENTAL_NOTE), Qt.ItemDataRole.ToolTipRole)
+    box.setMaxVisibleItems(16)
+    box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+    box.setMinimumContentsLength(12)
+    box.setCurrentIndex(max(0, box.findData(cfgmod.get("translator.language"))))
     return box
 
 
@@ -425,10 +451,16 @@ class SettingsPages:
                     {langs.target_code(cfgmod.get("translator.language"))})
         return self.same_lang
 
+    def _part_experimental(self):
+        note = self._g().message(_(EXPERIMENTAL_NOTE), kind="info")
+        note.whole = True
+        theme.shown(note, langs.target_code(cfgmod.get("translator.language")) in langs.EXPERIMENTAL)
+        return note
+
     # -------------------------------------------------------------------------------- quality, card, the two steps
     def _part_level(self):
         w = Segments([(n, _(lv["label"]), "", _("<b>%s</b><br><i>Trade-off: %s</i>") % (_(lv["summary"]), _(lv["tradeoff"])),
-                       True) for n, lv in ((n, cfgmod.LEVELS[n]) for n in cfgmod.LEVEL_ORDER)],
+                       cfgmod.level_fits(n)) for n, lv in ((n, cfgmod.LEVELS[n]) for n in cfgmod.LEVEL_ORDER)],
                      cfgmod.current_level(), _("Quality"))
         w.picked.connect(self.pick_level)
         w.setEnabled(not self.measuring())

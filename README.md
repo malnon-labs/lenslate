@@ -68,7 +68,7 @@ descriptions show up in your language in the same place, a bit like Google Lens 
 
 | lenslate reads | 🇯🇵 Japanese · 🇨🇳 Chinese (Simplified and Traditional) · 🇬🇧 English · 🇰🇷 Korean · 🇷🇺 Russian · 🇪🇸 Spanish · 🇧🇷 Portuguese |
 | --- | --- |
-| **and translates into** | 🇬🇧 English · 🇨🇳 Chinese (Simplified) · 🇪🇸 Spanish · 🇧🇷 Portuguese (Brazil) · 🇯🇵 Japanese · 🇰🇷 Korean · 🇷🇺 Russian |
+| **and translates into** | 🇬🇧 English · 🇨🇳 Chinese (Simplified) · 🇪🇸 Spanish · 🇧🇷 Portuguese (Brazil) · 🇯🇵 Japanese · 🇰🇷 Korean · 🇷🇺 Russian; 47 more as an experiment |
 
 - **With the AI model** on your graphics card, or an online translator, every language it reads can be
   translated into every other. One model covers every pair, not one model per language pair. Gemma, the default,

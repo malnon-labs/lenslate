@@ -81,7 +81,7 @@ def _is_output(path, langs):
     import langs as langmod
     stem = os.path.splitext(os.path.basename(path))[0]
     tag = stem.rsplit(".", 1)[-1] if "." in stem else ""
-    return bool(tag) and tag in (set(langs) | set(langmod.TARGETS))
+    return bool(tag) and tag in (set(langs) | set(langmod.ALL_TARGETS))
 
 
 def output_names(rel, lang):

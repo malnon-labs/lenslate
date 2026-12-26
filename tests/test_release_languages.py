@@ -20,15 +20,15 @@ class ReleaseLanguages(unittest.TestCase):
     def test_the_same_languages_everywhere(self):
         self.assertEqual(set(langs.ALL_SOURCES), {"ja", "zh", "en", "ko", "ru", "es", "pt"})
         self.assertEqual(set(langs.TARGETS), set(langs.ALL_SOURCES))
-        self.assertEqual(set(cfgmod.BY_KEY["translator.language"].choices), set(langs.TARGETS.values()))
+        self.assertEqual(set(cfgmod.BY_KEY["translator.language"].choices), set(langs.ALL_TARGETS.values()))
         page = open(os.path.join(ROOT, "browser-extension", "popup.html"), encoding="utf-8").read()
         self.assertEqual(set(re.findall(r'checkbox" value="(\w\w)"', page)), set(langs.ALL_SOURCES))
-        self.assertEqual(set(re.findall(r"<option>([^<]+)</option>", page)), set(langs.TARGETS.values()))
+        self.assertEqual(set(re.findall(r"<option>([^<]+)</option>", page)), set(langs.ALL_TARGETS.values()))
 
     def test_a_language_from_a_test_build_does_no_harm(self):
         """A build of 2026-12-23 offered Russian as a target and Spanish as a source: that setting may still be there."""
         with mock.patch.dict(os.environ, {"LENSLATE_LANG": "Russian", "LENSLATE_SOURCES": "es"}):
-            self.assertIn(cfgmod.get("translator.language"), langs.TARGETS.values())
+            self.assertIn(cfgmod.get("translator.language"), langs.ALL_TARGETS.values())
             self.assertEqual(langs.sources(cfgmod.get("translator.sources")) - set(langs.ALL_SOURCES), set())
 
     def test_every_pair_has_processor_models_from_the_catalog(self):
