@@ -265,7 +265,11 @@ class Downloads(Pages):
         import voices
         win = self.window()
         keys = self.shown(win)
-        self.assertLessEqual({"model:" + m.name for m in models.CATALOG}, keys)
+        pairs = {"model:quickmt-%s-%s" % p for p in models.MORE_PAIRS}       # (the experimental ones: behind a button)
+        self.assertLessEqual({"model:" + m.name for m in models.CATALOG} - pairs, keys)
+        self.assertFalse(pairs & keys)
+        win.more_btn.click()
+        self.assertLessEqual({"model:" + m.name for m in models.CATALOG}, self.shown(win))
         self.assertLessEqual({"voice:" + c for c in voices.VOICES} | {"dict:zh", "dict:ja"}, keys)
         self.assertIn(cfgmod.models_dir(), win.download_place.text().replace("\u200b", ""))
         self.assertEqual([b.text().removeprefix("✓ ") for b in win.download_show.values()],

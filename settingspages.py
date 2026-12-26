@@ -147,15 +147,30 @@ def total_words(data):
     return start + _("about %s s a line, %s") % ("%.1f" % secs if secs >= .1 else "%.2f" % secs, memory)
 
 
+def heading(box):
+    box.insertSeparator(box.count())
+    box.addItem(_("Experimental"))
+    box.model().item(box.count() - 1).setEnabled(False)
+
+
 def fill_sources(box):
     """The game languages: Auto, or one alone."""
     box.addItem(_("Auto (Japanese, Chinese, English)"), ",".join(langs.SOURCES))
     for code, name in langs.SOURCES.items():
         box.addItem(_("%s only") % _(name), code)
-    for code, name in langs.OWN_READER.items():         # their own reader model: never part of Auto
-        box.addItem(_("%s (and English)") % _(name), code + ",en")
-    for code, name in langs.LATIN_ALONE.items():        # the same letters as English: never together
-        box.addItem(_("%s only") % _(name), code)
+    def add(code):
+        name = _(langs.ALL_SOURCES[code])
+        if code in langs.OWN_READER:                    # their own reader model: never part of Auto
+            box.addItem(_("%s (and English)") % name, code + ",en")
+        else:                                           # the same letters as English: never together
+            box.addItem(_("%s only") % name, code)
+    for code in langs.ALONE:
+        if code not in langs.EXPERIMENTAL_SOURCES:
+            add(code)
+    heading(box)
+    for code in sorted(langs.EXPERIMENTAL_SOURCES, key=lambda c: _(langs.ALL_SOURCES[c]).casefold()):
+        add(code)
+    box.setMaxVisibleItems(16)
     box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
     box.setMinimumContentsLength(12)
     mark_sources(box)
@@ -167,20 +182,22 @@ def experimental_targets():
     return sorted(((_(n), n) for n in langs.EXPERIMENTAL.values()), key=lambda x: x[0].casefold())
 
 
-EXPERIMENTAL_NOTE = N_("Experimental: tried on a few lines only, and no speaker has checked it. It needs a language model "
-                       "(PLaMo or Gemma) or an online translator; menu words are not ready-made.")
+EXPERIMENTAL_NOTE = N_("Experimental: tried on a few lines only, and no speaker has checked it. Menu words are not ready-made.")
+NEEDS_MODEL = N_("It needs a language model (PLaMo or Gemma) or an online translator.")
+
+
+def experimental_note(code):
+    return _(EXPERIMENTAL_NOTE) + ("" if langs.processor_knows(code) else " " + _(NEEDS_MODEL))
 
 
 def fill_targets(box):
     """The languages to translate into: the seven lenslate knows well, then the experimental ones under a heading."""
     for name in langs.TARGETS.values():
         box.addItem(_(name), name)
-    box.insertSeparator(box.count())
-    box.addItem(_("Experimental"))
-    box.model().item(box.count() - 1).setEnabled(False)
+    heading(box)
     for shown, name in experimental_targets():
         box.addItem(shown, name)
-        box.setItemData(box.count() - 1, _(EXPERIMENTAL_NOTE), Qt.ItemDataRole.ToolTipRole)
+        box.setItemData(box.count() - 1, experimental_note(langs.target_code(name)), Qt.ItemDataRole.ToolTipRole)
     box.setMaxVisibleItems(16)
     box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
     box.setMinimumContentsLength(12)
@@ -452,9 +469,10 @@ class SettingsPages:
         return self.same_lang
 
     def _part_experimental(self):
-        note = self._g().message(_(EXPERIMENTAL_NOTE), kind="info")
+        into, src = langs.target_code(cfgmod.get("translator.language")), langs.sources(cfgmod.get("translator.sources"))
+        note = self._g().message(experimental_note(into), kind="info")
         note.whole = True
-        theme.shown(note, langs.target_code(cfgmod.get("translator.language")) in langs.EXPERIMENTAL)
+        theme.shown(note, into in langs.EXPERIMENTAL or bool(src & langs.EXPERIMENTAL_SOURCES))
         return note
 
     # -------------------------------------------------------------------------------- quality, card, the two steps
@@ -602,7 +620,7 @@ class SettingsPages:
         options = []
         for v, name in names:
             kind = v if v in texts else "llm"
-            if v != cur and (("translator.kind", kind) in blocked or v == "plamo" and "pt" in src | {into}):
+            if v != cur and (("translator.kind", kind) in blocked or v == "plamo" and not langs.plamo_knows(into, *src)):
                 continue
             tip = (g.rich("translator.kind", kind, texts[kind][1]) if kind != "llm" else
                    g.rich("translator.kind", "llm", g.llm_description() if v == cur else _(NOTES[v])))

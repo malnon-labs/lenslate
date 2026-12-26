@@ -52,12 +52,14 @@ release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.m
   - *Built, in since 2026-12-26:* seven languages into each other (new targets Japanese, Korean, Russian;
     new sources Spanish and Portuguese, chosen alone because their letters are English ones). Gemma is the automatic choice
     for the new pairs: on a handful of game lines PLaMo turned "I'll cover you" into "I'll pay" (Russian).
-  - *One quickmt downloader instead of a list of pairs*: two menus, language 1 and language 2, and it
-    fetches what the pair needs. quickmt has 29 languages to and from English and no pair without English (looked up
-    2026-12-23), so Romanian to Greek is two downloads (ro-en, en-el). A new model's commit has to be pinned like the others.
-  - *Experimental, in since 2026-12-26:* the other 47 languages of PLaMo 3 Translate's list, to translate into only. Each was
-    tried on six short lines with PLaMo 0.8B and Gemma E2B; PLaMo came out better in most (Gemma's Basque and Lithuanian were
-    partly nonsense), so it is the automatic choice there. Still open: speakers to check them, and quickmt for those it has.
+  - *Experimental, in since 2026-12-26:* 55 more languages to translate into (the rest of PLaMo 3 Translate's list, and all of
+    quickmt's) and 14 to translate from. The languages chosen decide which models are needed, and one button downloads them;
+    the many pairs stay folded away on the Downloads page. PLaMo is the automatic choice where it knows the language (on six
+    lines each it was better than Gemma E2B in most), Gemma for the other eight. Still open: speakers to check them.
+  - *Gemma alone* writes more (its makers: 35+ languages well, 140+ in the training text). In a short try Norwegian, Finnish,
+    Macedonian, Albanian and Afrikaans looked usable and Cantonese and Swiss German recognisable; Irish, Welsh, Maltese,
+    Latin and Scots were mostly nonsense. None of these is in the menus.
+  - *Next to read:* Vietnamese (the reader for Latin letters loses its accents), Greek, Arabic, Thai, Hindi.
   - *What decides whether a language works as a source is the reader:* each script needs a reader model (Arabic, Hebrew,
     Thai, Hindi, Greek ... each to be tried), Arabic and Hebrew cards run right to left, and languages in Latin letters
     cannot be told from English line by line. As a target a language only needs a translator and a font, so targets come first.

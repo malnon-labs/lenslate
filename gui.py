@@ -773,7 +773,7 @@ OPTION_LIMITS = {
         _("Only for Japanese text (Translate from includes no Japanese)."),
     ("translator.kind", "sugoi"): lambda src, tgt, nv: None if ("ja" in src and tgt == "en") else
         _("Only Japanese to English (pick Japanese and English above)."),
-    ("translator.kind", "mt"): lambda src, tgt, nv: None if tgt not in langs.EXPERIMENTAL else
+    ("translator.kind", "mt"): lambda src, tgt, nv: None if langs.processor_knows(tgt) else
         _("The processor translators do not know this language yet."),
     ("ocr.gpu", "all"): lambda src, tgt, nv: None if nv else _("Needs an NVIDIA graphics card; none was found."),
 }
@@ -838,15 +838,16 @@ def enforce_steps():
             changed.append("%s → %s: %s" % (_(models.BY_NAME[now].title) if now in models.BY_NAME else now,
                                              _(models.BY_NAME[new].title), why))
     old = cfgmod.get("translator.llm_model")
-    if cfgmod.get("translator.kind") == "llm" and old.startswith("plamo") and \
-            "pt" in langs.sources(cfgmod.get("translator.sources")) | {langs.target_code(cfgmod.get("translator.language"))}:
+    into = langs.target_code(cfgmod.get("translator.language"))
+    strange = langs.NOT_PLAMO & (langs.sources(cfgmod.get("translator.sources")) | {into})
+    if cfgmod.get("translator.kind") == "llm" and old.startswith("plamo") and strange:
         import models
         try:
             cfgmod.set("translator.llm_model", "gemma-4-e2b")
         except cfgmod.ConfigError:
             return changed
         changed.append("%s → %s: %s" % (_(models.BY_NAME[old].title) if old in models.BY_NAME else old,
-                                         _(models.BY_NAME["gemma-4-e2b"].title), _("PLaMo does not know Portuguese")))
+                                         _(models.BY_NAME["gemma-4-e2b"].title), _("PLaMo does not know %s") % _(langs.ALL_TARGETS[min(strange)])))
     return changed
 
 
@@ -1992,10 +1993,20 @@ class Window(SettingsPages, GamesPage, QWidget):
             rows.append(head)
             found = [m for m in models.CATALOG if m.kind == kind]
             self.download_groups.append((head, ["model:" + m.name for m in found]))
+            if kind == "mt":
+                self.more_pairs = getattr(self, "more_pairs", False)
+                self.more_btn = set_role(QPushButton(), "quiet")
+                self.more_btn.clicked.connect(self._show_more_pairs)
             for m in found:
                 w = self.download_rows["model:" + m.name] = self._model_row(m)
                 rows.append(w)
+            if kind == "mt":
+                rows.append(self.more_btn)
         return rows
+
+    def _show_more_pairs(self):
+        self.more_pairs = not self.more_pairs
+        self._filter_downloads(self.download_filter)
 
     def page_downloads(self):
         """Everything lenslate can download, in one place, in groups: translators, voices, dictionaries. On top: the free
@@ -2094,12 +2105,20 @@ class Window(SettingsPages, GamesPage, QWidget):
 
     def _filter_downloads(self, what):
         self.download_filter = what
-        shown = set()
+        shown, hidden = set(), 0
+        import models
+        pairs = {"model:quickmt-%s-%s" % p for p in models.MORE_PAIRS}
         for key, row in self.download_rows.items():
             on = what == "all" or (key in self.needed if what == "needed" else self._is_downloaded(key))
+            if what == "all" and key in pairs and not (key in self.needed or self._is_downloaded(key) or key in self.tasks):
+                hidden += 1                  # (dozens of pairs nobody here asked for)
+                on = self.more_pairs
             theme.shown(row, on)
             if on:
                 shown.add(key)
+        theme.shown(self.more_btn, bool(hidden))
+        self.more_btn.setText(_("Show fewer language pairs") if self.more_pairs else
+                              _("%d more language pairs (experimental)…") % hidden)
         for title, keys in self.download_groups:
             theme.shown(title, bool(shown & set(keys)))
         for w in self.download_notes:         # explanations and other help lines: with the whole list

@@ -17,6 +17,7 @@ import urllib.error
 import urllib.request
 
 import config as cfgmod
+import langs
 import plat
 from i18n import later
 
@@ -40,6 +41,44 @@ REVISIONS = {
     "quickmt/quickmt-en-ko": "a32fa395ebc7b722a0c021e213ca5fec4065c5df",
     "quickmt/quickmt-es-en": "56dc7a38e1929685ce12302f75cbeb153fe32709",
     "quickmt/quickmt-pt-en": "8a0cbbfe1a071a975193aad506a038b363440450",
+    # the experimental languages (2026-12-26)
+    "quickmt/quickmt-en-ar": "37f2b37486c29b457971295d7711b5ac1869775d",
+    "quickmt/quickmt-en-bn": "89ed6abf2cf28b613b8302a164f3a45660efd39b",
+    "quickmt/quickmt-en-cs": "da8d48f5a57bf942411ea9cf7b32ea6995a043c4",
+    "quickmt/quickmt-en-da": "b1a33496e6b053217f8eed476f9e43a6cfe92fb7",
+    "quickmt/quickmt-en-de": "3a8051ab98fd7d24480e2b3e747edb03f87152af",
+    "quickmt/quickmt-en-el": "58134e7ff5c6fc09f43947caf396e28ba74054a1",
+    "quickmt/quickmt-en-fa": "e6b227180baab6a3e3ca9a07e08c96debb40bbe7",
+    "quickmt/quickmt-en-fr": "ca99647b9788aac9bb9026b0c5026c2ccfaebf14",
+    "quickmt/quickmt-en-he": "b4c3384784a52b2407079cfc0516d934d0f65e69",
+    "quickmt/quickmt-en-hi": "a14775ba7ab46154704d6ca1670dfeeae74bcf61",
+    "quickmt/quickmt-en-hu": "d6bbfd5a31f28b7bd833460a67b65d0ee463f83d",
+    "quickmt/quickmt-en-id": "1129dbd170e7cbd4cb812e3f1dc40b82c9796a38",
+    "quickmt/quickmt-en-is": "037d005aae35ed5c1ae9edafea1aa128fd6de413",
+    "quickmt/quickmt-en-it": "bf1a04b162741cf5fd66d274672f5f0b6e51348c",
+    "quickmt/quickmt-en-lv": "a2709aeec13d3830316e48311b27aed2d6ecf713",
+    "quickmt/quickmt-en-pl": "6209580ce1fe525214f29fc39725007b73410109",
+    "quickmt/quickmt-en-ro": "df06bcd21e199694a1061295fbffcfe3b4c82b8a",
+    "quickmt/quickmt-en-sv": "4eb47f59fac24997c88193460299a2599c853e24",
+    "quickmt/quickmt-en-th": "a4f1466054c237018111d97074b07e8006e6e2ca",
+    "quickmt/quickmt-en-tr": "32ae64a2a1373c6057dac8d641cba8e10d0549c6",
+    "quickmt/quickmt-en-uk": "a73137905668a904476c3458f7556b8139fd92fc",
+    "quickmt/quickmt-en-ur": "98bd94b75e6284c06b9b55c20194e3385dac97e2",
+    "quickmt/quickmt-en-vi": "c4b2ec8c97b477bc27fb1084e57dc9f694e4de13",
+    "quickmt/quickmt-cs-en": "0a32124c267ce58d28ff7b640445674c857ac16e",
+    "quickmt/quickmt-da-en": "bcbe711e666f7b6c87c6f829eef577e7e30e33dc",
+    "quickmt/quickmt-de-en": "6ace72ec968c57d0a2d0545b1f18a8f5801ae705",
+    "quickmt/quickmt-fr-en": "ba92e016536cea8568e9e37d34e1d4f74836ee84",
+    "quickmt/quickmt-hu-en": "70bbedf92375ea0716b5f823c21c81f6b2a89b47",
+    "quickmt/quickmt-id-en": "21ef2fb7102739507fea9d5a41542353a33736fc",
+    "quickmt/quickmt-is-en": "2a798e5bce17f2d22aec8abc650e47f52b4ea3e6",
+    "quickmt/quickmt-it-en": "f21714952095425f37d644d66266ff57711a6108",
+    "quickmt/quickmt-lv-en": "19e3faec7c864e8f88218b69ca6c7fd17d166a8d",
+    "quickmt/quickmt-pl-en": "f005b2eadaa97f15c52fdb3a5b661558b78157f3",
+    "quickmt/quickmt-ro-en": "e79b37f3ee3bee794a72277711e55569dc5a56a9",
+    "quickmt/quickmt-sv-en": "0515b28e0fbfcd60586e2eace6ec49dc737e8a41",
+    "quickmt/quickmt-tr-en": "b6635b1f14ca99098802711078e2f0966ee741d2",
+    "quickmt/quickmt-uk-en": "bdaf7852b51d6287440c9f24a5a27d514e97ae6e",
     "ooeoeo/opus-mt-tc-big-en-pt-ct2-float16": "1b42ae200c9d9149b316a043b0b56874abcd62f8",
     "entai2965/sugoi-v4-ja-en-ctranslate2": "71d67eb8e73ec2f5aaefc0689e03a4eb843d3a2b",
     "unsloth/gemma-4-E2B-it-GGUF": "0314792d7f1f7e229411f620751375812bb9faf2",
@@ -192,6 +231,18 @@ CATALOG = [
           "lines and gets names wrong more often than Gemma.",
           3.3, "Apache-2.0", ollama="qwen3-vl:4b-instruct", vram_gb=3.3),
 ]
+# quickmt for the experimental languages: the pairs are all alike. Out of (x-en) only where lenslate can read the language.
+_SPM = ["config.json", "model.bin", "source_vocabulary.json", "target_vocabulary.json", "src.spm.model", "tgt.spm.model"]
+MORE_PAIRS = ([("en", c) for c in sorted(langs.QUICKMT_INTO)] + [(c, "en") for c in sorted(langs.EXPERIMENTAL_SOURCES)])
+CATALOG += [
+    Model("quickmt-%s-%s" % (a, b), "mt", "quickmt %s → %s" % (langs.ALL_TARGETS[a], langs.ALL_TARGETS[b]),
+          "Experimental. Small translation model on the processor: English into this language, and the second step from every "
+          "other language (through English)." if a == "en" else
+          "Experimental. Small translation model on the processor: this language into English, and the first step into every "
+          "other language (through English).",
+          0.41, "CC-BY-4.0", repo="quickmt/quickmt-%s-%s" % (a, b), ram_gb=0.5, experimental=True,
+          files=["config.json", "model.bin", "shared_vocabulary.json", "joint.spm.model"] if (a, b) == ("en", "fr") else _SPM)
+    for a, b in MORE_PAIRS]
 BY_NAME = {m.name: m for m in CATALOG}
 
 # What each model translates, in one line: shown next to it in the setup window, on the Models page and in
@@ -208,6 +259,7 @@ CAN = {
     "quickmt-es-en": "Spanish → English",
     "quickmt-pt-en": "Portuguese → English",
     "sugoi-v4-ja-en": "Japanese → English (dialogue)",
+    **{"quickmt-%s-%s" % (a, b): "%s → %s" % (langs.ALL_TARGETS[a], langs.ALL_TARGETS[b]) for a, b in MORE_PAIRS},
     "gemma-4-e2b": _GENERAL, "gemma-4-e4b": _GENERAL, "qwen3.5-4b-uncensored": _GENERAL, "qwen3-vl-4b": _GENERAL,
     "plamo-3-translate-0.8b": "Any language into any other, except Portuguese; best at Japanese ↔ English",
     "plamo-3-translate-2b": "Any language into any other, except Portuguese; best at Japanese ↔ English",

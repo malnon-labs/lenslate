@@ -48,7 +48,7 @@ def source_voice(text):
         return "zh"
     import config as cfgmod
     enabled = langs.sources(cfgmod.get("translator.sources"))
-    return next((TARGET_VOICE[n] for c, n in langs.LATIN_ALONE.items() if c in enabled), "en")
+    return next((voice_for(n) for c, n in langs.LATIN_ALONE.items() if c in enabled), "en")
 
 
 # Windows' own voices, through .NET. The text comes in the environment, so nothing read off the screen is ever part of

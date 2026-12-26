@@ -36,9 +36,13 @@ class Experimental(unittest.TestCase):
         cfgmod.set_many(values)
 
     def test_plamo_gets_its_own_code_for_each(self):
-        self.assertEqual(len(langs.EXPERIMENTAL), 47)          # its model card: 53, six of them offered before
+        known = {c: n for c, n in langs.EXPERIMENTAL.items() if langs.plamo_knows(c)}
+        self.assertEqual(len(known), 47)          # its model card: 53, six of them offered before
         for code, name in langs.EXPERIMENTAL.items():
             self.assertEqual(langs.target_code(name), code)
+        with self.assertRaises(RuntimeError):
+            tf.plamo_messages("Romanian", "Hello there", "")
+        for code, name in known.items():
             self.assertIn("target_lang=%s\n" % code, tf.plamo_messages(name, "Hello there", "")[0]["content"] + "\n")
 
     def test_right_answers_pass_and_untranslated_ones_do_not(self):
@@ -55,25 +59,25 @@ class Experimental(unittest.TestCase):
         for kind, here, model in (("mt", (), "plamo-3-translate-0.8b"), ("sugoi", (), "plamo-3-translate-0.8b"),
                                   ("mt", ("gemma-4-e2b",), "gemma-4-e2b"),
                                   ("mt", ("gemma-4-e2b", "plamo-3-translate-0.8b"), "plamo-3-translate-0.8b")):
-            self.setting(sources="ja", language="French", kind=kind, llm_model="gemma-4-e2b")
+            self.setting(sources="ja", language="Basque", kind=kind, llm_model="gemma-4-e2b")
             with mock.patch.object(models.Model, "installed", lambda m, here=here: m.name in here):
                 self.assertTrue(gui.enforce_steps())
             self.assertEqual(cfgmod.get("translator.kind"), "llm")
             self.assertEqual(cfgmod.get("translator.llm_model"), model, (kind, here))
-        self.assertEqual(hwcheck.language_models("ja", "French"), [])
+        self.assertEqual(hwcheck.language_models("ja", "Basque"), [])
 
     def test_the_quality_levels(self):
         for level in cfgmod.LEVEL_ORDER:
-            v = cfgmod.level_values(level, "ja,en", "Thai")
+            v = cfgmod.level_values(level, "ja,en", "Swahili")
             self.assertEqual(v["translator.kind"], "llm")
-        self.assertEqual(cfgmod.level_values("balanced", "en", "Thai")["translator.llm_model"], "plamo-3-translate-0.8b")
-        self.assertEqual(cfgmod.level_values("balanced", "pt", "Thai")["translator.llm_model"], "gemma-4-e2b")
-        self.setting(language="Thai")
+        self.assertEqual(cfgmod.level_values("balanced", "en", "Swahili")["translator.llm_model"], "plamo-3-translate-0.8b")
+        self.assertEqual(cfgmod.level_values("balanced", "pt", "Swahili")["translator.llm_model"], "gemma-4-e2b")
+        self.setting(language="Swahili")
         self.assertEqual([cfgmod.level_fits(n) for n in cfgmod.LEVEL_ORDER], [False, True, True])
 
     def test_a_missing_model_is_said_and_not_called_quickmt(self):
-        self.setting(sources="ja", language="Thai")
-        t = tf.Translator(".", SCRATCH + "/th.json", "Thai", "plamo-3-translate-0.8b", "", kind="llm")
+        self.setting(sources="ja", language="Swahili")
+        t = tf.Translator(".", SCRATCH + "/sw2.json", "Swahili", "plamo-3-translate-0.8b", "", kind="llm")
         self.assertIn("nothing is translated until it is", t.notice)
         self.assertNotIn("quickmt", t.notice)
 
@@ -84,7 +88,7 @@ class Experimental(unittest.TestCase):
         open(own, "w").close()
         with mock.patch.object(models.Model, "installed", lambda m: True):
             for model in (own, "my-ollama-model:7b", "gemma-4-e4b"):
-                self.setting(sources="ja", language="French", kind="mt", llm_model=model)
+                self.setting(sources="ja", language="Basque", kind="mt", llm_model=model)
                 gui.enforce_steps()
                 self.assertEqual(cfgmod.get("translator.llm_model"), model)
             # another step switches while a language model translates already: the model is not touched
@@ -111,8 +115,8 @@ class Experimental(unittest.TestCase):
         import nativehost
         self.setting(sources="ja", language="English", kind="mt", llm_model="gemma-4-e2b")
         with mock.patch.object(models.Model, "installed", lambda m: True):
-            env = nativehost.option_env({"language": "French"})
-        self.assertEqual((env["LENSLATE_LANG"], env[cfgmod.BY_KEY["translator.kind"].env]), ("French", "llm"))
+            env = nativehost.option_env({"language": "Basque"})
+        self.assertEqual((env["LENSLATE_LANG"], env[cfgmod.BY_KEY["translator.kind"].env]), ("Basque", "llm"))
         self.assertEqual(env[cfgmod.BY_KEY["translator.llm_model"].env], "plamo-3-translate-0.8b")
         self.assertEqual(nativehost.option_env({"language": "Spanish"}), {"LENSLATE_LANG": "Spanish"})
 
@@ -133,7 +137,7 @@ class Experimental(unittest.TestCase):
         with mock.patch.object(ls, "notify", said.append), mock.patch.object(ls.threading, "Thread"), \
                 mock.patch.object(models.Model, "installed", lambda m: False), \
                 mock.patch.object(ls, "settings_snapshot", dict):
-            for language, kind in (("French", "llm"), ("English", "mt")):
+            for language, kind in (("Basque", "llm"), ("English", "mt")):
                 cfgmod.set_many({"translator.language": language, "translator.kind": kind})
                 said.clear()
                 try:
@@ -150,6 +154,65 @@ class Experimental(unittest.TestCase):
                 path = cfgmod.cache_path()
             self.assertEqual(cachereview.target_of(path), name, path)
             self.assertEqual(cachereview.target_of(path.replace(".json", "-mt.json")), name, path)
+
+    def test_quickmt_does_its_languages_both_ways(self):
+        for code in langs.QUICKMT_INTO:
+            self.assertEqual(tf.mt_route("mt", "ja", code), ["quickmt-ja-en", "quickmt-en-" + code])
+        for code in langs.EXPERIMENTAL_SOURCES:
+            self.assertEqual(tf.mt_route("mt", code, "ja"), ["quickmt-%s-en" % code, "quickmt-en-ja"])
+        self.assertEqual(hwcheck.language_models("fr", "Romanian"), ["quickmt-fr-en", "quickmt-en-ro"])
+        self.assertEqual(cfgmod.level_values("quick", "ja", "Romanian")["translator.kind"], "mt")
+        self.assertEqual(cfgmod.level_values("balanced", "ja", "Romanian")["translator.llm_model"], "gemma-4-e2b")
+        self.assertEqual(cfgmod.level_values("balanced", "ro", "English")["translator.llm_model"], "gemma-4-e2b")
+
+    def test_plamo_gives_way_where_it_does_not_know_the_language(self):
+        import gui
+        for src, into in (("ja", "Romanian"), ("cs", "English")):
+            self.setting(sources=src, language=into, kind="llm", llm_model="plamo-3-translate-0.8b")
+            self.assertIn("PLaMo does not know", gui.enforce_steps()[0])
+            self.assertEqual(cfgmod.get("translator.llm_model"), "gemma-4-e2b")
+
+    def test_reading_the_new_languages(self):
+        for code in langs.EXPERIMENTAL_SOURCES:
+            self.assertEqual(langs.reader_script(code), "eslav" if code == "uk" else "latin")
+            self.assertTrue(langs.together({code}))
+            self.assertFalse(langs.together({code, "ja"}))
+        self.assertTrue(langs.wants("La porte est fermée à clé.", {"fr"}, "en"))
+        self.assertTrue(langs.wants("Двері зачинені.", {"uk", "en"}, "ru"))
+        self.assertGreater(langs.source_left("La porte est fermée.", "La porte est fermée.", "fr", "en"), 0.2)
+        self.assertEqual(langs.source_left("Двері зачинені.", "Дверь заперта.", "uk", "ru"), 0.0)
+        self.assertEqual(langs.fix_lookalikes("КЛЮЧІ", ukrainian=True), "КЛЮЧІ")
+        self.assertEqual(langs.fix_lookalikes("КЛЮЧІ"), "КЛЮЧ!")
+        self.assertEqual(langs.fix_lookalikes("двepi", ukrainian=True), "двері")
+
+    def test_the_many_pairs_do_not_fill_the_downloads_page(self):
+        import gui
+        import models
+        self.setting(sources="ja", language="Romanian", kind="mt")
+        w = gui.Window()
+        self.addCleanup(w.deleteLater)
+        w.show_page("Downloads") if hasattr(w, "show_page") else None
+        row = w.download_rows
+        self.assertFalse(row["model:quickmt-en-ro"].isHidden(), "the one that is needed")
+        self.assertTrue(row["model:quickmt-en-cs"].isHidden())
+        w.more_btn.click()
+        self.assertFalse(any(row["model:quickmt-%s-%s" % p].isHidden() for p in models.MORE_PAIRS))
+        w.more_btn.click()
+        self.assertTrue(row["model:quickmt-en-cs"].isHidden())
+
+    def test_setup_offers_them_behind_one_button(self):
+        import firstrun
+        self.setting(sources="fr", language="English")
+        wiz = firstrun.Setup()
+        self.addCleanup(wiz.deleteLater)
+        p = wiz.languages
+        self.assertEqual((p.group, p.codes()), ("fr", ["fr"]))
+        self.assertTrue(p.other.isChecked())
+        p.groups["ko"].click()
+        self.assertFalse(p.other.isChecked())
+        next(a for a in p.other_menu.actions() if a.text() == "Romanian").trigger()
+        self.assertEqual(p.codes(), ["ro"])
+        self.assertTrue(p.other.isChecked())
 
     def test_the_menu_keeps_them_apart(self):
         from PySide6.QtWidgets import QApplication, QComboBox

@@ -45,8 +45,8 @@ def spm_file(*names):
 
 
 # quickmt: src/tgt.spm.model; Sugoi (fairseq export): spm/spm.ja|en.nopretok.model; OPUS-MT (Marian): source/target.spm
-src_sp = spm.SentencePieceProcessor(model_file=spm_file("src.spm.model", "spm/spm.ja.nopretok.model", "source.spm"))
-tgt_sp = spm.SentencePieceProcessor(model_file=spm_file("tgt.spm.model", "spm/spm.en.nopretok.model", "target.spm"))
+src_sp = spm.SentencePieceProcessor(model_file=spm_file("src.spm.model", "joint.spm.model", "spm/spm.ja.nopretok.model", "source.spm"))
+tgt_sp = spm.SentencePieceProcessor(model_file=spm_file("tgt.spm.model", "joint.spm.model", "spm/spm.en.nopretok.model", "target.spm"))
 MARIAN = os.path.exists(os.path.join(MODEL, "source.spm"))
 # multi-target OPUS models need the target language as a first token, e.g. >>pob<< = Brazilian Portuguese
 TARGET_TAG = os.environ.get("LENSLATE_MT_TARGET_TAG", "")

@@ -212,9 +212,9 @@ def pick_llm(sources=None, target=None, info=None):
     tgt = langs.target_code(target or cfgmod.get("translator.language"))
     if tgt == "en" and src - {"en"} == {"ja"}:
         return "plamo-3-translate-0.8b", _("Japanese into English: the most natural dialogue, little GPU memory")
-    if tgt in langs.EXPERIMENTAL and "pt" not in src:
+    if tgt in langs.EXPERIMENTAL and langs.plamo_knows(tgt, *src):
         return "plamo-3-translate-0.8b", _("made for this language too (experimental)")
-    if "pt" not in src | {tgt} and (cfgmod.get("translator.device") == "cpu"      # on the processor PLaMo is ~2x quicker too
+    if langs.plamo_knows(tgt, *src) and (cfgmod.get("translator.device") == "cpu"      # on the processor PLaMo is ~2x quicker too
                         or not fits_next_to_game(models.BY_NAME["gemma-4-e2b"].vram_gb, info)):
         return "plamo-3-translate-0.8b", _("the small model: little GPU memory, and quick even on a weaker PC")
     return "gemma-4-e2b", _("handles every language you chose")
@@ -233,8 +233,8 @@ def llm_instead(sources=None, target=None):
         gone = now.lower().endswith(".gguf") and not os.path.isfile(os.path.expanduser(now))
         return (now, "") if now and not gone else (best, why)
     src = langs.sources(sources if sources is not None else cfgmod.get("translator.sources"))
-    knows = not (m.style == "plamo" and "pt" in src)
-    if m.installed() and knows and (m.name != "gemma-4-e2b" or not models.find(best).installed()):
+    knows = not (m.style == "plamo" and not langs.plamo_knows(langs.target_code(target or cfgmod.get("translator.language")), *src))
+    if m.installed() and knows and (m.name != "gemma-4-e2b" or best == now or not models.find(best).installed()):
         return now, ""
     return best, why
 
@@ -321,7 +321,7 @@ def check(name, info=None, sources=None, target=None, downloads=True, llm=None):
     g = best_gpu(info)
     out = []
     src = langs.sources(sources if sources is not None else cfgmod.get("translator.sources"))
-    if cfgmod.values_of(name).get("translator.kind") == "mt" and src & set(langs.OWN_READER):
+    if cfgmod.values_of(name).get("translator.kind") == "mt" and src & {"ko", "ru"}:
         out.append(_("It translates on the processor: for Korean and Russian that translator is literal and weak on "
                    "lone words (menus come from the ready-made lists); the language model reads more naturally."))
     if need["nvidia"] and not (g and g["vendor"] == "NVIDIA"):

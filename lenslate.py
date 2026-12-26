@@ -1602,7 +1602,8 @@ class OcrPipeline(QThread):
                 weak = [ln["box"] for ln in got if ln.get("score", 1.0) < WEAK_SCORE]
                 got = tf.split_touching(tf.plausible(got, H))
                 for ln in got:   # kana anywhere on this screen: its kanji-only words are Japanese too (langs.source_of)
-                    ln["text"] = tf.fix_ichi(tf.strip_cursor(tf.strip_stray_brackets(tf.langs.fix_lookalikes(ln["text"]))))   # ЖypHал -> Журнал, モ力 -> モカ, "НОВИНКА]"
+                    ln["text"] = tf.fix_ichi(tf.strip_cursor(tf.strip_stray_brackets(tf.langs.fix_lookalikes(
+                        ln["text"], "uk" in tf.langs.sources(cfgmod.get("translator.sources"))))))   # ЖypHал -> Журнал, モ力 -> モカ, "НОВИНКА]"
                     tf.langs.note(ln["text"])
                 if self.screen_shot and notif.enabled(cfgmod.get) and notif.WATCH.active():
                     # a notification the desktop gave no position for (Cinnamon, GNOME, the portal): its lines
@@ -3012,7 +3013,7 @@ class Daemon(QObject):
         # self.cache: translation cache + the model that fills it (llm or mt; `lenslate translator`)
         kind, llm = wanted_translator()
         self.cache = tf.Translator(HERE, CACHE_PATH, LANG, llm, OLLAMA, kind, DEBUG)
-        if kind == "llm" and self.cache.kind != "llm" and self.cache.target not in tf.langs.EXPERIMENTAL:
+        if kind == "llm" and self.cache.kind != "llm" and tf.langs.processor_knows(self.cache.target):
             notify(_("The language model is not downloaded, so lenslate translates with the fast processor "
                      "translator (machine-like wording). Download it in lenslate (Downloads page) for better "
                      "translations."))

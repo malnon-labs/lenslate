@@ -66,9 +66,9 @@ descriptions show up in your language in the same place, a bit like Google Lens 
   <tr><td align="center"><img src="screenshots/en-pt.png" width="760" alt="English to Portuguese"><br>🇬🇧 English → 🇧🇷 Portuguese (Brazil)<br><sub>OPUS on the processor, no graphics card</sub></td></tr>
 </table>
 
-| lenslate reads | 🇯🇵 Japanese · 🇨🇳 Chinese (Simplified and Traditional) · 🇬🇧 English · 🇰🇷 Korean · 🇷🇺 Russian · 🇪🇸 Spanish · 🇧🇷 Portuguese |
+| lenslate reads | 🇯🇵 Japanese · 🇨🇳 Chinese (Simplified and Traditional) · 🇬🇧 English · 🇰🇷 Korean · 🇷🇺 Russian · 🇪🇸 Spanish · 🇧🇷 Portuguese; 14 more as an experiment |
 | --- | --- |
-| **and translates into** | 🇬🇧 English · 🇨🇳 Chinese (Simplified) · 🇪🇸 Spanish · 🇧🇷 Portuguese (Brazil) · 🇯🇵 Japanese · 🇰🇷 Korean · 🇷🇺 Russian; 47 more as an experiment |
+| **and translates into** | 🇬🇧 English · 🇨🇳 Chinese (Simplified) · 🇪🇸 Spanish · 🇧🇷 Portuguese (Brazil) · 🇯🇵 Japanese · 🇰🇷 Korean · 🇷🇺 Russian; 55 more as an experiment |
 
 - **With the AI model** on your graphics card, or an online translator, every language it reads can be
   translated into every other. One model covers every pair, not one model per language pair. Gemma, the default,

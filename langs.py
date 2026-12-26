@@ -13,25 +13,34 @@ import re
 import time
 
 SOURCES = {"ja": "Japanese", "zh": "Chinese", "en": "English"}          # "Auto": read by the main reader
-OWN_READER = {"ko": "Korean", "ru": "Russian"}                           # chosen alone: their own reader model
-LATIN_ALONE = {"es": "Spanish", "pt": "Portuguese (Brazil)"}             # chosen alone: Latin letters, like English
+OWN_READER = {"ko": "Korean", "ru": "Russian", "uk": "Ukrainian"}                           # chosen alone: their own reader model
+LATIN_ALONE = {"es": "Spanish", "pt": "Portuguese (Brazil)", "cs": "Czech", "da": "Danish", "de": "German", "fr": "French",
+               "hu": "Hungarian", "id": "Indonesian", "is": "Icelandic", "it": "Italian", "lv": "Latvian",
+               "pl": "Polish", "ro": "Romanian", "sv": "Swedish", "tr": "Turkish"}             # chosen alone: Latin letters, like English
 ALONE = dict(OWN_READER, **LATIN_ALONE)
 ALL_SOURCES = dict(SOURCES, **ALONE)
-READER_OF = {"ko": "korean", "ru": "eslav", "es": "latin", "pt": "latin"}   # PaddleOCR reader family per language
+# (Vietnamese is not here: the reader loses most of its accents, 81% of the letters right, the others 94% and more)
+EXPERIMENTAL_SOURCES = {"uk"} | set(LATIN_ALONE) - {"es", "pt"}
+READER_OF = {"ko": "korean", "ru": "eslav", "uk": "eslav", **{c: "latin" for c in LATIN_ALONE}}   # PaddleOCR reader family per language
 TARGETS = {"en": "English", "es": "Spanish", "pt": "Portuguese (Brazil)", "zh": "Chinese (Simplified)",
            "ja": "Japanese", "ko": "Korean", "ru": "Russian"}
-# Experimental, only to translate into (2026-12-26): the other languages of PLaMo 3 Translate's model card, by its own
-# codes. No processor translator, no ready-made menu words; each one tried on six lines, none read by a speaker.
+# Experimental (2026-12-26): the other languages of PLaMo 3 Translate's model card, by its own codes, and those quickmt adds.
+# No ready-made menu words; each one tried on a few lines, none read by a speaker.
 EXPERIMENTAL = {
     "ar": "Arabic", "hy": "Armenian", "az": "Azerbaijani", "eu": "Basque", "be": "Belarusian", "bn": "Bengali",
     "bg": "Bulgarian", "my": "Burmese", "ca": "Catalan", "ceb": "Cebuano", "zh-hant": "Chinese (Traditional)",
-    "hr": "Croatian", "nl": "Dutch", "et": "Estonian", "fr": "French", "ka": "Georgian", "de": "German",
-    "gu": "Gujarati", "he": "Hebrew", "hi": "Hindi", "hu": "Hungarian", "id": "Indonesian", "it": "Italian",
-    "jv": "Javanese", "kk": "Kazakh", "km": "Khmer", "lv": "Latvian", "lt": "Lithuanian", "ms": "Malay",
-    "ml": "Malayalam", "mr": "Marathi", "ne": "Nepali", "fa": "Persian", "pl": "Polish", "pa": "Punjabi",
-    "sr": "Serbian", "si": "Sinhala", "sk": "Slovak", "sl": "Slovenian", "sw": "Swahili", "tl": "Tagalog",
-    "ta": "Tamil", "te": "Telugu", "th": "Thai", "ur": "Urdu", "uz": "Uzbek", "vi": "Vietnamese",
+    "hr": "Croatian", "cs": "Czech", "da": "Danish", "nl": "Dutch", "et": "Estonian", "fr": "French",
+    "ka": "Georgian", "de": "German", "el": "Greek", "gu": "Gujarati", "he": "Hebrew", "hi": "Hindi",
+    "hu": "Hungarian", "is": "Icelandic", "id": "Indonesian", "it": "Italian", "jv": "Javanese", "kk": "Kazakh",
+    "km": "Khmer", "lv": "Latvian", "lt": "Lithuanian", "ms": "Malay", "ml": "Malayalam", "mr": "Marathi",
+    "ne": "Nepali", "fa": "Persian", "pl": "Polish", "pa": "Punjabi", "ro": "Romanian", "sr": "Serbian",
+    "si": "Sinhala", "sk": "Slovak", "sl": "Slovenian", "sw": "Swahili", "sv": "Swedish", "tl": "Tagalog",
+    "ta": "Tamil", "te": "Telugu", "th": "Thai", "tr": "Turkish", "uk": "Ukrainian", "ur": "Urdu", "uz": "Uzbek",
+    "vi": "Vietnamese",
 }
+QUICKMT_INTO = {"ar", "bn", "cs", "da", "de", "el", "fa", "fr", "he", "hi", "hu", "id",
+                "is", "it", "lv", "pl", "ro", "sv", "th", "tr", "uk", "ur", "vi"}      # those with a processor translator
+NOT_PLAMO = {"pt", "cs", "da", "el", "is", "ro", "sv", "tr", "uk"}      # not on PLaMo 3 Translate's list
 ALL_TARGETS = dict(TARGETS, **EXPERIMENTAL)
 RIGHT_TO_LEFT = {"ar", "fa", "he", "ur"}
 TARGET_CODES = {v.lower(): k for k, v in ALL_TARGETS.items()}
@@ -108,6 +117,8 @@ def source_of(text, enabled):
     lang = detect(text)
     if lang == "en":
         return next((c for c in LATIN_ALONE if c in enabled), lang)
+    if lang == "ru" and "uk" in enabled:
+        return "uk"          # (chosen alone, like Russian: the letters do not tell every line apart)
     if lang != "zh" or "ja" not in enabled:
         return lang
     if "zh" not in enabled:
@@ -120,6 +131,15 @@ def source_of(text, enabled):
     if time.time() - _last_kana[0] < KANA_SEEN_FOR:
         return "ja"          # kana on this screen: a long kanji-only row (a date, a form entry) belongs to it too
     return "zh"
+
+
+def processor_knows(target):
+    """Can the processor translators write this language?"""
+    return target in TARGETS or target in QUICKMT_INTO
+
+
+def plamo_knows(*codes):
+    return not NOT_PLAMO & set(codes)
 
 
 def target_code(language):
@@ -164,13 +184,13 @@ def wants(text, enabled, target):
 _ARABIC, _DEVANAGARI = re.compile("[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]"), re.compile("[\u0900-\u097f]")
 OWN_SCRIPT = {"ja": re.compile("[\u3040-\u30ff\uff66-\uff9f\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]"), "zh": HAN, "ko": HANGUL, "ru": CYRILLIC,
               # (Serbian is written in both alphabets, so it is not here)
-              "zh-hant": HAN, "be": CYRILLIC, "bg": CYRILLIC, "kk": CYRILLIC, "ar": _ARABIC, "fa": _ARABIC, "ur": _ARABIC,
+              "zh-hant": HAN, "be": CYRILLIC, "bg": CYRILLIC, "kk": CYRILLIC, "uk": CYRILLIC, "ar": _ARABIC, "fa": _ARABIC, "ur": _ARABIC,
               "hi": _DEVANAGARI, "mr": _DEVANAGARI, "ne": _DEVANAGARI}
 OWN_SCRIPT.update({code: re.compile("[%s]" % span) for code, span in {
-    "he": "\u0590-\u05ff", "hy": "\u0530-\u058f", "bn": "\u0980-\u09ff", "pa": "\u0a00-\u0a7f", "gu": "\u0a80-\u0aff",
+    "el": "\u0370-\u03ff\u1f00-\u1fff", "he": "\u0590-\u05ff", "hy": "\u0530-\u058f", "bn": "\u0980-\u09ff", "pa": "\u0a00-\u0a7f", "gu": "\u0a80-\u0aff",
     "ta": "\u0b80-\u0bff", "te": "\u0c00-\u0c7f", "ml": "\u0d00-\u0d7f", "si": "\u0d80-\u0dff", "th": "\u0e00-\u0e7f",
     "my": "\u1000-\u109f", "ka": "\u10a0-\u10ff", "km": "\u1780-\u17ff"}.items()})
-SAME_SCRIPT = {("zh", "zh-hant"), ("ru", "be"), ("ru", "bg"), ("ru", "kk"), ("ru", "sr")}   # the letters tell nothing here
+SAME_SCRIPT = {("zh", "zh-hant")} | {(a, b) for a in ("ru", "uk") for b in ("ru", "uk", "be", "bg", "kk", "sr") if a != b}   # the letters tell nothing here
 
 
 def source_left(text, tr, lang, target="en"):
@@ -178,7 +198,7 @@ def source_left(text, tr, lang, target="en"):
     letters = [c for c in tr if c.isalpha()]
     count = max(1, len(letters))
     same = tr.strip().lower() == text.strip().lower()
-    script, latin = OWN_SCRIPT.get(target), lang in ("en", "es", "pt")
+    script, latin = OWN_SCRIPT.get(target), lang == "en" or lang in LATIN_ALONE
     if script is not None and not same and tr.strip() and re.fullmatch(r"[\W\d_]*(?:[A-Z]{1,4}[\W\d_]*)?", tr):
         return 0.0       # a number, or a short term every language writes like this (확인 -> OK, 体力 -> HP)
     if target == "ja" and not KANA.search(tr) and chinese_only_chars(tr):
@@ -189,7 +209,7 @@ def source_left(text, tr, lang, target="en"):
             return 1.0
     if (lang, target) in SAME_SCRIPT and (script is None or script.search(tr)):
         # short lines may rightly stay the same (Меню); a longer one that did was not translated
-        return 1.0 if lang == "ru" and same and len(letters) > 20 else 0.0
+        return 1.0 if lang != "zh" and same and len(letters) > 20 else 0.0
     if script is not None:
         if not script.search(tr) and (not latin or re.search(r"\b[a-z]{3,}", text)):
             return 1.0   # nothing in the target's script (a model answered in English) - a lone name may stay
@@ -223,12 +243,12 @@ def client_regex(enabled):
         parts.append("\\u3040-\\u30ff\\u3400-\\u9fff")
     if "ko" in enabled:
         parts.append("\\uac00-\\ud7af")
-    if "ru" in enabled:
+    if enabled & {"ru", "uk"}:
         parts.append("\\u0400-\\u04ff")
     if "en" in enabled or enabled & set(LATIN_ALONE):
         parts.append("A-Za-z")
     if enabled & set(LATIN_ALONE):
-        parts.append("\\u00c0-\\u024f")
+        parts.append("\\u00c0-\\u024f\\u1e00-\\u1eff")
     return "[" + "".join(parts) + "]" if parts else "[\\u3040-\\u30ff\\u3400-\\u9fff]"
 
 
@@ -264,7 +284,7 @@ _ICHI = re.compile(r"(?<![\u3041-\u309F\u30A1-\u30FA\u30FC\uFF66-\uFF9FA-Za-z0-9
 _ICHI_DASH = re.compile(r"(?<=[%s])[―‐](?=[%s])" % (_HAN_CLS, _HAN_CLS))
 
 
-def fix_lookalikes(text):
+def fix_lookalikes(text, ukrainian=False):
     """Repairs of letters read as their look-alikes from another script. Russian: words that mix Cyrillic and
     Latin letters get their Latin look-alikes turned into Cyrillic - only when every Latin letter of the word is
     such a look-alike (so "USB-кабель" or "Wi-Fi" next to Russian text is not touched). Japanese: see _KATA_LIKE."""
@@ -277,7 +297,8 @@ def fix_lookalikes(text):
             text = "".join(_KATA_LIKE.get(c, c) for c in text)
     if _CYR.search(text):
         # "І" (not a Russian letter) or a Latin I / l after a Russian word in capitals is its exclamation mark
-        text = _CYR_BANG.sub("!", text)
+        if not ukrainian:         # (there і is a letter: КЛЮЧІ)
+            text = _CYR_BANG.sub("!", text)
     if not _CYR.search(text) or not _LAT.search(text):
         return text
 
@@ -285,6 +306,6 @@ def fix_lookalikes(text):
         w = m.group(0)
         if not _CYR.search(w) or not _LAT.search(w):
             return w
-        fixed = w.translate(_LOOKALIKE)
+        fixed = (w.replace("I", "І").replace("i", "і") if ukrainian else w).translate(_LOOKALIKE)
         return fixed if not _LAT.search(fixed) else w
     return _WORD.sub(one, text)

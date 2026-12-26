@@ -263,9 +263,14 @@ Russian on top) and the localization industry's priority targets (Spanish, Brazi
   Japanese -> English only (then on to Spanish/Portuguese). Going through English loses some meaning on single words.
 - OCR (PP-OCRv6 small) reads Japanese, Simplified and Traditional Chinese and English with one model. Every crop gets a
   margin (text near the edge was missed), rows in different languages stay separate boxes.
-- Experimental, to translate into only: 47 more languages (French, German, Italian, Polish, Arabic, Hindi, Thai, Vietnamese
-  ...), under *Experimental* in Translate into. They need PLaMo, Gemma or an online translator (quickmt and Sugoi do not know
-  them, so *Quick* is greyed out), have no ready-made menu words, and were tried on a few lines only.
+- Experimental: 55 more languages to translate into and 14 to translate from, under *Experimental* in both menus. They have no
+  ready-made menu words and were tried on a few lines only.
+  - Into, with quickmt on the processor (or a language model): Arabic, Bengali, Czech, Danish, French, German, Greek, Hebrew, Hindi, Hungarian, Icelandic, Indonesian, Italian, Latvian, Persian, Polish, Romanian, Swedish, Thai,
+    Turkish, Ukrainian, Urdu and Vietnamese.
+  - Into, with PLaMo, Gemma or an online translator only: the other 32 (*Quick* is greyed out).
+  - PLaMo does not know Czech, Danish, Greek, Icelandic, Romanian, Swedish, Turkish and Ukrainian: Gemma takes its place.
+  - From, one at a time: Czech, Danish, French, German, Hungarian, Icelandic, Indonesian, Italian, Latvian, Polish, Romanian,
+    Swedish, Turkish, and Ukrainian (with English).
 - Korean and Russian (new 2026-11-11): pick "Korean (and English)" or "Russian (and English)" in Translate from
   (config: `sources = "ko,en"` / `"ru,en"`). The main reader has no Hangul or Cyrillic, so the OCR helper loads
   PaddleOCR's PP-OCRv5 reader for that script (a few MB, fetched on first use). Processor translators: quickmt

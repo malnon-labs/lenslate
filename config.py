@@ -757,13 +757,14 @@ def level_values(name, sources=None, target=None):
     src = langs.sources(sources if sources is not None else get("translator.sources"))     # (a set already)
     target = target if target is not None else get("translator.language")
     english = langs.target_code(target) == "en"
-    if langs.target_code(target) in langs.EXPERIMENTAL and name != "detailed":
-        # no processor translator goes there; PLaMo did better than Gemma E2B in most of them (six lines each, 2026-12-26)
+    code = langs.target_code(target)
+    if code in langs.EXPERIMENTAL and (name == "balanced" or name == "quick" and not langs.processor_knows(code)):
+        # PLaMo did better than Gemma E2B in most of them (six lines each, 2026-12-26)
         return {"translator.kind": "llm", "ocr.reading": "fast",
-                "translator.llm_model": "gemma-4-e2b" if "pt" in src else "plamo-3-translate-0.8b"}
+                "translator.llm_model": "plamo-3-translate-0.8b" if langs.plamo_knows(code, *src) else "gemma-4-e2b"}
     if name == "quick":
         return {"translator.kind": "sugoi" if english and "ja" in src else "mt", "ocr.reading": "fast"}
-    plamo = english and not (src & {"ko", "es", "pt"})   # PLaMo: strongest into English; no Portuguese
+    plamo = english and src <= {"ja", "zh", "ru", "en"}   # PLaMo: strongest into English; the others not, or not known
     if name == "balanced":
         model = "plamo-3-translate-0.8b" if plamo else "gemma-4-e2b"
         return {"translator.kind": "llm", "translator.llm_model": model, "ocr.reading": "fast"}
@@ -788,8 +789,8 @@ _LEVEL_FITS = {
 
 
 def level_fits(name, target=None):
-    """Quick is the processor translators: an experimental language has none, so there it is Balanced or Detailed."""
-    return name != "quick" or langs.target_code(target or get("translator.language")) not in langs.EXPERIMENTAL
+    """Quick is the processor translators: some experimental languages have none, so there it is Balanced or Detailed."""
+    return name != "quick" or langs.processor_knows(langs.target_code(target or get("translator.language")))
 
 
 def current_level():

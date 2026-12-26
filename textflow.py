@@ -854,6 +854,7 @@ _WEB_EN = re.compile(r"^(?:get in touch|skip to (?:main )?content|scroll to (?:t
                      r"click here|learn more|contact us|all rights reserved|home page|add to cart|go to top|"
                      r"top of (?:the )?page|see also)(?:\W*$|\s*[:：])", re.I)   # (+ "See also: 1536", "Top of Page: x566")
 _REPEATS = re.compile(r"\b(\w+)(?:[\s,]+\1\b)+", re.I)
+_REPEATS_MORE = re.compile(r"\b(\w+)(?:[\s,]+\1\b){2,}", re.I)
 _X_AND_X = re.compile(r"^(.+?) (?:and|of|to) \1$", re.I)
 # the same into Japanese, Korean and Russian (2026-12-23): "Pan" -> パンパンパンパンパン, "Red" -> 赤 赤, and a wiki's
 # "Category:" in front ("Concepts" -> "분류: 개념"). Twice without a space is left alone: ドキドキ is a word
@@ -892,9 +893,9 @@ def tidy(src, tr, target="en"):
         if _WEB_EN.match(t):
             return ""            # not a translation at all: the line stays untranslated (or a seed pack has it)
         # repeats are cut on short labels only: in a sentence, or when the original repeats itself, "no, no" is right
-        # (not in the experimental languages: quickmt never writes those, and Từ từ or Pole pole is one word said twice)
-        if len(s) <= 12 and not _SRC_AGAIN.search(s) and target not in langs.EXPERIMENTAL:
-            t = _REPEATS.sub(lambda m: m.group(1), t)
+        if len(s) <= 12 and not _SRC_AGAIN.search(s):
+            # (Từ từ and Pole pole are one word said twice: in the experimental languages only three or more are cut)
+            t = (_REPEATS if target not in langs.EXPERIMENTAL else _REPEATS_MORE).sub(lambda m: m.group(1), t)
             t = _X_AND_X.sub(lambda m: m.group(1), t)
     if not any(c in s[:1] for c in DECOR):
         t = t.lstrip(DECOR + " ")
@@ -1229,7 +1230,7 @@ HY_PROMPT = ("Translate the following text into {lang}. Note that you should onl
 
 
 PLAMO_TARGETS = {"en": "en", "es": "es", "zh": "zh-hans", "ru": "ru", "ja": "ja", "ko": "ko",
-                 **{code: code for code in langs.EXPERIMENTAL}}     # (no Portuguese)
+                 **{code: code for code in langs.EXPERIMENTAL if langs.plamo_knows(code)}}     # (no Portuguese)
 _HINT_PAIR = re.compile(r"(?:: |, )(.+?) = (.+?)(?=, |\.$)")
 
 
@@ -1771,7 +1772,9 @@ MT_PAIRS = {("ja", "en"): "quickmt-ja-en", ("zh", "en"): "quickmt-zh-en",
                                                                             # weak: the ko-en / ru-en seed packs)
             ("en", "es"): "quickmt-en-es", ("en", "pt"): "opus-en-ptbr", ("en", "zh"): "quickmt-en-zh",
             ("en", "ru"): "quickmt-en-ru", ("en", "ja"): "quickmt-en-ja", ("en", "ko"): "quickmt-en-ko",
-            ("es", "en"): "quickmt-es-en", ("pt", "en"): "quickmt-pt-en"}   # quickmt-en-pt writes European Portuguese
+            ("es", "en"): "quickmt-es-en", ("pt", "en"): "quickmt-pt-en",
+            **{("en", c): "quickmt-en-" + c for c in langs.QUICKMT_INTO},
+            **{(c, "en"): "quickmt-%s-en" % c for c in langs.EXPERIMENTAL_SOURCES}}   # quickmt-en-pt writes European Portuguese
 MT_TARGET_TAGS = {"opus-en-ptbr": ">>pob<<"}
 
 
@@ -1864,7 +1867,7 @@ class Translator:
         if self.kind not in ("mt", "sugoi"):
             return None
         srcs = langs.sources(cfgmod.get("translator.sources")) - {self.target}
-        src = next((c for c in ("ja", "zh", "ko", "ru", "es", "pt", "en") if c in srcs), "ja")
+        src = next((c for c in ("ja", "zh", *langs.ALONE, "en") if c in srcs), "ja")
         hops = [h for h in self._route(src) if h]
         return self._client(hops[0]) if hops else None
 
@@ -1943,7 +1946,7 @@ class Translator:
             if m is not None and not m.installed():
                 fallback = self.set_kind("mt") if self.kind != "mt" else ""
                 self.waits_for = m                   # (the overlay looks whether its download has ended)
-                if self.target in langs.EXPERIMENTAL:
+                if not langs.processor_knows(self.target):
                     return _("%s is not downloaded, and the processor translators do not know %s: nothing is translated "
                              "until it is (Downloads page, or: lenslate models get %s)") % (_(m.title), _(self.lang), m.name)
                 note = _("%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now "

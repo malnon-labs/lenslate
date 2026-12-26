@@ -94,7 +94,7 @@ def option_env(options):
             env[setting.env] = v
     import langs
     by, now = cfgmod.BY_KEY, lambda key: env.get(cfgmod.BY_KEY[key].env) or cfgmod.get(key)
-    if langs.target_code(now("translator.language")) in langs.EXPERIMENTAL and now("translator.kind") in ("mt", "sugoi"):
+    if not langs.processor_knows(langs.target_code(now("translator.language"))) and now("translator.kind") in ("mt", "sugoi"):
         import hwcheck                   # the processor translators have nothing for it: the pictures came back as they were
         env[by["translator.kind"].env] = "llm"
         env[by["translator.llm_model"].env] = hwcheck.llm_instead(now("translator.sources"), now("translator.language"))[0]

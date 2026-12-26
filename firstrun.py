@@ -7,7 +7,7 @@ Finish (except a model that was downloaded). Skip setup and Cancel keep the curr
 user does, also after Finish: the Downloads page of the window shows them then.
 """
 from PySide6.QtCore import QEvent, Qt, QTimer
-from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel,
+from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QMenu,
                                QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QScrollArea, QVBoxLayout,
                                QWidget, QWizard, QWizardPage)
 
@@ -330,6 +330,7 @@ class LanguagesPage(Step):
 
     def __init__(self, wiz):
         super().__init__(wiz, 3, N_("Languages"))
+        import settingspages
         cur = langs.sources(cfgmod.get("translator.sources"))
         from gui import FlowLayout
         col = QVBoxLayout()
@@ -340,7 +341,8 @@ class LanguagesPage(Step):
         self.groups, group = {}, QButtonGroup(self)
         holder = QWidget()
         row = FlowLayout(holder, hspacing=0, vspacing=6)
-        for code, name in [("", N_("Japanese, Chinese, English"))] + list(langs.ALONE.items()):
+        for code, name in [("", N_("Japanese, Chinese, English"))] + [
+                (c, n) for c, n in langs.ALONE.items() if c not in langs.EXPERIMENTAL_SOURCES]:
             b = QPushButton(_(name))
             b.setCheckable(True)
             b.setChecked(code == self.group)
@@ -350,8 +352,17 @@ class LanguagesPage(Step):
             group.addButton(b)
             row.addWidget(b)
             self.groups[code] = b
+        self.other = QPushButton()                       # the experimental ones, in a menu
+        self.other.setCheckable(True)
+        wiz.explain(self.other, settingspages.EXPERIMENTAL_NOTE)
+        self.other_menu = QMenu(self.other)
+        for code in sorted(langs.EXPERIMENTAL_SOURCES, key=lambda c: _(langs.ALL_SOURCES[c]).casefold()):
+            self.other_menu.addAction(_(langs.ALL_SOURCES[code])).triggered.connect(lambda _c=False, c=code: self.pick_group(c))
+        self.other.clicked.connect(self._other)
+        group.addButton(self.other)
+        row.addWidget(self.other)
         self.dropped = ""         # a choice taken away because it became the target
-        theme.segment_row(list(self.groups.values()))
+        theme.segment_row(list(self.groups.values()) + [self.other])
         col.addWidget(holder)
         names = dict(langs.SOURCES, zh="Chinese (Simplified and Traditional)")
         self.boxes = {}
@@ -366,7 +377,6 @@ class LanguagesPage(Step):
         col.addWidget(self.same)
         col.addWidget(set_role(_label(_("Languages with a button of their own cannot be read together with Japanese "
                                       "or Chinese. You can change this later.")), "muted"))
-        import settingspages
         self.tgt = settingspages.fill_targets(QComboBox())
         wiz.explain(self.tgt, "The language the translations are written in.")
         self.tgt.currentIndexChanged.connect(lambda _i: self.refresh())
@@ -395,6 +405,15 @@ class LanguagesPage(Step):
         self.group, self.dropped = code, ""
         self.refresh()
 
+    def _other(self):
+        self._mark()                    # (only a language from the menu changes the choice)
+        self.other_menu.popup(self.other.mapToGlobal(self.other.rect().bottomLeft()))
+
+    def _mark(self):
+        more = self.group in langs.EXPERIMENTAL_SOURCES
+        (self.other if more else self.groups[self.group]).setChecked(True)
+        self.other.setText(_(langs.ALL_SOURCES[self.group]) + " ▾" if more else _("Other (experimental)") + " ▾")
+
     def codes(self):
         """The languages that will be translated (not the one translated into)."""
         tgt = langs.target_code(self.tgt.currentData())
@@ -410,7 +429,6 @@ class LanguagesPage(Step):
         into = langs.target_code(tgt)
         if self.group == into:             # the language chosen is now the one translated into: kept for a change back
             self.group, self.dropped = "", into
-            self.groups[""].setChecked(True)
             if not self.codes():
                 for box in self.boxes.values():
                     box.blockSignals(True)
@@ -418,10 +436,10 @@ class LanguagesPage(Step):
                     box.blockSignals(False)
         elif self.dropped and self.dropped != into:
             self.group, self.dropped = self.dropped, ""
-            self.groups[self.group].setChecked(True)
+        self._mark()
         for c, b in self.groups.items():
             b.setHidden(c == into)
-        theme.segment_row([b for c, b in self.groups.items() if c != into])
+        theme.segment_row([b for c, b in self.groups.items() if c != into] + [self.other])
         for c, box in self.boxes.items():
             box.setHidden(c == into or (self.group in langs.LATIN_ALONE if c == "en" else bool(self.group)))
         self.same.setText(_("Text already in %s is left as it is.") % _(tgt))
