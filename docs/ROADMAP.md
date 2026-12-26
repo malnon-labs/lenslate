@@ -31,6 +31,10 @@ release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.m
   Portuguese ones, linked at the top of each. Needs no new version of lenslate.
 - **Icons on more buttons** (2026-12-23): Translate now, Auto, Show boxes, Stop, Copy, Read aloud, Correct and
   the like get a small icon beside their word (the word stays), one set of icons that follows light and dark.
+- **A still box while the translation is being written** (2026-12-26). With "show the translation as it is written" on, the
+  box is drawn again for every word: it grows and jumps, and looks bad. Draw the box once at its full size first, then write
+  the words into it without moving the box or changing the text size. The full length is not known at the start, so it is
+  estimated from the original line; only if the text does not fit in the end may the box change, once.
 - **Buttons that stand out by what they do** (2026-12-26). Most buttons look alike, so the one you need has to be read, not
   seen. Give each kind its own colour, always with its word or icon: Stop and Delete red, Translate now the one filled
   main button, downloads green, Auto and Boxes clearly on or off. Only a few colours, readable in light and dark.
