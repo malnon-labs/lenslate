@@ -87,6 +87,15 @@ release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.m
   image was back to the original after scrolling down and up again. Not looked into yet. First guess: the page puts its own
   picture back, or makes the image anew, when it scrolls into view; the translation should then be put back by itself.
 
+- **"Translate again" that really tries again** (2026-12-26). When a line was read wrong, *Translate now* seems to do
+  nothing: it does read the picture again, but with the same reader on the same picture, so the same mistake comes back,
+  and its translation comes from memory. What it should do:
+  - Once something is translated, the button says **Translate again**.
+  - Pressed on a picture that has not changed, it reads another way: a more careful reading mode, a bigger or cleaned-up
+    picture, or another reader. Each further press tries the next way, and the window says which one was used.
+  - Text that comes out different is translated afresh. My own corrections always stay.
+  - Maybe a button of its own for this ("Read another way") instead, also for one box only. To be decided by trying both.
+
 ### Models, settings and web pages (2026-12-16)
 - **Test every model properly, then say what each is good for.** The same texts through every translator lenslate
   offers, measuring:
