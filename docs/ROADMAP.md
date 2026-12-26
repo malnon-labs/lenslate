@@ -31,6 +31,16 @@ release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.m
   Portuguese ones, linked at the top of each. Needs no new version of lenslate.
 - **Icons on more buttons** (2026-12-23): Translate now, Auto, Show boxes, Stop, Copy, Read aloud, Correct and
   the like get a small icon beside their word (the word stays), one set of icons that follows light and dark.
+- **Male and female forms** (2026-12-26). In Russian, and in other languages such as Spanish, Portuguese, French, Polish,
+  Arabic and Hebrew, adjectives and often verbs change with who speaks or is spoken to ("I'm tired": устал / устала).
+  Japanese, Chinese and English often do not say which it is, so the translators mostly take the male form, and today the only
+  way out is to correct line after line by hand. Ideas:
+  - *Say it once:* male, female or not known for the player's character and for each name in the game's name list, given to
+    the language model with the line. Where the game shows the speaker's name, that name decides.
+  - *One click on a line:* "female form" / "male form" translates it again that way and can keep it for that speaker.
+  - *Clues in the text* (あたし, 俺, she, he) only as a suggestion, never as a fact.
+  - Gemma can be told, and PLaMo takes a "context" that describes the situation (lenslate does not use it yet); quickmt and
+    Sugoi take no instructions. Whether either model really follows it is to be measured first, on lines with a known speaker.
 - **A still box while the translation is being written** (2026-12-26). With "show the translation as it is written" on, the
   box is drawn again for every word: it grows and jumps, and looks bad. Draw the box once at its full size first, then write
   the words into it without moving the box or changing the text size. The full length is not known at the start, so it is
