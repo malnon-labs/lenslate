@@ -136,7 +136,7 @@ In a desktop session the first start of the window (`lenslate gui`, or the insta
 1. *Welcome*: what lenslate does and what it can see. *Skip setup* keeps the settings as they are.
 2. *What do you want to translate?*: games, images, manga, or several. Manga adds the manga reader (21 MB, for Japanese) to
    the downloads, and the last step says how to start with each.
-3. *Languages*: tick the ones you read (Japanese, Chinese, English, Korean, Russian - Korean and Russian one at a time,
+3. *Languages*: tick the ones you read (Japanese, Chinese, English; or Korean, Russian, Spanish or Portuguese - one of these at a time,
    with English) and choose the one to translate into.
 4. *This PC*: what was found, and the choices suggested for it: *Quality* (Quick, Balanced, Detailed) and *Graphics card
    use*. A choice that does not fit shows a warning and a button back to the suggested one.

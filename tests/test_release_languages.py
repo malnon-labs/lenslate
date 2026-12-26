@@ -1,5 +1,4 @@
-"""The languages of this release: five to translate from, four to translate into. (Every language into every other, with
-its own tests, waits on the branch any-language: 2026-12-23.)"""
+"""The languages offered are the same everywhere: seven, each into every other (more in test_any_to_any.py)."""
 import os
 import re
 import unittest
@@ -14,13 +13,13 @@ import textflow as tf
 
 SAY = {"en": "Where are you going?", "es": "¿Adónde vas ahora mismo?", "pt": "Para onde você está indo?", "zh": "你要去哪里？",
        "ja": "どこへ行くの？", "ko": "어디 가는 거야?", "ru": "Куда ты идёшь?"}
-PAIRS = [(s, t) for s in ("ja", "zh", "en", "ko", "ru") for t in ("en", "es", "pt", "zh") if s != t]
+PAIRS = [(s, t) for s in SAY for t in SAY if s != t]
 
 
 class ReleaseLanguages(unittest.TestCase):
     def test_the_same_languages_everywhere(self):
-        self.assertEqual(set(langs.ALL_SOURCES), {"ja", "zh", "en", "ko", "ru"})
-        self.assertEqual(list(langs.TARGETS), ["en", "es", "pt", "zh"])
+        self.assertEqual(set(langs.ALL_SOURCES), {"ja", "zh", "en", "ko", "ru", "es", "pt"})
+        self.assertEqual(set(langs.TARGETS), set(langs.ALL_SOURCES))
         self.assertEqual(set(cfgmod.BY_KEY["translator.language"].choices), set(langs.TARGETS.values()))
         page = open(os.path.join(ROOT, "browser-extension", "popup.html"), encoding="utf-8").read()
         self.assertEqual(set(re.findall(r'checkbox" value="(\w\w)"', page)), set(langs.ALL_SOURCES))

@@ -24,6 +24,11 @@ checksum Hugging Face publishes for the file.
 | quickmt-ru-en | huggingface.co/quickmt/quickmt-ru-en | CC-BY-4.0 | only when you choose it |
 | quickmt-en-es | huggingface.co/quickmt/quickmt-en-es | CC-BY-4.0 | only when you choose it |
 | quickmt-en-zh | huggingface.co/quickmt/quickmt-en-zh | CC-BY-4.0 | only when you choose it |
+| quickmt-en-ru | huggingface.co/quickmt/quickmt-en-ru | CC-BY-4.0 | only when you choose it |
+| quickmt-en-ja | huggingface.co/quickmt/quickmt-en-ja | CC-BY-4.0 | only when you choose it |
+| quickmt-en-ko | huggingface.co/quickmt/quickmt-en-ko | CC-BY-4.0 | only when you choose it |
+| quickmt-es-en | huggingface.co/quickmt/quickmt-es-en | CC-BY-4.0 | only when you choose it |
+| quickmt-pt-en | huggingface.co/quickmt/quickmt-pt-en | CC-BY-4.0 | only when you choose it |
 | quickmt-en-pt | huggingface.co/quickmt/quickmt-en-pt | CC-BY-4.0 | only when you choose it |
 | opus-en-ptbr | huggingface.co/ooeoeo/opus-mt-tc-big-en-pt-ct2-float16 | CC-BY-4.0 | only when you choose it |
 | sugoi-v4-ja-en | huggingface.co/entai2965/sugoi-v4-ja-en-ctranslate2 | NTT non-commercial | only when you choose it |

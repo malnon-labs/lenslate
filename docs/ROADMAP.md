@@ -31,8 +31,11 @@ release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.m
   Portuguese ones, linked at the top of each. Needs no new version of lenslate.
 - **Icons on more buttons** (2026-12-23): Translate now, Auto, Show boxes, Stop, Copy, Read aloud, Correct and
   the like get a small icon beside their word (the word stays), one set of icons that follows light and dark.
+- **Buttons that stand out by what they do** (2026-12-26). Most buttons look alike, so the one you need has to be read, not
+  seen. Give each kind its own colour, always with its word or icon: Stop and Delete red, Translate now the one filled
+  main button, downloads green, Auto and Boxes clearly on or off. Only a few colours, readable in light and dark.
 - **More languages** (2026-12-23).
-  - *Built already, on the branch `any-language`:* seven languages into each other (new targets Japanese, Korean, Russian;
+  - *Built, in since 2026-12-26:* seven languages into each other (new targets Japanese, Korean, Russian;
     new sources Spanish and Portuguese, chosen alone because their letters are English ones). Gemma is the automatic choice
     for the new pairs: on a handful of game lines PLaMo turned "I'll cover you" into "I'll pay" (Russian).
   - *One quickmt downloader instead of a list of pairs*: two menus, language 1 and language 2, and it

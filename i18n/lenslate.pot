@@ -64,7 +64,7 @@ msgid "Language model"
 msgstr ""
 
 #: gui.py:300 gui.py:303 gui.py:307 gui.py:716
-#: gui.py:949 settingspages.py:623 firstrun.py:529
+#: gui.py:949 settingspages.py:623 firstrun.py:531
 msgid "Processor"
 msgstr ""
 
@@ -85,7 +85,7 @@ msgid "Built-in (llama.cpp)"
 msgstr ""
 
 #: gui.py:303 gui.py:307 gui.py:718 gui.py:949
-#: settingspages.py:314 settingspages.py:453 settingspages.py:623 firstrun.py:529
+#: settingspages.py:314 settingspages.py:453 settingspages.py:623 firstrun.py:531
 msgid "Graphics card"
 msgstr ""
 
@@ -378,7 +378,7 @@ msgstr ""
 msgid "Internet"
 msgstr ""
 
-#: gui.py:950 firstrun.py:530
+#: gui.py:950 firstrun.py:532
 msgid "Memory"
 msgstr ""
 
@@ -462,7 +462,7 @@ msgstr ""
 msgid "yes"
 msgstr ""
 
-#: gui.py:956 settingspages.py:26 firstrun.py:330
+#: gui.py:956 settingspages.py:26 firstrun.py:332
 msgid "Languages"
 msgstr ""
 
@@ -570,7 +570,7 @@ msgstr ""
 msgid "Could not change the app menu entry: %s"
 msgstr ""
 
-#: gui.py:1237 companion.py:54 firstrun.py:151 firstrun.py:606
+#: gui.py:1237 companion.py:54 firstrun.py:151 firstrun.py:608
 msgid "Downloads"
 msgstr ""
 
@@ -623,7 +623,7 @@ msgstr ""
 msgid "Check this preset"
 msgstr ""
 
-#: gui.py:1472 firstrun.py:592
+#: gui.py:1472 firstrun.py:594
 #, python-format
 msgid "Use %s instead"
 msgstr ""
@@ -904,7 +904,7 @@ msgstr ""
 msgid "Free disk space: %s · models are stored in %s"
 msgstr ""
 
-#: gui.py:2062 firstrun.py:530 firstrun.py:531 firstrun.py:756
+#: gui.py:2062 firstrun.py:532 firstrun.py:533 firstrun.py:758
 #, python-format
 msgid "%.0f GB"
 msgstr ""
@@ -1150,7 +1150,7 @@ msgstr ""
 msgid "Choose a folder first."
 msgstr ""
 
-#: gui.py:2475 firstrun.py:871
+#: gui.py:2475 firstrun.py:873
 msgid "Stopped."
 msgstr ""
 
@@ -1489,7 +1489,7 @@ msgstr ""
 msgid "Readings and meanings for 'Copy > For study' and the study cards: pinyin for Chinese, kana for Japanese."
 msgstr ""
 
-#: gui.py:3140 firstrun.py:678
+#: gui.py:3140 firstrun.py:680
 msgid "Manga reader (vertical Japanese)"
 msgstr ""
 
@@ -1498,7 +1498,7 @@ msgstr ""
 msgid "Reads speech bubbles better: more of the marks at the end of a line (!!, ……) and small letters. Used by itself once it is here. %s"
 msgstr ""
 
-#: gui.py:3146 firstrun.py:672
+#: gui.py:3146 firstrun.py:674
 msgid "Reading on the graphics card (CUDA runtime)"
 msgstr ""
 
@@ -1563,7 +1563,7 @@ msgstr ""
 msgid "Downloading %s…"
 msgstr ""
 
-#: gui.py:3269 playpage.py:118 companion.py:265 firstrun.py:956
+#: gui.py:3269 playpage.py:118 companion.py:265 firstrun.py:958
 #: lenslate.py:3936
 msgid "Copy"
 msgstr ""
@@ -1778,7 +1778,7 @@ msgid "Off"
 msgstr ""
 
 #: settingspages.py:314 settingspages.py:432 playpage.py:329 playpage.py:333
-#: companion.py:213 firstrun.py:483
+#: companion.py:213 firstrun.py:485
 msgid "Quality"
 msgstr ""
 
@@ -1985,7 +1985,7 @@ msgstr ""
 msgid "integrated %s graphics"
 msgstr ""
 
-#: settingspages.py:720 firstrun.py:526
+#: settingspages.py:720 firstrun.py:528
 msgid "no graphics card found"
 msgstr ""
 
@@ -2044,7 +2044,7 @@ msgstr ""
 msgid "not set"
 msgstr ""
 
-#: settingspages.py:806 firstrun.py:944
+#: settingspages.py:806 firstrun.py:946
 msgid "Change keys…"
 msgstr ""
 
@@ -2788,8 +2788,8 @@ msgstr ""
 msgid "Back to the whole window"
 msgstr ""
 
-#: companion.py:686 companion.py:700 gamebar.py:16 firstrun.py:1015
-#: firstrun.py:1019 shortcutsdialog.py:40
+#: companion.py:686 companion.py:700 gamebar.py:16 firstrun.py:1017
+#: firstrun.py:1021 shortcutsdialog.py:40
 msgid "Choose area"
 msgstr ""
 
@@ -3123,7 +3123,7 @@ msgid "Chinese games and text, Simplified and Traditional characters."
 msgstr ""
 
 #: firstrun.py:303
-msgid "English games and text (useful when you translate into Spanish, Portuguese or Chinese)."
+msgid "English games and text."
 msgstr ""
 
 #: firstrun.py:304
@@ -3134,332 +3134,340 @@ msgstr ""
 msgid "Russian. Read by its own reader model, so it goes together with English only (not with Japanese, Chinese or Korean). Its processor translator is literal and weak on lone words (menus come from a ready-made list); the language model translates it better."
 msgstr ""
 
-#: firstrun.py:318
+#: firstrun.py:310
+msgid "Spanish. Chosen alone: its letters are the same as English ones, so the two cannot be told apart."
+msgstr ""
+
+#: firstrun.py:311
+msgid "Portuguese. Chosen alone: its letters are the same as English ones, so the two cannot be told apart."
+msgstr ""
+
+#: firstrun.py:320
 msgid "<b>One package is missing.</b> This desktop uses Wayland, and the translation boxes need the layer-shell module there."
 msgstr ""
 
-#: firstrun.py:321
+#: firstrun.py:323
 msgid "Install it with this command, then start lenslate:"
 msgstr ""
 
-#: firstrun.py:322
+#: firstrun.py:324
 msgid "Install layer-shell-qt and its QML module with your package manager."
 msgstr ""
 
-#: firstrun.py:334
+#: firstrun.py:336
 msgid "<b>Translate from</b>"
 msgstr ""
 
-#: firstrun.py:341
+#: firstrun.py:343
 msgid "Japanese, Chinese, English"
 msgstr ""
 
-#: firstrun.py:346
+#: firstrun.py:348
 msgid "These three are read together: tick the ones you need."
 msgstr ""
 
-#: firstrun.py:365
+#: firstrun.py:367
 msgid "Languages with a button of their own cannot be read together with Japanese or Chinese. You can change this later."
 msgstr ""
 
-#: firstrun.py:371 config.py:translator.language
+#: firstrun.py:373 config.py:translator.language
 msgid "The language the translations are written in."
 msgstr ""
 
-#: firstrun.py:374
+#: firstrun.py:376
 msgid "<b>Translate into</b>"
 msgstr ""
 
-#: firstrun.py:378
+#: firstrun.py:380
 msgid "What these languages need. The processor translators are always installed for them (small, no graphics-card memory, also the backup when the language model is busy or missing). The language model is for the Balanced and Detailed quality (next step)."
 msgstr ""
 
-#: firstrun.py:427
+#: firstrun.py:429
 #, python-format
 msgid "Text already in %s is left as it is."
 msgstr ""
 
-#: firstrun.py:431
+#: firstrun.py:433
 #, python-format
 msgid "<span style='%s'>Tick at least one language.</span>"
 msgstr ""
 
-#: firstrun.py:441
+#: firstrun.py:443
 #, python-format
 msgid "<b>Always installed</b> (processor, %.1f GB): %s"
 msgstr ""
 
-#: firstrun.py:444
+#: firstrun.py:446
 msgid "<b>No processor translator</b> is needed for these languages: only the language model below or an online service."
-msgstr ""
-
-#: firstrun.py:447
-#, python-format
-msgid "<b>Language model</b>: %s"
-msgstr ""
-
-#: firstrun.py:447 firstrun.py:451 i18n.py:EXTRA
-msgid " (your own choice)"
 msgstr ""
 
 #: firstrun.py:449
 #, python-format
+msgid "<b>Language model</b>: %s"
+msgstr ""
+
+#: firstrun.py:449 firstrun.py:453 i18n.py:EXTRA
+msgid " (your own choice)"
+msgstr ""
+
+#: firstrun.py:451
+#, python-format
 msgid "<b>Language model</b> for Balanced quality (%.1f GB download, %.1f GB of memory): %s%s"
 msgstr ""
 
-#: firstrun.py:453
+#: firstrun.py:455
 #, python-format
 msgid "<span style='%s'>PLaMo's licence allows personal and non-commercial use only.</span>"
 msgstr ""
 
-#: firstrun.py:467
+#: firstrun.py:469
 msgid "This PC"
 msgstr ""
 
-#: firstrun.py:477
+#: firstrun.py:479
 msgid "What lenslate found in this PC. The graphics card's own memory decides whether the language model (best translations) fits next to a game."
 msgstr ""
 
-#: firstrun.py:487 config.py:general.preset
+#: firstrun.py:489 config.py:general.preset
 msgid "Graphics card use"
 msgstr ""
 
-#: firstrun.py:509
+#: firstrun.py:511
 #, python-format
 msgid "%s Trade-off: %s"
 msgstr ""
 
-#: firstrun.py:522
+#: firstrun.py:524
 #, python-format
 msgid "%s, %.0f GB of its own memory%s"
 msgstr ""
 
-#: firstrun.py:523
+#: firstrun.py:525
 #, python-format
 msgid ", %.1f GB free now"
 msgstr ""
 
-#: firstrun.py:525
+#: firstrun.py:527
 #, python-format
 msgid "integrated %s graphics (no memory of its own)"
 msgstr ""
 
-#: firstrun.py:527
+#: firstrun.py:529
 #, python-format
 msgid "%d thread"
 msgid_plural "%d threads"
 msgstr[0] ""
 msgstr[1] ""
 
-#: firstrun.py:531
+#: firstrun.py:533
 msgid "Free disk space"
 msgstr ""
 
-#: firstrun.py:544
+#: firstrun.py:546
 #, python-format
 msgid "★ Recommended: <b>%s</b> (%s)."
 msgstr ""
 
-#: firstrun.py:571
+#: firstrun.py:573
 #, python-format
 msgid "Trade-off: %s"
 msgstr ""
 
-#: firstrun.py:576
+#: firstrun.py:578
 #, python-format
 msgid "<br>Language model for your languages: <b>%s</b>."
 msgstr ""
 
-#: firstrun.py:579
+#: firstrun.py:581
 #, python-format
 msgid "<br>Language model for your languages: <b>%s</b> (%.1f GB of memory)."
 msgstr ""
 
-#: firstrun.py:598
+#: firstrun.py:600
 #, python-format
 msgid "%.1f GB"
 msgstr ""
 
-#: firstrun.py:598
+#: firstrun.py:600
 #, python-format
 msgid "%d MB"
 msgstr ""
 
-#: firstrun.py:608
+#: firstrun.py:610
 msgid "What your languages and choices need. Nothing is downloaded until you press Download and continue. Everything can also be added or removed later on the Downloads page."
 msgstr ""
 
-#: firstrun.py:616
+#: firstrun.py:618
 msgid "Cancel downloads"
 msgstr ""
 
-#: firstrun.py:663
+#: firstrun.py:665
 #, python-format
 msgid "for %s quality"
 msgstr ""
 
-#: firstrun.py:673
+#: firstrun.py:675
 msgid "for reading on the graphics card"
 msgstr ""
 
-#: firstrun.py:676
+#: firstrun.py:678
 msgid "for menus, and the backup when the language model is missing or busy"
 msgstr ""
 
-#: firstrun.py:679
+#: firstrun.py:681
 msgid "for speech bubbles"
 msgstr ""
 
-#: firstrun.py:693
+#: firstrun.py:695
 msgid "not needed for these choices"
 msgstr ""
 
-#: firstrun.py:711
+#: firstrun.py:713
 #, python-format
 msgid "Translates: %s."
 msgstr ""
 
-#: firstrun.py:735
+#: firstrun.py:737
 #, python-format
 msgid "<span style='%s'>✓ installed</span>"
 msgstr ""
 
-#: firstrun.py:736
+#: firstrun.py:738
 msgid "already being downloaded"
 msgstr ""
 
-#: firstrun.py:742 firstrun.py:795 firstrun.py:800
+#: firstrun.py:744 firstrun.py:797 firstrun.py:802
 msgid "waiting"
 msgstr ""
 
-#: firstrun.py:754
+#: firstrun.py:756
 #, python-format
 msgid "<b><span style='%s'>%sSelected: %s · free disk space: %s</span></b>"
 msgstr ""
 
-#: firstrun.py:755
+#: firstrun.py:757
 msgid "⚠ Not enough disk space. "
 msgstr ""
 
-#: firstrun.py:761
+#: firstrun.py:763
 msgid "Download and continue"
 msgstr ""
 
-#: firstrun.py:781 firstrun.py:825
+#: firstrun.py:783 firstrun.py:827
 #, python-format
 msgid "Downloading %s in the background…"
 msgstr ""
 
-#: firstrun.py:816
+#: firstrun.py:818
 msgid "Stopping…"
 msgstr ""
 
-#: firstrun.py:854
+#: firstrun.py:856
 msgid "stopped (continues where it left off next time)"
 msgstr ""
 
-#: firstrun.py:855
+#: firstrun.py:857
 #, python-format
 msgid "<span style='%s'>⚠ failed: %s</span>"
 msgstr ""
 
-#: firstrun.py:872
+#: firstrun.py:874
 msgid "Some downloads failed. To try again, press Download and continue on the Downloads step."
 msgstr ""
 
-#: firstrun.py:874
+#: firstrun.py:876
 msgid "All downloads are done."
 msgstr ""
 
-#: firstrun.py:887
+#: firstrun.py:889
 #, python-format
 msgid "A download failed: %s. Try again on the Downloads page."
 msgstr ""
 
-#: firstrun.py:890
+#: firstrun.py:892
 msgid "The setup's downloads are done. Help > Measure this PC's speed shows real numbers for this PC."
 msgstr ""
 
-#: firstrun.py:892
+#: firstrun.py:894
 msgid "The setup's downloads are done."
 msgstr ""
 
-#: firstrun.py:902
+#: firstrun.py:904
 #, python-format
 msgid "<span style='%s'>⚠ Nothing is ticked or installed that can translate your languages, so lenslate could only read the text. Tick a translator above, or press Next again to continue anyway (the Downloads page can download one later, or pick Online in Settings > Translation).</span>"
 msgstr ""
 
-#: firstrun.py:925
+#: firstrun.py:927
 msgid "Shortcuts"
 msgstr ""
 
-#: firstrun.py:929
+#: firstrun.py:931
 msgid "These keys work while you play, also in full screen. Press Test, then the key."
 msgstr ""
 
-#: firstrun.py:936
+#: firstrun.py:938
 msgid "Test"
 msgstr ""
 
-#: firstrun.py:937
+#: firstrun.py:939
 msgid "Press the key after this: it lights up here and does nothing else. Shows whether your desktop passes the key on to lenslate."
 msgstr ""
 
-#: firstrun.py:945
+#: firstrun.py:947
 msgid "See and change the hotkeys. lenslate checks that a key is free before it uses it."
 msgstr ""
 
-#: firstrun.py:954
+#: firstrun.py:956
 msgid "Lines for your desktop's settings"
 msgstr ""
 
-#: firstrun.py:962
+#: firstrun.py:964
 msgid "Measure this PC's speed now (about 15-40 seconds)"
 msgstr ""
 
-#: firstrun.py:963
+#: firstrun.py:965
 msgid "Reads and translates a sample dialogue box with each installed method, so the Quality settings can show real numbers for your processor and graphics card. The processor is busy for a moment."
 msgstr ""
 
-#: firstrun.py:969
+#: firstrun.py:971
 msgid "Add lenslate to the app menu"
 msgstr ""
 
-#: firstrun.py:972
+#: firstrun.py:974
 msgid "Puts lenslate in your desktop's app menu, with its icon. The entry starts this AppImage file where it is now: after moving the file, add it again (Settings > System)."
 msgstr ""
 
-#: firstrun.py:996 shortcutsdialog.py:149
+#: firstrun.py:998 shortcutsdialog.py:149
 msgid "no key"
 msgstr ""
 
-#: firstrun.py:1001
+#: firstrun.py:1003
 msgid "lenslate cannot add keys on this desktop itself. Paste these lines where the first line says, then test the keys."
 msgstr ""
 
-#: firstrun.py:1003
+#: firstrun.py:1005
 msgid "No key is set yet: press Change keys…, then Save."
 msgstr ""
 
-#: firstrun.py:1014
+#: firstrun.py:1016
 #, python-format
 msgid "<b>Try it:</b> press Finish, open your game, press %s and click the game's window. The other buttons are on the Play page of lenslate's window."
 msgstr ""
 
-#: firstrun.py:1017
+#: firstrun.py:1019
 #, python-format
 msgid "<b>Pictures and manga on web pages:</b> lenslate's browser extension translates them in the page. <b>Picture files:</b> the Pictures page of lenslate's window. For a reader app, press %s and choose the page."
 msgstr ""
 
-#: firstrun.py:1037
+#: firstrun.py:1039
 msgid "Press the key now…"
 msgstr ""
 
-#: firstrun.py:1043
+#: firstrun.py:1045
 msgid "✓ Works"
 msgstr ""
 
-#: firstrun.py:1052
+#: firstrun.py:1054
 msgid "Nothing arrived: look at the key in your desktop's settings"
 msgstr ""
 
@@ -3779,21 +3787,21 @@ msgstr ""
 msgid "Another window is in front of the game"
 msgstr ""
 
-#: config.py:452
+#: config.py:453
 #, python-format
 msgid "Your settings file had a mistake in it, so lenslate went back to the last settings that worked. The file with the mistake was kept as %s."
 msgstr ""
 
-#: config.py:455
+#: config.py:456
 #, python-format
 msgid "Your settings file had a mistake in it and there was no earlier copy, so lenslate started with the standard settings. The file with the mistake was kept as %s."
 msgstr ""
 
-#: config.py:594
+#: config.py:595
 msgid "lenslate settings. Lines starting with # are explanations or unchanged defaults: remove the # in front of a setting to change it. lenslate picks up changes while running."
 msgstr ""
 
-#: config.py:607
+#: config.py:608
 #, python-format
 msgid "one of: %s"
 msgstr ""
@@ -3842,7 +3850,7 @@ msgstr ""
 msgid "Translating 4 lines: language model (graphics card; loading it can take a while)"
 msgstr ""
 
-#: bench.py:277 models.py:400 models.py:513 llm.py:136
+#: bench.py:277 models.py:425 models.py:538 llm.py:136
 msgid "done"
 msgstr ""
 
@@ -3899,113 +3907,113 @@ msgstr ""
 msgid "PLaMo 3 Translate cannot translate into %s: choose another language model"
 msgstr ""
 
-#: textflow.py:1904
+#: textflow.py:1906
 #, python-format
 msgid "%s: not downloaded: %s (Downloads page, or: lenslate models get %s)"
 msgstr ""
 
-#: textflow.py:1907
+#: textflow.py:1909
 #, python-format
 msgid "%s has no model for %s (%s)"
 msgstr ""
 
-#: textflow.py:1908
+#: textflow.py:1910
 msgid "the online fallback translates those lines"
 msgstr ""
 
-#: textflow.py:1910
+#: textflow.py:1912
 msgid "those lines stay untranslated; the online fallback could take them"
 msgstr ""
 
-#: textflow.py:1941
+#: textflow.py:1943
 #, python-format
 msgid "%s is not downloaded, so lenslate uses the fast processor translator (quickmt) for now (Downloads page, or: lenslate models get %s)"
 msgstr ""
 
-#: textflow.py:1949
+#: textflow.py:1951
 #, python-format
 msgid "%s; staying on %s"
 msgstr ""
 
-#: textflow.py:2045
+#: textflow.py:2047
 msgid "a correction cannot be empty"
 msgstr ""
 
-#: textflow.py:2119
+#: textflow.py:2121
 #, python-format
 msgid "%s is not downloaded (lenslate models get %s)"
 msgstr ""
 
-#: models.py:286
+#: models.py:311
 #, python-format
 msgid "%s is already being downloaded (by another lenslate window)"
 msgstr ""
 
-#: models.py:308
+#: models.py:333
 #, python-format
 msgid "%s: download incomplete (%d of %d bytes); try again to resume"
 msgstr ""
 
-#: models.py:311
+#: models.py:336
 #, python-format
 msgid "checking %s"
 msgstr ""
 
-#: models.py:314
+#: models.py:339
 #, python-format
 msgid "%s: the downloaded file is damaged (checksum differs); try again"
 msgstr ""
 
-#: models.py:375
+#: models.py:400
 msgid "already installed"
 msgstr ""
 
-#: models.py:380
+#: models.py:405
 #, python-format
 msgid "Ollama is not running (needed for %s)."
 msgstr ""
 
-#: models.py:454
+#: models.py:479
 #, python-format
 msgid "%s is not a lenslate offline pack (%s)"
 msgstr ""
 
-#: models.py:456
+#: models.py:481
 #, python-format
 msgid "this offline pack is from a newer lenslate (format %r)"
 msgstr ""
 
-#: models.py:469
+#: models.py:494
 #, python-format
 msgid "the pack holds %r, which is not one of lenslate's processor translators"
 msgstr ""
 
-#: models.py:471
+#: models.py:496
 #, python-format
 msgid "the pack's %s is from another version of the model (%s@%s); this lenslate uses %s@%s"
 msgstr ""
 
-#: models.py:474
+#: models.py:499
 #, python-format
 msgid "the pack's %s does not hold the expected files"
 msgstr ""
 
-#: models.py:490
+#: models.py:515
 #, python-format
 msgid "the pack's %s/%s is damaged (size differs)"
 msgstr ""
 
-#: models.py:507
+#: models.py:532
 #, python-format
 msgid "the pack's %s/%s is damaged (checksum differs)"
 msgstr ""
 
-#: models.py:549
+#: models.py:574
 #, python-format
 msgid "could not get the checksum of %s from Hugging Face (busy or offline): try again later"
 msgstr ""
 
-#: models.py:558
+#: models.py:583
 msgid "reused Ollama's copy"
 msgstr ""
 
@@ -4600,7 +4608,7 @@ msgid "How many earlier dialogue lines go along with a new one while 'Use earlie
 msgstr ""
 
 #: config.py:translator.sources
-msgid "Which languages lenslate translates when it finds them on screen or in a game, separated by commas: ja = Japanese, zh = Chinese (Simplified and Traditional), en = English. Each line's language is recognised automatically; text already in the 'Translate into' language is left alone. Korean (ko) and Russian (ru) have their own reader model, so choose one of them without Japanese or Chinese (ko,en or ru,en). Their processor translators (quickmt ko-en, ru-en) are literal and weak on lone words; menus come from the seed packs, and the language model does better on dialogue."
+msgid "Which languages lenslate translates when it finds them on screen or in a game, separated by commas: ja = Japanese, zh = Chinese (Simplified and Traditional), en = English. Each line's language is recognised automatically; text already in the 'Translate into' language is left alone. Korean (ko) and Russian (ru) have their own reader model, so choose one of them without Japanese or Chinese (ko,en or ru,en). Spanish (es) and Portuguese (pt) are chosen alone: their letters are the same as English ones. The processor translators are literal and weak on lone words; menus come from ready-made lists, and the language model does better on dialogue."
 msgstr ""
 
 #: config.py:translator.ollama_url
@@ -4983,6 +4991,66 @@ msgstr ""
 msgid "English → Portuguese (Portugal)"
 msgstr ""
 
+#: models.py:quickmt-en-ru
+msgid "quickmt English → Russian"
+msgstr ""
+
+#: models.py:quickmt-en-ru
+msgid "Small translation model on the processor: English games into Russian, and the second step for every other language → Russian (through English)."
+msgstr ""
+
+#: models.py:quickmt-en-ru
+msgid "English → Russian"
+msgstr ""
+
+#: models.py:quickmt-en-ja
+msgid "quickmt English → Japanese"
+msgstr ""
+
+#: models.py:quickmt-en-ja
+msgid "Small translation model on the processor: English games into Japanese, and the second step for every other language → Japanese (through English)."
+msgstr ""
+
+#: models.py:quickmt-en-ja
+msgid "English → Japanese"
+msgstr ""
+
+#: models.py:quickmt-en-ko
+msgid "quickmt English → Korean"
+msgstr ""
+
+#: models.py:quickmt-en-ko
+msgid "Small translation model on the processor: English games into Korean, and the second step for every other language → Korean (through English)."
+msgstr ""
+
+#: models.py:quickmt-en-ko
+msgid "English → Korean"
+msgstr ""
+
+#: models.py:quickmt-es-en
+msgid "quickmt Spanish → English"
+msgstr ""
+
+#: models.py:quickmt-es-en
+msgid "Small translation model on the processor: Spanish games, and the first step for Spanish → every other language (through English)."
+msgstr ""
+
+#: models.py:quickmt-es-en
+msgid "Spanish → English"
+msgstr ""
+
+#: models.py:quickmt-pt-en
+msgid "quickmt Portuguese → English"
+msgstr ""
+
+#: models.py:quickmt-pt-en
+msgid "Small translation model on the processor: Portuguese games, and the first step for Portuguese → every other language (through English)."
+msgstr ""
+
+#: models.py:quickmt-pt-en
+msgid "Portuguese → English"
+msgstr ""
+
 #: models.py:opus-en-ptbr
 msgid "OPUS English → Portuguese (Brazil)"
 msgstr ""
@@ -5020,7 +5088,7 @@ msgid "Gemma terms of use"
 msgstr ""
 
 #: models.py:gemma-4-e2b models.py:gemma-4-e4b models.py:qwen3.5-4b-uncensored models.py:qwen3-vl-4b
-msgid "Japanese, Chinese, Korean, Russian, English → English, Spanish, Portuguese (Brazil), Chinese"
+msgid "Any language into any other"
 msgstr ""
 
 #: models.py:gemma-4-e4b
@@ -5055,8 +5123,8 @@ msgstr ""
 msgid "PLaMo Community License (free for personal and non-commercial use)"
 msgstr ""
 
-#: models.py:plamo-3-translate-0.8b
-msgid "Japanese ↔ English (its strength); Chinese, Korean, Russian → English; English → Spanish, Chinese; no Portuguese"
+#: models.py:plamo-3-translate-0.8b models.py:plamo-3-translate-2b
+msgid "Any language into any other, except Portuguese; best at Japanese ↔ English"
 msgstr ""
 
 #: models.py:plamo-3-translate-2b
@@ -5065,10 +5133,6 @@ msgstr ""
 
 #: models.py:plamo-3-translate-2b
 msgid "The larger PLaMo 3 Translate: a little more natural than the 0.8B on Japanese dialogue, better on Spanish and Chinese, ~0.13 s a line, 1.8 GB of graphics-card memory. Same weak points (misread characters, no Portuguese)."
-msgstr ""
-
-#: models.py:plamo-3-translate-2b
-msgid "Japanese ↔ English; English → Spanish, Chinese; no Portuguese"
 msgstr ""
 
 #: models.py:hy-mt2-1.8b

@@ -82,9 +82,9 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
 - **Earlier lines as context** for the AI models, so "she" and "it" come out right. On by default (5 lines), with a
   switch on the Translation page.
 - **Ready-made packs** of common menu and settings lines.
-- **Into:** 🇬🇧 English, 🇨🇳 Chinese (Simplified), 🇪🇸 Spanish and 🇧🇷 Portuguese (Brazil). The AI models and online
-  translators handle any pair (PLaMo: Japanese ↔ English); the processor translators cover 🇯🇵→🇬🇧, 🇨🇳→🇬🇧,
-  🇬🇧→🇨🇳, 🇬🇧→🇪🇸, 🇬🇧→🇧🇷, 🇰🇷→🇬🇧 and 🇷🇺→🇬🇧, other pairs through English.
+- **Into:** 🇬🇧 English, 🇨🇳 Chinese (Simplified), 🇪🇸 Spanish, 🇧🇷 Portuguese (Brazil), 🇯🇵 Japanese, 🇰🇷 Korean and
+  🇷🇺 Russian: any language it reads into any other. Gemma and the online translators do every pair directly, PLaMo all
+  but Portuguese; the processor translators go through English when neither side is English.
 
 ## Pictures, learners and extras
 - **Translate a folder of pictures** (`lenslate batch <folder>`, or the Pictures page): each picture comes back as a copy
