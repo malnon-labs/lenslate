@@ -24,10 +24,9 @@ release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.m
   speaker. Unsure ones: Russian page name "Играть", Portuguese "Tempo" (timing), Chinese "游玩" (play), Japanese "文字送り"
   (typewriter text), Korean "번역문 언어" (translate into).
   The Windows installer has no Chinese.
-- **Open windows instead of old areas** (2026-12-23). Under *Choose area*, the Play page lists recent
-  areas, which can be days old ("Brave browser · 600×400 on DP-2"). Show the windows that are open right now instead: one
-  click on the game's name starts translating that window. KDE, X11, Hyprland and Windows can list their windows (to be
-  checked one by one); where the desktop does not allow it, keep the recent areas.
+- **Open windows instead of old areas** (2026-12-23, built 2026-12-26). The start page lists the windows that are open
+  right now; one click starts translating one. Works on KDE and X11; still to check on Windows. Hyprland can list its
+  windows too, but that is not built: it shows the recent areas, like GNOME, Sway and niri.
 - **The README in more languages** (2026-12-23): Russian, Japanese, Korean and Spanish, next to the Chinese and Brazilian
   Portuguese ones, linked at the top of each. Needs no new version of lenslate.
 - **Icons on more buttons** (2026-12-23): Translate now, Auto, Show boxes, Stop, Copy, Read aloud, Correct and

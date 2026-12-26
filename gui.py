@@ -3417,6 +3417,7 @@ def main(args=()):
         hold_hotkeys(app)
     import companion
     panel = companion.Panel()      # the main window since 0.6; the settings window opens from its gear
+    panel.open_windows = getattr(sys.modules["__main__"], "open_windows", None)     # (lenslate.py runs this window)
     follow_ollama(app, lambda: panel._settings)
     panel.tray = make_tray(app, panel)
     app.aboutToQuit.connect(panel.remember)

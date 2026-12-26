@@ -41,6 +41,7 @@ Commands (sent to the running instance, which is started on demand):
   lenslate models [list | get NAME | remove NAME]   translation models (see models.py)
   lenslate hook [status | install | remove | pretranslate] GAME_FOLDER   translate inside the game (see hooks.py)
   lenslate region X Y W H [SCREEN]   set the region directly (screen-local px, e.g. DP-2)
+  lenslate take ID  translate a whole window (the window list on the start page)
   lenslate status   one line of JSON: auto, hidden, region, translator (used by the GUI)
   lenslate capture  how lenslate takes its picture on this desktop, and what to know about it (docs/CAPTURE.md)
   lenslate share    (screen-sharing portal only) choose another window or screen to share
@@ -742,6 +743,34 @@ def pick_windows():
         out.append({"uuid": w["id"], "rect": QRect(round(w["x"]), round(w["y"]), round(w["w"]), round(w["h"])),
                     "title": w.get("title") or "", "cls": w.get("cls") or ""})
     return out
+
+
+def open_windows():
+    """What the start page offers: [{"id", "title", "game", "size", "screen"}], the topmost first; None where this
+    desktop does not tell (a shared screen)."""
+    if PORTAL:
+        return None
+    out = []
+    for w in pick_windows():
+        r = w["rect"]
+        sc = QGuiApplication.screenAt(r.center())
+        if r.width() < 160 or r.height() < 120 or not (w["title"] or w["cls"]):
+            continue                    # (a toolbar, a splash: nothing anybody wants to read)
+        out.append({"id": w["uuid"], "title": w["title"], "game": nm.game_id(w["cls"]), "size": [r.width(), r.height()],
+                    "screen": sc.name() if sc is not None else ""})
+    return out
+
+
+def bring_forward(uuid):
+    """The window chosen from a list may be behind others."""
+    try:
+        if X11:
+            xb.raise_window(int(uuid))
+            xb.focus_window(int(uuid))
+        else:
+            subprocess.run(["kdotool", "windowactivate", uuid], capture_output=True, timeout=2)
+    except Exception as e:  # noqa: BLE001 - it is translated where it is
+        dbg("could not bring the window forward: %s" % e)
 
 
 def x_top_window(area):
@@ -3054,6 +3083,20 @@ class Daemon(QObject):
             if not self.hidden:
                 self.hide_overlay(); return "hidden"
             self.show_overlay(); return "shown"
+        if cmd.startswith("take "):          # a whole window, chosen from the list on the start page
+            uuid = cmd[5:].strip()
+            win = None
+            try:
+                win = window_target(uuid) if not PORTAL else None
+            except ValueError:               # (not a window's id)
+                pass
+            if win is None:
+                return "error: that window is closed"
+            self.close_picker()
+            bring_forward(uuid)
+            screen = QGuiApplication.screenAt(win.rect.center()) or QGuiApplication.primaryScreen()
+            self.choose_window(win.rect.center(), screen, uuid)
+            return "ok"
         if cmd.startswith("region "):
             parts = cmd.split()
             if len(parts) < 5:

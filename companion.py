@@ -11,8 +11,10 @@ only Pick starts it.
 """
 import json
 import os
+import threading
+import time
 
-from PySide6.QtCore import QEvent, QPoint, QSignalBlocker, QSize, Qt, QTimer
+from PySide6.QtCore import QEvent, QPoint, QSignalBlocker, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QGuiApplication, QIcon, QKeySequence
 from PySide6.QtWidgets import (QAbstractButton, QBoxLayout, QDialog, QCheckBox, QDialogButtonBox, QFormLayout,
                                QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
@@ -66,12 +68,17 @@ def _icon(names, emoji):
 
 
 class Panel(QMainWindow):
+    windows_got = Signal(object)       # the open windows, asked off the GUI thread
+
     def __init__(self, send=None, run=None):
         super().__init__()
         import gui
         self.gui = gui
         self.send = send or gui.send
         self.run = run or gui.run_lenslate
+        self.open_windows = None   # lenslate.open_windows: what the start page can list
+        self.windows, self._asking, self._asked = None, False, 0.0       # its last answer; None: the recent areas instead
+        self.windows_got.connect(self._windows)
         self.setWindowTitle(_("lenslate"))
         self.setWindowIcon(gui.app_icon())
         self.setMinimumSize(340, 420)
@@ -443,7 +450,9 @@ class Panel(QMainWindow):
         rb = QVBoxLayout(self.recent_box)
         rb.setContentsMargins(0, 6, 0, 0)
         rb.setSpacing(4)
-        rb.addWidget(set_role(QLabel(_("Translated before")), "hint"))
+        self.recent_title = set_role(QLabel(_("Translated before")), "hint")
+        self.recent_title.setWordWrap(True)
+        rb.addWidget(self.recent_title)
         self.recent_list = QVBoxLayout()
         self.recent_list.setSpacing(6)
         rb.addLayout(self.recent_list)
@@ -894,7 +903,9 @@ class Panel(QMainWindow):
             top = high if cards else 3 * high + 16
             top += self.empty_head.heightForWidth(width) + self.key_hint.heightForWidth(width) + 24
             line = Recent.HIGH + 6
-            free = room + 8 - top - (30 + line if self.recent_buttons else 0)       # (one of them is always there)
+            rows = len(self.recent_buttons) if self.windows is not None else min(1, len(self.recent_buttons))
+            free = room + 8 - top - (30 + rows * line if rows else 0)      # (every open window comes before the settings;
+                                                                           # of the areas from before, one is enough)
         stay = self._had_room == self.size()        # (they were here a moment ago: the earlier lines give way first)
         inline = (picked or start) and not wide and free >= need + (0 if self.mode == "small" or start or stay else 3 * ROW)
         if inline:
@@ -907,7 +918,7 @@ class Panel(QMainWindow):
         if start and self.recent_buttons:    # the others take what the settings leave
             fits = 1 + max(0, free - (need if inline else 0)) // line
             for i, b in enumerate(self.recent_buttons):
-                theme.shown(b, i < fits or not inline)
+                theme.shown(b, i < fits or not inline or self.windows is not None)      # (a window is never left out)
         self.few = 3 if self.mode != "small" and not (inline and stay) else max(0, min(3, (free - (need if inline else 0)) // ROW))
         free -= self.few * ROW
         adjusting = picked and not wide and not inline and self.adjust_btn.isChecked()
@@ -1183,18 +1194,84 @@ class Panel(QMainWindow):
             a.setData(e)
             a.triggered.connect(lambda _c=False, e=e: self.pick_recent(e))
 
-    def _fill_recent_box(self):
-        import lastarea
-        got = self._recent()
-        if [b.property("entry") for b in self.recent_buttons] == got and self._filled:
+    WINDOWS_EVERY = 3.0      # seconds between two looks at which windows are open, while the start page shows
+
+    def ask_windows(self):
+        if self.open_windows is None or self._asking or time.monotonic() - self._asked < self.WINDOWS_EVERY:
             return
+        if self.isVisible() and (self.isMinimized() or self.compact or self.current_page() != "Translate"):
+            return
+        self._asking, self._asked = True, time.monotonic()
+
+        def ask():
+            try:
+                got = self.open_windows()
+            except Exception:  # noqa: BLE001 - the recent areas then
+                got = None
+            try:
+                self.windows_got.emit(got)
+            except RuntimeError:       # (the window is gone)
+                pass
+        threading.Thread(target=ask, daemon=True, name="open-windows").start()
+
+    def _windows(self, got):
+        self._asking = False
+        if got and self.windows:       # those listed already keep their place: nothing moves under the pointer
+            place = {w["id"]: i for i, w in enumerate(self.windows)}
+            got = sorted(got, key=lambda w: place.get(w["id"], len(place)))
+        if self.recent_box.underMouse() and got and {w["id"] for w in got} >= {w["id"] for w in self.windows or ()}:
+            return
+        self.windows = got
+        if not (self.status and self.status.get("region")):
+            self._fill_recent_box()
+            self._arrange()
+
+    def take_window(self, w):
+        r = self.send("take " + w["id"])
+        if r is None:
+            self.run("take", w["id"])            # starts lenslate on that window
+            self.say(_("Starting lenslate…"))
+        elif r.startswith("error"):
+            self.say(_("That window is closed."), kind="warning")
+            self._asked = 0.0
+        QTimer.singleShot(300, self.refresh)
+
+    def _fill_window_box(self):
+        """The windows open now: one click translates one of them."""
+        import lastarea
+        self.recent_title.setText(_("Open windows") if self.windows else
+                                  _("Open a game or a program, and it shows up here."))
+        if [b.property("entry") for b in self.recent_buttons] == self.windows and self._filled:
+            return
+        self._empty_list()
+        for w in self.windows:
+            b = Recent(w["title"] or lastarea.recent_name(w), "%d×%d" % tuple(w["size"]) if not w["screen"] else
+                       _("%d×%d on %s") % (*w["size"], w["screen"]), w["game"], lambda w=w: self.take_window(w))
+            b.setProperty("entry", w)
+            b.setToolTip(_("Translate this window"))
+            self.recent_list.addWidget(b)
+            self.recent_buttons.append(b)
+        theme.shown(self.recent_box, True)
+
+    def _empty_list(self):
         self._filled = True
         for b in self.recent_buttons:
             self.recent_list.removeWidget(b)
             b.hide()
             b.deleteLater()
         self.recent_buttons = []
-        for e in got[:3]:                    # (all of them: Recent areas in the File menu)
+
+    def _fill_recent_box(self):
+        import lastarea
+        self.ask_windows()
+        if self.windows is not None:
+            return self._fill_window_box()
+        self.recent_title.setText(_("Translated before"))
+        got = self._recent()
+        if [b.property("entry") for b in self.recent_buttons] == got and self._filled:
+            return
+        self._empty_list()
+        for e in got[:3]:                    # (all of them: Menu > Recent areas)
             b = Recent(lastarea.recent_name(e) or _("Part of the screen"), lastarea.recent_size(e), e.get("game") or "",
                        lambda e=e: self.pick_recent(e))
             b.setProperty("entry", e)

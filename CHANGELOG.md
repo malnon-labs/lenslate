@@ -5,6 +5,8 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 
 ## Unreleased
 
+- **The start page lists the windows that are open now**: one click translates one. (Where the desktop does not tell, the
+  recent areas, as before. They are also in Menu > Recent areas.)
 - **Bar over the game** (off by default; Menu > Bar over the game): a small bar just outside the area with Translate now,
   Auto, Boxes, text size and background, and Choose area. It can be dragged and folded; only the bar takes clicks.
 - The tabs stay on top at every width; there is no sidebar and no menu bar. Images is a tab, Games and plugins is in the menu.

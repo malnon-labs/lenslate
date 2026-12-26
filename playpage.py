@@ -3,11 +3,13 @@ while playing, the card about this game, and the message that floats above the b
 together and decides what there is room for."""
 import json
 import os
+import re
 import time
 
 import config as cfgmod
 import langs
 import theme
+
 from i18n import N_, _
 from parts import Big, Percent, Row, Rows, Segments, icon
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer
@@ -601,7 +603,8 @@ class Choice(QPushButton):
 def app_icon_of(game):
     """The icon of the program a window belonged to, from the desktop's icon theme, or None."""
     from PySide6.QtGui import QIcon
-    for n in (game, game.replace("-", "."), game.split("-")[0]) if game else ():
+    steam = re.fullmatch(r"steam[-_]app[-_](\d+)", game or "")       # (a Steam game: Steam puts its icon there)
+    for n in (*(["steam_icon_" + steam[1]] if steam else []), game, game.replace("-", "."), game.split("-")[0]) if game else ():
         ic = QIcon.fromTheme(n)
         if not ic.isNull():
             return ic
@@ -627,7 +630,7 @@ class Recent(QPushButton):
             with_icon(pic, "area", "text_muted")
         else:
             pic.setPixmap(ic.pixmap(QSize(22, 22), pic.devicePixelRatioF()))
-        a, b = QLabel(name), set_role(QLabel(size), "hint")
+        a, b = OneLine(name), set_role(QLabel(size), "hint")
         a.setTextFormat(Qt.PlainText)
         a.setMinimumWidth(40)
         a.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)

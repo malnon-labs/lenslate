@@ -39,6 +39,13 @@ One window with three layouts and a strip, agreed with the owner on a clickable 
 For what lenslate changed by itself, and for what happens out of sight. Not for a setting changed by hand in view, and nothing is
 said about that either.
 
+## The start page lists the open windows (2026-12-26)
+
+One click translates one of them (`lenslate take ID`) and brings it forward. The list is looked at every 3 s while the page
+shows; windows keep their place in it. Every window is listed, and the everyday settings show only where room is left.
+Where the desktop does not tell its windows (screen sharing: GNOME, Sway, niri), the recent areas are there instead.
+The recent areas are in Menu > Recent areas and under Change.
+
 ## The bar over the game
 
 `gamebar.py`, `GameBar.qml`; setting `overlay.game_bar`, off by default (Menu > Bar over the game, Settings > Boxes).

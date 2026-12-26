@@ -2,6 +2,7 @@
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 from tests import ROOT  # noqa: F401 - sets up the scratch folders first
 
@@ -45,6 +46,56 @@ class Start(unittest.TestCase):
         self.assertEqual(p.recent_buttons[0].accessibleName(), "Moon Harbor, 1851×1004 on DP-1")
         p.recent_buttons[0].click()
         self.assertEqual(self.ran, [("region", "0", "0", "1851", "1004", "DP-1")])
+
+    WINDOWS = [{"id": "{a}", "title": "Moon Harbor", "game": "moon", "size": [1280, 720], "screen": "DP-1"},
+               {"id": "{b}", "title": "Web browser", "game": "browser", "size": [900, 700], "screen": "DP-2"}]
+
+    def listed(self, p):
+        return [b.accessibleName() for b in p.recent_buttons if b.isVisible()]
+
+    def test_it_lists_the_windows_that_are_open(self):
+        p = self.panel([area("hades")])
+        p._windows([dict(w) for w in self.WINDOWS])
+        self.assertEqual(self.listed(p), ["Moon Harbor, 1280×720 on DP-1", "Web browser, 900×700 on DP-2"])
+        p.recent_buttons[0].click()
+        self.assertEqual(self.ran, [("take", "{a}")])
+        p._windows([dict(w) for w in reversed(self.WINDOWS)])           # another one is on top now: nothing moves
+        self.assertEqual(self.listed(p)[0], "Moon Harbor, 1280×720 on DP-1")
+        p._windows([])
+        self.assertEqual(self.listed(p), [])
+        self.assertTrue(p.recent_title.isVisible())                      # (it says how one gets there)
+        p._windows(None)                                                # a desktop that does not tell: the recent areas
+        self.assertEqual(self.listed(p), ["Hades, 1851×1004 on DP-1"])
+
+    def test_every_open_window_is_there_even_in_a_small_window(self):
+        many = [dict(self.WINDOWS[0], id=str(i), title="Window %d" % i) for i in range(7)]
+        for size in ((340, 480), (640, 690), (1000, 700)):
+            p = self.panel([], size)
+            p._windows(many)
+            self.assertEqual(len(self.listed(p)), 7, size)
+            self.assertFalse(p.inline.isVisible(), size)       # (the settings do not squeeze them into a corner)
+
+    def test_the_windows_are_asked_off_the_gui_thread_and_not_too_often(self):
+        import threading
+        import time
+        asked = []
+        p = self.panel([])
+        p.open_windows = lambda: asked.append(threading.current_thread()) or self.WINDOWS
+        for _ in range(5):
+            p.refresh()
+        end = time.time() + 3
+        while not p.windows and time.time() < end:
+            self.app.processEvents()
+        self.assertEqual(len(self.listed(p)), 2)
+        self.assertEqual(len(asked), 1)
+        self.assertIsNot(asked[0], threading.main_thread())
+
+    def test_a_window_closed_meanwhile_is_said(self):
+        p = self.panel([])
+        p._windows([dict(w) for w in self.WINDOWS])
+        with mock.patch.object(p, "send", lambda cmd, t=0: "error: that window is closed" if cmd.startswith("take") else None):
+            p.recent_buttons[1].click()
+        self.assertIn("closed", p.message.text())
 
     def test_the_first_time_there_is_no_empty_list(self):
         p = self.panel([])
