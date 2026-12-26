@@ -76,6 +76,7 @@ class Panel(QMainWindow):
         self.gui = gui
         self.send = send or gui.send
         self.run = run or gui.run_lenslate
+        self._no_answer = 0
         self.open_windows = None   # lenslate.open_windows: what the start page can list
         self.windows, self._asking, self._asked = None, False, 0.0       # its last answer; None: the recent areas instead
         self.windows_got.connect(self._windows)
@@ -1225,6 +1226,9 @@ class Panel(QMainWindow):
 
     def _windows(self, got):
         self._asking = False
+        self._no_answer = self._no_answer + 1 if got is None else 0
+        if got is None and self.windows and self._no_answer < 3:
+            return                    # the desktop did not answer just now: the list stays
         if got and self.windows:       # those listed already keep their place: nothing moves under the pointer
             place = {w["id"]: i for i, w in enumerate(self.windows)}
             got = sorted(got, key=lambda w: place.get(w["id"], len(place)))

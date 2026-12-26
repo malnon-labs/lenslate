@@ -88,6 +88,20 @@ def chinese_only_chars(text):
     return False
 
 
+def simplified_only(ch):
+    """Is this character written like this in Simplified Chinese only? In mainland China's character set (GB2312) and not
+    in Taiwan's (Big5): 设, 语, 们. One that both have (后, 里) says nothing."""
+    try:
+        ch.encode("gb2312")
+    except UnicodeEncodeError:
+        return False
+    try:
+        ch.encode("big5")
+    except UnicodeEncodeError:
+        return True
+    return False
+
+
 def source_of(text, enabled):
     """The source language of a line. Kanji-only text: Chinese if it shows Chinese-only characters or grammar
     words, or is a long sentence; otherwise (short words like 戦闘, 休憩) the context above decides."""
@@ -169,10 +183,13 @@ def source_left(text, tr, lang, target="en"):
         return 0.0       # a number, or a short term every language writes like this (확인 -> OK, 体力 -> HP)
     if target == "ja" and not KANA.search(tr) and chinese_only_chars(tr):
         return 1.0       # Chinese instead of Japanese (Settings -> 设置). With kana it is a sentence with a rare 頰 or a name
+    if target == "zh-hant":              # Simplified instead; a line that was Traditional already may stay as it is
+        left = sum(1 for c in HAN.findall(tr) if simplified_only(c))
+        if left and (same or left / count >= 0.2):
+            return 1.0
     if (lang, target) in SAME_SCRIPT and (script is None or script.search(tr)):
-        # short lines may rightly stay the same (Меню, 攻擊); a longer one that did was not translated
-        return 1.0 if same and len(letters) > (6 if lang == "zh" else 20) and not (
-            lang == "zh" and not chinese_only_chars(text)) else 0.0
+        # short lines may rightly stay the same (Меню); a longer one that did was not translated
+        return 1.0 if lang == "ru" and same and len(letters) > 20 else 0.0
     if script is not None:
         if not script.search(tr) and (not latin or re.search(r"\b[a-z]{3,}", text)):
             return 1.0   # nothing in the target's script (a model answered in English) - a lone name may stay
@@ -193,8 +210,8 @@ def source_left(text, tr, lang, target="en"):
     if latin:   # Latin -> Latin: unchanged text means not translated
         # except a single word, which may rightly stay the same in Spanish/Portuguese (Menu, Hotel, Normal, a name):
         # before, these were rejected and asked again on every refresh. Two words ("Load Game") are not let through.
-        if {lang, target} == {"es", "pt"} and len(text.split()) <= 3:
-            return 0.0       # the two write many short lines the same (Modo normal, Barra de vida)
+        if {lang, target} <= {"es", "pt", "ca"} and len(text.split()) <= 3:
+            return 0.0       # they write many short lines the same (Modo normal, Barra de vida)
         return 1.0 if same and len(text) > 3 and len(text.split()) > 1 else 0.0
     return 0.0
 

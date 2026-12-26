@@ -714,7 +714,7 @@ def kwin_windows(timeout=2.0):
 OWN_CLASSES = ("lenslate", "lenslate-python", "lenslate-appimage-python")   # the settings window, and this process's overlay and picker
 
 
-def pick_windows():
+def pick_windows(failed=None):
     """The windows the area picker can take, TOPMOST FIRST: [{"uuid", "rect" (global logical QRect), "title",
     "cls"}]. [] where the desktop does not say (a shared screen: the picker then takes the whole screen).
     lenslate's own windows are left out: KDE lists the full-screen cards overlay as a window, and over a fullscreen
@@ -736,6 +736,8 @@ def pick_windows():
     except Exception as e:  # noqa: BLE001 - no preview, the click still works (kdotool after the picker is gone)
         dbg("window list from KWin failed: %s" % e)
         got = None
+    if got is None and failed is not None:
+        failed.append(True)
     for w in reversed(got or []):
         cls = w.get("cls") or ""
         if "plasmashell" in cls or cls.lower() in OWN_CLASSES or w.get("pid") == os.getpid():
@@ -747,11 +749,14 @@ def pick_windows():
 
 def open_windows():
     """What the start page offers: [{"id", "title", "game", "size", "screen"}], the topmost first; None where this
-    desktop does not tell (a shared screen)."""
+    desktop does not tell (a shared screen, or KWin gave no answer)."""
     if PORTAL:
         return None
-    out = []
-    for w in pick_windows():
+    out, failed = [], []
+    windows = pick_windows(failed)
+    if failed:
+        return None
+    for w in windows:
         r = w["rect"]
         sc = QGuiApplication.screenAt(r.center())
         if r.width() < 160 or r.height() < 120 or not (w["title"] or w["cls"]):
@@ -3007,7 +3012,7 @@ class Daemon(QObject):
         # self.cache: translation cache + the model that fills it (llm or mt; `lenslate translator`)
         kind, llm = wanted_translator()
         self.cache = tf.Translator(HERE, CACHE_PATH, LANG, llm, OLLAMA, kind, DEBUG)
-        if kind == "llm" and self.cache.kind != "llm":
+        if kind == "llm" and self.cache.kind != "llm" and self.cache.target not in tf.langs.EXPERIMENTAL:
             notify(_("The language model is not downloaded, so lenslate translates with the fast processor "
                      "translator (machine-like wording). Download it in lenslate (Downloads page) for better "
                      "translations."))
@@ -4222,7 +4227,22 @@ class Daemon(QObject):
         busy = self.worker is not None
         applied = not busy
         kind, llm = wanted_translator()
-        if (kind != self.cache.kind or (kind == "llm" and llm != self.cache.model)) and not busy:
+        switch = kind != self.cache.kind or (kind == "llm" and llm != self.cache.model)
+        # the language first: a translator is judged, and its helpers are kept, by the language it is to write
+        lang = cfgmod.get("translator.language")
+        if lang != self.cache.lang and not busy:   # target language changed in the settings
+            dbg("config changed: target language %s -> %s" % (self.cache.lang, lang))
+            note = self.cache.set_language(lang)
+            if note and not switch:          # (else the note of the new translator is the true one)
+                notify(note)
+            self.overlay.set("family", card_family(lang))
+            self.overlay.set("rightToLeft", tf.langs.target_code(lang) in tf.langs.RIGHT_TO_LEFT)
+            self.cards, self.raw_cards = [], []   # cards in the old language would stay up otherwise
+            self.lines_since = time.time()
+            self.history = []
+            self.overlay.set("cards", [])
+            threading.Thread(target=self.cache.warm, daemon=True).start()
+        if switch and not busy:
             note = self.cache.set_kind(kind, llm, force=True)   # the user's choice, even with a model missing
             dbg("config changed: translator -> %s %s" % (self.cache.label(), note))
             if note:
@@ -4259,19 +4279,6 @@ class Daemon(QObject):
             self.history, self.mem, self.last_sig, self.text_scale = [], {}, None, None
         if not busy:
             self._reading = reading
-        lang = cfgmod.get("translator.language")
-        if lang != self.cache.lang and not busy:   # target language changed in the settings
-            dbg("config changed: target language %s -> %s" % (self.cache.lang, lang))
-            note = self.cache.set_language(lang)
-            if note:
-                notify(note)
-            self.overlay.set("family", card_family(lang))
-            self.overlay.set("rightToLeft", tf.langs.target_code(lang) in tf.langs.RIGHT_TO_LEFT)
-            self.cards, self.raw_cards = [], []   # cards in the old language would stay up otherwise
-            self.lines_since = time.time()
-            self.history = []
-            self.overlay.set("cards", [])
-            threading.Thread(target=self.cache.warm, daemon=True).start()
         iv = int(cfgmod.get("refresh.interval") * 1000)
         if iv != self.auto.interval():   # setInterval restarts the timer: only when it really changed
             self.auto.setInterval(iv)

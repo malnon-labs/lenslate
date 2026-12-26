@@ -811,6 +811,7 @@ def enforce_steps():
     """Switch any step whose current choice no longer fits to its fallback. Returns what changed, as text."""
     blocked = option_blocks()
     changed = []
+    was = cfgmod.get("translator.kind")
     labels = {key: {v: lab for v, lab, _t in opts} for _title, key, opts in STEPS}
     for (key, val), why in blocked.items():
         if cfgmod.get(key) != val:
@@ -824,15 +825,18 @@ def enforce_steps():
             break     # a broken config.toml: the settings window must still open
         changed.append("%s → %s: %s" % (_(labels[key].get(val, val)), _(labels[key].get(new, new)),
                                          why.rstrip(".。")))     # (the message around it ends the sentence)
-    if ("translator.kind", "mt") in blocked and cfgmod.get("translator.kind") == "llm" and changed:
-        import hwcheck                    # a language model has to do it now: the one that suits the language, or the
-        import models                     # chosen one when only that is here already
-        now, best = models.find(cfgmod.get("translator.llm_model")), models.find(hwcheck.pick_llm()[0])
-        if best.installed() or now is None or not now.installed():
+    if was != "llm" and cfgmod.get("translator.kind") == "llm":       # a language model has to do it from now on
+        import hwcheck
+        import models
+        now = cfgmod.get("translator.llm_model")
+        new, why = hwcheck.llm_instead()
+        if new != now:
             try:
-                cfgmod.set("translator.llm_model", best.name)
+                cfgmod.set("translator.llm_model", new)
             except cfgmod.ConfigError:
                 return changed
+            changed.append("%s → %s: %s" % (_(models.BY_NAME[now].title) if now in models.BY_NAME else now,
+                                             _(models.BY_NAME[new].title), why))
     old = cfgmod.get("translator.llm_model")
     if cfgmod.get("translator.kind") == "llm" and old.startswith("plamo") and \
             "pt" in langs.sources(cfgmod.get("translator.sources")) | {langs.target_code(cfgmod.get("translator.language"))}:

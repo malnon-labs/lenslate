@@ -44,7 +44,7 @@ def check(src, tr, target="en"):
         return ["empty translation"], ""
     if _LONE.match(src.strip()):
         reasons.append("a lone stray character was read as text")
-    tidy = tf.tidy(src, tr)     # (it cuts repeated words only on short labels that do not repeat themselves)
+    tidy = tf.tidy(src, tr, target)     # (it cuts repeated words only on short labels that do not repeat themselves)
     if tidy == "":
         reasons.append("web-page leftover instead of a translation")
         suggest = ""

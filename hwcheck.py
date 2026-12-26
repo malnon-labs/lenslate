@@ -220,6 +220,25 @@ def pick_llm(sources=None, target=None, info=None):
     return "gemma-4-e2b", _("handles every language you chose")
 
 
+def llm_instead(sources=None, target=None):
+    """(model, reason) for a language the processor translators do not know. A model somebody chose stays (their own file
+    or Ollama name, or another one of the catalog that is here); the default Gemma E2B gives way to a better pick that is
+    downloaded, and so does anything that is not here."""
+    import langs
+    import models
+    best, why = pick_llm(sources, target)
+    now = cfgmod.get("translator.llm_model")
+    m = models.find(now)
+    if m is None:
+        gone = now.lower().endswith(".gguf") and not os.path.isfile(os.path.expanduser(now))
+        return (now, "") if now and not gone else (best, why)
+    src = langs.sources(sources if sources is not None else cfgmod.get("translator.sources"))
+    knows = not (m.style == "plamo" and "pt" in src)
+    if m.installed() and knows and (m.name != "gemma-4-e2b" or not models.find(best).installed()):
+        return now, ""
+    return best, why
+
+
 def _device(name):
     """Where the language model would run: a settings dict (with_choice) says it; for a preset name the choice set
     now counts (the setup window and the older checks judge a preset with the user's own Runs on)."""

@@ -864,7 +864,7 @@ _CATEGORY = re.compile(r"^\s*(?:분류|カテゴリー?|Категория)\s*[:
 _SRC_AGAIN = re.compile(r"(.{1,6}?)[\s、,・…]*\1", re.I)   # the original says something twice (ほらほら, Да, да)
 
 
-def tidy(src, tr):
+def tidy(src, tr, target="en"):
     """Remove what a translator added that the original does not have: Sugoi wraps labels in ♪ (game fonts often
     lack it), adds a dialogue dash ("- Yes") or a full stop after a one-word menu label ("Save."); quickmt's web
     furniture in Chinese (see _ZH_CRUMB)."""
@@ -892,7 +892,8 @@ def tidy(src, tr):
         if _WEB_EN.match(t):
             return ""            # not a translation at all: the line stays untranslated (or a seed pack has it)
         # repeats are cut on short labels only: in a sentence, or when the original repeats itself, "no, no" is right
-        if len(s) <= 12 and not _SRC_AGAIN.search(s):
+        # (not in the experimental languages: quickmt never writes those, and Từ từ or Pole pole is one word said twice)
+        if len(s) <= 12 and not _SRC_AGAIN.search(s) and target not in langs.EXPERIMENTAL:
             t = _REPEATS.sub(lambda m: m.group(1), t)
             t = _X_AND_X.sub(lambda m: m.group(1), t)
     if not any(c in s[:1] for c in DECOR):
@@ -1993,7 +1994,7 @@ class Translator:
                 return s
         if not tr and self.kind != "online" and cfgmod.get("translator.online_fallback"):
             tr = self._cache_for("online").get(key)   # filled in by the online fallback earlier: no new request
-        tr = tidy(text, tr) if tr else tr
+        tr = tidy(text, tr, self.target) if tr else tr
         self._seen(text, tr)
         return tr
 
@@ -2023,7 +2024,7 @@ class Translator:
     def put(self, text, tr):
         """Cache a translation. A line that extends one cached a moment ago means that one was caught half-typed
         (typewriter / word-by-word text): it is removed from the cache, so it is never shown again."""
-        tr = tidy(text, tr)
+        tr = tidy(text, tr, self.target)
         if text in self.fallback_texts:   # filled in by the online fallback: keep it out of the local model's cache
             self.fallback_texts.discard(text)
             cache = self._cache_for("online")

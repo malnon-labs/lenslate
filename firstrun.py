@@ -540,12 +540,16 @@ class PcPage(Step):
             self.found.addWidget(QLabel("<span style='%s'>%s</span>" % (
                 _c("success_text" if fine else "warning_text"), "✓" if fine else "⚠")), n, 2, Qt.AlignTop)
         self.recommended, why = hwcheck.recommend(i, src, tgt, llm=self.wiz.llm_for(src, tgt))
-        self.rec_level = "quick" if self.recommended == "nogpu" else "balanced"
+        fits = cfgmod.level_fits("quick", tgt)
+        self.rec_level = "quick" if self.recommended == "nogpu" and fits else "balanced"
+        self.levels["quick"].setEnabled(fits)
+        if self.level == "quick" and not fits:
+            self.level = "balanced"
         self.rec.setText(_("★ Recommended: <b>%s</b> (%s).") % (self._names(self.rec_level, self.recommended), why))
         if self.level is None:         # first time here: what was recommended, or what an earlier setup left
             before = cfgmod.get("general.setup_done")
             now, use = cfgmod.current_level(), cfgmod.current_preset()
-            self.level = now if before and now != "custom" else self.rec_level
+            self.level = now if before and now != "custom" and cfgmod.level_fits(now, tgt) else self.rec_level
             self.chosen = self.chosen or (use if before and use != "custom" else self.recommended)
         self.pick(self.chosen)
 

@@ -787,9 +787,9 @@ _LEVEL_FITS = {
 }
 
 
-def level_fits(name):
+def level_fits(name, target=None):
     """Quick is the processor translators: an experimental language has none, so there it is Balanced or Detailed."""
-    return name != "quick" or langs.target_code(get("translator.language")) not in langs.EXPERIMENTAL
+    return name != "quick" or langs.target_code(target or get("translator.language")) not in langs.EXPERIMENTAL
 
 
 def current_level():

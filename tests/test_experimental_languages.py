@@ -77,6 +77,73 @@ class Experimental(unittest.TestCase):
         self.assertIn("nothing is translated until it is", t.notice)
         self.assertNotIn("quickmt", t.notice)
 
+    def test_a_model_of_ones_own_stays(self):
+        import gui
+        import models
+        own = SCRATCH + "/mine.gguf"
+        open(own, "w").close()
+        with mock.patch.object(models.Model, "installed", lambda m: True):
+            for model in (own, "my-ollama-model:7b", "gemma-4-e4b"):
+                self.setting(sources="ja", language="French", kind="mt", llm_model=model)
+                gui.enforce_steps()
+                self.assertEqual(cfgmod.get("translator.llm_model"), model)
+            # another step switches while a language model translates already: the model is not touched
+            self.setting(sources="ko,en", language="French", kind="llm", llm_model="gemma-4-e2b")
+            old = cfgmod.get("ocr.reading")
+            self.addCleanup(cfgmod.set, "ocr.reading", old)
+            cfgmod.set("ocr.reading", "ultrafast")
+            self.assertTrue(gui.enforce_steps())
+            self.assertEqual(cfgmod.get("translator.llm_model"), "gemma-4-e2b")
+
+    def test_traditional_and_simplified(self):
+        for line in ("你們需要一把鑰匙嗎？", "我不知道你在哪裡", "你可以在這裡休息一下"):       # Traditional already
+            self.assertEqual(langs.source_left(line, line, "zh", "zh-hant"), 0.0, line)
+        for src, text, said in (("zh", "设置", "设置"), ("zh", "选择语言", "选择语言"), ("en", "Settings", "设置")):
+            self.assertGreater(langs.source_left(text, said, src, "zh-hant"), 0.2, text)
+
+    def test_right_answers_that_look_wrong(self):
+        self.assertEqual(langs.source_left("Barra de vida", "Barra de vida", "es", "ca"), 0.0)
+        self.assertEqual(tf.tidy("ゆっくり", "Từ từ", "vi"), "Từ từ")
+        self.assertEqual(tf.tidy("ゆっくり", "Slow slow"), "Slow")
+
+    def test_the_browser_extension_gets_a_translator_that_can(self):
+        import models
+        import nativehost
+        self.setting(sources="ja", language="English", kind="mt", llm_model="gemma-4-e2b")
+        with mock.patch.object(models.Model, "installed", lambda m: True):
+            env = nativehost.option_env({"language": "French"})
+        self.assertEqual((env["LENSLATE_LANG"], env[cfgmod.BY_KEY["translator.kind"].env]), ("French", "llm"))
+        self.assertEqual(env[cfgmod.BY_KEY["translator.llm_model"].env], "plamo-3-translate-0.8b")
+        self.assertEqual(nativehost.option_env({"language": "Spanish"}), {"LENSLATE_LANG": "Spanish"})
+
+    def test_switching_the_running_program_says_only_what_is_true(self):
+        import types
+
+        import lenslate as ls
+        import models
+        self.setting(sources="ja", language="French", kind="llm", llm_model="plamo-3-translate-0.8b")
+        said = []
+        t = tf.Translator(".", SCRATCH + "/sw.json", "English", "", "", kind="mt")
+        quiet = types.SimpleNamespace(set=lambda *a: None, warm=lambda: None, follow_config=lambda: False,
+                                      interval=lambda: int(cfgmod.get("refresh.interval") * 1000))
+
+        class Stop(Exception):
+            pass
+        d = types.SimpleNamespace(cache=t, worker=None, _cfg_mtime=0, _config_mtime=lambda: 1, overlay=quiet, ocr=quiet)
+        with mock.patch.object(ls, "notify", said.append), mock.patch.object(ls.threading, "Thread"), \
+                mock.patch.object(models.Model, "installed", lambda m: False), \
+                mock.patch.object(ls, "settings_snapshot", dict):
+            for language, kind in (("French", "llm"), ("English", "mt")):
+                cfgmod.set_many({"translator.language": language, "translator.kind": kind})
+                said.clear()
+                try:
+                    ls.Daemon.reload_config(d)
+                except AttributeError:
+                    pass                    # (the rest of the daemon is not here; languages and translator come first)
+                self.assertEqual(t.lang, language)
+                self.assertFalse([s for s in said if "no model for" in s or "for now" in s], (language, said))
+                self.assertEqual(len(said), 1, said)        # what is missing, once
+
     def test_saved_files_belong_to_one_language(self):
         for name, code in dict(langs.ALL_TARGETS, **{}).items():
             with mock.patch.object(cfgmod, "get", lambda k, _g=cfgmod.get, v=code: v if k == "translator.language" else _g(k)):

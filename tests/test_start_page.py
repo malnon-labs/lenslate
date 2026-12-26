@@ -53,6 +53,22 @@ class Start(unittest.TestCase):
     def listed(self, p):
         return [b.accessibleName() for b in p.recent_buttons if b.isVisible()]
 
+    def test_a_desktop_that_gives_no_answer_once_does_not_empty_the_list(self):
+        p = self.panel([area("hades")])
+        p._windows([dict(w) for w in self.WINDOWS])
+        p._windows(None)
+        self.assertEqual(len(p.recent_buttons), len(self.WINDOWS))
+        p._windows(None)
+        p._windows(None)
+        self.assertIsNone(p.windows, "it never answers: the areas translated before are shown")
+
+    def test_kwin_without_an_answer_is_not_an_empty_desktop(self):
+        import lenslate as ls
+        for answer in (mock.Mock(side_effect=OSError("timeout")), lambda: None):
+            with mock.patch.object(ls, "PORTAL", False), mock.patch.object(ls, "X11", False), \
+                    mock.patch.object(ls, "kwin_windows", answer):
+                self.assertIsNone(ls.open_windows())
+
     def test_it_lists_the_windows_that_are_open(self):
         p = self.panel([area("hades")])
         p._windows([dict(w) for w in self.WINDOWS])
