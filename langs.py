@@ -38,8 +38,10 @@ EXPERIMENTAL = {
     "ta": "Tamil", "te": "Telugu", "th": "Thai", "tr": "Turkish", "uk": "Ukrainian", "ur": "Urdu", "uz": "Uzbek",
     "vi": "Vietnamese",
 }
-QUICKMT_INTO = {"ar", "bn", "cs", "da", "de", "el", "fa", "fr", "he", "hi", "hu", "id",
-                "is", "it", "lv", "pl", "ro", "sv", "th", "tr", "uk", "ur", "vi"}      # those with a processor translator
+# Those with a processor translator. quickmt also has Hindi and Bengali (its models leave vowel signs out) and Urdu
+# (2 of 11 lines were nonsense), tried 2026-12-26: a language model does these three.
+QUICKMT_INTO = {"ar", "cs", "da", "de", "el", "fa", "fr", "he", "hu", "id",
+                "is", "it", "lv", "pl", "ro", "sv", "th", "tr", "uk", "vi"}
 NOT_PLAMO = {"pt", "cs", "da", "el", "is", "ro", "sv", "tr", "uk"}      # not on PLaMo 3 Translate's list
 ALL_TARGETS = dict(TARGETS, **EXPERIMENTAL)
 RIGHT_TO_LEFT = {"ar", "fa", "he", "ur"}

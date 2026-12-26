@@ -43,7 +43,6 @@ REVISIONS = {
     "quickmt/quickmt-pt-en": "8a0cbbfe1a071a975193aad506a038b363440450",
     # the experimental languages (2026-12-26)
     "quickmt/quickmt-en-ar": "37f2b37486c29b457971295d7711b5ac1869775d",
-    "quickmt/quickmt-en-bn": "89ed6abf2cf28b613b8302a164f3a45660efd39b",
     "quickmt/quickmt-en-cs": "da8d48f5a57bf942411ea9cf7b32ea6995a043c4",
     "quickmt/quickmt-en-da": "b1a33496e6b053217f8eed476f9e43a6cfe92fb7",
     "quickmt/quickmt-en-de": "3a8051ab98fd7d24480e2b3e747edb03f87152af",
@@ -51,7 +50,6 @@ REVISIONS = {
     "quickmt/quickmt-en-fa": "e6b227180baab6a3e3ca9a07e08c96debb40bbe7",
     "quickmt/quickmt-en-fr": "ca99647b9788aac9bb9026b0c5026c2ccfaebf14",
     "quickmt/quickmt-en-he": "b4c3384784a52b2407079cfc0516d934d0f65e69",
-    "quickmt/quickmt-en-hi": "a14775ba7ab46154704d6ca1670dfeeae74bcf61",
     "quickmt/quickmt-en-hu": "d6bbfd5a31f28b7bd833460a67b65d0ee463f83d",
     "quickmt/quickmt-en-id": "1129dbd170e7cbd4cb812e3f1dc40b82c9796a38",
     "quickmt/quickmt-en-is": "037d005aae35ed5c1ae9edafea1aa128fd6de413",
@@ -63,7 +61,6 @@ REVISIONS = {
     "quickmt/quickmt-en-th": "a4f1466054c237018111d97074b07e8006e6e2ca",
     "quickmt/quickmt-en-tr": "32ae64a2a1373c6057dac8d641cba8e10d0549c6",
     "quickmt/quickmt-en-uk": "a73137905668a904476c3458f7556b8139fd92fc",
-    "quickmt/quickmt-en-ur": "98bd94b75e6284c06b9b55c20194e3385dac97e2",
     "quickmt/quickmt-en-vi": "c4b2ec8c97b477bc27fb1084e57dc9f694e4de13",
     "quickmt/quickmt-cs-en": "0a32124c267ce58d28ff7b640445674c857ac16e",
     "quickmt/quickmt-da-en": "bcbe711e666f7b6c87c6f829eef577e7e30e33dc",

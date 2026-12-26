@@ -1,4 +1,5 @@
 """The other languages PLaMo 3 Translate lists, to translate into only, marked experimental (2026-12-26)."""
+import os
 import unittest
 from unittest import mock
 
@@ -221,6 +222,33 @@ class Experimental(unittest.TestCase):
                      "Він пішов. Її немає вдома.", "Está cerrado. Ábrelo ya."):
             self.assertTrue(got["LATIN_BREAK"].search(line), line)
         self.assertFalse(got["LATIN_BREAK"].search("Es ist z. b. ł so"))
+
+    def test_the_end_mark_goes_to_the_models_that_want_it(self):
+        """uk-en, en-uk and is-en said everything again and again without it (their config: a start mark, no end mark)."""
+        import json
+        import subprocess
+        import sys
+        import tempfile
+        fake = tempfile.mkdtemp(dir=SCRATCH)
+        with open(fake + "/ctranslate2.py", "w") as f:
+            f.write("class R:\n    def __init__(s, t): s.hypotheses = [t]\nclass Translator:\n    def __init__(s, *a, **k): pass\n"
+                    "    def translate_batch(s, p, **k): return [R(x) for x in p]\n")
+        with open(fake + "/sentencepiece.py", "w") as f:
+            f.write("class SentencePieceProcessor:\n    def __init__(s, **k): pass\n    def encode(s, t, **k): return t.split()\n"
+                    "    def decode(s, t): return ' '.join(t)\n")
+        for name in ("src.spm.model", "tgt.spm.model"):
+            open(os.path.join(fake, name), "w").close()
+        for conf, want in (({"add_source_bos": True, "add_source_eos": False}, "New game </s>"),
+                           ({"add_source_bos": False, "add_source_eos": False}, "New game"),
+                           ({"add_source_bos": False, "add_source_eos": True}, "New game"), (None, "New game")):
+            if conf is None:
+                os.remove(fake + "/config.json")
+            else:
+                with open(fake + "/config.json", "w") as f:
+                    json.dump(conf, f)
+            r = subprocess.run([sys.executable, os.path.join(ROOT, "mt_server.py")], input='{"texts": ["New game"]}\n', text=True,
+                               capture_output=True, timeout=30, env=dict(os.environ, PYTHONPATH=fake, LENSLATE_MT_MODEL=fake))
+            self.assertEqual(json.loads(r.stdout.strip().split("\n")[-1]).get("out"), [want], (conf, r.stderr[-300:]))
 
     def test_the_extension_with_a_language_plamo_lacks(self):
         import models

@@ -52,8 +52,8 @@ release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.m
   - *Built, in since 2026-12-26:* seven languages into each other (new targets Japanese, Korean, Russian;
     new sources Spanish and Portuguese, chosen alone because their letters are English ones). Gemma is the automatic choice
     for the new pairs: on a handful of game lines PLaMo turned "I'll cover you" into "I'll pay" (Russian).
-  - *Experimental, in since 2026-12-26:* 55 more languages to translate into (the rest of PLaMo 3 Translate's list, and all of
-    quickmt's) and 14 to translate from. The languages chosen decide which models are needed, and one button downloads them;
+  - *Experimental, in since 2026-12-26:* 55 more languages to translate into (the rest of PLaMo 3 Translate's list, and 20 of
+    quickmt's 23; its Hindi, Bengali and Urdu came out bad and go to a language model) and 14 to translate from. The languages chosen decide which models are needed, and one button downloads them;
     the many pairs stay folded away on the Downloads page. PLaMo is the automatic choice where it knows the language (on six
     lines each it was better than Gemma E2B in most), Gemma for the other eight. Still open: speakers to check them.
   - *Gemma alone* writes more (its makers: 35+ languages well, 140+ in the training text). In a short try Norwegian, Finnish,

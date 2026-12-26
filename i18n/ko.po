@@ -3901,7 +3901,7 @@ msgstr "4줄 번역 중: Sugoi(프로세서)"
 msgid "Translating 4 lines: language model (graphics card; loading it can take a while)"
 msgstr "4줄 번역 중: 언어 모델(그래픽 카드, 불러오는 데 시간이 걸릴 수 있음)"
 
-#: bench.py:277 models.py:477 models.py:590 llm.py:136
+#: bench.py:277 models.py:474 models.py:587 llm.py:136
 msgid "done"
 msgstr "완료"
 
@@ -4000,76 +4000,76 @@ msgstr "수정 내용은 비워 둘 수 없습니다"
 msgid "%s is not downloaded (lenslate models get %s)"
 msgstr "%s: 다운로드하지 않음(lenslate models get %s)"
 
-#: models.py:363
+#: models.py:360
 #, python-format
 msgid "%s is already being downloaded (by another lenslate window)"
 msgstr "%s: 이미 다운로드 중(다른 lenslate 창)"
 
-#: models.py:385
+#: models.py:382
 #, python-format
 msgid "%s: download incomplete (%d of %d bytes); try again to resume"
 msgstr "%s: 다운로드가 끝나지 않음(%d / %d바이트). 다시 시도하면 이어서 받습니다"
 
-#: models.py:388
+#: models.py:385
 #, python-format
 msgid "checking %s"
 msgstr "%s 검사 중"
 
-#: models.py:391
+#: models.py:388
 #, python-format
 msgid "%s: the downloaded file is damaged (checksum differs); try again"
 msgstr "%s: 다운로드한 파일이 손상되었습니다(체크섬이 다름). 다시 시도하세요"
 
-#: models.py:452
+#: models.py:449
 msgid "already installed"
 msgstr "이미 설치됨"
 
-#: models.py:457
+#: models.py:454
 #, python-format
 msgid "Ollama is not running (needed for %s)."
 msgstr "Ollama가 실행 중이 아닙니다(%s에 필요)."
 
-#: models.py:531
+#: models.py:528
 #, python-format
 msgid "%s is not a lenslate offline pack (%s)"
 msgstr "%s: lenslate 오프라인 팩이 아닙니다(%s)"
 
-#: models.py:533
+#: models.py:530
 #, python-format
 msgid "this offline pack is from a newer lenslate (format %r)"
 msgstr "이 오프라인 팩은 더 새로운 lenslate에서 만든 것입니다(형식 %r)"
 
-#: models.py:546
+#: models.py:543
 #, python-format
 msgid "the pack holds %r, which is not one of lenslate's processor translators"
 msgstr "팩에 %r이(가) 있지만 lenslate의 프로세서 번역기가 아닙니다"
 
-#: models.py:548
+#: models.py:545
 #, python-format
 msgid "the pack's %s is from another version of the model (%s@%s); this lenslate uses %s@%s"
 msgstr "팩의 %s은(는) 다른 버전의 모델입니다(%s@%s). 이 lenslate는 %s@%s을(를) 씁니다"
 
-#: models.py:551
+#: models.py:548
 #, python-format
 msgid "the pack's %s does not hold the expected files"
 msgstr "팩의 %s에 필요한 파일이 없습니다"
 
-#: models.py:567
+#: models.py:564
 #, python-format
 msgid "the pack's %s/%s is damaged (size differs)"
 msgstr "팩의 %s/%s 파일이 손상되었습니다(크기가 다름)"
 
-#: models.py:584
+#: models.py:581
 #, python-format
 msgid "the pack's %s/%s is damaged (checksum differs)"
 msgstr "팩의 %s/%s 파일이 손상되었습니다(체크섬이 다름)"
 
-#: models.py:626
+#: models.py:623
 #, python-format
 msgid "could not get the checksum of %s from Hugging Face (busy or offline): try again later"
 msgstr "%s의 체크섬을 Hugging Face에서 가져오지 못했습니다(혼잡 또는 오프라인). 나중에 다시 시도하세요"
 
-#: models.py:635
+#: models.py:632
 msgid "reused Ollama's copy"
 msgstr "Ollama의 사본을 사용함"
 
@@ -5447,26 +5447,17 @@ msgstr "lenslate의 첫 기본 모델. 스크린샷도 읽을 수 있습니다(v
 msgid "quickmt English → Arabic"
 msgstr "quickmt 영어 → 아랍어"
 
-#: models.py:quickmt-en-ar models.py:quickmt-en-bn models.py:quickmt-en-cs models.py:quickmt-en-da
-#: models.py:quickmt-en-de models.py:quickmt-en-el models.py:quickmt-en-fa models.py:quickmt-en-fr
-#: models.py:quickmt-en-he models.py:quickmt-en-hi models.py:quickmt-en-hu models.py:quickmt-en-id
-#: models.py:quickmt-en-is models.py:quickmt-en-it models.py:quickmt-en-lv models.py:quickmt-en-pl
-#: models.py:quickmt-en-ro models.py:quickmt-en-sv models.py:quickmt-en-th models.py:quickmt-en-tr
-#: models.py:quickmt-en-uk models.py:quickmt-en-ur models.py:quickmt-en-vi
+#: models.py:quickmt-en-ar models.py:quickmt-en-cs models.py:quickmt-en-da models.py:quickmt-en-de
+#: models.py:quickmt-en-el models.py:quickmt-en-fa models.py:quickmt-en-fr models.py:quickmt-en-he
+#: models.py:quickmt-en-hu models.py:quickmt-en-id models.py:quickmt-en-is models.py:quickmt-en-it
+#: models.py:quickmt-en-lv models.py:quickmt-en-pl models.py:quickmt-en-ro models.py:quickmt-en-sv
+#: models.py:quickmt-en-th models.py:quickmt-en-tr models.py:quickmt-en-uk models.py:quickmt-en-vi
 msgid "Experimental. Small translation model on the processor: English into this language, and the second step from every other language (through English)."
 msgstr "실험적. 프로세서에서 실행되는 작은 번역 모델: 영어에서 이 언어로, 그리고 다른 모든 언어에서 오는 두 번째 단계(영어를 거침)."
 
 #: models.py:quickmt-en-ar
 msgid "English → Arabic"
 msgstr "영어 → 아랍어"
-
-#: models.py:quickmt-en-bn
-msgid "quickmt English → Bengali"
-msgstr "quickmt 영어 → 벵골어"
-
-#: models.py:quickmt-en-bn
-msgid "English → Bengali"
-msgstr "영어 → 벵골어"
 
 #: models.py:quickmt-en-cs
 msgid "quickmt English → Czech"
@@ -5523,14 +5514,6 @@ msgstr "quickmt 영어 → 히브리어"
 #: models.py:quickmt-en-he
 msgid "English → Hebrew"
 msgstr "영어 → 히브리어"
-
-#: models.py:quickmt-en-hi
-msgid "quickmt English → Hindi"
-msgstr "quickmt 영어 → 힌디어"
-
-#: models.py:quickmt-en-hi
-msgid "English → Hindi"
-msgstr "영어 → 힌디어"
 
 #: models.py:quickmt-en-hu
 msgid "quickmt English → Hungarian"
@@ -5619,14 +5602,6 @@ msgstr "quickmt 영어 → 우크라이나어"
 #: models.py:quickmt-en-uk
 msgid "English → Ukrainian"
 msgstr "영어 → 우크라이나어"
-
-#: models.py:quickmt-en-ur
-msgid "quickmt English → Urdu"
-msgstr "quickmt 영어 → 우르두어"
-
-#: models.py:quickmt-en-ur
-msgid "English → Urdu"
-msgstr "영어 → 우르두어"
 
 #: models.py:quickmt-en-vi
 msgid "quickmt English → Vietnamese"

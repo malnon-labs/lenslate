@@ -3901,7 +3901,7 @@ msgstr "4 行を翻訳中：Sugoi（プロセッサー）"
 msgid "Translating 4 lines: language model (graphics card; loading it can take a while)"
 msgstr "4 行を翻訳中：言語モデル（グラフィックカード。読み込みに時間がかかることがあります）"
 
-#: bench.py:277 models.py:477 models.py:590 llm.py:136
+#: bench.py:277 models.py:474 models.py:587 llm.py:136
 msgid "done"
 msgstr "完了"
 
@@ -4000,76 +4000,76 @@ msgstr "訂正を空にはできません"
 msgid "%s is not downloaded (lenslate models get %s)"
 msgstr "%s がダウンロードされていません（lenslate models get %s）"
 
-#: models.py:363
+#: models.py:360
 #, python-format
 msgid "%s is already being downloaded (by another lenslate window)"
 msgstr "%s はすでにダウンロード中です（別の lenslate ウィンドウ）"
 
-#: models.py:385
+#: models.py:382
 #, python-format
 msgid "%s: download incomplete (%d of %d bytes); try again to resume"
 msgstr "%s：ダウンロードが途中で終わりました（%d / %d バイト）。もう一度試すと続きから再開します"
 
-#: models.py:388
+#: models.py:385
 #, python-format
 msgid "checking %s"
 msgstr "%s を検証中"
 
-#: models.py:391
+#: models.py:388
 #, python-format
 msgid "%s: the downloaded file is damaged (checksum differs); try again"
 msgstr "%s：ダウンロードしたファイルが壊れています（チェックサムが違います）。もう一度試してください"
 
-#: models.py:452
+#: models.py:449
 msgid "already installed"
 msgstr "インストール済み"
 
-#: models.py:457
+#: models.py:454
 #, python-format
 msgid "Ollama is not running (needed for %s)."
 msgstr "Ollama が動いていません（%s に必要です）。"
 
-#: models.py:531
+#: models.py:528
 #, python-format
 msgid "%s is not a lenslate offline pack (%s)"
 msgstr "%s は lenslate のオフラインパックではありません（%s）"
 
-#: models.py:533
+#: models.py:530
 #, python-format
 msgid "this offline pack is from a newer lenslate (format %r)"
 msgstr "このオフラインパックは、より新しい lenslate のものです（形式 %r）"
 
-#: models.py:546
+#: models.py:543
 #, python-format
 msgid "the pack holds %r, which is not one of lenslate's processor translators"
 msgstr "パックに %r が入っていますが、lenslate のプロセッサー用翻訳エンジンではありません"
 
-#: models.py:548
+#: models.py:545
 #, python-format
 msgid "the pack's %s is from another version of the model (%s@%s); this lenslate uses %s@%s"
 msgstr "パックの %s はモデルの別の版です（%s@%s）。この lenslate は %s@%s を使います"
 
-#: models.py:551
+#: models.py:548
 #, python-format
 msgid "the pack's %s does not hold the expected files"
 msgstr "パックの %s に、必要なファイルがそろっていません"
 
-#: models.py:567
+#: models.py:564
 #, python-format
 msgid "the pack's %s/%s is damaged (size differs)"
 msgstr "パックの %s/%s が壊れています（サイズが違います）"
 
-#: models.py:584
+#: models.py:581
 #, python-format
 msgid "the pack's %s/%s is damaged (checksum differs)"
 msgstr "パックの %s/%s が壊れています（チェックサムが違います）"
 
-#: models.py:626
+#: models.py:623
 #, python-format
 msgid "could not get the checksum of %s from Hugging Face (busy or offline): try again later"
 msgstr "%s のチェックサムを Hugging Face から取得できませんでした（混雑中またはオフライン）。後でもう一度試してください"
 
-#: models.py:635
+#: models.py:632
 msgid "reused Ollama's copy"
 msgstr "Ollama にあるコピーを使いました"
 
@@ -5447,26 +5447,17 @@ msgstr "lenslate の最初の既定モデル。スクリーンショットも読
 msgid "quickmt English → Arabic"
 msgstr "quickmt 英語 → アラビア語"
 
-#: models.py:quickmt-en-ar models.py:quickmt-en-bn models.py:quickmt-en-cs models.py:quickmt-en-da
-#: models.py:quickmt-en-de models.py:quickmt-en-el models.py:quickmt-en-fa models.py:quickmt-en-fr
-#: models.py:quickmt-en-he models.py:quickmt-en-hi models.py:quickmt-en-hu models.py:quickmt-en-id
-#: models.py:quickmt-en-is models.py:quickmt-en-it models.py:quickmt-en-lv models.py:quickmt-en-pl
-#: models.py:quickmt-en-ro models.py:quickmt-en-sv models.py:quickmt-en-th models.py:quickmt-en-tr
-#: models.py:quickmt-en-uk models.py:quickmt-en-ur models.py:quickmt-en-vi
+#: models.py:quickmt-en-ar models.py:quickmt-en-cs models.py:quickmt-en-da models.py:quickmt-en-de
+#: models.py:quickmt-en-el models.py:quickmt-en-fa models.py:quickmt-en-fr models.py:quickmt-en-he
+#: models.py:quickmt-en-hu models.py:quickmt-en-id models.py:quickmt-en-is models.py:quickmt-en-it
+#: models.py:quickmt-en-lv models.py:quickmt-en-pl models.py:quickmt-en-ro models.py:quickmt-en-sv
+#: models.py:quickmt-en-th models.py:quickmt-en-tr models.py:quickmt-en-uk models.py:quickmt-en-vi
 msgid "Experimental. Small translation model on the processor: English into this language, and the second step from every other language (through English)."
 msgstr "試験的。プロセッサで動く小さな翻訳モデル：英語からこの言語へ。ほかの言語からの2段階目（英語経由）にも使います。"
 
 #: models.py:quickmt-en-ar
 msgid "English → Arabic"
 msgstr "英語 → アラビア語"
-
-#: models.py:quickmt-en-bn
-msgid "quickmt English → Bengali"
-msgstr "quickmt 英語 → ベンガル語"
-
-#: models.py:quickmt-en-bn
-msgid "English → Bengali"
-msgstr "英語 → ベンガル語"
 
 #: models.py:quickmt-en-cs
 msgid "quickmt English → Czech"
@@ -5523,14 +5514,6 @@ msgstr "quickmt 英語 → ヘブライ語"
 #: models.py:quickmt-en-he
 msgid "English → Hebrew"
 msgstr "英語 → ヘブライ語"
-
-#: models.py:quickmt-en-hi
-msgid "quickmt English → Hindi"
-msgstr "quickmt 英語 → ヒンディー語"
-
-#: models.py:quickmt-en-hi
-msgid "English → Hindi"
-msgstr "英語 → ヒンディー語"
 
 #: models.py:quickmt-en-hu
 msgid "quickmt English → Hungarian"
@@ -5619,14 +5602,6 @@ msgstr "quickmt 英語 → ウクライナ語"
 #: models.py:quickmt-en-uk
 msgid "English → Ukrainian"
 msgstr "英語 → ウクライナ語"
-
-#: models.py:quickmt-en-ur
-msgid "quickmt English → Urdu"
-msgstr "quickmt 英語 → ウルドゥー語"
-
-#: models.py:quickmt-en-ur
-msgid "English → Urdu"
-msgstr "英語 → ウルドゥー語"
 
 #: models.py:quickmt-en-vi
 msgid "quickmt English → Vietnamese"

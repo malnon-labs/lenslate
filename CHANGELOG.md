@@ -9,7 +9,7 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   translate into: Japanese, Korean, Russian; new to translate from: Spanish, Portuguese (chosen alone: their letters are the
   same as English ones). 55 more languages to translate into are marked *Experimental* (French, German, Italian,
   Polish, Romanian, Czech, Arabic, Hindi, Thai ...), 14 of them also to translate from (those the readers for Latin letters
-  and Cyrillic can read, one at a time). 23 have a small quickmt translator for the processor; the rest need PLaMo, Gemma or
+  and Cyrillic can read, one at a time). 20 have a small quickmt translator for the processor; the rest need PLaMo, Gemma or
   an online translator. No ready-made menu words, and tried on a few lines only. Five new processor translators (quickmt) and ready-made menu lists for the new languages.
 - **The start page lists the windows that are open now**: one click translates one. (Where the desktop does not tell, the
   recent areas, as before. They are also in Menu > Recent areas.)

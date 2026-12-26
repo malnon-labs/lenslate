@@ -48,6 +48,14 @@ def spm_file(*names):
 src_sp = spm.SentencePieceProcessor(model_file=spm_file("src.spm.model", "joint.spm.model", "spm/spm.ja.nopretok.model", "source.spm"))
 tgt_sp = spm.SentencePieceProcessor(model_file=spm_file("tgt.spm.model", "joint.spm.model", "spm/spm.en.nopretok.model", "target.spm"))
 MARIAN = os.path.exists(os.path.join(MODEL, "source.spm"))
+try:
+    with open(os.path.join(MODEL, "config.json"), encoding="utf-8") as _f:
+        _conf = json.load(_f)
+except (OSError, ValueError):
+    _conf = {}
+# quickmt's newer models (uk-en, en-uk, is-en: those that want a start mark) were trained with an end mark after every
+# sentence and do not add it themselves: without it they say everything again and again
+END = MARIAN or (_conf.get("add_source_bos") is True and _conf.get("add_source_eos") is False)
 # multi-target OPUS models need the target language as a first token, e.g. >>pob<< = Brazilian Portuguese
 TARGET_TAG = os.environ.get("LENSLATE_MT_TARGET_TAG", "")
 
@@ -120,7 +128,7 @@ def translate(texts):
     for i, t in enumerate(texts):
         for s in split(t):
             toks = src_sp.encode(s, out_type=str)
-            if MARIAN:   # Marian models expect the end-of-sentence token on the source (and the target tag first)
+            if END:      # (Marian models: the target tag first)
                 toks = ([TARGET_TAG] if TARGET_TAG else []) + toks + ["</s>"]
             pieces.append(toks)
             owner.append(i)

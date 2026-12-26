@@ -265,9 +265,9 @@ Russian on top) and the localization industry's priority targets (Spanish, Brazi
   margin (text near the edge was missed), rows in different languages stay separate boxes.
 - Experimental: 55 more languages to translate into and 14 to translate from, under *Experimental* in both menus. They have no
   ready-made menu words and were tried on a few lines only.
-  - Into, with quickmt on the processor (or a language model): Arabic, Bengali, Czech, Danish, French, German, Greek, Hebrew, Hindi, Hungarian, Icelandic, Indonesian, Italian, Latvian, Persian, Polish, Romanian, Swedish, Thai,
-    Turkish, Ukrainian, Urdu and Vietnamese.
-  - Into, with PLaMo, Gemma or an online translator only: the other 32 (*Quick* is greyed out).
+  - Into, with quickmt on the processor (or a language model): Arabic, Czech, Danish, French, German, Greek, Hebrew, Hungarian, Icelandic, Indonesian, Italian, Latvian, Persian, Polish, Romanian, Swedish, Thai,
+    Turkish, Ukrainian and Vietnamese.
+  - Into, with PLaMo, Gemma or an online translator only: the other 35 (*Quick* is greyed out).
   - PLaMo does not know Czech, Danish, Greek, Icelandic, Romanian, Swedish, Turkish and Ukrainian: Gemma takes its place.
   - From, one at a time: Czech, Danish, French, German, Hungarian, Icelandic, Indonesian, Italian, Latvian, Polish, Romanian,
     Swedish, Turkish, and Ukrainian (with English).

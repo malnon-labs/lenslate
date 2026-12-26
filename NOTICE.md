@@ -30,7 +30,6 @@ checksum Hugging Face publishes for the file.
 | quickmt-es-en | huggingface.co/quickmt/quickmt-es-en | CC-BY-4.0 | only when you choose it |
 | quickmt-pt-en | huggingface.co/quickmt/quickmt-pt-en | CC-BY-4.0 | only when you choose it |
 | quickmt-en-ar | huggingface.co/quickmt/quickmt-en-ar | CC-BY-4.0 | only when you choose it |
-| quickmt-en-bn | huggingface.co/quickmt/quickmt-en-bn | CC-BY-4.0 | only when you choose it |
 | quickmt-en-cs | huggingface.co/quickmt/quickmt-en-cs | CC-BY-4.0 | only when you choose it |
 | quickmt-en-da | huggingface.co/quickmt/quickmt-en-da | CC-BY-4.0 | only when you choose it |
 | quickmt-en-de | huggingface.co/quickmt/quickmt-en-de | CC-BY-4.0 | only when you choose it |
@@ -38,7 +37,6 @@ checksum Hugging Face publishes for the file.
 | quickmt-en-fa | huggingface.co/quickmt/quickmt-en-fa | CC-BY-4.0 | only when you choose it |
 | quickmt-en-fr | huggingface.co/quickmt/quickmt-en-fr | CC-BY-4.0 | only when you choose it |
 | quickmt-en-he | huggingface.co/quickmt/quickmt-en-he | CC-BY-4.0 | only when you choose it |
-| quickmt-en-hi | huggingface.co/quickmt/quickmt-en-hi | CC-BY-4.0 | only when you choose it |
 | quickmt-en-hu | huggingface.co/quickmt/quickmt-en-hu | CC-BY-4.0 | only when you choose it |
 | quickmt-en-id | huggingface.co/quickmt/quickmt-en-id | CC-BY-4.0 | only when you choose it |
 | quickmt-en-is | huggingface.co/quickmt/quickmt-en-is | CC-BY-4.0 | only when you choose it |
@@ -50,7 +48,6 @@ checksum Hugging Face publishes for the file.
 | quickmt-en-th | huggingface.co/quickmt/quickmt-en-th | CC-BY-4.0 | only when you choose it |
 | quickmt-en-tr | huggingface.co/quickmt/quickmt-en-tr | CC-BY-4.0 | only when you choose it |
 | quickmt-en-uk | huggingface.co/quickmt/quickmt-en-uk | CC-BY-4.0 | only when you choose it |
-| quickmt-en-ur | huggingface.co/quickmt/quickmt-en-ur | CC-BY-4.0 | only when you choose it |
 | quickmt-en-vi | huggingface.co/quickmt/quickmt-en-vi | CC-BY-4.0 | only when you choose it |
 | quickmt-cs-en | huggingface.co/quickmt/quickmt-cs-en | CC-BY-4.0 | only when you choose it |
 | quickmt-da-en | huggingface.co/quickmt/quickmt-da-en | CC-BY-4.0 | only when you choose it |
