@@ -42,12 +42,12 @@ def source_voice(text):
         return "ja"
     if langs.HANGUL.search(text):
         return "ko"
-    if langs.CYRILLIC.search(text):
-        return "ru"
     if langs.HAN.search(text):
         return "zh"
     import config as cfgmod
     enabled = langs.sources(cfgmod.get("translator.sources"))
+    if langs.CYRILLIC.search(text):
+        return "uk" if "uk" in enabled else "ru"
     return next((voice_for(n) for c, n in langs.LATIN_ALONE.items() if c in enabled), "en")
 
 

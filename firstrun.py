@@ -122,10 +122,19 @@ class Setup(QWizard):
     def llm_for(self, sources, target):
         """The language model for these languages: the automatic pick (hwcheck.pick_llm: PLaMo for Japanese ->
         English and on weaker PCs, Gemma otherwise), unless the user chose another model of their own before (that choice is kept)."""
-        return self.own_llm() or hwcheck.pick_llm(sources, target)[0]
+        own = self._own_for(sources, target)
+        return own or hwcheck.pick_llm(sources, target)[0]
+
+    def _own_for(self, sources, target):
+        """The user's own model, unless it does not know one of these languages (PLaMo and Romanian)."""
+        import models
+        own = self.own_llm()
+        m = models.find(own) if own else None
+        src = langs.sources(sources) if isinstance(sources, str) else set(sources)
+        return None if m is not None and m.style == "plamo" and not langs.plamo_knows(langs.target_code(target), *src) else own
 
     def llm(self):
-        if self.level() == "detailed" and self.own_llm() is None:
+        if self.level() == "detailed" and self._own_for(self.sources(), self.target()) is None:
             return cfgmod.level_values("detailed", self.sources(), self.target())["translator.llm_model"]
         return self.llm_for(self.sources(), self.target())
 
@@ -357,7 +366,9 @@ class LanguagesPage(Step):
         wiz.explain(self.other, settingspages.EXPERIMENTAL_NOTE)
         self.other_menu = QMenu(self.other)
         for code in sorted(langs.EXPERIMENTAL_SOURCES, key=lambda c: _(langs.ALL_SOURCES[c]).casefold()):
-            self.other_menu.addAction(_(langs.ALL_SOURCES[code])).triggered.connect(lambda _c=False, c=code: self.pick_group(c))
+            act = self.other_menu.addAction(_(langs.ALL_SOURCES[code]))
+            act.setData(code)
+            act.triggered.connect(lambda _c=False, c=code: self.pick_group(c))
         self.other.clicked.connect(self._other)
         group.addButton(self.other)
         row.addWidget(self.other)
@@ -439,6 +450,8 @@ class LanguagesPage(Step):
         self._mark()
         for c, b in self.groups.items():
             b.setHidden(c == into)
+        for act in self.other_menu.actions():
+            act.setVisible(act.data() != into)
         theme.segment_row([b for c, b in self.groups.items() if c != into] + [self.other])
         for c, box in self.boxes.items():
             box.setHidden(c == into or (self.group in langs.LATIN_ALONE if c == "en" else bool(self.group)))

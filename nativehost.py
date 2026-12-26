@@ -92,10 +92,15 @@ def option_env(options):
             ok = v in (setting.choices or ())
         if ok:
             env[setting.env] = v
+    import hwcheck
     import langs
+    import models
     by, now = cfgmod.BY_KEY, lambda key: env.get(cfgmod.BY_KEY[key].env) or cfgmod.get(key)
-    if not langs.processor_knows(langs.target_code(now("translator.language"))) and now("translator.kind") in ("mt", "sugoi"):
-        import hwcheck                   # the processor translators have nothing for it: the pictures came back as they were
+    into, model = langs.target_code(now("translator.language")), models.find(now("translator.llm_model"))
+    lost = not langs.processor_knows(into) if now("translator.kind") in ("mt", "sugoi") else (
+        now("translator.kind") == "llm" and model is not None and model.style == "plamo" and
+        not langs.plamo_knows(into, *langs.sources(now("translator.sources"))))
+    if lost:                             # this translator has nothing for it: the pictures came back as they were
         env[by["translator.kind"].env] = "llm"
         env[by["translator.llm_model"].env] = hwcheck.llm_instead(now("translator.sources"), now("translator.language"))[0]
     return env

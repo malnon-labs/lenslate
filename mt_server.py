@@ -55,7 +55,8 @@ TARGET_TAG = os.environ.get("LENSLATE_MT_TARGET_TAG", "")
 OPEN, CLOSE = "「『（(【", "」』）)】"
 CJK_END = "。！？!?…"
 QUOTE_PARTICLES = "とっはをもの"   # 「...」と彼は言った: the quote belongs to the sentence that follows
-LATIN_BREAK = re.compile(r"[.!?]\s+(?=[A-ZÀ-ÞА-ЯЁ0-9\"'(¿¡])")
+CAPITALS = "".join(c for c in map(chr, [*range(0x41, 0x250), *range(0x370, 0x530)]) if c.isupper())    # Š, Ł, İ, Ș, Ї ... too
+LATIN_BREAK = re.compile(r"[.!?]\s+(?=[%s0-9\"'(¿¡])" % CAPITALS)
 ABBREV = re.compile(r"(\b(Mr|Mrs|Ms|Dr|St|Sr|Jr|Prof|vs|etc|Vol|e\.g|i\.e)|\b[A-Z])\.$")
 
 

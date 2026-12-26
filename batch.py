@@ -316,13 +316,10 @@ def translate_image(img, ocr, tr):
     return entries
 
 
-LANGUAGE = {"ja": "Japanese", "zh": "Chinese", "en": "English", "ko": "Korean", "ru": "Russian",
-            "es": "Spanish", "pt": "Portuguese"}
-
-
 def found_instead(read, sources, target):
     """Why a picture with text on it gave nothing to translate, from what was read on it, or ''."""
     import langs
+    LANGUAGE = dict(langs.ALL_SOURCES, pt="Portuguese")
     letters = {}
     for text in read:
         code = langs.detect(text)
@@ -331,6 +328,8 @@ def found_instead(read, sources, target):
             code = "ja"
         if code == "en":            # (the same letters: Spanish or Portuguese when that is the language chosen)
             code = next((c for c in langs.LATIN_ALONE if c in sources), code)
+        if code == "ru" and "uk" in sources:
+            code = "uk"
         if code in LANGUAGE:
             letters[code] = letters.get(code, 0) + sum(c.isalpha() for c in text)
     if not letters:

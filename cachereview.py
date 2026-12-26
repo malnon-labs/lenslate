@@ -57,16 +57,18 @@ def check(src, tr, target="en"):
     lang = line_language(src)
     if lang and langs.source_left(src, tr, lang, target) > 0.5 and not reasons:
         reasons.append("not translated (still in the source language)")
-    if _repeats(src, tr):
+    if _repeats(src, tr, target):
         reasons.append("a word said again and again")
-        suggest = suggest if suggest else tf._REPEATS.sub(lambda m: m.group(1), tr)
+        suggest = suggest if suggest else tf.repeats(target).sub(lambda m: m.group(1), tr)
     return reasons, suggest
 
 
 def line_language(src):
     """The language of a saved line, whatever is chosen now (Latin letters: English, or what is chosen)."""
-    return langs.source_of(src, set(langs.SOURCES) | set(langs.OWN_READER) |
-                           (langs.sources(cfgmod.get("translator.sources")) & set(langs.LATIN_ALONE))) or tf.src_lang(src)
+    said = tf.FROM.search(src)           # (its key says it: Spanish, Ukrainian ...)
+    if said:
+        return said.group(1)
+    return langs.source_of(src, set(langs.SOURCES) | {"ko", "ru"}) or tf.src_lang(src)
 
 
 def _letters(text):
@@ -78,9 +80,9 @@ def _answer(src, tr):
     return tf.suspicious(src, tr)
 
 
-def _repeats(src, tr):
+def _repeats(src, tr, target):
     """The translation says a word again and again, and the original does not (ほらほら -> "look, look" is right)."""
-    return bool(tf._REPEATS.search(tr)) and not tf._SRC_AGAIN.search(src)
+    return bool(tf.repeats(target).search(tr)) and not tf._SRC_AGAIN.search(src)
 
 
 def review(cache, target="en"):

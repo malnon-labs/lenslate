@@ -2,7 +2,7 @@
 import unittest
 from unittest import mock
 
-from tests import SCRATCH  # noqa: F401
+from tests import ROOT, SCRATCH
 
 import cachereview
 import config as cfgmod
@@ -184,6 +184,61 @@ class Experimental(unittest.TestCase):
         self.assertEqual(langs.fix_lookalikes("КЛЮЧІ", ukrainian=True), "КЛЮЧІ")
         self.assertEqual(langs.fix_lookalikes("КЛЮЧІ"), "КЛЮЧ!")
         self.assertEqual(langs.fix_lookalikes("двepi", ukrainian=True), "двері")
+
+    def test_ukrainian_is_not_russian(self):
+        self.assertEqual(cachereview.check("Дверь заперта на ключ.", "Двері замкнені на ключ.", "uk")[0], [])
+        self.setting(sources="uk", language="English", kind="mt")
+        t = tf.Translator(".", SCRATCH + "/uk.json", "English", "", "", kind="mt")
+        self.assertEqual(t._key("Час"), "Час\x1ffrom=uk")
+        cfgmod.set("translator.sources", "ru,en")
+        self.assertEqual(t._key("Час"), "Час")
+        import batch
+        self.assertEqual(batch.found_instead(["Двері зачинені"], {"uk"}, "en"), "")
+        import speech
+        cfgmod.set("translator.sources", "uk")
+        self.assertEqual(speech.source_voice("Двері"), "uk")
+        self.assertEqual(tf._GLUED_CYR.sub("|", "НалаштуванняІнвентар"), "Налаштування|Інвентар")
+
+    def test_names_with_accents_and_near_languages(self):
+        for tr, into in (("Müllerは来ません", "ja"), ("Müller는 오지 않아요", "ko")):
+            self.assertEqual(langs.source_left("Müller kommt nicht.", tr, "de", into), 0.0)
+        self.assertEqual(langs.source_left("Nová hra", "Nová hra", "cs", "sk"), 0.0)
+        self.assertEqual(langs.source_left("Selamat datang", "Selamat datang", "id", "ms"), 0.0)
+        self.assertGreater(langs.source_left("Nová hra", "Nová hra", "cs", "de"), 0.2)
+
+    def test_doubled_words_are_not_repaired(self):
+        self.assertEqual(cachereview.check("Slowly", "Từ từ", "vi"), ([], None))
+        self.assertTrue(cachereview.check("Slowly", "Slow slow", "en")[0])
+
+    def test_sentences_end_before_every_capital(self):
+        import ast
+        src = open(tf.os.path.join(ROOT, "mt_server.py"), encoding="utf-8").read()
+        got = {"re": tf.re}
+        for node in ast.parse(src).body:                      # (the helper itself needs its own environment)
+            if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") in ("CAPITALS", "LATIN_BREAK"):
+                exec(compile(ast.Module([node], []), "mt_server.py", "exec"), got)
+        for line in ("Dveře jsou zavřené. Šel jsem domů.", "Zamknij drzwi. Łap klucz!", "Kapı kilitli. İçeri gir.",
+                     "Він пішов. Її немає вдома.", "Está cerrado. Ábrelo ya."):
+            self.assertTrue(got["LATIN_BREAK"].search(line), line)
+        self.assertFalse(got["LATIN_BREAK"].search("Es ist z. b. ł so"))
+
+    def test_the_extension_with_a_language_plamo_lacks(self):
+        import models
+        import nativehost
+        self.setting(sources="ja", language="English", kind="llm", llm_model="plamo-3-translate-0.8b")
+        with mock.patch.object(models.Model, "installed", lambda m: True):
+            env = nativehost.option_env({"language": "Romanian"})
+            self.assertEqual(env[cfgmod.BY_KEY["translator.llm_model"].env], "gemma-4-e2b")
+            self.assertNotIn(cfgmod.BY_KEY["translator.llm_model"].env, nativehost.option_env({"language": "French"}))
+
+    def test_setup_does_not_plan_a_plamo_that_cannot(self):
+        import firstrun
+        self.setting(sources="ja", language="Romanian", llm_model="plamo-3-translate-2b")
+        wiz = firstrun.Setup()
+        self.addCleanup(wiz.deleteLater)
+        self.assertEqual(wiz.llm_for("ja", "Romanian"), "gemma-4-e2b")
+        self.assertEqual(wiz.llm_for("ja", "French"), "plamo-3-translate-2b")
+        self.assertNotIn("Romanian", [a.text() for a in wiz.languages.other_menu.actions() if a.isVisible()])
 
     def test_the_many_pairs_do_not_fill_the_downloads_page(self):
         import gui

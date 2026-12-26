@@ -261,9 +261,9 @@ CAN = {
     "sugoi-v4-ja-en": "Japanese → English (dialogue)",
     **{"quickmt-%s-%s" % (a, b): "%s → %s" % (langs.ALL_TARGETS[a], langs.ALL_TARGETS[b]) for a, b in MORE_PAIRS},
     "gemma-4-e2b": _GENERAL, "gemma-4-e4b": _GENERAL, "qwen3.5-4b-uncensored": _GENERAL, "qwen3-vl-4b": _GENERAL,
-    "plamo-3-translate-0.8b": "Any language into any other, except Portuguese; best at Japanese ↔ English",
-    "plamo-3-translate-2b": "Any language into any other, except Portuguese; best at Japanese ↔ English",
-    "hy-mt2-1.8b": "33 languages, every source and target lenslate offers",
+    "plamo-3-translate-0.8b": "53 languages; best at Japanese ↔ English. Not Portuguese, Romanian, Czech, Danish, Greek, Icelandic, Swedish, Turkish, Ukrainian",
+    "plamo-3-translate-2b": "53 languages; best at Japanese ↔ English. Not Portuguese, Romanian, Czech, Danish, Greek, Icelandic, Swedish, Turkish, Ukrainian",
+    "hy-mt2-1.8b": "33 languages, among them the seven main ones here",
     "lfm2-350m-enjp": "English ↔ Japanese",
 }
 for _m in CATALOG:

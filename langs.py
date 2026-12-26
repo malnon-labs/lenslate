@@ -193,6 +193,10 @@ OWN_SCRIPT.update({code: re.compile("[%s]" % span) for code, span in {
 SAME_SCRIPT = {("zh", "zh-hant")} | {(a, b) for a in ("ru", "uk") for b in ("ru", "uk", "be", "bg", "kk", "sr") if a != b}   # the letters tell nothing here
 
 
+_LATIN_WORD = re.compile("[A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u024f\u1e00-\u1eff]+")
+NEAR = ({"es", "pt", "ca"}, {"cs", "sk"}, {"id", "ms"}, {"da", "sv"})      # they write many short lines the same
+
+
 def source_left(text, tr, lang, target="en"):
     """Share of the translation still in the source language's script (0..1): a sign the model did not translate."""
     letters = [c for c in tr if c.isalpha()]
@@ -218,8 +222,8 @@ def source_left(text, tr, lang, target="en"):
                 return 1.0   # the English came back unchanged ("Inventory" -> "Inventory"): not translated
             # Latin left over counts, except short game terms kept as they are (HP, MP, EXP, OK) and names written
             # the same in the original
-            keep = {w for w in re.findall(r"[A-Za-z]+", text) if (w.isupper() and len(w) <= 4) or w[:1].isupper()}
-            return sum(len(w) for w in re.findall(r"[A-Za-z]+", tr) if w not in keep) / count
+            keep = {w for w in _LATIN_WORD.findall(text) if (w.isupper() and len(w) <= 4) or w[:1].isupper()}
+            return sum(len(w) for w in _LATIN_WORD.findall(tr) if w not in keep) / count
         if lang == "ja" and target in ("zh", "zh-hant"):       # Chinese characters are both languages': only kana left over counts
             return sum(1 for c in letters if KANA.match(c)) / count
         if (lang, target) == ("zh", "ja"):       # (戦闘 may stay as it is; a sentence, or a character Japanese lacks, not)
@@ -230,7 +234,7 @@ def source_left(text, tr, lang, target="en"):
     if latin:   # Latin -> Latin: unchanged text means not translated
         # except a single word, which may rightly stay the same in Spanish/Portuguese (Menu, Hotel, Normal, a name):
         # before, these were rejected and asked again on every refresh. Two words ("Load Game") are not let through.
-        if {lang, target} <= {"es", "pt", "ca"} and len(text.split()) <= 3:
+        if any({lang, target} <= near for near in NEAR) and len(text.split()) <= 3:
             return 0.0       # they write many short lines the same (Modo normal, Barra de vida)
         return 1.0 if same and len(text) > 3 and len(text.split()) > 1 else 0.0
     return 0.0

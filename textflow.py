@@ -494,7 +494,7 @@ JUNK_CHARS = 8       # (the game's drawn logo came back as "上HRINE", six chara
 # two words glued without a space where a small Cyrillic letter is followed by a capital one: two tabs or buttons
 # read as one line ("Статистика профиляИстория попыток", Risk of Rain 2's borderless Russian tabs). Only between
 # what look like two whole words: a letter read in the wrong case ("ЛэП", "прИсХодиТ") cut sentences in two.
-_GLUED_CYR = re.compile(r"(?:(?<=[а-яё]{3})|(?<=\b[А-ЯЁ][а-яё]{2}))(?=[А-ЯЁ][а-яё]{2})")
+_GLUED_CYR = re.compile(r"(?:(?<=[а-яёіїєґ]{3})|(?<=\b[А-ЯЁІЇЄҐ][а-яёіїєґ]{2}))(?=[А-ЯЁІЇЄҐ][а-яёіїєґ]{2})")
 _TOUCHING = re.compile(r"(?<=[\]】」』》〉])(?=[\[【「『《〈])")
 
 
@@ -855,6 +855,17 @@ _WEB_EN = re.compile(r"^(?:get in touch|skip to (?:main )?content|scroll to (?:t
                      r"top of (?:the )?page|see also)(?:\W*$|\s*[:：])", re.I)   # (+ "See also: 1536", "Top of Page: x566")
 _REPEATS = re.compile(r"\b(\w+)(?:[\s,]+\1\b)+", re.I)
 _REPEATS_MORE = re.compile(r"\b(\w+)(?:[\s,]+\1\b){2,}", re.I)
+
+
+def repeats(target):
+    """What counts as a word said again: Từ từ and Pole pole are one word said twice, so in the experimental languages
+    only three or more."""
+    return _REPEATS_MORE if target in langs.EXPERIMENTAL else _REPEATS
+
+
+# where a saved line's key names the language it was read as: those whose letters are another one's (English, Russian)
+MARKED = set(langs.LATIN_ALONE) | {"uk"}
+FROM = re.compile(r"[\x1f ]from=(%s)(?:;|$)" % "|".join(sorted(MARKED)))
 _X_AND_X = re.compile(r"^(.+?) (?:and|of|to) \1$", re.I)
 # the same into Japanese, Korean and Russian (2026-12-23): "Pan" -> パンパンパンパンパン, "Red" -> 赤 赤, and a wiki's
 # "Category:" in front ("Concepts" -> "분류: 개념"). Twice without a space is left alone: ドキドキ is a word
@@ -894,8 +905,7 @@ def tidy(src, tr, target="en"):
             return ""            # not a translation at all: the line stays untranslated (or a seed pack has it)
         # repeats are cut on short labels only: in a sentence, or when the original repeats itself, "no, no" is right
         if len(s) <= 12 and not _SRC_AGAIN.search(s):
-            # (Từ từ and Pole pole are one word said twice: in the experimental languages only three or more are cut)
-            t = (_REPEATS if target not in langs.EXPERIMENTAL else _REPEATS_MORE).sub(lambda m: m.group(1), t)
+            t = repeats(target).sub(lambda m: m.group(1), t)
             t = _X_AND_X.sub(lambda m: m.group(1), t)
     if not any(c in s[:1] for c in DECOR):
         t = t.lstrip(DECOR + " ")
@@ -1844,7 +1854,7 @@ class Translator:
         m = self.names.matches(text)
         parts = [nm.NameBook.key_suffix(m)] if m else []
         src = src_lang(text)
-        if src in langs.LATIN_ALONE:         # the same letters as English ("Red": the colour, or a net): kept apart
+        if src in MARKED:         # the same letters as English ("Red": the colour, or a net): kept apart
             parts.insert(0, "from=" + src)
         return text + "\x1f" + ";".join(parts) if parts else text
 
@@ -2258,7 +2268,7 @@ def stale_entries(kind, target):
             src = langs.detect(line)
             if src is None:
                 return bool(moved)
-            alone = re.search(r"[\x1f ]from=(%s)(?:;|$)" % "|".join(langs.LATIN_ALONE), key)
+            alone = FROM.search(key)
             if alone:
                 src = alone.group(1)
             sources = {src, "ja"} if src == "zh" else {src}       # kanji alone may be either
