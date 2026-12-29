@@ -45,7 +45,12 @@ release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.m
   box is drawn again for every word: it grows and jumps, and looks bad. Draw the box once at its full size first, then write
   the words into it without moving the box or changing the text size. The full length is not known at the start, so it is
   estimated from the original line; only if the text does not fit in the end may the box change, once.
-- **Buttons that stand out by what they do** (2026-12-26). Most buttons look alike, so the one you need has to be read, not
+- **Hold a key to use the boxes** (2026-12-30). The boxes let every click through to the game. While a modifier key is held
+  (which one is a setting), they could take the mouse instead: click a box to correct it, copy it, hear it, see the original
+  or hide it, or drag it away; let go, and clicks go to the game again. Off unless turned on. To find out first: a key that
+  games do not use, and how to notice it being held on Wayland, where a program does not see keys pressed in other windows.
+- **Buttons that stand out by what they do** (2026-12-26; Stop is red and the quality, reading and translator choices have
+  icons since 2026-12-30). Most buttons look alike, so the one you need has to be read, not
   seen. Give each kind its own colour, always with its word or icon: Stop and Delete red, Translate now the one filled
   main button, downloads green, Auto and Boxes clearly on or off. Only a few colours, readable in light and dark.
 - **More languages** (2026-12-23).

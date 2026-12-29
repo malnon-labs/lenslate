@@ -74,6 +74,19 @@ class OwnReaderLanguages(unittest.TestCase):
         self.assertTrue(any("Korean and Russian" in p for p in probs))
 
 
+class Menu(unittest.TestCase):
+    def test_the_list_of_languages_does_not_say_only_on_every_line(self):
+        """Owner, 2026-12-30."""
+        import settingspages
+        from PySide6.QtWidgets import QApplication, QComboBox
+        QApplication.instance() or QApplication(["t"])
+        box = settingspages.fill_sources(QComboBox())
+        names = [box.itemText(i) for i in range(box.count())]
+        self.assertFalse([n for n in names if "only" in n or "and English" in n])
+        self.assertEqual(len(names), len(set(names)))
+        self.assertIn("ko,en", [box.itemData(i) for i in range(box.count())])
+
+
 if __name__ == "__main__":
     unittest.main()
 

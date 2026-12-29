@@ -311,7 +311,7 @@ FILES = ("gui.py", "settingspages.py", "gamespage.py", "parts.py", "playpage.py"
          "unityloader.py", "hooks.py", "appmenu.py", "portalcap.py", "hotkeys.py", "names.py")
 TABLES = {"STEPS", "PLAIN"}
 # shown, but kept in tuples and dicts the extractor does not follow (language names, a suffix)
-EXTRA = ["Spanish", "Portuguese (Brazil)", "Chinese (Simplified)", "%s only", "%s (and English)", "Japanese", "Chinese", "Chinese (Simplified and Traditional)", "English", "Korean", "Russian",
+EXTRA = ["Spanish", "Portuguese (Brazil)", "Chinese (Simplified)", "Japanese", "Chinese", "Chinese (Simplified and Traditional)", "English", "Korean", "Russian",
          " (your own choice)"]
 
 
@@ -412,7 +412,7 @@ def data_texts(with_refs=False):
     return out if with_refs else [t for t, _ref in out]
 
 
-NOT_TEXT = {"warning", "success", "__other__", "__gguf__", "lenslate", "lenslate %s",
+NOT_TEXT = {"warning", "success", "__other__", "__gguf__", "__more__", "lenslate", "lenslate %s",
             "(described for the chosen model: llm_description)",    # markers and names, not words to translate
             # what `lenslate voice install` prints (voices.install)
             "Downloading Piper (MIT) from %s", "  sha256 %s", "Downloading %s%s\n  licence: %s",

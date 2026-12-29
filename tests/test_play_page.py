@@ -6,7 +6,7 @@ import unittest
 from unittest import mock
 
 from tests import ROOT  # noqa: F401 - sets up the scratch folders first
-from PySide6.QtWidgets import QApplication, QToolBar
+from PySide6.QtWidgets import QApplication, QPushButton, QToolBar
 
 import config as cfgmod
 
@@ -351,8 +351,36 @@ class Play(unittest.TestCase):
             self.assertTrue(w.isVisible())
             self.assertTrue(p.rect().contains(w.mapTo(p, w.rect().bottomRight())), w)
 
+    def test_stop_stays_in_the_bottom_right_corner_at_every_width(self):
+        """Owner, 2026-12-30: in a thin window it was up beside All settings."""
+        p = self.make(FakeOverlay(RUNNING, LINES))
+        for w in (340, 400, 451, 500, 560, 679, 680, 700, 919, 920, 1300):
+            self.size(p, w, 740)
+            at = p.stop_btn.mapTo(p, p.stop_btn.rect().bottomRight())
+            self.assertTrue(p.stop_btn.isVisible() and p.foot.isAncestorOf(p.stop_btn), w)
+            self.assertLess(p.width() - at.x(), 24, w)
+            self.assertLess(p.height() - at.y(), 24, w)
+            for b in (p.now_btn, p.auto_btn, p.boxes_btn):       # (nothing on top of each other)
+                self.assertLess(b.mapTo(p, b.rect().topRight()).x(), p.stop_btn.mapTo(p, p.stop_btn.rect().topLeft()).x(), w)
+                self.assertGreaterEqual(b.width(), b.minimumSizeHint().width(), w)
+        self.assertEqual(p.stop_btn.property("role"), "stop")
+
+    def test_only_languages_quality_and_text_size_are_on_the_page(self):
+        """Owner, 2026-12-30: the minimum here; the rest is on the Settings tab."""
+        p = self.make(FakeOverlay(RUNNING, LINES), width=1000)
+        self.assertEqual(list(p.everyday.sliders), ["overlay.text_size"])
+        self.assertNotIn("All settings", [b.text() for b in p.everyday.findChildren(QPushButton)])
+
+    def test_from_and_into_are_side_by_side_until_it_gets_thin(self):
+        p = self.make(FakeOverlay(RUNNING, LINES))
+        for w, beside in ((340, False), (451, True), (700, True), (1000, False)):      # (1000: the thin column at the right)
+            self.size(p, w, 900)
+            a, b = (x.mapTo(p, x.rect().topLeft()) for x in (p.everyday.sources, p.into))
+            self.assertEqual(a.y() == b.y(), beside, w)
+            self.assertEqual(a.x() < b.x(), beside, w)
+
     def test_without_the_room_they_are_behind_adjust(self):
-        for w, h in ((340, 520), (760, 560)):
+        for w, h in ((340, 480), (760, 460)):
             p = self.make(FakeOverlay(RUNNING, LINES))
             self.size(p, w, h)
             self.assertFalse(p.everyday.isVisible(), (w, h))

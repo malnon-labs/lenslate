@@ -115,6 +115,9 @@ QPushButton[role="download"]         { background: $success; border-color: $succ
 QPushButton[role="download"]:hover   { background: $success_hover; border-color: $success_hover; }
 QPushButton[role="download"]:pressed { background: $success_pressed; border-color: $success_pressed; }
 
+QPushButton[role="stop"]           { background: $danger_tint; border-color: $danger_tint; color: $danger_text_on_tint; }
+QPushButton[role="stop"]:hover     { border-color: $danger; }
+QPushButton[role="stop"]:pressed   { background: $pressed_tint; }
 QPushButton[role="danger"]         { background: transparent; border-color: $danger; color: $danger_text; }
 QPushButton[role="danger"]:hover   { background: $danger_tint; color: $danger_text_on_tint; }
 QPushButton[role="danger"]:pressed { background: $danger_tint; border-width: 2px; padding: $btn_pad_f; }

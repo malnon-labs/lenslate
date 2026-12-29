@@ -289,11 +289,54 @@ class LineList(QWidget):
 
 
 # ----------------------------------------------------------------------------------------------- everyday settings
+class FromInto(QWidget):
+    """The two languages: side by side with an arrow between them, under each other where that gets too thin."""
+
+    BESIDE = 340
+
+    def __init__(self, source, into):
+        super().__init__()
+        self.wide, self.beside = True, None              # (wide: a line of its own among the other rows)
+        self.grid = QGridLayout(self)
+        self.grid.setContentsMargins(0, 3, 0, 3)
+        self.grid.setHorizontalSpacing(8)
+        self.grid.setVerticalSpacing(4)
+        self.names = [QLabel(_("Translate from")), QLabel(_("Translate into"))]
+        self.boxes = [source, into]
+        for name, box in zip(self.names, self.boxes):
+            name.setBuddy(box)
+            box.setAccessibleName(name.text())
+        self.arrow = set_role(QLabel("→"), "muted")
+        self.fit(0)
+
+    def fit(self, width):
+        beside = width >= self.BESIDE
+        if beside == self.beside:
+            return
+        self.beside = beside
+        for w in (*self.names, *self.boxes, self.arrow):
+            self.grid.removeWidget(w)
+        for i in range(2):
+            self.grid.addWidget(self.names[i], 0 if beside else 2 * i, 2 * i if beside else 0)
+            self.grid.addWidget(self.boxes[i], 1 if beside else 2 * i + 1, 2 * i if beside else 0)
+        self.grid.addWidget(self.arrow, 1, 1)
+        theme.shown(self.arrow, beside)
+        for column, stretch in enumerate((1, 0, 1 if beside else 0)):
+            self.grid.setColumnStretch(column, stretch)
+
+    def minimumSizeHint(self):
+        return QSize(60, super().minimumSizeHint().height())
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        self.fit(ev.size().width())
+
+
 class Everyday(QWidget):
     """The settings used while playing, the same everywhere they show: beside the lines, in the free space under
-    them, or behind Adjust."""
+    them, or behind Adjust. Only the languages, the quality and the text size (owner, 2026-12-30: the minimum here)."""
 
-    KEYS = ("overlay.text_size", "overlay.opacity")
+    KEYS = ("overlay.text_size",)
 
     def __init__(self, panel):
         super().__init__()
@@ -315,31 +358,25 @@ class Everyday(QWidget):
             rows.append(Row(name, w))
         self.sources = settingspages.fill_sources(QComboBox())
         self.sources.activated.connect(lambda i: panel.set_sources(self.sources.itemData(i)))
-        rows.append(Row(_("Translate from"), self.sources))
         self.into = settingspages.fill_targets(QComboBox())
         self.into.activated.connect(lambda i: self.into.itemData(i) != cfgmod.get("translator.language")
                                     and panel.set_target(self.into.itemData(i)))
-        rows.append(Row(_("Translate into"), self.into))
         self.quality = Segments([(n, _(cfgmod.LEVELS[n]["label"]), "", _(cfgmod.LEVELS[n]["summary"]), True)
-                                 for n in cfgmod.LEVEL_ORDER], cfgmod.current_level(), _("Quality"))
+                                 for n in cfgmod.LEVEL_ORDER], cfgmod.current_level(), _("Quality"),
+                                settingspages.LEVEL_ICONS)
         for b in self.quality.buttons:
             b.setProperty("level", b.value)
         self.quality.picked.connect(panel.pick_level)
-        rows.append(Row(_("Quality"), self.quality))
+        rows.insert(0, Row(_("Quality"), self.quality))
         for r in rows:
             r.NAME = 96                      # (narrower than on the Settings page: beside each other at 340 px)
-        self.rows = Rows(rows)
-        self.rows.TWO = 280                  # (short names and short controls: two columns sooner than on Settings)
+        self.languages = FromInto(self.sources, self.into)
+        self.rows = Rows([self.languages, *rows])
+        self.rows.TWO = 310                  # (short names and short controls: two columns sooner than on Settings)
         v.addWidget(self.rows)
         self.total = set_role(QLabel(), "muted")
         self.total.setWordWrap(True)
         v.addWidget(self.total)
-        self.ends = QWidget()                # All settings, and Stop where the buttons at the bottom have no room for it
-        self.ends_row = panel.gui.FlowLayout(self.ends, hspacing=6, vspacing=6)
-        every = with_icon(set_role(QPushButton(_("All settings")), "secondary"), "adjust")
-        every.clicked.connect(lambda: panel.show_page("Settings"))
-        self.ends_row.addWidget(every)
-        v.addWidget(self.ends)
         theme.guard_wheel(self)
         self.follow()
 
@@ -364,7 +401,8 @@ class Everyday(QWidget):
         two = width >= 2 * self.rows.TWO + 24
         col = (width - 24) // 2 if two else width
         for r in self.rows.rows:
-            r.fit(col)
+            r.fit(width if r is self.languages else col)
+        self.quality.fit(col)
         return self.layout().totalHeightForWidth(width)
 
 

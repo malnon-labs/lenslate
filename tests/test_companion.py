@@ -76,6 +76,8 @@ class Panel(unittest.TestCase):
     def test_picked_area_shows_the_buttons_and_the_lines(self):
         o = FakeOverlay(RUNNING, LINES)
         p = self.make(o)
+        p.resize(440, 840)               # (lower than this the settings take the room, and Earlier lines lists the rest)
+        p.refresh()
         self.assertFalse(p.actions_box.isHidden())
         self.assertTrue(all(a.isVisible() for a in p.running_acts))
         self.assertTrue(p.auto_btn.isChecked())

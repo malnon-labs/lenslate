@@ -103,16 +103,44 @@ class Translators(Keep):
 
     def test_only_what_fits_the_languages_is_offered(self):
         win = self.window()
-        self.assertEqual(self.offered(win), (["mt", "sugoi", "plamo", "gemma", "online"], "mt"))
+        self.assertEqual(self.offered(win), (["mt", "sugoi", "llm", "online"], "mt"))
         cfgmod.set("translator.language", "Portuguese (Brazil)")
         win.rebuild_pages()
         offered = self.offered(win)[0]
         self.assertNotIn("sugoi", offered)
-        self.assertNotIn("plamo", offered)
+        self.assertIn("llm", offered)
+        win.pick_translator("llm")                                  # PLaMo does not know Portuguese
+        self.assertTrue(cfgmod.get("translator.llm_model").startswith("gemma"))
 
     def test_another_model_in_use_is_there_and_marked(self):
         cfgmod.set_many({"translator.kind": "llm", "translator.llm_model": "qwen3:8b"})
-        self.assertEqual(self.offered(self.window()), (["mt", "sugoi", "plamo", "gemma", "online", "own"], "own"))
+        self.assertEqual(self.offered(self.window()), (["mt", "sugoi", "llm", "online"], "llm"))
+
+    def models_offered(self, win):
+        return [win.llm_combo.itemData(i) for i in range(win.llm_combo.count())]
+
+    def test_one_list_has_every_language_model_and_ones_own(self):
+        """Owner, 2026-12-30: PLaMo, Gemma and a model of one's own are one choice with a list."""
+        cfgmod.set_many({"translator.kind": "llm", "translator.llm_model": "/x/my.gguf"})
+        win = self.window()
+        for name in ("plamo-3-translate-0.8b", "gemma-4-e2b", "/x/my.gguf", "__gguf__", "__other__", "__more__"):
+            self.assertIn(name, self.models_offered(win))
+        win._pick_model("gemma-4-e2b")
+        win.rebuild_pages()
+        self.assertIn("/x/my.gguf", self.models_offered(win))       # (still there to go back to)
+
+    def test_the_language_model_button_takes_one_that_is_downloaded(self):
+        win = self.window()
+        cfgmod.set_many({"translator.kind": "mt", "translator.llm_model": "plamo-3-translate-0.8b"})
+        with mock.patch.object(models.Model, "installed", lambda m: m.name == "gemma-4-e4b"):
+            win.pick_translator("llm")
+        self.assertEqual((cfgmod.get("translator.kind"), cfgmod.get("translator.llm_model")), ("llm", "gemma-4-e4b"))
+
+    def test_sugoi_says_that_quickmt_is_part_of_it_and_every_choice_has_its_icon(self):
+        steps = self.window().pages.currentWidget().findChildren(sp.Step)
+        self.assertIn("quickmt + Sugoi", [b.accessibleName() for b in steps[1].choices.buttons])
+        for s in steps:
+            self.assertTrue(all(not b.icon().isNull() for b in s.choices.buttons))
 
     def test_a_change_by_hand_says_nothing(self):
         win = self.window()

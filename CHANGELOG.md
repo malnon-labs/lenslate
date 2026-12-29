@@ -11,6 +11,11 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   Polish, Romanian, Czech, Arabic, Hindi, Thai ...), 14 of them also to translate from (those the readers for Latin letters
   and Cyrillic can read, one at a time). 20 have a small quickmt translator for the processor; the rest need PLaMo, Gemma or
   an online translator. No ready-made menu words, and tried on a few lines only. Five new processor translators (quickmt) and ready-made menu lists for the new languages.
+- **A calmer Translate page:** only the two languages (side by side where there is room), the quality and the text size; the
+  background is under Settings > Boxes. Stop is red and always in the bottom right corner. Quality, reading and translator
+  choices have icons. The language list says "Japanese", not "Japanese only", on every line.
+- **PLaMo, Gemma and your own models are one choice, "Language model"**, with a list under it. The Sugoi button now says what it
+  always was: quickmt + Sugoi.
 - **The start page lists the windows that are open now**: one click translates one. (Where the desktop does not tell, the
   recent areas, as before. They are also in Menu > Recent areas.)
 - **Bar over the game** (off by default; Menu > Bar over the game): a small bar just outside the area with Translate now,

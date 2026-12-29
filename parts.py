@@ -427,13 +427,14 @@ class Story:
 class Segments(QWidget):
     """One choice out of a few, as joined buttons. options: [(value, name, figure or "", help, enabled)]; `picked` gets
     the value. The figures (a short number under each name) show only when asked for. They wrap in a thin window, and
-    each line of them is a joined group of its own."""
+    each line of them is a joined group of its own. icons: {value: the name of its icon}, in place of the ✓."""
 
     picked = Signal(object)
 
-    def __init__(self, options, current, name=""):
+    def __init__(self, options, current, name="", icons=None):
         super().__init__()
         from gui import FlowLayout
+        self.icons, self.iconed = icons or {}, bool(icons)
         self.flow = FlowLayout(self, hspacing=0, vspacing=4)
         self.group = QButtonGroup(self)
         self.group.setExclusive(True)
@@ -470,16 +471,38 @@ class Segments(QWidget):
             self.figures = on
             self._write()
 
-    def _write(self):
+    def _widths(self, iconed):
         bold = QFont(self.font())
         bold.setWeight(QFont.DemiBold)
         fm = QFontMetrics(bold)
-        for b, (_v, label, figure, _t, _e) in zip(self.buttons, self.options):
+        # (room for the mark and the bold type, so that a click moves nothing)
+        return [max(fm.horizontalAdvance(t) for t in (("" if iconed else "✓ ") + label + (
+            "\n" + figure if self.figures and figure else "")).split("\n")) + theme.segment_padding() + (26 if iconed else 0)
+            for _v, label, figure, _t, _e in self.options]
+
+    def need(self):
+        return sum(self._widths(bool(self.icons)))
+
+    def fit(self, width):
+        """The icons go when that keeps all of it on one line."""
+        iconed = bool(self.icons) and not sum(self._widths(False)) <= width < self.need()
+        if iconed != self.iconed:
+            self.iconed = iconed
+            self._write()
+
+    def _write(self):
+        from playpage import with_icon
+        for b, (_v, label, figure, _t, _e), width in zip(self.buttons, self.options, self._widths(self.iconed)):
             text = label + ("\n" + figure if self.figures and figure else "")
+            if self.iconed:
+                with_icon(b, self.icons[b.value], on="on_primary")
+            elif hasattr(b, "drawn"):
+                del b.drawn
+                b.setIcon(QIcon())
             b.setAccessibleName(label)
-            b.setText(("✓ " if b.isChecked() else "") + text)
-            # (room for the mark and the bold type, so that a click moves nothing)
-            b.setMinimumWidth(max(fm.horizontalAdvance(t) for t in ("✓ " + text).split("\n")) + theme.segment_padding())
+            mark = "" if self.iconed else "✓ "
+            b.setText((mark if b.isChecked() else "") + text)
+            b.setMinimumWidth(width)
         self._join()
         self.updateGeometry()
 
@@ -502,4 +525,5 @@ class Segments(QWidget):
 
     def resizeEvent(self, ev):
         super().resizeEvent(ev)
+        self.fit(ev.size().width())
         self._join(ev.size().width())

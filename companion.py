@@ -528,7 +528,7 @@ class Panel(QMainWindow):
         self.now_btn.clicked.connect(lambda: self._cmd("now"))
         self.auto_btn, self.boxes_btn = Switch(_("Auto")), Switch(_("Boxes"))
         self._switches(self.auto_btn, self.boxes_btn)
-        self.stop_btn = with_icon(set_role(QPushButton(_("Stop")), "secondary"), "stop")
+        self.stop_btn = with_icon(set_role(QPushButton(_("Stop")), "stop"), "stop", "danger_text_on_tint")
         self.stop_btn.setToolTip(_("Stop translating and free the memory lenslate uses."))
         self.stop_btn.clicked.connect(self.stop_all)
         for b in (self.now_btn, self.auto_btn, self.boxes_btn):
@@ -855,23 +855,22 @@ class Panel(QMainWindow):
             self.change_btn.setText("" if small else _("Change"))
             self.change_btn.setAccessibleName(_("Change"))
             self.change_btn.setToolTip(_("Choose another area, or one you used before"))
-            (self.everyday.ends_row if small else self.actions_box.layout()).addWidget(self.stop_btn)
-            theme.shown(self.stop_btn, True)
         self._arrange()
 
     def _fit_foot(self):
-        """Translate now gives up its words before a switch does (long words in a thin window): its icon is the one the
-        strip has, and the switches have none."""
-        room = self.width() - 20
-        others = [self.auto_btn, self.boxes_btn] + ([] if self.mode == "small" else [self.stop_btn])
-        b, words = self.now_btn, _("Translate now")
-        need = b.fontMetrics().horizontalAdvance(words) + 64 + sum(w.sizeHint().width() + 12 for w in others)
-        wordy = need <= room
-        b.setText(words if wordy else "")
-        b.setAccessibleName(words)
-        b.setStyleSheet("" if wordy else theme.icon_padding())
-        b.setMinimumWidth(0 if wordy else 44)
-        b.setMaximumWidth(16777215 if wordy else 44)
+        """In a thin window Stop gives up its word first, then Translate now: both have an icon, the switches have none.
+        Stop itself never leaves its corner."""
+        room = self.width() - 20 - sum(w.sizeHint().width() + 12 for w in (self.auto_btn, self.boxes_btn))
+        full = {b: b.fontMetrics().horizontalAdvance(words) + 64 for b, words in (
+            (self.now_btn, _("Translate now")), (self.stop_btn, _("Stop")))}
+        now = full[self.now_btn] + 12 + 44 <= room
+        for b, words, wordy in ((self.now_btn, _("Translate now"), now),
+                                (self.stop_btn, _("Stop"), now and sum(full.values()) + 12 <= room)):
+            b.setText(words if wordy else "")
+            b.setAccessibleName(words)
+            b.setStyleSheet("" if wordy else theme.icon_padding())
+            b.setMinimumWidth(0 if wordy else 44)
+            b.setMaximumWidth(16777215 if wordy else 44)
 
     def _arrange(self):
         """Which parts of Play show. It follows the window's size and what lenslate is doing, never the length of a

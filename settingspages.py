@@ -85,6 +85,9 @@ NOTES = {"ultrafast": N_("Japanese only, misses tiny text"), "fast": N_("Misses 
          "mt": N_("Word for word: fine for menus, stiff dialogue"), "sugoi": N_("Better dialogue, Japanese to English only"),
          "plamo": N_("Natural dialogue in a small model"), "gemma": N_("The most natural wording"),
          "online": N_("Good, but the text on screen is sent to that company"), "own": N_("The model you chose below")}
+LEVEL_ICONS = {"quick": "quick", "balanced": "scales", "detailed": "glasses"}
+ICONS = {"ultrafast": "quick", "fast": "eye", "careful": "search", "accurate": "glasses",
+         "mt": "chip", "sugoi": "talk", "llm": "spark", "online": "globe"}
 # seconds where this PC was not measured (a Ryzen 5 5500 and an RTX 4060): (as a number, as words)
 TYPICAL = {"ultrafast": {"cpu": (.6, "0.3–0.9 s"), "gpu": (.3, "0.1–0.5 s")}, "fast": {"cpu": (1.5, "1.3–1.7 s")},
            "careful": {"cpu": (1.6, "1.3–1.9 s")}, "accurate": {"cpu": (4, "3–5 s"), "gpu": (3.6, "0.2–7 s")},
@@ -157,13 +160,12 @@ def fill_sources(box):
     """The game languages: Auto, or one alone."""
     box.addItem(_("Auto (Japanese, Chinese, English)"), ",".join(langs.SOURCES))
     for code, name in langs.SOURCES.items():
-        box.addItem(_("%s only") % _(name), code)
+        box.addItem(_(name), code)
     def add(code):
-        name = _(langs.ALL_SOURCES[code])
-        if code in langs.OWN_READER:                    # their own reader model: never part of Auto
-            box.addItem(_("%s (and English)") % name, code + ",en")
-        else:                                           # the same letters as English: never together
-            box.addItem(_("%s only") % name, code)
+        own = code in langs.OWN_READER                  # their own reader model: never part of Auto
+        box.addItem(_(langs.ALL_SOURCES[code]), code + ",en" if own else code)
+        if own:                                         # (the others have the same letters as English: never together)
+            box.setItemData(box.count() - 1, _("English on the same screen is translated too."), Qt.ItemDataRole.ToolTipRole)
     for code in langs.ALONE:
         if code not in langs.EXPERIMENTAL_SOURCES:
             add(code)
@@ -479,7 +481,7 @@ class SettingsPages:
     def _part_level(self):
         w = Segments([(n, _(lv["label"]), "", _("<b>%s</b><br><i>Trade-off: %s</i>") % (_(lv["summary"]), _(lv["tradeoff"])),
                        cfgmod.level_fits(n)) for n, lv in ((n, cfgmod.LEVELS[n]) for n in cfgmod.LEVEL_ORDER)],
-                     cfgmod.current_level(), _("Quality"))
+                     cfgmod.current_level(), _("Quality"), LEVEL_ICONS)
         w.picked.connect(self.pick_level)
         w.setEnabled(not self.measuring())
         return w
@@ -585,7 +587,8 @@ class SettingsPages:
 
     def _step(self, key, options, current, note, more, unit, first, last):
         """options: [(value, name, (seconds, words, measured), help)]"""
-        choices = Segments([(v, name, fig[1], tip, True) for v, name, fig, tip in options], current, self.name_of(key))
+        choices = Segments([(v, name, fig[1], tip, True) for v, name, fig, tip in options], current, self.name_of(key),
+                           {v: ICONS[v] for v, _n, _f, _t in options if v in ICONS})
         here = all(fig[2] for _v, _n, fig, _t in options)
         bars = Bars(unit if here else _("%s (~ typical, not measured here)") % unit,
                     [(name, fig[0], fig[1], v == current) for v, name, fig, _t in options])
@@ -610,27 +613,23 @@ class SettingsPages:
         import bench
         import hwcheck
         g = self._g()
-        data, cur, blocked = bench.load(), family(), g.option_blocks()
+        data, cur, blocked = bench.load(), cfgmod.get("translator.kind"), g.option_blocks()
+        model = family("llm")                          # (which one the figure of "Language model" is for)
         texts = {v: (name, text) for v, name, text in next(s[2] for s in g.STEPS if s[1] == "translator.kind")}
         dev = "gpu" if hwcheck.model_on_card() else "cpu"
-        names = [("mt", "quickmt"), ("sugoi", "Sugoi"), ("plamo", "PLaMo"), ("gemma", "Gemma"), ("online", _("Online"))]
-        if cur == "own" or own_model():
-            names.append(("own", _("Other model")))
-        src, into = langs.sources(cfgmod.get("translator.sources")), langs.target_code(cfgmod.get("translator.language"))
+        names = [("mt", "quickmt"), ("sugoi", "quickmt + Sugoi"), ("llm", _("Language model")), ("online", _("Online"))]
         options = []
         for v, name in names:
-            kind = v if v in texts else "llm"
-            if v != cur and (("translator.kind", kind) in blocked or v == "plamo" and not langs.plamo_knows(into, *src)):
+            if v != cur and ("translator.kind", v) in blocked:
                 continue
-            tip = (g.rich("translator.kind", kind, texts[kind][1]) if kind != "llm" else
-                   g.rich("translator.kind", "llm", g.llm_description() if v == cur else _(NOTES[v])))
-            options.append((v, name, figure(v, dev, data), tip))
+            tip = g.rich("translator.kind", v, g.llm_description() if v == "llm" else texts[v][1])
+            options.append((v, name, figure(model if v == "llm" else v, dev, data), tip))
         more = []
         if cfgmod.get("translator.kind") == "llm":
             more.append(Rows([Row(_("Model"), self._model_box())], two=False))
         if cfgmod.get("translator.kind") == "online" or cfgmod.get("translator.online_fallback"):
             more.append(self._online_box())
-        s = self._step("translating", options, cur, _(NOTES[cur]), more + self._more(TRANSLATING), _("Time for one line"),
+        s = self._step("translating", options, cur, _(NOTES[family()]), more + self._more(TRANSLATING), _("Time for one line"),
                        first, last)
         s.choices.picked.connect(self.pick_translator)
         s.choices.setting_key = "translator.kind"
@@ -641,9 +640,12 @@ class SettingsPages:
         return [Rows(rows)] if rows else []
 
     def pick_translator(self, name):
-        """A translator from the step. PLaMo and Gemma are models: the one of that family that is in use or already
-        downloaded, else the smallest."""
+        """A translator from the step. "llm": the language model used last, else one that is downloaded, else the one
+        Balanced takes. PLaMo and Gemma by name: the one of that family in use or downloaded, else the smallest."""
         import models
+        if name == "llm":
+            self._pick_llm()
+            return
         if name in ("mt", "sugoi", "online"):
             if name == "online" and not self.confirm_online():
                 self.rebuild_pages()
@@ -665,6 +667,25 @@ class SettingsPages:
         pick = next((m for m in reversed(ours) if m.installed()), ours[0])
         if self._g().save("translator.llm_model", pick.name, self.error) is False:
             return
+        self.set_step("translator.kind", "llm")
+
+    def _pick_llm(self):
+        import models
+        if self.measuring() or cfgmod.get("translator.kind") == "llm":
+            self.rebuild_pages()
+            return
+        src, into = langs.sources(cfgmod.get("translator.sources")), langs.target_code(cfgmod.get("translator.language"))
+
+        def fits(m):
+            return family("llm", m.name) != "plamo" or langs.plamo_knows(into, *src)
+        now = models.find(cfgmod.get("translator.llm_model"))
+        if now is not None and not (now.installed() and fits(now)):        # (one that is not on the list is the user's own)
+            best = cfgmod.level_values("balanced")["translator.llm_model"]
+            here = [m for m in models.CATALOG if m.kind == "llm" and not m.experimental and m.installed() and fits(m)]
+            here.sort(key=lambda m: m.name != best)
+            pick = here[0].name if here else now.name if fits(now) else best
+            if pick != now.name and self._g().save("translator.llm_model", pick, self.error) is False:
+                return
         self.set_step("translator.kind", "llm")
 
     def _part_ocr_gpu(self):
@@ -696,8 +717,13 @@ class SettingsPages:
         if known is None:
             box.addItem((_("%s (your model file)") % os.path.basename(cur)) if cur.lower().endswith(".gguf") else
                         _("%s (your Ollama model)") % cur, cur)
+        mine = own_model()
+        if mine and mine != cur:                       # (the one used before: one click back to it)
+            box.addItem(_("%s (your own model)") % os.path.basename(mine), mine)
+        box.insertSeparator(box.count())
         box.addItem(_("Model file (GGUF)…"), "__gguf__")
         box.addItem(_("Other Ollama model…"), "__other__")
+        box.addItem(_("Download models…"), "__more__")
         box.setCurrentIndex(max(0, box.findData(known.name if known else cur)))
         box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         box.setMinimumContentsLength(18)
@@ -708,6 +734,15 @@ class SettingsPages:
 
     def _pick_model(self, name):
         g = self._g()
+        now = cfgmod.get("translator.llm_model")
+        if name and name == own_model() == now:
+            return
+        if name and own_model() == now:
+            QSettings("lenslate", "gui").setValue("own_model", now)      # (it stays on the list)
+        if name == "__more__":
+            QTimer.singleShot(0, self.rebuild_pages)
+            self.open_tool("downloads")
+            return
         if name == "__gguf__":     # any third-party translation model the built-in runner can load
             from PySide6.QtWidgets import QFileDialog
             path, _f = QFileDialog.getOpenFileName(self._host(), _("Model file"), os.path.expanduser("~"),
