@@ -11,6 +11,9 @@ import hwcheck
 KEYS = ("translator.kind", "translator.llm_model", "ocr.reading", "translator.sources", "translator.language",
         "translator.device", "ocr.gpu", "general.preset")
 
+import settingspages  # noqa: E402
+settingspages.SettingsPages.fine = True      # (these look at what is under Fine-tune)
+
 
 class Keep(unittest.TestCase):
     def setUp(self):

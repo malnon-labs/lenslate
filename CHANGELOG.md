@@ -11,6 +11,14 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   Polish, Romanian, Czech, Arabic, Hindi, Thai ...), 14 of them also to translate from (those the readers for Latin letters
   and Cyrillic can read, one at a time). 20 have a small quickmt translator for the processor; the rest need PLaMo, Gemma or
   an online translator. No ready-made menu words, and tried on a few lines only. Five new processor translators (quickmt) and ready-made menu lists for the new languages.
+- **What your languages and quality need is downloaded by itself**, with its progress and a Stop on the Translate page;
+  the area on show is translated as soon as it is there. Over 1.2 GB it asks first. While Sugoi is coming, quickmt
+  translates the dialogue too.
+- **Quality is Fast, Balanced or Best**, each with one plain sentence. Where it runs and the two steps are behind Fine-tune.
+- **Before anything is translated the page asks only what to translate and the languages**; quality and text size come with
+  the first area. Open windows show their program's icon, and the monitor when there are several.
+- Fixed: language models of your own stay on the list, all of them, whatever is chosen after them; an Ollama model whose
+  name begins with "plamo" is no longer replaced; the switches at the bottom fit in narrow windows with long words.
 - **A calmer Translate page:** only the two languages (side by side where there is room), the quality and the text size; the
   background is under Settings > Boxes. Stop is red and always in the bottom right corner. Quality, reading and translator
   choices have icons. The language list says "Japanese", not "Japanese only", on every line.

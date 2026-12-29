@@ -19,6 +19,9 @@ def pc(vram_gb, dedicated=True):
                                         "dedicated": dedicated, "vram_mb": int(vram_gb * 1024), "used_mb": 0}]
     return {"gpus": gpus, "ram_gb": 16, "cpu": "Test CPU", "threads": 12}
 
+import settingspages  # noqa: E402
+settingspages.SettingsPages.fine = True      # (these look at what is under Fine-tune)
+
 
 class Device(unittest.TestCase):
     def setUp(self):

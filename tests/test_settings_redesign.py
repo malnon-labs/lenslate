@@ -264,7 +264,7 @@ class Menus(unittest.TestCase):
         self.assertEqual(top[1:], ["Choose area…", "Quality", "Translate into", "Copy", "Read aloud", "Report a problem…",
                                    "Show window", "Quit"])      # (nothing runs: no Auto, Show boxes or Stop yet)
         quality = [a.menu() for a in tray.contextMenu().actions() if a.text() == "Quality"][0]
-        self.assertEqual(self.entries(quality), ["Quick", "Balanced", "Detailed"])
+        self.assertEqual(self.entries(quality), ["Fast", "Balanced", "Best"])
 
 
 class StylesThatKeepFieldsSmall(unittest.TestCase):

@@ -18,13 +18,14 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton, QSizePolicy,
                                QToolButton, QVBoxLayout, QWidget)
 from strip import Switch
+from playpage import with_icon
 from theme import set_role
 
 # (key, name, its cards: (title, the settings on it)). A word without a dot is a part of its own (_part_NAME)
 TABS = (
     ("translation", N_("Translation"), (
         (N_("Languages"), ("translator.sources", "translator.language", "same_language", "experimental", "translator.seed_packs")),
-        (N_("Reading and translating"), ("level", "card_use", "total", "steps", "translator.online_fallback",
+        (N_("Reading and translating"), ("level", "total", "fine_tune", "card_use", "steps", "translator.online_fallback",
                                          "online_note", "measure")))),
     ("cards", N_("Boxes"), (
         (N_("Boxes in the game"), ("preview", "overlay.text_size", "overlay.opacity", "overlay.style", "overlay.colors",
@@ -54,6 +55,7 @@ ADVANCED = frozenset(READING + TRANSLATING + (
     "refresh.settle_step", "refresh.settle_max", "hook.port", "appearance.corners", "appearance.density", "capture.backend",
     "debug.enabled", "paths.cache", "paths.models"))
 WITH_A_MODEL = ("translator.stream", "translator.device", "translator.llm_backend")     # (nothing to do for the others)
+FINE = ("card_use", "steps")                              # under Fine-tune, folded until asked for
 WHOLE = {"keys", "appearance.accent", "translator.online_fallback"}         # a line of their own
 # shorter than the name config.toml has
 NAMES = {"overlay.text_size": N_("Text size"), "overlay.opacity": N_("Background"), "overlay.style": N_("Position"),
@@ -109,7 +111,22 @@ def own_model():
     """The language model that is not from lenslate's list: the one set now, else the last one that was ("" for none)."""
     import models
     now = cfgmod.get("translator.llm_model")
-    return now if now and models.find(now) is None else QSettings("lenslate", "gui").value("own_model") or ""
+    return now if now and models.find(now) is None else next(iter(own_models()), "")
+
+
+def own_models():
+    """The user's own language models (files and Ollama names), the last one used first."""
+    import models
+    st = QSettings("lenslate", "gui")
+    old = st.value("own_models") or []
+    out = ([old] if isinstance(old, str) else list(old)) or [m for m in [st.value("own_model")] if m]
+    now = cfgmod.get("translator.llm_model")
+    return list(dict.fromkeys(([now] if now and models.find(now) is None else []) + out))
+
+
+def keep_own():
+    """Called before the language model is changed: a model of the user's own stays on the list."""
+    QSettings("lenslate", "gui").setValue("own_models", own_models()[:12])
 
 
 def figure(what, dev, data):
@@ -138,16 +155,20 @@ def total_words(data):
     """One line: what the choices cost together, said the same way everywhere."""
     import bench
     import hwcheck
-    start = "<b>%s</b> " % _("Custom:") if cfgmod.current_level() == "custom" else ""
+    level = cfgmod.current_level()
+
+    def upper(s):
+        return s[:1].upper() + s[1:] if level != "custom" else s        # (a sentence of its own)
+    start = "<b>%s</b> " % _("Custom:") if level == "custom" else _(cfgmod.LEVELS[level]["plain"]) + " "
     if cfgmod.get("translator.kind") == "online":
-        return start + _("the speed depends on the online service")
+        return start + upper(_("the speed depends on the online service"))
     need = hwcheck.preset_needs("current")
     memory = (_("%.1f GB graphics memory") % need["vram_gb"] if need["vram_gb"] else
               _("graphics memory depends on your model") if need.get("custom_model") else _("no graphics memory"))
     secs = bench.estimate("current", data)
     if secs is None:
-        return start + _("speed not measured yet, %s") % memory
-    return start + _("about %s s a line, %s") % ("%.1f" % secs if secs >= .1 else "%.2f" % secs, memory)
+        return start + upper(_("speed not measured yet, %s") % memory)
+    return start + upper(_("about %s s a line, %s") % ("%.1f" % secs if secs >= .1 else "%.2f" % secs, memory))
 
 
 def heading(box):
@@ -318,6 +339,8 @@ class Preview(QLabel):
 class SettingsPages:
     """The part of gui.Window that builds the settings."""
 
+    fine = False                 # is Fine-tune open?
+
     def _g(self):
         import gui
         return gui
@@ -343,6 +366,8 @@ class SettingsPages:
                 parts.append(Rows(rows[:]))
                 rows.clear()
         for k in keys:
+            if k in FINE and not (self.fine or self.advanced):
+                continue
             w = self.row(k)
             if isinstance(w, Row):
                 rows.append(w)
@@ -487,6 +512,22 @@ class SettingsPages:
         return w
 
     CARD_USE = {"nogpu": N_("Off"), "balanced": N_("Translates"), "fastest": N_("Does both")}
+
+    def _part_fine_tune(self):
+        b = set_role(QPushButton(_("Fine-tune")), "secondary")
+        b.setCheckable(True)
+        b.setChecked(self.fine or self.advanced)
+        b.setEnabled(not self.advanced)                # (Advanced shows all there is)
+        with_icon(b, "adjust")
+        b.setToolTip(_("Where it runs, how the screen is read, and which translator is used"))
+        b.clicked.connect(lambda on: (setattr(self, "fine", on), QTimer.singleShot(0, self.rebuild_pages)))
+        w = QWidget()
+        w.whole = True
+        row = QHBoxLayout(w)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(b)
+        row.addStretch(1)
+        return w
 
     def _part_card_use(self):
         """Where things run. Your own combination (set under Advanced) can be brought back with Custom."""
@@ -661,8 +702,7 @@ class SettingsPages:
                 return
             self.set_step("translator.kind", "llm")
             return
-        if own_model() == now:
-            QSettings("lenslate", "gui").setValue("own_model", now)      # (Other model brings it back)
+        keep_own()
         ours = [m for m in models.CATALOG if m.kind == "llm" and family("llm", m.name) == name]
         pick = next((m for m in reversed(ours) if m.installed()), ours[0])
         if self._g().save("translator.llm_model", pick.name, self.error) is False:
@@ -717,9 +757,9 @@ class SettingsPages:
         if known is None:
             box.addItem((_("%s (your model file)") % os.path.basename(cur)) if cur.lower().endswith(".gguf") else
                         _("%s (your Ollama model)") % cur, cur)
-        mine = own_model()
-        if mine and mine != cur:                       # (the one used before: one click back to it)
-            box.addItem(_("%s (your own model)") % os.path.basename(mine), mine)
+        for mine in own_models():
+            if mine != cur:                            # (the ones used before: one click back to them)
+                box.addItem(_("%s (your own model)") % os.path.basename(mine), mine)
         box.insertSeparator(box.count())
         box.addItem(_("Model file (GGUF)…"), "__gguf__")
         box.addItem(_("Other Ollama model…"), "__other__")
@@ -734,11 +774,9 @@ class SettingsPages:
 
     def _pick_model(self, name):
         g = self._g()
-        now = cfgmod.get("translator.llm_model")
-        if name and name == own_model() == now:
+        if name == cfgmod.get("translator.llm_model"):
             return
-        if name and own_model() == now:
-            QSettings("lenslate", "gui").setValue("own_model", now)      # (it stays on the list)
+        keep_own()
         if name == "__more__":
             QTimer.singleShot(0, self.rebuild_pages)
             self.open_tool("downloads")

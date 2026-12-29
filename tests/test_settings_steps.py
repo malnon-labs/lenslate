@@ -13,6 +13,8 @@ KEYS = ("translator.kind", "translator.llm_model", "translator.sources", "transl
 
 
 class Keep(unittest.TestCase):
+    FINE = False                  # with Fine-tune open?
+
     def setUp(self):
         self.app = QApplication.instance() or QApplication(["t"])
         self.addCleanup(cfgmod.set_many, {k: cfgmod.get(k) for k in KEYS})
@@ -22,7 +24,9 @@ class Keep(unittest.TestCase):
         win = gui.MainWindow()
         self.addCleanup(win.deleteLater)
         win.offer_model = lambda: None
+        win.fine = self.FINE
         win.show_page("translation")
+        win.rebuild_pages()
         return win
 
 
@@ -52,10 +56,10 @@ class Figures(Keep):
         cfgmod.apply_level("balanced")
         with mock.patch("bench.estimate", lambda *a: 0.42), \
                 mock.patch("hwcheck.preset_needs", lambda *a: {"vram_gb": 0.6}):
-            self.assertEqual(sp.total_words({}), "about 0.4 s a line, 0.6 GB graphics memory")
+            self.assertEqual(sp.total_words({}), "Natural dialogue. Best with a graphics card. About 0.4 s a line, 0.6 GB graphics memory")
         with mock.patch("bench.estimate", lambda *a: None), \
                 mock.patch("hwcheck.preset_needs", lambda *a: {"vram_gb": 0}):
-            self.assertEqual(sp.total_words({}), "speed not measured yet, no graphics memory")
+            self.assertEqual(sp.total_words({}), "Natural dialogue. Best with a graphics card. Speed not measured yet, no graphics memory")
             with mock.patch("config.current_level", lambda: "custom"):
                 self.assertIn("Custom:", sp.total_words({}))
         cfgmod.set("translator.kind", "online")
@@ -63,6 +67,8 @@ class Figures(Keep):
 
 
 class Translators(Keep):
+    FINE = True
+
     def setUp(self):
         super().setUp()
         cfgmod.set_many({"translator.sources": "ja", "translator.language": "English", "translator.kind": "mt"})

@@ -122,7 +122,7 @@ class Menus(unittest.TestCase):
         p = self.make(dict(RUNNING))
         sub = {a.text(): a.menu() for a in self.menus["Translate"].actions() if a.menu()}
         sub["Quality"].aboutToShow.emit()
-        self.assertEqual(shown(sub["Quality"])[:3], ["Quick", "Balanced", "Detailed"])
+        self.assertEqual(shown(sub["Quality"])[:3], ["Fast", "Balanced", "Best"])
         with mock.patch.object(p, "pick_level") as pick:
             sub["Quality"].actions()[1].trigger()
         pick.assert_called_once_with("balanced")

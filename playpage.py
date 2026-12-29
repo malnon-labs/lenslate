@@ -310,7 +310,8 @@ class FromInto(QWidget):
         self.fit(0)
 
     def fit(self, width):
-        beside = width >= self.BESIDE
+        names = max(n.sizeHint().width() for n in self.names)      # (big letters need more room)
+        beside = width >= max(self.BESIDE, 2 * names + 40)
         if beside == self.beside:
             return
         self.beside = beside
@@ -379,6 +380,11 @@ class Everyday(QWidget):
         v.addWidget(self.total)
         theme.guard_wheel(self)
         self.follow()
+
+    def languages_only(self, on):
+        """Before anything is chosen: there is no text yet to judge the quality or the size by."""
+        for w in (*self.rows.rows[1:], self.total):
+            theme.shown(w, not on)
 
     def follow(self):
         """Show what the settings say now (never against the user's own hand)."""
@@ -651,7 +657,8 @@ class Recent(QPushButton):
 
     HIGH = 44
 
-    def __init__(self, name, size, game, fn):
+    def __init__(self, name, size, game, fn, seen=None):
+        """seen: what is written on the right when it is not the size (which a screen reader still says)."""
         super().__init__()
         self.setObjectName("recent")
         self.setCursor(Qt.PointingHandCursor)
@@ -665,7 +672,7 @@ class Recent(QPushButton):
             with_icon(pic, "area", "text_muted")
         else:
             pic.setPixmap(ic.pixmap(QSize(22, 22), pic.devicePixelRatioF()))
-        a, b = OneLine(name), set_role(QLabel(size), "hint")
+        a, b = OneLine(name), set_role(QLabel(size if seen is None else seen), "hint")
         a.setTextFormat(Qt.PlainText)
         a.setMinimumWidth(40)
         a.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)

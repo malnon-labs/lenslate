@@ -362,9 +362,8 @@ class Panel(QMainWindow):
         bl.setContentsMargins(10, 6, 10, 6)
         self.download_text = QLabel()
         self.download_text.setWordWrap(True)
-        self.download_btn = set_role(QPushButton(_("Download…")), "secondary")
-        self.download_btn.setToolTip(_("Open the Downloads page"))
-        self.download_btn.clicked.connect(lambda: self.show_page("Downloads"))
+        self.download_btn = set_role(QPushButton(_("Download")), "secondary")
+        self.download_btn.clicked.connect(self._download_pressed)
         bl.addWidget(self.download_text, 1)
         bl.addWidget(self.download_btn)
         self.download_banner.hide()
@@ -860,7 +859,9 @@ class Panel(QMainWindow):
     def _fit_foot(self):
         """In a thin window Stop gives up its word first, then Translate now: both have an icon, the switches have none.
         Stop itself never leaves its corner."""
-        room = self.width() - 20 - sum(w.sizeHint().width() + 12 for w in (self.auto_btn, self.boxes_btn))
+        room = self.width() - 20 - sum(
+            b.width_with(False) + 7 + b.fontMetrics().horizontalAdvance(words) + 12 for b, words in (
+                (self.auto_btn, _("Auto")), (self.boxes_btn, _("Boxes"))))
         full = {b: b.fontMetrics().horizontalAdvance(words) + 64 for b, words in (
             (self.now_btn, _("Translate now")), (self.stop_btn, _("Stop")))}
         now = full[self.now_btn] + 12 + 44 <= room
@@ -871,6 +872,14 @@ class Panel(QMainWindow):
             b.setStyleSheet("" if wordy else theme.icon_padding())
             b.setMinimumWidth(0 if wordy else 44)
             b.setMaximumWidth(16777215 if wordy else 44)
+        # still too narrow (long words, big letters): less air between them, then the switches' words are cut with …
+        lack = 0 if now else 2 * 44 + 24 - room
+        self.actions_box.layout().setSpacing(12 if lack <= 0 else 6)
+        for b, words in ((self.auto_btn, _("Auto")), (self.boxes_btn, _("Boxes"))):
+            cut = max(0, lack - 18 + 1) // 2 if lack > 18 else 0
+            fm = b.fontMetrics()
+            b.setText(fm.elidedText(words, Qt.ElideRight, max(20, fm.horizontalAdvance(words) - cut)) if cut else words)
+            b.setAccessibleName(words)
 
     def _arrange(self):
         """Which parts of Play show. It follows the window's size and what lenslate is doing, never the length of a
@@ -890,6 +899,7 @@ class Panel(QMainWindow):
                 room -= max(w.sizeHint().height(), w.heightForWidth(width)) + 8
         # the settings come before the earlier lines (those are one click away, and in a small window it was the settings
         # that were missing); what they leave is for up to three lines
+        self.everyday.languages_only(start)
         need = self.everyday.need((ASIDE if wide else width) - 26) + 18 + 8      # (it lays the rows out for that width)
         free = room - CARD - 12
         if start:
@@ -1030,8 +1040,18 @@ class Panel(QMainWindow):
             except Exception:  # noqa: BLE001 - the banner is a hint; a check that fails must not stop the page
                 got = []
             self._missing = (time.monotonic(), got)
-        self.download_text.setText(_("Your settings need a download: %s.") % i18n.listed(
-            _("%s (%.1f GB)") % (_(t), gb) for t, gb in got))
+        coming = self._settings.fetch_state() if self._settings is not None else None
+        if coming is not None:
+            left, share = coming
+            self.download_text.setText(_("Downloading what %s needs: %.1f GB to go") % (self._lang_words(), left) + (
+                " · %d%%" % (100 * share) if share is not None else "…"))
+        else:
+            self.download_text.setText(_("Your settings need a download: %s.") % i18n.listed(
+                _("%s (%.1f GB)") % (_(t), gb) for t, gb in got))
+        kind = "info" if coming is not None else "warning"
+        if self.download_banner.property("kind") != kind:
+            set_role(self.download_banner, "message", kind=kind)
+            self.download_btn.setText(_("Stop") if coming is not None else _("Download"))
         theme.shown(self.download_banner, bool(got))
 
     def line_rows(self):
@@ -1258,7 +1278,8 @@ class Panel(QMainWindow):
         self._empty_list()
         for w in self.windows:
             b = Recent(w["title"] or lastarea.recent_name(w), "%d×%d" % tuple(w["size"]) if not w["screen"] else
-                       _("%d×%d on %s") % (*w["size"], w["screen"]), w["game"], lambda w=w: self.take_window(w))
+                       _("%d×%d on %s") % (*w["size"], w["screen"]), w["game"], lambda w=w: self.take_window(w),
+                       seen=w["screen"] if len({x["screen"] for x in self.windows}) > 1 else "")
             b.setProperty("entry", w)
             b.setToolTip(_("Translate this window"))
             self.recent_list.addWidget(b)
@@ -1425,6 +1446,7 @@ class Panel(QMainWindow):
             self.say(str(e), kind="error")
             return
         if key.startswith("translator."):
+            QTimer.singleShot(0, self.fetch_needed)
             if self._settings is not None:
                 self._settings.languages_changed()
             else:
@@ -1437,6 +1459,29 @@ class Panel(QMainWindow):
             self._old_pages = True               # (the same settings are on its pages: built again when they are opened)
             if self.current_page() == "Settings":
                 self.show_page("Settings")
+
+    def fetch_needed(self, asked=False):
+        """The downloads the settings need start by themselves (SPEC-newcomers.md)."""
+        import hwcheck
+        if (asked or not os.environ.get("LENSLATE_NO_FETCH")) and hwcheck.missing_downloads("current", by_hand=True):
+            self.settings().fetch_needed(asked)
+        self._missing = (0, [])
+        self._show_missing()
+
+    def fetched(self):
+        """All of it is there: translate what is on show, without another press."""
+        self._missing = (0, [])
+        self._show_missing()
+        self.say(_("%s: ready.") % self._lang_words())
+        if self.status and self.status.get("region"):
+            self._cmd("now")
+
+    def _download_pressed(self):
+        s = self._settings
+        if s is not None and s.fetch_state() is not None:
+            s.stop_fetching()
+        else:
+            self.fetch_needed(True)
 
     def put_back(self, values):
         try:

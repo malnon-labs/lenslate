@@ -39,6 +39,8 @@ for var in [v for v in os.environ if v.startswith("LENSLATE_") and v != "LENSLAT
     os.environ.pop(var, None)   # the user's own overrides must not change what the tests see
 os.environ["LENSLATE_PIPE_MARK"] = "-tests-%d" % os.getpid()   # Windows: never the pipe of a running lenslate
 
+os.environ["LENSLATE_NO_FETCH"] = "1"          # no language choice in a test starts a download
+
 # One Qt application for the whole run, made first: the window tests need a QApplication, and whichever test asks
 # first would otherwise make a plain QGuiApplication that cannot be replaced.
 try:

@@ -254,7 +254,7 @@ class Play(unittest.TestCase):
     def test_into_and_quality_on_the_page(self):
         self.addCleanup(cfgmod.set, "translator.language", cfgmod.get("translator.language"))
         p = self.make(FakeOverlay(RUNNING, LINES))
-        self.assertEqual([b.text().removeprefix("✓ ") for b in p.quality_buttons], ["Quick", "Balanced", "Detailed"])
+        self.assertEqual([b.text().removeprefix("✓ ") for b in p.quality_buttons], ["Fast", "Balanced", "Best"])
         checked = [b for b in p.quality_buttons if b.isChecked()]
         self.assertEqual([b.property("level") for b in checked], [cfgmod.current_level()] if
                          cfgmod.current_level() in cfgmod.LEVEL_ORDER else [])
@@ -269,8 +269,10 @@ class Play(unittest.TestCase):
         p = self.make(FakeOverlay(RUNNING, LINES), missing=[("quickmt Japanese → English", 0.4)])
         self.assertFalse(p.download_banner.isHidden())
         self.assertIn("quickmt Japanese → English", p.download_text.text())
-        p.download_btn.click()
-        self.assertEqual(p.current_page(), "Downloads")
+        asked = []
+        with mock.patch.object(type(p.settings()), "fetch_needed", lambda s, a=False: asked.append(a)):
+            p.download_btn.click()
+        self.assertEqual(asked, [True])                      # it starts at once, with nothing to look for
 
     def test_report_a_problem_in_both_menus(self):
         p = self.make(FakeOverlay(RUNNING, LINES))

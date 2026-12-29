@@ -12,6 +12,9 @@ try:
 except ImportError:      # the GUI toolkit is a system package: skip where it is missing
     QApplication = None
 
+import settingspages  # noqa: E402
+settingspages.SettingsPages.fine = True      # (these look at what is under Fine-tune)
+
 
 @unittest.skipIf(QApplication is None, "PySide6 is not installed")
 class Messages(unittest.TestCase):

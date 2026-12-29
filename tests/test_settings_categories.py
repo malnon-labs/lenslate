@@ -8,6 +8,9 @@ from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
 
 CATS = ["Translation", "Boxes", "Playing", "Window", "System"]
 
+import settingspages  # noqa: E402
+settingspages.SettingsPages.fine = True      # (these look at what is under Fine-tune)
+
 
 class Categories(unittest.TestCase):
     @classmethod

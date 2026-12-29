@@ -29,6 +29,9 @@ def fresh_config(test, text=None):
 
 ODD = "a#b%c" if WIN else "a#b?c"      # (Windows has no ? in names)
 
+import settingspages  # noqa: E402
+settingspages.SettingsPages.fine = True      # (these look at what is under Fine-tune)
+
 
 class Config(unittest.TestCase):
     def test_3_a_date_in_a_section_lenslate_does_not_own_does_not_stop_saving(self):

@@ -89,7 +89,9 @@ class Start(unittest.TestCase):
             p = self.panel([], size)
             p._windows(many)
             self.assertEqual(len(self.listed(p)), 7, size)
-            self.assertFalse(p.inline.isVisible(), size)       # (the settings do not squeeze them into a corner)
+            if p.inline.isVisible():       # (the languages do not squeeze them into a corner)
+                last = p.recent_buttons[6]
+                self.assertLessEqual(last.mapTo(p, last.rect().bottomLeft()).y(), p.inline.mapTo(p, p.inline.rect().topLeft()).y(), size)
 
     def test_the_windows_are_asked_off_the_gui_thread_and_not_too_often(self):
         import threading

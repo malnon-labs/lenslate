@@ -394,7 +394,7 @@ def data_texts(with_refs=False):
     for name, p in cfgmod.PRESETS.items():
         out += [(p.get(k), "config.py:PRESETS[%s]" % name) for k in ("label", "summary", "tradeoff")]
     for name, p in cfgmod.LEVELS.items():
-        out += [(p.get(k), "config.py:LEVELS[%s]" % name) for k in ("label", "summary", "tradeoff")]
+        out += [(p.get(k), "config.py:LEVELS[%s]" % name) for k in ("label", "summary", "tradeoff", "plain")]
     out += [(p["summary"], "config.py:PROFILES[%s]" % name) for name, p in cfgmod.PROFILES.items()]
     import langs
     out += [(name, "langs.py:EXPERIMENTAL") for name in langs.EXPERIMENTAL.values()]

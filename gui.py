@@ -75,6 +75,7 @@ import config as cfgmod
 import i18n
 import langs
 import plat
+import settingspages
 import theme
 import version
 from adaptive import Text
@@ -807,6 +808,11 @@ def steps_snapshot():
     return {k: cfgmod.get(k) for k in STEP_KEYS}
 
 
+def _is_ours(name):
+    import models
+    return models.find(name) is not None
+
+
 def enforce_steps():
     """Switch any step whose current choice no longer fits to its fallback. Returns what changed, as text."""
     blocked = option_blocks()
@@ -838,9 +844,10 @@ def enforce_steps():
             changed.append("%s → %s: %s" % (_(models.BY_NAME[now].title) if now in models.BY_NAME else now,
                                              _(models.BY_NAME[new].title), why))
     old = cfgmod.get("translator.llm_model")
+    settingspages.keep_own()
     into = langs.target_code(cfgmod.get("translator.language"))
     strange = langs.NOT_PLAMO & (langs.sources(cfgmod.get("translator.sources")) | {into})
-    if cfgmod.get("translator.kind") == "llm" and old.startswith("plamo") and strange:
+    if cfgmod.get("translator.kind") == "llm" and old.startswith("plamo") and strange and _is_ours(old):
         import models
         try:
             cfgmod.set("translator.llm_model", "gemma-4-e2b")
@@ -1108,6 +1115,7 @@ class Window(SettingsPages, GamesPage, QWidget):
         self.setWindowIcon(app_icon())
         self.resize(1120, 700)
         self.jobs = []
+        self.fetching, self.stopped = [], set()      # models that are fetched by themselves; task keys told to stop
         self.tasks = {}     # running background work by key: {"value": 0-1000 or None (busy), "text": str}
         self.messages = MessageStrip(self)
         self.flt = HelpFilter(self.messages)
@@ -1452,6 +1460,7 @@ class Window(SettingsPages, GamesPage, QWidget):
         if check and not self.level_fits(name):
             self.rebuild_pages()
             return
+        settingspages.keep_own()
         try:
             cfgmod.apply_level(name)
         except cfgmod.ConfigError as e:
@@ -1461,7 +1470,7 @@ class Window(SettingsPages, GamesPage, QWidget):
         self.rebuild_pages()
         if self.panel is not None:
             self.panel._mark_level()
-        QTimer.singleShot(0, self.offer_model)
+        QTimer.singleShot(0, self.fetch_needed)
 
     def level_fits(self, name):
         """The same hardware check as for Graphics card use, for a quality level: warn and ask. True = go ahead."""
@@ -1533,11 +1542,10 @@ class Window(SettingsPages, GamesPage, QWidget):
             return
         r = QMessageBox.question(self._host(), _("Download the language model?"),
                                  _("This quality translates with %s (%.1f GB download, about %.1f GB of GPU memory).\n\n"
-                                   "Download it now? If not, lenslate uses Quick: the small translators on the "
+                                   "Download it now? If not, lenslate uses Fast: the small translators on the "
                                    "processor.") % (m.title, m.size_gb, m.vram_gb or 0))
         if r == QMessageBox.Yes:
-            self.show_page("Models")   # download runs there
-            self._model_action(m)
+            self.fetch_needed(asked=True)
         else:     # (no second question: refusing Quick here would leave a model that is not downloaded)
             self.pick_level("quick", check=False)
 
@@ -1733,6 +1741,7 @@ class Window(SettingsPages, GamesPage, QWidget):
         before = dict(self.settled)     # the languages and steps as they were before this change
         changed = enforce_steps()
         self.rebuild_pages()
+        QTimer.singleShot(0, self.fetch_needed)
         if changed:
             def undo():
                 try:
@@ -2232,9 +2241,17 @@ class Window(SettingsPages, GamesPage, QWidget):
     def _download_model(self, m):
         import models
         key = "model:" + m.name
+        self.stopped.discard(key)          # (wanted again before it had stopped: it goes on)
         if key in self.tasks:
             return
-        job = self.start_job(Job(lambda progress: models.download(m.name, progress)), key)
+
+        def get(progress):
+            def guarded(*a):               # Stop: inside the file (the .part file goes on next time)
+                if key in self.stopped:
+                    raise RuntimeError("stopped")
+                progress(*a)
+            return models.download(m.name, guarded)
+        job = self.start_job(Job(get), key)
 
         def row():
             """The row's widgets on the page as it is now (a rebuild replaces them)."""
@@ -2253,15 +2270,75 @@ class Window(SettingsPages, GamesPage, QWidget):
         def end(ok_or_err, failed=False):
             row()
             self._downloads_changed()
-            if failed:
+            mine = bool(self.fetching) and self.fetching[0] == m.name
+            if failed and ok_or_err == "stopped":
+                if mine and key not in self.stopped:       # (chosen again in the meantime)
+                    self._fetch_next()
+                elif mine:
+                    self.fetching.clear()
+            elif failed:
+                if mine:
+                    self.fetching.clear()
                 self.error(_("%s: %s") % (m.title, ok_or_err))
-            else:
+            elif not mine:
+                if m.name in self.fetching:                # (started by hand on the Downloads page)
+                    self.fetching.remove(m.name)
                 self.say(_("%s is installed.") % m.title)
+            else:
+                self.fetching.pop(0)
+                if self.fetching:
+                    self._fetch_next()
+                elif self.panel is not None:
+                    self.panel.fetched()
         job.progress.connect(prog)
         job.finished_ok.connect(lambda _r: end(None))
         job.failed.connect(lambda e: end(e, True))
         row()
         job.start()
+
+    AUTO_GB = 1.2            # up to this much is fetched without asking
+
+    def fetch_needed(self, asked=False):
+        """Download what the languages and the quality need, one after the other, the smallest first (quickmt before
+        Sugoi). A big model is not fetched unasked: offer_model asks. asked: the user pressed Download."""
+        import hwcheck
+        import models
+        if os.environ.get("LENSLATE_NO_FETCH"):
+            return
+        need = [models.BY_NAME[n] for n in hwcheck.preset_needs("current")["models"]]
+        need = sorted((m for m in need if not m.installed()), key=lambda m: m.kind == "sugoi")
+        if not asked and any(m.size_gb > self.AUTO_GB for m in need):
+            need = [m for m in need if m.size_gb <= self.AUTO_GB]
+            QTimer.singleShot(0, self.offer_model)
+        now = self.fetching[0] if self.fetching else None
+        self.fetching[:] = [m.name for m in need]
+        if now in self.fetching:                       # (it goes on)
+            self.fetching.remove(now)
+            self.fetching.insert(0, now)
+        else:
+            if now is not None:
+                self.stopped.add("model:" + now)       # another language was chosen meanwhile
+            self._fetch_next()
+
+    def _fetch_next(self):
+        import models
+        if self.fetching:
+            self._download_model(models.BY_NAME[self.fetching[0]])
+
+    def stop_fetching(self):
+        if self.fetching:
+            self.stopped.add("model:" + self.fetching[0])
+            del self.fetching[1:]
+
+    def fetch_state(self):
+        """(GB still to come, share of the file that is coming or None), or None when nothing is being fetched."""
+        import models
+        if not self.fetching:
+            return None
+        st = self.tasks.get("model:" + self.fetching[0]) or {}
+        share = st["value"] / 1000 if st.get("value") is not None else None
+        sizes = [models.BY_NAME[n].size_gb for n in self.fetching]
+        return sum(sizes) - sizes[0] * (share or 0), share
 
     def _downloads_changed(self):
         """A model came or went: the Downloads page's other lines follow, if the page was opened."""

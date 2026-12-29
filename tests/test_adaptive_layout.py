@@ -9,6 +9,9 @@ try:
 except ImportError:
     QApplication = None
 
+import settingspages  # noqa: E402
+settingspages.SettingsPages.fine = True      # (these look at what is under Fine-tune)
+
 
 @unittest.skipIf(QApplication is None, "PySide6 is not installed")
 class Widths(unittest.TestCase):

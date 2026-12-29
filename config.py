@@ -734,15 +734,18 @@ PRESETS = {
 # Quality levels (roadmap "Redesign of How it reads and translates", decided 2026-12-17; measured
 # 2026-12-16): they set the translator, its model and how carefully the screen is read.
 LEVELS = {
-    "quick": {"label": "Quick",
+    "quick": {"label": "Fast",
+              "plain": "Fine for menus, stiff dialogue. Runs on any PC.",
               "summary": "Small translators on the processor (quickmt; Sugoi for Japanese dialogue): 0.04-0.1 s a "
                          "line, no graphics card needed.",
               "tradeoff": "Fine for menus, stiffer on dialogue; no context, names can change between lines."},
     "balanced": {"label": "Balanced",
+                 "plain": "Natural dialogue. Best with a graphics card.",
                  "summary": "A small translation model (PLaMo 0.8B; Gemma E2B where PLaMo lacks your language): "
                             "natural dialogue, names kept, 0.2-0.4 s a line.",
                  "tradeoff": "0.5-1.7 GB of graphics memory (or slower on the processor)."},
-    "detailed": {"label": "Detailed",
+    "detailed": {"label": "Best",
+                 "plain": "The best wording, and small text too. Slow without a strong graphics card.",
                  "summary": "The best translations in tests (Gemma 4 E4B) and Extra careful reading, which also "
                             "reads small text and pixel fonts.",
                  "tradeoff": "3.2 GB of graphics memory and a 5 GB download; reading a whole screen takes seconds."},

@@ -1963,6 +1963,12 @@ class Translator:
                          "(Downloads page, or: lenslate models get %s)") % (_(m.title), m.name)
                 return note + ("; " + fallback if fallback else "")
         note = ""
+        if kind == "sugoi" and self.missing_models(kind)[0] == ["sugoi-v4-ja-en"]:
+            import models                            # (the big one comes last: until then quickmt does the dialogue too)
+            fallback = self.set_kind("mt", force=True) if self.kind != "mt" or force else ""
+            self.waits_for = models.BY_NAME["sugoi-v4-ja-en"]
+            note = _("Sugoi is not downloaded yet, so quickmt translates the dialogue too for now")
+            return note + ("; " + fallback if fallback else "")
         if kind in ("mt", "sugoi"):
             missing = self.missing_models(kind)[0]
             note = self.missing_note(kind)
