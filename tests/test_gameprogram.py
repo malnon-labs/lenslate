@@ -8,7 +8,6 @@ from tests import ROOT, linux_only  # noqa: F401 - sets up the scratch folders f
 import gameprogram
 
 
-@linux_only("/proc; on Windows winapi asks for the program itself")
 class Program(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory()
@@ -33,6 +32,7 @@ class Program(unittest.TestCase):
             os.symlink(exe, os.path.join(d, "exe"))
         return gameprogram.of_pid(7, self.proc)
 
+    @linux_only("paths under /proc")
     def test_a_proton_game_on_drive_z(self):
         exe = self.file("steamapps", "common", "Lantern", "bin", "lantern.exe")
         self.assertEqual(self.process(["Z:" + exe.replace("/", "\\"), "-w"], exe="/x/wine64-preloader"), exe)
@@ -43,6 +43,7 @@ class Program(unittest.TestCase):
         got = self.process(["C:\\Games\\a.exe"], env=["WINEPREFIX=" + os.path.join(self.dir, "pfx")])
         self.assertEqual(got, exe)
 
+    @linux_only("paths under /proc")
     def test_a_name_without_a_folder(self):
         exe = self.file("game", "Game.exe")
         self.assertEqual(self.process(["Game.exe"], cwd=os.path.dirname(exe)), exe)
@@ -50,6 +51,7 @@ class Program(unittest.TestCase):
     def test_a_windows_program_that_cannot_be_found_is_not_wine_itself(self):
         self.assertEqual(self.process(["Q:\\gone.exe"], exe="/usr/bin/wine64-preloader"), "")
 
+    @linux_only("paths under /proc")
     def test_a_linux_game_and_a_program_of_the_system(self):
         exe = self.file("native", "game.x86_64")
         self.assertEqual(self.process([exe], exe=exe), exe)
