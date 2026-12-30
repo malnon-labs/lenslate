@@ -1296,7 +1296,8 @@ class Window(SettingsPages, GamesPage, QWidget):
          N_("Comics and manga, wherever you read them."), "page_comics"),
         ("books", N_("Books"),
          N_("Books, comics, documents and subtitles from a file. You get a translated copy beside it; the original stays as it is."),
-         "page_books"))
+         "page_books"),
+        ("text", N_("Text"), N_("Paste or type a text to translate it."), "page_text"))
 
     def open_tool(self, key):
         """Open (or bring forward) a tool window; it is made the first time."""
@@ -1340,7 +1341,7 @@ class Window(SettingsPages, GamesPage, QWidget):
                     "models": "tool:downloads", "extras": "tool:downloads", "voices": "tool:downloads",
                     "dictionaries": "tool:downloads", "study": "tool:downloads", "voices & study": "tool:downloads",
                     "downloads": "tool:downloads",
-                    "comics": "tool:comics", "manga": "tool:comics", "books": "tool:books", "documents": "tool:books", "media": "tool:pictures",
+                    "comics": "tool:comics", "manga": "tool:comics", "books": "tool:books", "documents": "tool:books", "text": "tool:text", "media": "tool:pictures",
                     "pictures": "tool:pictures", "files": "tool:pictures", "translate pictures": "tool:pictures",
                     "fixes": "tool:saved", "saved translations": "tool:saved", "saved": "tool:saved", "names & fixes": "tool:saved",
                     "fix translations": "tool:saved",
@@ -2599,6 +2600,91 @@ class Window(SettingsPages, GamesPage, QWidget):
         if self.book_proc is not None:
             self._book_stopped = True
             self.book_proc.kill() if plat.WIN else self.book_proc.terminate()
+
+    # ------------------------------------------------------------------------------------------------- Text
+    text_proc = None
+    text_in = text_out = ""
+
+    def page_text(self):
+        """`lenslate text` in a window: paste, one button, copy."""
+        run = self.text_proc is not None
+        self.text_box = QPlainTextEdit(self.text_in)
+        self.text_box.setPlaceholderText(_("Paste or type here"))
+        self.text_box.setAccessibleName(_("Text to translate"))
+        self.text_result = QPlainTextEdit(self.text_out)
+        self.text_result.setReadOnly(True)
+        self.text_result.setAccessibleName(_("Translation"))
+        for box in (self.text_box, self.text_result):
+            box.setMinimumHeight(150)
+            box.setTabChangesFocus(True)
+            set_role(box, "log")
+        self.text_go = set_role(QPushButton(_("Translate")), "primary")
+        self.text_go.clicked.connect(self.start_text)
+        stop = set_role(QPushButton(_("Stop")), "quiet")
+        stop.clicked.connect(self.stop_text)
+        theme.shown(self.text_go, not run)
+        theme.shown(stop, run)
+        self.text_now = set_role(QLabel(_("Translating…") if run else ""), "muted")
+        theme.shown(self.text_now, run)
+        copy = set_role(QPushButton(_("Copy")), "secondary")
+        copy.clicked.connect(lambda: QGuiApplication.clipboard().setText(self.text_out))
+        copy.setEnabled(bool(self.text_out))
+
+        def typed():
+            self.text_in = self.text_box.toPlainText()
+            self.text_go.setEnabled(bool(self.text_in.strip()))
+        self.text_box.textChanged.connect(typed)
+        typed()
+        row, below = FlowLayout(hspacing=8, vspacing=8), FlowLayout(hspacing=8, vspacing=8)
+        for w in (self.text_go, stop, self.text_now):
+            row.addWidget(w)
+        below.addWidget(copy)
+        return page(settingspages.Card(_("Text to translate"), self.text_box, self._wrap(row)),
+                    settingspages.Card(_("Translation"), self.text_result, self._wrap(below)))
+
+    def start_text(self):
+        from PySide6.QtCore import QProcess
+        if self.text_proc is not None or not self.text_in.strip():
+            return
+        cmd = lenslate_cmd("text")
+        proc = self.text_proc = QProcess(self)
+        proc.setProgram(cmd[0])
+        proc.setArguments(cmd[1:])
+        said = [b""]
+
+        def errors():
+            said[0] += bytes(proc.readAllStandardError())
+            got = re.findall(rb"\[(\d+)/(\d+)\]", said[0])
+            if got and self.text_proc is proc:
+                self.text_now.setText("%d / %d" % (int(got[-1][0]), int(got[-1][1])))
+
+        def end(code):
+            if self.text_proc is not proc:            # (stopped)
+                return
+            errors()
+            self.text_proc = None
+            proc.deleteLater()
+            if code == 0:
+                self.text_out = bytes(proc.readAllStandardOutput()).decode("utf-8", "replace")
+            else:
+                why = re.findall(r"^failed: (.+)$", said[0].decode("utf-8", "replace"), re.M)
+                self.error(_("The text could not be translated.") + (" (%s)" % _(why[-1].strip()) if why else ""))
+            self.tools["text"].build()
+        proc.readyReadStandardError.connect(errors)
+        proc.finished.connect(lambda code, status: end(code if status == QProcess.NormalExit else 1))
+        proc.errorOccurred.connect(lambda e: e == QProcess.FailedToStart and end(1))
+        proc.start()
+        proc.write(self.text_in.encode("utf-8"))      # (not on the command line, where other programs could see it)
+        proc.closeWriteChannel()
+        if self.text_proc is proc:
+            self.tools["text"].build()
+
+    def stop_text(self):
+        proc, self.text_proc = self.text_proc, None
+        if proc is not None:
+            proc.finished.connect(lambda *_a: proc.deleteLater())
+            proc.kill()
+            self.tools["text"].build()
 
     def _book_line(self, text):
         m = re.match(r"\[(\d+)/(\d+)\] ", text)

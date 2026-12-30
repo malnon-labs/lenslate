@@ -6,7 +6,7 @@ from unittest import mock
 from tests import ROOT  # noqa: F401 - sets up the scratch folders first
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 
-PAGES = ["Translate", "Pictures", "Saved", "Settings", "Games", "Downloads", "Comics", "Books"]
+PAGES = ["Translate", "Pictures", "Saved", "Settings", "Games", "Downloads", "Comics", "Books", "Text"]
 
 
 class FakeOverlay:
@@ -79,7 +79,7 @@ class OneWindow(unittest.TestCase):
         """Owner, 2026-12-30: order in the menu, "tabs with subtabs like media having images, games, comics"."""
         p = self.panel(440)
         rows = {"media": p.media_tabs, "settings": p.settings_tabs}
-        for page, tab, row in (("Pictures", 1, "media"), ("Games", 1, "media"), ("Comics", 1, "media"), ("Books", 1, "media"),
+        for page, tab, row in (("Pictures", 1, "media"), ("Games", 1, "media"), ("Comics", 1, "media"), ("Books", 1, "media"), ("Text", 1, "media"),
                                ("Downloads", 3, "settings"), ("Saved", 2, None), ("Translate", 0, None)):
             p.show_page(page)
             self.assertEqual([k for k, w in rows.items() if w.isVisible()], [row] if row else [], page)
@@ -160,7 +160,7 @@ class OneWindow(unittest.TestCase):
         names = ["Translate", "Images", "Saved", "Settings", "Games", "Downloads", "Comics", "Books"]
         acts = [a for a in view.actions() if a.text() in names]
         self.assertEqual([a.text() for a in acts], names)
-        self.assertEqual([a.shortcut().toString() for a in acts], ["Alt+%d" % i for i in range(1, 9)])
+        self.assertEqual([a.shortcut().toString() for a in acts], ["Alt+%d" % i for i in range(1, 10)])
         acts[5].trigger()
         self.assertEqual(p.current_page(), "Downloads")
 

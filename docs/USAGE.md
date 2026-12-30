@@ -52,6 +52,8 @@ original is never changed. Comics: CBZ, ZIP, CBT, CBR, CB7, PDF and EPUB made of
 and come back as CBZ; PDF needs Qt's PDF part, which the AppImage and the Windows version do not have yet). Text: EPUB, FB2, DOCX,
 ODT, HTML, TXT, MD, and subtitles SRT, VTT, ASS. Stopped, it goes on where it ended. Files with copy protection are refused.
 
+**Text:** Media > Text translates what you paste or type. In a terminal: `lenslate text WORDS`, or `lenslate text < file`.
+
 **Pictures instead of the screen:** `lenslate batch FOLDER` translates every picture (PNG, JPEG, WebP, BMP; subfolders
 too) and writes `name.<lang>.png` with the translation drawn on it plus `name.<lang>.json` (original, translation and box
 of every line) into `FOLDER/lenslate-<lang>/`. Originals are never touched; pictures already done (same file, same

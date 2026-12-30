@@ -18,6 +18,39 @@ release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.m
 
 ## Next
 
+### Ideas and where they stand (2026-12-30)
+Every idea stays on this list, also when it is built or dropped: the commits show what changed, this shows what was wanted and why.
+
+Built for the next version:
+- **Friendly to newcomers first.** It works out of the box on Auto and Fast, the setup is one page, and what a language needs is
+  downloaded in the background with a short notice.
+- **Order in the window.** Tabs with tabs under them: Translate, Media (Images, Games, Comics, Books, Text), Saved, Settings. The
+  Translate page has only the languages, the quality and the text size. The menu has four entries.
+- **Saved translations by game or folder**, instead of one long list.
+- **Fewer choices at once.** Two recommended language models and the rest behind More; named steps for text size and
+  background, with a slider for any other value.
+- **Flags beside languages and icons beside words**, wherever they help to find something.
+- **One key for everything**, the four old keys as an option, and one to translate the screen again for playing without Auto.
+- **Books, comics, documents and subtitles from a file**, into a translated copy: downloaded manga is mostly CBZ, novels are EPUB.
+- **Pasted text.** A box to paste text into, with the translation under it.
+
+Next, in this order:
+- **The same text size from line to line**, so that a dialogue does not grow and shrink.
+- **One place that always says what is going on**, or why nothing happens.
+- **Downloads sorted by language**, not by model name.
+- **One button style everywhere.**
+- **Trying the look on a sample**, before it is used on a game.
+- **Auto for any language:** lenslate finds out what language is on the screen (docs/SPEC-auto.md).
+- **Game hooks that work and explain themselves.** Today they often do not work, or it is not clear what to do.
+
+Files, still open:
+- PDF in the AppImage and the Windows version (they lack Qt's PDF part), and RAR without a program of the system.
+- Bold and italic words inside a translated paragraph (they lose that today).
+- MOBI, AZW3, RTF and old DOC files: not planned until somebody asks.
+
+Decided against:
+- **A subtitle bar or a second window for the translation.** The boxes stay over the text they translate.
+
 ### In the next update
 - **Translations of the interface: a native speaker's look.** Every text in all five languages was checked and made to
   sound natural on 2026-12-23. Not yet read by a native

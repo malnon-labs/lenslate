@@ -28,6 +28,7 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 - **Saved can show one game or picture folder only** (From). Lines from before this version are under Everything.
 - **Books, comics, documents and subtitles from a file** (Media > Books, `lenslate book`): CBZ, CBR, PDF, EPUB, DOCX, ODT, HTML, TXT,
   SRT and more. You get a translated copy beside the file.
+- **Text** (Media > Text, `lenslate text`): paste or type a text and get its translation.
 - **Icons** on the tabs under Media and Settings, on headings, buttons, choices and menus.
 - **The menu has four entries:** Report a problem, Help, Hide window, Quit.
 - **Comics** has a page of its own with every way to read one.
@@ -45,7 +46,7 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 - **Buttons over the game** (off by default; Settings > Boxes): a small bar just outside the area with Translate now,
   Auto, Boxes, text size and background, and Choose area. It can be dragged and folded; only the bar takes clicks.
 - The tabs stay on top at every width; there is no sidebar and no menu bar. The tabs are Translate, Media (Images,
-  Games, Comics), Saved and Settings (with Downloads); the menu has only actions.
+  Games, Comics, Books, Text), Saved and Settings (with Downloads); the menu has only actions.
 - The everyday settings no longer disappear while the text size or the background is being changed.
 - A Japanese text-box line that was cut at its wide spaces, or that ends in a particle, stays one sentence with the lines
   around it. 一 (one) read as the long vowel ー is put right where it cannot be one.

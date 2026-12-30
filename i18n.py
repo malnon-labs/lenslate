@@ -308,7 +308,7 @@ SHOWN = {"_", "N_", "later", "QAction", "explain", "section_label", "note", "hin
          "_label", "addItem"}
 FILES = ("gui.py", "settingspages.py", "gamespage.py", "parts.py", "playpage.py", "companion.py", "gamebar.py", "pictograms.py", "adaptive.py", "lastarea.py", "firstrun.py", "quickstart.py", "shortcutsdialog.py", "hwcheck.py", "lenslate.py", "config.py",
          "bench.py", "textflow.py", "models.py", "llm.py", "ocrgpu.py", "voices.py", "dictionary.py", "online.py",
-         "unityloader.py", "hooks.py", "appmenu.py", "portalcap.py", "hotkeys.py", "names.py")
+         "unityloader.py", "hooks.py", "appmenu.py", "portalcap.py", "hotkeys.py", "names.py", "books.py")
 TABLES = {"STEPS", "PLAIN"}
 # shown, but kept in tuples and dicts the extractor does not follow (language names, a suffix)
 EXTRA = ["Spanish", "Portuguese (Brazil)", "Chinese (Simplified)", "Japanese", "Chinese", "Chinese (Simplified and Traditional)", "English", "Korean", "Russian",

@@ -87,9 +87,43 @@ class Books(_Base):
         self.assertEqual(s.book_out, [("a.epub", "", "the file is damaged or is not what its name says")])
 
 
+class Pasted(_Base):
+    def run_with(self, code, text):
+        import sys
+        import time
+        p = self.panel(460)
+        p.show_page("Text")
+        s = p.settings()
+        s.text_box.setPlainText(text)
+        with mock.patch("gui.lenslate_cmd", lambda *a: [sys.executable, "-c", code]):
+            s.text_go.click()
+        end = time.time() + 20
+        while s.text_proc is not None and time.time() < end:
+            self.app.processEvents()
+            time.sleep(.01)
+        return s
+
+    def test_pasted_text_comes_back_and_stays_when_the_page_is_built_again(self):
+        s = self.run_with("import sys; d=sys.stdin.buffer.read(); sys.stderr.write('[1/1] x'); sys.stdout.buffer.write(b'EN '+d)", "はい\n猫")
+        self.assertEqual((s.text_box.toPlainText(), s.text_result.toPlainText()), ("はい\n猫", "EN はい\n猫"))
+        next(b for b in s.tools["text"].findChildren(QPushButton) if b.text() == "Copy" and b.isEnabled()).click()
+        self.assertEqual(self.app.clipboard().text(), "EN はい\n猫")
+
+    def test_a_failure_says_why_and_stop_stops(self):
+        s = self.run_with("import sys; sys.stderr.write('failed: the translator gave no answer\\n'); sys.exit(1)", "はい")
+        self.assertEqual((s.text_in, s.text_out), ("はい", ""))
+        import sys
+        with mock.patch("gui.lenslate_cmd", lambda *a: [sys.executable, "-c", "import time; time.sleep(60)"]):
+            s.start_text()
+        proc = s.text_proc
+        s.stop_text()
+        self.assertIsNone(s.text_proc)
+        self.assertTrue(proc.waitForFinished(5000))
+
+
 # (the base's own tests run in its file)
 for _name in [n for n in dir(_Base) if n.startswith("test_")]:
-    for _c in (Window, Books):
+    for _c in (Window, Books, Pasted):
         setattr(_c, _name, None)
 del _Base
 

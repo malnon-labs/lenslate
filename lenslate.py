@@ -18,6 +18,7 @@ Commands (sent to the running instance, which is started on demand):
   lenslate level [quick | balanced | detailed]   translation quality: the translator, its model and the reading
   lenslate preset [nogpu | balanced | fastest]   where it runs: processor only / card translates / card does everything
   lenslate book <file...> translate a comic (CBZ, CBR, PDF, EPUB), an e-book, a document or subtitles into a copy
+  lenslate text <words>   translate text (or what comes in on standard input)
   lenslate batch <folder> translate a folder of images: copies with the translation drawn on, plus a text list
   lenslate cache review [--all]   list junk in the translation cache (--tidy / --delete to clean it)
   lenslate update-check   ask GitHub once whether a newer release exists (or set check_updates = true)
@@ -4565,6 +4566,9 @@ def main():
     if sys.argv[1:2] == ["book"]:   # translate comic files, e-books, documents and subtitles
         import books
         return books.cli(sys.argv[2:])
+    if sys.argv[1:2] == ["text"]:   # translate pasted text
+        import books
+        return books.text_cli(sys.argv[2:])
     if sys.argv[1:2] == ["debug-info"]:   # the text for a bug report (`lenslate debug-info crash-log`: the whole crash log)
         return debuginfo.cli(sys.argv[2:])
     if cmd in ("version", "--version", "-V"):

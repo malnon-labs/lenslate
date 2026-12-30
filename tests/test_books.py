@@ -235,6 +235,13 @@ class Text(Files):
         self.assertIn(">en<", opf)
         self.assertEqual(seenin.places()[0][:2], ("pictures", "n"))
 
+    def test_pasted_text(self):
+        self.assertEqual(books.translate_text("はい\n\nOK\nいいえ", one, japanese, lambda t: None), "EN(はい)\n\nOK\nEN(いいえ)")
+        with self.assertRaisesRegex(books.BookError, "no text"):
+            books.translate_text("Hello", one, japanese, lambda t: None)
+        with self.assertRaisesRegex(books.BookError, "no answer"):
+            books.translate_text("はい", lambda t: None, japanese, lambda t: None)
+
     def test_an_ebook_with_copy_protection_is_refused(self):
         path = self.zip("d.epub", [("META-INF/encryption.xml", '<e><CipherReference URI="1.xhtml"/></e>'), ("1.xhtml", b"\x00\x01")])
         with self.assertRaisesRegex(books.BookError, "copy protection"):

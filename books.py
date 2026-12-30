@@ -633,6 +633,46 @@ def translator(game=None):
     return one, end
 
 
+def translate_text(text, one, wants=None, progress=print, stop=lambda: False):
+    """Pasted text: its translation, with the lines and paragraphs where they were."""
+    import textflow as tf
+    lines = Lines(one, wants or tf.wants_translation, stop, progress)
+    plain(text, lines)
+    if not lines.total:
+        raise BookError(later("there is no text in the languages you translate from"))
+    lines.counting = False
+    new = plain(text, lines)
+    if lines.missing == lines.total:
+        raise BookError(later("the translator gave no answer"))
+    return new
+
+
+def text_cli(args):
+    """`lenslate text [words...]`: translates the words, or what comes in on standard input. Only the translation goes to
+    standard output; progress and errors go to standard error."""
+    import contextlib
+    text = " ".join(args) if args else sys.stdin.buffer.read().decode("utf-8", "replace")
+    os.environ.setdefault("LENSLATE_DEBUG", "0")
+    end = None
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            import lenslate as ls
+            import testbench
+            ls.LOG = testbench._Log()
+            one, end = translator()
+            new = translate_text(text, one, progress=lambda t: print(t, flush=True))
+    except BookError as e:
+        print("failed: %s" % e, file=sys.stderr)
+        return 1
+    finally:
+        if end:
+            with contextlib.redirect_stdout(sys.stderr):
+                end()
+    sys.stdout.buffer.write(new.encode("utf-8") + (b"\n" if args else b""))
+    sys.stdout.flush()
+    return 0
+
+
 def cli(args):
     """`lenslate book`: see the module's docstring."""
     try:

@@ -7,7 +7,7 @@ import theme
 
 ICONS = {
     # tabs, pages and groups of settings
-    "Images": "pictures", "Games": "games", "Comics": "comic", "Books": "book", "Downloads": "downloads", "Translation": "translate",
+    "Images": "pictures", "Games": "games", "Comics": "comic", "Books": "book", "Text": "text", "Text to translate": "text", "Downloads": "downloads", "Translation": "translate",
     "Boxes": "talk", "Playing": "play", "Window": "window", "System": "chip", "Advanced": "adjust", "Languages": "globe",
     "Reading and translating": "glasses", "Boxes in the game": "talk", "Timing": "clock", "Keys while playing": "keys",
     "Game plugins": "games", "How lenslate sees the screen": "screen", "In your browser": "globe", "Updates": "now",
