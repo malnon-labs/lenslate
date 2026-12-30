@@ -63,10 +63,20 @@ def with_icon(w, name, colour="text", on=None):
     return w
 
 
+def item_icon(box, i, name, colour):
+    """One of the drawn icons on an entry of a list."""
+    t = theme.tokens()
+    box.drawn_items = dict(getattr(box, "drawn_items", {}), **{str(i): (name, colour)})
+    box.setItemIcon(i, icon(name, t[colour], t["text_disabled"]))
+
+
 def repaint_icons(root):
     for w in root.findChildren(QWidget):
         if hasattr(w, "drawn"):
             with_icon(w, *w.drawn)
+        for i, (name, colour) in getattr(w, "drawn_items", {}).items():
+            if int(i) < w.count():
+                item_icon(w, int(i), name, colour)
 
 
 def square(b, words):

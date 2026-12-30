@@ -1,6 +1,7 @@
 """Settings in plain steps (owner, 2026-12-30): four text sizes, three backgrounds, two language models, flags, and where
 things run on the step it is about."""
 import os
+import time
 import unittest
 from unittest import mock
 
@@ -68,6 +69,39 @@ class Boxes(Steps):
         self.assertTrue(all(w.free.isChecked() for w in win.pages.currentWidget().findChildren(sp.Levels)))
 
 
+    def test_closing_the_slider_stays_closed(self):
+        """The window looks at the settings every 1.5 s: that opened it again (review, 2026-12-30)."""
+        w = sp.levels("overlay.text_size", "Text size")
+        w.set(110)
+        self.assertTrue(w.free.isChecked())
+        w.free.click()
+        w.set(110)
+        self.assertFalse(w.free.isChecked())
+        w.set(130)                                               # (another value from the bar over the game)
+        self.assertTrue(w.free.isChecked())
+
+    def test_a_step_wins_over_the_slider_moved_just_before(self):
+        w, got = sp.levels("overlay.text_size", "Text size"), []
+        w.moved.connect(got.append)
+        w.free.click()
+        w.slider.setValue(130)
+        w.free.click()
+        w.steps.buttons[0].click()
+        self.assertFalse(w.percent.rest.isActive())
+        self.assertEqual((got, w.slider.value()), ([80], 80))
+
+    def test_the_open_page_follows_a_change_made_elsewhere(self):
+        win = self.window()
+        win.show_page("cards")
+        win.show()
+        self.addCleanup(win.hide)
+        self.app.processEvents()
+        w = next(w for w in win.pages.currentWidget().findChildren(sp.Levels) if w.setting_key == "overlay.text_size")
+        cfgmod.set("overlay.text_size", .8)
+        win.follow_levels()
+        self.assertEqual(w.steps.value(), 80)
+
+
 class Models(Steps):
     def choice(self, win):
         return next(w for w in win.pages.currentWidget().findChildren(sp.Segments) if w.accessibleName() == "Model")
@@ -127,7 +161,90 @@ class Where(Steps):
         self.assertEqual((button().text(), button().isChecked()), ("Fine-tune", False))
 
 
+    def test_a_choice_this_pc_cannot_do_well_asks_first(self):
+        from PySide6.QtWidgets import QMessageBox
+        cfgmod.set_many({"translator.kind": "llm", "translator.llm_model": "gemma-4-e4b", "ocr.gpu": "off", "translator.device": "cpu"})
+        win = self.window()
+
+        def check(choice, **_k):
+            return ["always"] + (["too little"] if choice["ocr.gpu"] == "all" or choice["translator.device"] == "gpu" else [])
+        with mock.patch("hwcheck.check", check), mock.patch("ocrgpu.allowed", lambda: True), \
+                mock.patch.object(QMessageBox, "question", return_value=QMessageBox.No) as ask:
+            win.set_step("ocr.gpu", "all")
+            device = next(w for w in win.pages.currentWidget().findChildren(sp.Segments)
+                          if getattr(w, "setting_key", "") == "translator.device")
+            next(b for b in device.buttons if b.value == "gpu").click()
+            self.assertEqual(ask.call_count, 2)
+            self.assertNotIn("always", ask.call_args[0][2])
+        self.assertEqual((cfgmod.get("ocr.gpu"), cfgmod.get("translator.device")), ("off", "cpu"))
+
+    def test_what_the_environment_decides_is_locked(self):
+        cfgmod.set_many({"translator.kind": "llm", "translator.llm_model": "plamo-3-translate-0.8b"})
+        with mock.patch.object(cfgmod, "overridden", lambda k: k in ("ocr.gpu", "translator.llm_model")):
+            win = self.window()
+            rows = {r.name.text(): r.control for r in win.pages.currentWidget().findChildren(sp.Row)}
+        self.assertEqual([rows[n].isEnabled() for n in ("Reading runs on", "Model", "Model runs on")], [False, False, True])
+
+    def test_a_search_for_a_setting_without_a_row_says_so(self):
+        cfgmod.set("translator.kind", "mt")
+        win = self.window()
+        win.find("model runs on")
+        self.assertFalse(win.search_none.isHidden())
+        self.assertEqual(win.search_none.text(), "No setting matches.")
+
+
+class MangaReader(Steps):
+    def test_download_never_removes_a_reader_that_came_meanwhile(self):
+        import mangareader
+        here, removed = [False], []
+        with mock.patch.object(mangareader, "installed", lambda: here[0]), \
+                mock.patch.object(mangareader, "remove", lambda: removed.append(1)):
+            win = self.window()
+            win.show_page("downloads")
+            self.addCleanup(win.close_tools)
+            act = win.download_acts["mangareader"]
+            here[0] = True
+            act()
+            self.assertEqual(removed, [])
+            win.open_tool("downloads")
+            win.tools["downloads"].build()
+            win.download_acts["mangareader"]()                   # (now the button says Remove)
+            self.assertEqual(removed, [1])
+
+    def test_both_pages_are_built_again_when_it_starts_and_ends(self):
+        import mangareader
+        with mock.patch.object(mangareader, "installed", lambda: False), mock.patch.object(mangareader, "install", lambda p: None), \
+                mock.patch.dict(os.environ):
+            os.environ.pop("LENSLATE_NO_FETCH", None)            # (nothing is fetched: install is a stand-in)
+            win = self.window()
+            win.tools.update(downloads=mock.Mock(), comics=mock.Mock())
+            self.addCleanup(win.tools.clear)
+            win._fetch_manga()
+            for t in win.tools.values():
+                t.rebuild.assert_called()
+                t.rebuild.reset_mock()
+            end = time.time() + 5
+            while time.time() < end and not all(t.rebuild.called for t in win.tools.values()):
+                self.app.processEvents()
+            self.assertTrue(all(t.rebuild.called for t in win.tools.values()))
+
+
 class Flags(Steps):
+    def test_the_globe_follows_the_theme(self):
+        import playpage
+        import theme
+        from PySide6.QtWidgets import QComboBox, QWidget
+        root = QWidget()
+        box = sp.fill_sources(QComboBox(root))
+        seen = []
+        for colour in ("#111111", "#eeeeee"):
+            with mock.patch.object(theme, "tokens", lambda c=colour, t=dict(theme.tokens()): dict(t, text_muted=c)):
+                playpage.repaint_icons(root)
+            img = box.itemIcon(0).pixmap(20, 20).toImage()
+            seen.append(max((img.pixelColor(x, y) for x in range(img.width()) for y in range(img.height())),
+                            key=lambda c: c.alpha()).lightness())
+        self.assertGreater(seen[1], seen[0] + 100)
+
     def test_every_language_has_its_flag(self):
         for name in langs.TARGETS.values():
             self.assertFalse(flags.icon(langs.target_code(name)).isNull(), name)

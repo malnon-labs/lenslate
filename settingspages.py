@@ -12,13 +12,13 @@ import langs
 import plat
 import theme
 from i18n import N_, _
-from parts import Bars, Levels, Rail, Row, Rows, Segments, icon
+from parts import Bars, Levels, Rail, Row, Rows, Segments
 from PySide6.QtCore import QSettings, QSize, Qt, QTimer
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton, QSizePolicy,
                                QToolButton, QVBoxLayout, QWidget)
 from strip import Switch
-from playpage import with_icon
+from playpage import item_icon, with_icon
 from theme import set_role
 
 # (key, name, its cards: (title, the settings on it)). A word without a dot is a part of its own (_part_NAME)
@@ -214,7 +214,7 @@ def fill_sources(box):
     for code in sorted(langs.EXPERIMENTAL_SOURCES, key=lambda c: _(langs.ALL_SOURCES[c]).casefold()):
         add(code)
     flags.mark(box, source_code)
-    box.setItemIcon(0, icon("globe", theme.color("text_muted"), theme.color("text_disabled")))
+    item_icon(box, 0, "globe", "text_muted")
     box.setMaxVisibleItems(16)
     box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
     box.setMinimumContentsLength(12)
@@ -454,6 +454,13 @@ class SettingsPages:
         g.explain(w, text, self.flt)
         w.setting_key = key
         return w
+
+    @staticmethod
+    def _lock(w, key):
+        """An environment variable decides: a click would change nothing that is in use."""
+        if cfgmod.overridden(key):
+            w.setEnabled(False)
+            w.setToolTip(_(" (Locked: set by the environment variable %s.)").strip() % cfgmod.BY_KEY[key].env)
 
     def keep(self, key, value):
         """Save a setting changed by hand. It is in view, so nothing is said about it."""
@@ -710,6 +717,7 @@ class SettingsPages:
         w = Segments(options, now, self.name_of("ocr.gpu"))
         w.picked.connect(lambda v: self.set_step("ocr.gpu", v))
         w.setting_key = "ocr.gpu"
+        self._lock(w, "ocr.gpu")
         return w
 
     def _part_translator_context(self):
@@ -743,12 +751,28 @@ class SettingsPages:
             QTimer.singleShot(0, self.rebuild_pages)
         w.picked.connect(pick)
         w.setEnabled(not self.measuring())
+        self._lock(w, "translator.llm_model")
         return w
 
     def _part_translator_device(self):
         w = self.control("translator.device")
-        w.picked.connect(lambda _v: QTimer.singleShot(0, self.rebuild_pages))        # (its time and memory are other ones)
+        w.picked.disconnect()
+
+        def pick(value):
+            if self.step_fits("translator.device", value):
+                self.keep("translator.device", value)
+            QTimer.singleShot(0, self.rebuild_pages)        # (its time and memory are other ones)
+        w.picked.connect(pick)
         return w
+
+    def follow_levels(self):
+        """Text size and background changed somewhere else (the bar over the game, the Translate page)."""
+        for w in self.findChildren(Levels):
+            now = round(cfgmod.get(w.setting_key) * 100)
+            if w.isVisible() and w.slider.value() != now:
+                w.set(now)
+                for p in self.findChildren(Preview):
+                    p.show_now()
 
     def _model_box(self):
         """Which language model: lenslate's own, a model file, or one in Ollama."""
@@ -1112,9 +1136,6 @@ class SettingsPages:
         found = self.matches(q) or self.matches(self._today(q))
         elsewhere = not found and any(all(w in ("%s %s" % (_(cfgmod.BY_KEY[k].label), _(cfgmod.BY_KEY[k].help))).lower()
                                           for w in self._today(q).split()) for k in self.ON_GAMES_PAGE)
-        self.search_none.setText(_("This setting is on the <a href='games'>Games page</a>.") if elsewhere else
-                                 _("No setting matches.") if not found else "")
-        theme.shown(self.search_none, not found)
         cards, was = [], self.advanced
         self.advanced = True                           # (a search finds the hidden ones; the button stays as it is)
         try:
@@ -1136,6 +1157,10 @@ class SettingsPages:
                     cards.append(Card(_(TABS[i][1]), *parts))
         finally:
             self.advanced = was
+        # (a match can be a setting that has no row now: where the language model runs, without one in use)
+        self.search_none.setText(_("This setting is on the <a href='games'>Games page</a>.") if elsewhere else
+                                 _("No setting matches.") if not cards else "")
+        theme.shown(self.search_none, not cards)
         old = self.found_page
         at = old.verticalScrollBar().value() if isinstance(old, QScrollArea) and old.property("query") == q else 0
         self.found_page = self._page(cards)

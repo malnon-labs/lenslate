@@ -336,7 +336,8 @@ class Levels(QWidget):
         self.free.setFixedWidth(34)
         self.free.setStyleSheet(theme.icon_padding())
         self.free.setToolTip(_("Any other value, with a slider"))
-        self.free.setAccessibleName(_("Any other value, with a slider"))
+        self.free.setAccessibleName(_("%s: %s") % (name, _("Any other value, with a slider")))
+        self.seen = None                       # what set() was told last
         lay = QHBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(4)
@@ -358,11 +359,14 @@ class Levels(QWidget):
         return next((value for _n, value, lo, hi in self.steps_of if lo <= v <= hi), None)
 
     def _stepped(self, v):
+        self.percent.rest.stop()               # (a slider let go of a moment ago must not win over this click)
         self.percent.set(v)
+        self.seen = v
         self.steps.set(v)
         self.moved.emit(v)
 
     def _slid(self, v):
+        self.seen = v
         self.steps.set(self._step(v))
         self.moved.emit(v)
 
@@ -370,8 +374,9 @@ class Levels(QWidget):
         """What the settings say (never against the user's own hand)."""
         self.percent.set(v)
         self.steps.set(self._step(v))
-        if self._step(v) is None:
+        if self._step(v) is None and v != self.seen:      # (told the same again: the user may have closed the slider)
             self.free.setChecked(True)
+        self.seen = v
 
     def need(self):
         return self.steps.need() + 38

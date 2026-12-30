@@ -4223,7 +4223,7 @@ class Daemon(QObject):
             elif name == "hide":
                 self.bar_hide()
             elif r.startswith("saved: "):
-                self.badge(_("Report saved: Menu > Open reports folder in lenslate's window"), 4000)
+                self.badge(_("Report saved: Menu > Help > Open reports folder in lenslate's window"), 4000)
             else:
                 self.badge(r, 4000)
         elif name == "copy":

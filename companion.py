@@ -985,6 +985,8 @@ class Panel(QMainWindow):
         if getattr(self, "tray", None) is not None:
             self.tray.setToolTip("lenslate\n" + self.status_words()[0])
         self.everyday.follow()
+        if self._settings is not None and self.current_page() == "Settings":
+            self._settings.follow_levels()
         self._arrange()
         self._show_newest()
         self._strip_icons()
@@ -1154,7 +1156,9 @@ class Panel(QMainWindow):
         grp = QActionGroup(m)
         cur = cfgmod.get("translator.language")
         for name in langs.TARGETS.values():
-            a = QAction(flags.icon(langs.target_code(name)), _(name), m, checkable=True)
+            a = QAction(_(name), m, checkable=True)
+            if name != cur:                    # (an icon takes the place of the tick)
+                a.setIcon(flags.icon(langs.target_code(name)))
             a.setChecked(name == cur)
             a.triggered.connect(lambda _c=False, n=name: self.set_target(n))
             grp.addAction(a)

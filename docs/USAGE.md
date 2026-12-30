@@ -211,9 +211,9 @@ seconds. Press a number, then O (original), R (read aloud), C (copy) or E (corre
 away. It works without the mouse, also where the desktop does not tell where the pointer is. The command is
 `lenslate actions`.
 
-Everything is in the main window, one page at a time: **Play**, **Pictures**, **Games**, **Saved**, **Downloads** and
-**Settings**. Wide, a sidebar lists them (Settings at the bottom); in a thin window (under 600 px) a row of icon tabs
-does, and a ☰ button holds the menus. View lists the pages (Alt+1 … Alt+7), and `lenslate gui --page=NAME` opens one.
+Everything is in the main window. The tabs on top are **Translate**, **Media** (Images, Games, Comics), **Saved** and
+**Settings** (its last tab is Downloads); the ☰ Menu beside them has the actions. Alt+1 … Alt+7 open the pages, and
+`lenslate gui --page=NAME` opens one.
 
 The Settings page holds only settings; changes apply at once. A search box keeps only the categories with the words
 typed and marks the matching settings. Rarely used settings are folded ("▸ Advanced") inside their category:
@@ -221,7 +221,7 @@ typed and marks the matching settings. Rarely used settings are folded ("▸ Adv
 | Category | What is in it |
 | --- | --- |
 | Languages (`languages`) | translate from, translate into, ready-made menu translations |
-| Quality (`translation`, `quality`) | quality (Quick / Balanced / Detailed), graphics card use, the reading and translating steps, the "Your PC" panel; folded: language model, translator and reading settings |
+| Quality (`translation`, `quality`) | quality (Quick / Balanced / Detailed), the reading and translating steps and where each runs (behind Fine-tune), the "Your PC" panel; folded: language model, translator and reading settings |
 | Boxes (`cards`, `boxes`) | box style (over / replace / above the text), colours, text size, opacity, which boxes to show, placeholders, the bar on the boxes; folded: font, fade-in, reading tip |
 | Timing (`timing`) | when to look again, the typewriter wait, remember the area |
 | Shortcuts (`shortcuts`, `keys`) | the keyboard shortcuts (Change keys…) |
@@ -232,17 +232,16 @@ The other pages (and their `--page=` names):
 
 | Page | Menu | What it does |
 | --- | --- | --- |
-| Downloads (`downloads`, `models`, `extras`) | View > Downloads | translation models (and offline packs), Piper voices for Read aloud, the Chinese and Japanese dictionaries, in groups on one page; Show *All*, *Installed* or *Needed by your settings*, and one button downloads all that is needed |
-| Games (`games`, `names`, `hooks`) | View > Games | choose a game (or add its folder), then *In-game* (install or remove the game plugin, its port), *Names* (the names and terms list, find character names), *Timing* (dialogue, menus or subtitles for this game) and *Whole game* (translate all its text in advance: RPG Maker MV/MZ). `names` and `hooks` open their tab |
-| Pictures (`pictures`, `files`) | File > Translate pictures… | translate a folder of pictures: where to save, the options, a preview of three |
-| Saved (`saved`, `fixes`) | View > Saved | every remembered translation: search, Show *All*, *My corrections* or *Machine* (your own lines are marked ✎ yours), correct or delete; a deletion can be undone for a few seconds |
+| Downloads (`downloads`, `models`, `extras`) | Settings > Downloads | translation models (and offline packs), Piper voices for Read aloud, the Chinese and Japanese dictionaries, in groups on one page; Show *All*, *Installed* or *Needed by your settings*, and one button downloads all that is needed |
+| Games (`games`, `names`, `hooks`) | Media > Games | choose a game (or add its folder), then *In-game* (install or remove the game plugin, its port), *Names* (the names and terms list, find character names), *Timing* (dialogue, menus or subtitles for this game) and *Whole game* (translate all its text in advance: RPG Maker MV/MZ). `names` and `hooks` open their tab |
+| Comics (`comics`, `manga`) | Media > Comics | every way to read a comic: on the screen, inside a web page, a folder of pages, and the reader for vertical Japanese |
+| Images (`pictures`, `files`) | Media > Images | translate a folder of pictures: where to save, the options, a preview of three |
+| Saved (`saved`, `fixes`) | Saved | every remembered translation: *From* one game or picture folder, search, Show *All*, *My corrections* or *Machine* (your own lines are marked ✎ yours), correct or delete; a deletion can be undone for a few seconds |
 
 Help > About lenslate shows the version, a check for updates and the licences.
 
 Help also has *Copy debug info*, *Open reports folder* and *Run setup again…*. The old page names still work with
-`--page=` (`presets`, `overlay`, `advanced`, `help`; `home` opens the main window). The settings window adapts to its
-width: a sidebar with the page names, or a ☰ Menu over one column (narrower than 700 px, e.g. a thin window beside the
-game). Messages show at the bottom of the window only when there is one (an error stays until it is closed); the
+`--page=` (`presets`, `overlay`, `advanced`, `help`; `home` opens the main window). Messages show at the bottom of the window only when there is one (an error stays until it is closed); the
 explanation of a control shows when the pointer rests on it, or when it gets the keyboard focus with Tab. An
 environment variable can override one setting for a test run (e.g. LENSLATE_DEBUG=1); the variable names are in
 config.py.

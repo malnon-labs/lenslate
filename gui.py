@@ -76,13 +76,13 @@ import i18n
 import langs
 import plat
 import settingspages
-import parts
 import theme
 import version
 from adaptive import Text
 from gamespage import GamesPage
 from i18n import N_, _, ngettext, pgettext
 from settingspages import TABS, SettingsPages
+from playpage import item_icon
 from theme import set_role
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1408,9 +1408,7 @@ class Window(SettingsPages, GamesPage, QWidget):
         self.settled = steps_snapshot()
         # the tools that show what settings change: which models are installed (Downloads) and which translator's
         # saved lines are listed; Translate pictures and Game tools keep their state (a running job, a game folder)
-        for key in ("downloads", "comics"):
-            if key in self.tools:
-                self.tools[key].rebuild()
+        self._rebuild_downloads()
         if "saved" in self.tools and getattr(self, "fix_file", None) is not None:
             self.reload_fix_files()
 
@@ -1444,25 +1442,6 @@ class Window(SettingsPages, GamesPage, QWidget):
                 pass
         QTimer.singleShot(0, restore)
         QTimer.singleShot(60, restore)     # again once the page has its final height
-
-    def pick_preset(self, name, check=True):
-        self._click_log("preset %s" % name)
-        if self.measuring():
-            self.rebuild_pages()
-            return
-        if check and not self.preset_fits(name):
-            self.rebuild_pages()   # the clicked button/card goes back to the current preset
-            return
-        self._gpu_wanted = None        # a graphics-card reader check still running must not undo the preset
-        try:
-            cfgmod.apply_preset(name)
-        except cfgmod.ConfigError as e:
-            self.error(str(e))
-            self.rebuild_pages()
-            return
-        # (no command to the running overlay: it follows config.toml within 2 s, and only one program writes the file)
-        self.rebuild_pages()
-        QTimer.singleShot(0, self.offer_model)
 
     def pick_level(self, name, check=True):
         """Quick / Balanced / Detailed: the translator, its model and the reading (where it runs is kept)."""
@@ -1500,27 +1479,14 @@ class Window(SettingsPages, GamesPage, QWidget):
         box.exec()
         return box.clickedButton() is keep
 
-    def preset_fits(self, name):
-        """Hardware check (roadmap step 5): warn and ask; never switch by itself. True = go ahead with this preset."""
+    def step_fits(self, key, value):
+        """Hardware check of where a step runs: warn and ask, never switch by itself. True = go ahead. What is wrong
+        already, whatever is chosen here, is not said."""
         import hwcheck
-        # judged with the quality kept (since 0.6 this row only says where things run)
-        problems = hwcheck.check(hwcheck.with_choice(cfgmod.PRESETS[name]["values"]), downloads=False)
-        if not problems:
-            return True
-        rec, _why = hwcheck.recommend(llm=cfgmod.get("translator.llm_model"))
-        label = _(cfgmod.PRESETS[name]["label"])
-        box = QMessageBox(QMessageBox.Warning, _("Check this preset"), _("%s may not suit this PC:\n\n%s") % (
-            label, "\n\n".join("• " + t for t in problems)), parent=self)
-        keep = set_role(box.addButton(_("Use %s anyway") % label, QMessageBox.AcceptRole), "secondary")
-        alt = set_role(box.addButton(_("Use %s instead") % _(cfgmod.PRESETS[rec]["label"]), QMessageBox.ActionRole),
-                       "primary") if rec != name else None
-        box.addButton(QMessageBox.Cancel)
-        box.exec()
-        if box.clickedButton() is keep:
-            return True
-        if alt is not None and box.clickedButton() is alt:
-            QTimer.singleShot(0, lambda: self.pick_preset(rec, check=False))
-        return False
+        before = hwcheck.check(hwcheck.with_choice({}), downloads=False)
+        problems = [t for t in hwcheck.check(hwcheck.with_choice({key: value}), downloads=False) if t not in before]
+        return not problems or QMessageBox.question(self._host(), self.name_of(key), _("%s may not suit this PC:\n\n%s") % (
+            _(CHOICE_LABELS[key][value]), "\n\n".join("• " + t for t in problems) + "\n\n" + _("Use it anyway?"))) == QMessageBox.Yes
 
     def run_setup(self):
         """One page; the six steps when asked for (docs/SPEC-newcomers.md 4)."""
@@ -1559,8 +1525,14 @@ class Window(SettingsPages, GamesPage, QWidget):
             return
         job = self.start_job(Job(lambda progress: mangareader.install(progress)), "mangareader")
         job.failed.connect(lambda e: self.error(_("%s: %s") % (_("Manga reader (vertical Japanese)"), e)))
-        job.finished.connect(lambda: QTimer.singleShot(0, lambda: "comics" in self.tools and self.tools["comics"].rebuild()))
+        job.finished.connect(lambda: QTimer.singleShot(0, self._rebuild_downloads))
         job.start()
+        self._rebuild_downloads()          # (both pages with its button show that it runs)
+
+    def _rebuild_downloads(self):
+        for key in ("downloads", "comics"):
+            if key in self.tools:
+                self.tools[key].rebuild()
 
     def run_detailed_setup(self):
         import firstrun as setup
@@ -1839,6 +1811,10 @@ class Window(SettingsPages, GamesPage, QWidget):
                 QMessageBox.information(self._host(), _("Older graphics card"), _(
                     "Reading on the processor is the better choice for this graphics card.\n\nTo try it anyway, "
                     "turn on “Graphics-card reading on older cards (experimental)” in Settings > Translation, under Advanced."))
+                self.rebuild_pages()
+                return
+            if checked is None and not self.step_fits(key, value):
+                self._gpu_wanted = None
                 self.rebuild_pages()
                 return
             if checked is None:     # asking starts the engine's Python (up to a minute on a busy PC): not here
@@ -2495,9 +2471,9 @@ class Window(SettingsPages, GamesPage, QWidget):
         return page(
             way(N_("On the screen"), N_("Open the comic in any reader or web page, then choose its window or draw a box around "
                                         "the page."),
-                button(N_("Choose area…"), lambda: self.panel.pick_area(), "primary")),
+                button(N_("Choose area…"), lambda: self.panel and self.panel.pick_area(), "primary")),
             way(N_("Inside a web page"), N_("lenslate's browser extension translates the pictures where they are."),
-                button(N_("Set it up…"), lambda: self.panel.open_settings("system"))),
+                button(N_("Set it up…"), lambda: self.panel and self.panel.open_settings("system"))),
             way(N_("A folder of pages"), N_("Every page is translated into a copy. The originals stay as they are."),
                 button(N_("Choose a folder…"), lambda: self.open_tool("pictures"))),
             way(N_("Vertical Japanese"), N_("A second reader for columns from top to bottom (21 MB). Used by itself once it is "
@@ -2505,7 +2481,7 @@ class Window(SettingsPages, GamesPage, QWidget):
 
     def _get_manga_reader(self):
         self._fetch_manga()
-        self.tools["comics"].rebuild()
+        self._rebuild_downloads()
 
     def page_pictures(self):
         """`lenslate batch` in a window (docs/SPEC.md chunk 7, design B 4.6): the folder, where the copies go, the options
@@ -2984,7 +2960,8 @@ class Window(SettingsPages, GamesPage, QWidget):
         self.fix_from.clear()
         self.fix_from.addItem(_("Everything"), None)
         for kind, name, path in places:
-            self.fix_from.addItem(parts.icon(kind, theme.color("text"), theme.color("text_disabled")), name, path)
+            self.fix_from.addItem(name, path)
+            item_icon(self.fix_from, self.fix_from.count() - 1, kind, "text")
         self.fix_from.setCurrentIndex(max(0, self.fix_from.findData(was)) if was else 0)
         self.fix_from.blockSignals(False)
         theme.shown(self.fix_from_row, bool(places))
@@ -3468,7 +3445,10 @@ class Window(SettingsPages, GamesPage, QWidget):
         def act():
             if key in self.tasks:
                 return
-            if installed():
+            if not on and installed():             # (it came another way meanwhile: Download must never remove it)
+                self.rebuild_pages()
+                return
+            if on:
                 try:
                     remove()
                     self.say(_("%s: removed.") % title)
