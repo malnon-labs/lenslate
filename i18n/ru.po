@@ -12,7 +12,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: gui.py:191 gui.py:3240 companion.py:121 shortcutsdialog.py:103
+#: gui.py:191 gui.py:3250 companion.py:121 shortcutsdialog.py:103
 msgid "Close"
 msgstr "Закрыть"
 
@@ -220,11 +220,11 @@ msgstr "Поиск и распознавание текста работают �
 msgid "The finder and the reader run on the NVIDIA card (CUDA): whole screens 2-3x faster with Standard and Ultrafast reading, and the processor stays almost idle. Extra careful reading gains less: 0.2-7 s a 1080p screen (on busy screens its big finder falls back to the processor). Needs ~0.7-1.2 GB of free graphics memory (checked when lenslate starts reading; if it is not free the processor reads and you get a notice) and a one-time 3.4 GB download."
 msgstr "Поиск и распознавание текста работают на видеокарте NVIDIA (CUDA): со стандартным распознаванием и Ultrafast полный экран читается в 2–3 раза быстрее, а процессор почти свободен. Очень тщательное распознавание ускоряется меньше: 0,2–7 с на экран 1080p (если на экране много всего, большая модель поиска переходит на процессор). Нужно ~0,7–1,2 ГБ свободной видеопамяти (проверяется, когда lenslate начинает распознавание; если её не хватает, текст читает процессор, а вы получите уведомление) и разовая загрузка 3,4 ГБ."
 
-#: gui.py:728 gui.py:2845 gui.py:2850 config.py:translator.kind
+#: gui.py:728 gui.py:2855 gui.py:2860 config.py:translator.kind
 msgid "Translator"
 msgstr "Переводчик"
 
-#: gui.py:729 gui.py:2906
+#: gui.py:729 gui.py:2916
 msgid "Lightest (quickmt)"
 msgstr "Самый лёгкий (quickmt)"
 
@@ -232,7 +232,7 @@ msgstr "Самый лёгкий (quickmt)"
 msgid "A small translation model per language pair, on the processor: ~0.03 s a line, 0.5 GB of memory. Word-for-word style: fine for menus, stiff on dialogue, no names or context."
 msgstr "Небольшая модель перевода для каждой пары языков, на процессоре: ~0,03 с на строку, 0,5 ГБ памяти. Переводит дословно: для меню годится, но диалоги звучат сухо, имена и контекст не учитываются."
 
-#: gui.py:731 gui.py:2906
+#: gui.py:731 gui.py:2916
 msgid "Visual novel (quickmt + Sugoi)"
 msgstr "Визуальная новелла (quickmt + Sugoi)"
 
@@ -537,7 +537,7 @@ msgstr "Картинки"
 msgid "lenslate settings"
 msgstr "Настройки lenslate"
 
-#: gui.py:1164 gui.py:1548
+#: gui.py:1164 gui.py:1558
 #, python-format
 msgid "lenslate changed a setting that no longer fits: %s."
 msgstr "lenslate изменил настройку, которая больше не подходит: %s."
@@ -592,7 +592,7 @@ msgstr "Перевести картинки"
 msgid "Translate a folder of pictures (screenshots, comics, UI art) instead of the screen. The originals are never changed: translated copies go to a new folder next to them."
 msgstr "Переведите папку с картинками (скриншоты, комиксы, графика интерфейса) вместо экрана. Оригиналы не меняются: переведённые копии сохраняются в новую папку рядом с ними."
 
-#: gui.py:1272 gui.py:2808 companion.py:53
+#: gui.py:1272 gui.py:2818 companion.py:53
 msgid "Saved"
 msgstr "Сохранённые"
 
@@ -637,28 +637,28 @@ msgstr "Проверьте выбор пресета"
 msgid "Use %s instead"
 msgstr "Выбрать «%s»"
 
-#: gui.py:1539 gui.py:3308 firstrun.py:713
+#: gui.py:1549 gui.py:3318 firstrun.py:713
 msgid "Manga reader (vertical Japanese)"
 msgstr "Модуль чтения манги (вертикальный японский)"
 
-#: gui.py:1551
+#: gui.py:1561
 #, python-format
 msgid "Setup done: %s."
 msgstr "Настройка завершена: %s."
 
-#: gui.py:1551
+#: gui.py:1561
 msgid "Setup done."
 msgstr "Настройка завершена."
 
-#: gui.py:1556
+#: gui.py:1566
 msgid "Setup closed; nothing changed. Help > Run setup again brings it back."
 msgstr "Мастер настройки закрыт, ничего не изменилось. Открыть его снова: «Справка > Снова запустить мастер настройки»."
 
-#: gui.py:1575
+#: gui.py:1585
 msgid "Download the language model?"
 msgstr "Скачать языковую модель?"
 
-#: gui.py:1576
+#: gui.py:1586
 #, python-format
 msgid ""
 "This quality translates with %s (%.1f GB download, about %.1f GB of GPU memory).\n"
@@ -669,82 +669,82 @@ msgstr ""
 "\n"
 "Скачать сейчас? Если нет, lenslate использует «Быстро»: маленькие переводчики на процессоре."
 
-#: gui.py:1643 gui.py:1659 gui.py:3042 gamespage.py:301
+#: gui.py:1653 gui.py:1669 gui.py:3052 gamespage.py:301
 #: companion.py:1456
 msgid "Undo"
 msgstr "Отменить"
 
-#: gui.py:1645
+#: gui.py:1655
 msgid "OK"
 msgstr "OK"
 
-#: gui.py:1686
+#: gui.py:1696
 msgid "Screen sharing"
 msgstr "Демонстрация экрана"
 
-#: gui.py:1689
+#: gui.py:1699
 msgid "Use screen sharing"
 msgstr "Использовать демонстрацию экрана"
 
-#: gui.py:1694 gui.py:1753 companion.py:270
+#: gui.py:1704 gui.py:1763 companion.py:270
 msgid "Choose what to share…"
 msgstr "Выбрать, что показывать…"
 
-#: gui.py:1695 gui.py:1754
+#: gui.py:1705 gui.py:1764
 msgid "Ask your desktop again which window or screen lenslate may see (same as `lenslate share`). lenslate must be running."
 msgstr "Снова открыть системное окно, где вы выбираете, какое окно или экран может видеть lenslate (то же, что `lenslate share`). lenslate должен быть запущен."
 
-#: gui.py:1697 gui.py:1728 gui.py:1756 gui.py:3210
+#: gui.py:1707 gui.py:1738 gui.py:1766 gui.py:3220
 msgid "The overlay is not running: start it first."
 msgstr "Оверлей не запущен: сначала запустите его."
 
-#: gui.py:1707
+#: gui.py:1717
 msgid "Restarting lenslate to apply this."
 msgstr "lenslate перезапускается, чтобы применить изменение."
 
-#: gui.py:1710
+#: gui.py:1720
 msgid "Your desktop asks which window or screen lenslate may see."
 msgstr "Система спросит, какое окно или экран может видеть lenslate."
 
-#: gui.py:1730 gui.py:3212
+#: gui.py:1740 gui.py:3222
 msgid "Nothing is translated on screen yet: translate something first."
 msgstr "На экране пока нет перевода: сначала что-нибудь переведите."
 
-#: gui.py:1732 companion.py:1152
+#: gui.py:1742 companion.py:1152
 msgid "No voice found: download one on the Downloads page, or install speech-dispatcher or espeak-ng."
 msgstr "Голос не найден: скачайте его на странице «Загрузки» или установите speech-dispatcher или espeak-ng."
 
-#: gui.py:1737 companion.py:1093 companion.py:1157
+#: gui.py:1747 companion.py:1093 companion.py:1157
 msgid "Copied to the clipboard."
 msgstr "Скопировано в буфер обмена."
 
-#: gui.py:1745 settingspages.py:43 settingspages.py:386
+#: gui.py:1755 settingspages.py:43 settingspages.py:386
 msgid "How lenslate sees the screen"
 msgstr "Как lenslate видит экран"
 
-#: gui.py:1747
+#: gui.py:1757
 msgid "The capture method depends on your desktop (Use screen sharing, below, switches to the screen-sharing portal). Full guide: docs/CAPTURE.md."
 msgstr "Способ захвата зависит от окружения («Использовать демонстрацию экрана» ниже включает портал демонстрации экрана). Полное руководство: docs/CAPTURE.md."
 
-#: gui.py:1769
+#: gui.py:1779
 #, python-format
 msgid "Hotkeys saved: %s"
 msgstr "Сочетания клавиш сохранены: %s"
 
-#: gui.py:1787 companion.py:1504
+#: gui.py:1797 companion.py:1504
 msgid "Undone: the languages and steps are as they were."
 msgstr "Отменено: языки и настройки снова прежние."
 
-#: gui.py:1788 companion.py:1455
+#: gui.py:1798 companion.py:1455
 #, python-format
 msgid "Switched because of the languages: %s."
 msgstr "Изменено из-за смены языков: %s."
 
-#: gui.py:1816
+#: gui.py:1826
 msgid "Older graphics card"
 msgstr "Старая видеокарта"
 
-#: gui.py:1816
+#: gui.py:1826
 msgid ""
 "Reading on the processor is the better choice for this graphics card.\n"
 "\n"
@@ -754,16 +754,16 @@ msgstr ""
 "\n"
 "Чтобы всё же попробовать, включите «Распознавание на старых видеокартах (экспериментально)» в «Настройки > Перевод», в разделе «Дополнительно»."
 
-#: gui.py:1829 gui.py:1849
+#: gui.py:1839 gui.py:1859
 #, python-format
 msgid "Graphics-card reader: %s"
 msgstr "Модуль распознавания для видеокарты: %s"
 
-#: gui.py:1835
+#: gui.py:1845
 msgid "Download the graphics-card reader?"
 msgstr "Скачать модуль распознавания для видеокарты?"
 
-#: gui.py:1835
+#: gui.py:1845
 msgid ""
 "Reading on the graphics card needs the CUDA build of the text reader: a one-time 3.4 GB download.\n"
 "\n"
@@ -773,23 +773,23 @@ msgstr ""
 "\n"
 "Скачать сейчас?"
 
-#: gui.py:1842
+#: gui.py:1852
 msgid "The graphics-card reader is still downloading…"
 msgstr "Модуль распознавания для видеокарты ещё скачивается…"
 
-#: gui.py:1844
+#: gui.py:1854
 msgid "Downloading the graphics-card reader (3.4 GB; no progress is shown, it can take a few minutes)…"
 msgstr "Скачивание модуля распознавания для видеокарты (3,4 ГБ; ход загрузки не показывается, это может занять несколько минут)…"
 
-#: gui.py:1848
+#: gui.py:1858
 msgid "The graphics-card reader is installed."
 msgstr "Модуль распознавания для видеокарты установлен."
 
-#: gui.py:1855
+#: gui.py:1865
 msgid "Download Sugoi?"
 msgstr "Скачать Sugoi?"
 
-#: gui.py:1855
+#: gui.py:1865
 msgid ""
 "Visual novel (quickmt + Sugoi) needs Sugoi (1.1 GB, NTT non-commercial licence).\n"
 "\n"
@@ -799,11 +799,11 @@ msgstr ""
 "\n"
 "Скачать сейчас?"
 
-#: gui.py:1868
+#: gui.py:1878
 msgid "Send text to an online service?"
 msgstr "Отправлять текст в онлайн-сервис?"
 
-#: gui.py:1868
+#: gui.py:1878
 msgid ""
 "With the online service, the text on your screen is sent to that company to be translated.\n"
 "\n"
@@ -813,11 +813,11 @@ msgstr ""
 "\n"
 "Переключиться на него?"
 
-#: gui.py:1897
+#: gui.py:1907
 msgid "Measure this PC?"
 msgstr "Измерить скорость этого ПК?"
 
-#: gui.py:1898
+#: gui.py:1908
 msgid ""
 "lenslate will now measure how fast this PC reads and translates text, so the Quality settings can show real numbers for your processor and graphics card.\n"
 "\n"
@@ -831,581 +831,581 @@ msgstr ""
 "\n"
 "Измерить сейчас? (Можно и позже: «Настройки > Перевод».)"
 
-#: gui.py:1959
+#: gui.py:1969
 #, python-format
 msgid "<span style='color:%s'><b>✓ Done</b></span> at %s. The numbers below are new."
 msgstr "<span style='color:%s'><b>✓ Готово</b></span> в %s. Цифры ниже обновлены."
 
-#: gui.py:1962
+#: gui.py:1972
 #, python-format
 msgid "<b>Measuring %d%%</b><br>%s"
 msgstr "<b>Замер %d%%</b><br>%s"
 
-#: gui.py:1971
+#: gui.py:1981
 msgid "Starting…"
 msgstr "Запуск…"
 
-#: gui.py:1977
+#: gui.py:1987
 #, python-format
 msgid "Measuring this PC: %s"
 msgstr "Измерение скорости этого ПК: %s"
 
-#: gui.py:1986
+#: gui.py:1996
 #, python-format
 msgid "Measured: reading %.2f s (fast %.2f s), translating per line: quickmt %.2f s%s%s."
 msgstr "Измерено: распознавание %.2f с (быстрое %.2f с), перевод строки: quickmt %.2f с%s%s."
 
-#: gui.py:1988
+#: gui.py:1998
 #, python-format
 msgid ", Sugoi %.2f s"
 msgstr ", Sugoi %.2f с"
 
-#: gui.py:1989
+#: gui.py:1999
 #, python-format
 msgid ", language model %.2f s"
 msgstr ", языковая модель %.2f с"
 
-#: gui.py:1995
+#: gui.py:2005
 #, python-format
 msgid "Measuring failed: %s"
 msgstr "Измерение не удалось: %s"
 
-#: gui.py:2015
+#: gui.py:2025
 #, python-format
 msgid "Built-in model runner: %s"
 msgstr "Встроенный движок моделей: %s"
 
-#: gui.py:2016
+#: gui.py:2026
 msgid "not installed yet (it comes with the first language model you download)"
 msgstr "ещё не установлен (появится вместе с первой скачанной языковой моделью)"
 
-#: gui.py:2018
+#: gui.py:2028
 msgid "lenslate runs language models itself with llama.cpp (Vulkan: NVIDIA, AMD and Intel graphics). Nothing else needs to be installed. Ollama is used only if you choose it."
 msgstr "lenslate сам запускает языковые модели через llama.cpp (Vulkan: видеокарты NVIDIA, AMD и Intel). Больше ничего устанавливать не нужно. Ollama используется, только если вы её выберете."
 
-#: gui.py:2021
+#: gui.py:2031
 msgid "Install processor translators from an offline pack file (lenslate-pack-*.tar from the release page, or one made with `lenslate models pack`) - for a PC without internet. Every file is checked before it is used."
 msgstr "Установить переводчики для процессора из файла офлайн-пакета (lenslate-pack-*.tar со страницы выпусков или созданного командой `lenslate models pack`) — для ПК без интернета. Каждый файл проверяется перед использованием."
 
-#: gui.py:2021
+#: gui.py:2031
 msgid "Load offline pack…"
 msgstr "Установить офлайн-пакет…"
 
-#: gui.py:2032
+#: gui.py:2042
 msgid "Processor translators (quickmt)"
 msgstr "Переводчики на процессоре (quickmt)"
 
-#: gui.py:2032
+#: gui.py:2042
 msgid "Language models (graphics card)"
 msgstr "Языковые модели (видеокарта)"
 
-#: gui.py:2033
+#: gui.py:2043
 msgid "Visual novel translator (Sugoi, processor)"
 msgstr "Переводчик визуальных новелл (Sugoi, процессор)"
 
-#: gui.py:2066
+#: gui.py:2076
 msgid "Open the folder with the translation models. Voices and dictionaries are kept in lenslate's data folder."
 msgstr "Открыть папку с моделями перевода. Голоса и словари хранятся в папке данных lenslate."
 
-#: gui.py:2066 companion.py:1415
+#: gui.py:2076 companion.py:1415
 msgid "Open folder"
 msgstr "Открыть папку"
 
-#: gui.py:2072
+#: gui.py:2082
 msgctxt "downloads"
 msgid "All"
 msgstr "Все"
 
-#: gui.py:2072 gamespage.py:519
+#: gui.py:2082 gamespage.py:519
 msgid "Installed"
 msgstr "Установлено"
 
-#: gui.py:2072
+#: gui.py:2082
 msgid "Needed by your settings"
 msgstr "Нужные для ваших настроек"
 
-#: gui.py:2074
+#: gui.py:2084
 msgid "Download everything your settings need and this PC does not have yet."
 msgstr "Скачать всё, что нужно для ваших настроек и чего ещё нет на этом ПК."
 
-#: gui.py:2110 settingspages.py:62
+#: gui.py:2120 settingspages.py:62
 msgid "Show"
 msgstr "Показать"
 
-#: gui.py:2134
+#: gui.py:2144
 #, python-format
 msgid "Free disk space: %s · models are stored in %s"
 msgstr "Свободно на диске: %s · модели хранятся в %s"
 
-#: gui.py:2135 firstrun.py:561 firstrun.py:562 firstrun.py:791
+#: gui.py:2145 firstrun.py:561 firstrun.py:562 firstrun.py:791
 #, python-format
 msgid "%.0f GB"
 msgstr "%.0f ГБ"
 
-#: gui.py:2138
+#: gui.py:2148
 #, python-format
 msgid "↓ Download all needed (%.1f GB)"
 msgstr "↓ Скачать всё нужное (%.1f ГБ)"
 
-#: gui.py:2163
+#: gui.py:2173
 msgid "Show fewer language pairs"
 msgstr "Показать меньше языковых пар"
 
-#: gui.py:2164
+#: gui.py:2174
 #, python-format
 msgid "%d more language pairs (experimental)…"
 msgstr "Ещё языковые пары: %d (экспериментально)…"
 
-#: gui.py:2170
+#: gui.py:2180
 msgid "Your settings need nothing more."
 msgstr "Для ваших настроек больше ничего не нужно."
 
-#: gui.py:2171
+#: gui.py:2181
 msgid "Nothing is downloaded yet."
 msgstr "Пока ничего не скачано."
 
-#: gui.py:2180 hwcheck.py:360
+#: gui.py:2190 hwcheck.py:360
 #, python-format
 msgid "It needs %.1f GB of downloads, but only %.1f GB of disk space is free."
 msgstr "Нужно скачать %.1f ГБ, но на диске свободно только %.1f ГБ."
 
-#: gui.py:2208 gui.py:3369
+#: gui.py:2218 gui.py:3379
 msgid "✓ Installed"
 msgstr "✓ Установлено"
 
-#: gui.py:2211 settingspages.py:176 companion.py:1133
+#: gui.py:2221 settingspages.py:176 companion.py:1133
 msgid "Experimental"
 msgstr "Экспериментальная"
 
-#: gui.py:2213
+#: gui.py:2223
 msgid "Non-commercial"
 msgstr "Некоммерческая"
 
-#: gui.py:2214
+#: gui.py:2224
 #, python-format
 msgid "Licence: %s. Fine for playing games; not for paid or business use."
 msgstr "Лицензия: %s. Для игр подходит, для платного или коммерческого использования — нет."
 
-#: gui.py:2218
+#: gui.py:2228
 #, python-format
 msgid "%.1f GB GPU memory"
 msgstr "%.1f ГБ видеопамяти"
 
-#: gui.py:2218
+#: gui.py:2228
 #, python-format
 msgid "%.1f GB memory"
 msgstr "%.1f ГБ памяти"
 
-#: gui.py:2219
+#: gui.py:2229
 #, python-format
 msgid "%.1f GB download · %s · licence: %s"
 msgstr "загрузка %.1f ГБ · %s · лицензия: %s"
 
-#: gui.py:2222
+#: gui.py:2232
 #, python-format
 msgid "<b>Translates:</b> %s"
 msgstr "<b>Переводит:</b> %s"
 
-#: gui.py:2246 gui.py:2262 gui.py:2723 gui.py:3370
+#: gui.py:2256 gui.py:2272 gui.py:2733 gui.py:3380
 msgid "Remove"
 msgstr "Удалить"
 
-#: gui.py:2246
+#: gui.py:2256
 #, python-format
 msgid "↓ Download %.1f GB"
 msgstr "↓ Скачать %.1f ГБ"
 
-#: gui.py:2250
+#: gui.py:2260
 #, python-format
 msgid "Delete this model from lenslate's folder (%s)."
 msgstr "Удалить эту модель из папки lenslate (%s)."
 
-#: gui.py:2251
+#: gui.py:2261
 #, python-format
 msgid "Download this model (%.1f GB) from Hugging Face, plus lenslate's model runner the first time."
 msgstr "Скачать эту модель (%.1f ГБ) с Hugging Face, а в первый раз ещё и движок моделей lenslate."
 
-#: gui.py:2252
+#: gui.py:2262
 #, python-format
 msgid "Download this model (%.1f GB) from Hugging Face."
 msgstr "Скачать эту модель (%.1f ГБ) с Hugging Face."
 
-#: gui.py:2260
+#: gui.py:2270
 msgid "Remove model"
 msgstr "Удалить модель"
 
-#: gui.py:2260
+#: gui.py:2270
 #, python-format
 msgid "Delete %s from this computer?"
 msgstr "Удалить %s с этого компьютера?"
 
-#: gui.py:2310 gui.py:3399
+#: gui.py:2320 gui.py:3409
 #, python-format
 msgid "%s is installed."
 msgstr "Установлено: %s."
 
-#: gui.py:2406
+#: gui.py:2416
 msgid "Load offline pack"
 msgstr "Установить офлайн-пакет"
 
-#: gui.py:2407
+#: gui.py:2417
 msgid "lenslate offline pack (*.tar);;All files (*)"
 msgstr "Офлайн-пакет lenslate (*.tar);;Все файлы (*)"
 
-#: gui.py:2433
+#: gui.py:2443
 #, python-format
 msgid "Offline pack: %s"
 msgstr "Офлайн-пакет: %s"
 
-#: gui.py:2443
+#: gui.py:2453
 #, python-format
 msgid "Offline pack: installed %s%s."
 msgstr "Офлайн-пакет: установлено %s%s."
 
-#: gui.py:2443
+#: gui.py:2453
 msgid "nothing new"
 msgstr "ничего нового"
 
-#: gui.py:2444
+#: gui.py:2454
 #, python-format
 msgid "; already installed: %s"
 msgstr "; уже было установлено: %s"
 
-#: gui.py:2448
+#: gui.py:2458
 #, python-format
 msgid "Loading %s (%s)…"
 msgstr "Установка из %s (%s)…"
 
-#: gui.py:2460
+#: gui.py:2470
 msgid "The folder with the pictures (PNG, JPEG, WebP, BMP; subfolders too). The originals are never changed: every picture comes back as a copy with the translation drawn on it, next to a text list you can proofread."
 msgstr "Папка с картинками (PNG, JPEG, WebP, BMP; вложенные папки тоже). Оригиналы не меняются: для каждой картинки создаётся копия с нанесённым переводом, а рядом — текстовый список, который можно проверить и исправить."
 
-#: gui.py:2463
+#: gui.py:2473
 msgid "Where the translated copies go. Empty: a new folder inside the folder of pictures."
 msgstr "Куда сохранять переведённые копии. Если не указать, будет создана новая папка внутри папки с картинками."
 
-#: gui.py:2468 gamespage.py:166 gamespage.py:168
+#: gui.py:2478 gamespage.py:166 gamespage.py:168
 msgid "Choose…"
 msgstr "Выбрать…"
 
-#: gui.py:2482 gui.py:2485
+#: gui.py:2492 gui.py:2495
 msgid "Folder of pictures"
 msgstr "Папка с картинками"
 
-#: gui.py:2483 gui.py:2486
+#: gui.py:2493 gui.py:2496
 msgid "Save to"
 msgstr "Сохранить в"
 
-#: gui.py:2484
+#: gui.py:2494
 msgid "Choose a folder"
 msgstr "Выберите папку"
 
-#: gui.py:2513 gui.py:2527
+#: gui.py:2523 gui.py:2537
 msgid "Text only"
 msgstr "Только текст"
 
-#: gui.py:2513
+#: gui.py:2523
 msgid "Saves the translations as text lists and draws nothing."
 msgstr "Сохраняет только текстовые списки с переводом, на картинках ничего не рисует."
 
-#: gui.py:2514
+#: gui.py:2524
 msgid "Fill in the old text from its surroundings"
 msgstr "Закрашивать старый текст цветами фона"
 
-#: gui.py:2514
+#: gui.py:2524
 msgid "Instead of a solid box. For soft or gradient backgrounds, such as buttons and banners."
 msgstr "Вместо сплошного блока. Для плавных и градиентных фонов, например на кнопках и баннерах."
 
-#: gui.py:2516 gui.py:2527
+#: gui.py:2526 gui.py:2537
 msgid "Use my corrected lists"
 msgstr "Использовать мои исправленные списки"
 
-#: gui.py:2516
+#: gui.py:2526
 msgid "Draws the pictures again from the text lists you corrected (the .json files), without reading them again."
 msgstr "Рисует картинки заново по исправленным вами текстовым спискам (файлы .json), не читая их снова."
 
-#: gui.py:2518
+#: gui.py:2528
 msgid "Translate finished pictures again"
 msgstr "Переводить готовые картинки заново"
 
-#: gui.py:2518
+#: gui.py:2528
 msgid "Without this, pictures that are already done are skipped."
 msgstr "Без этого уже готовые картинки пропускаются."
 
-#: gui.py:2520
+#: gui.py:2530
 msgid "Uses the names list of that game, so its names are the same on every picture."
 msgstr "Берёт список имён этой игры, чтобы имена на всех картинках были одинаковыми."
 
-#: gui.py:2524 gui.py:2527
+#: gui.py:2534 gui.py:2537
 msgid "Names from"
 msgstr "Список имён"
 
-#: gui.py:2526
+#: gui.py:2536
 msgid "Options"
 msgstr "Параметры"
 
-#: gui.py:2529
+#: gui.py:2539
 msgid "Translates three pictures from the folder first, into a 'preview' folder, to see whether the result is good before the whole folder runs."
 msgstr "Сначала переводит три картинки из папки в папку «preview», чтобы проверить результат до запуска на всей папке."
 
-#: gui.py:2529
+#: gui.py:2539
 msgid "Preview 3 pictures"
 msgstr "Предпросмотр 3 картинок"
 
-#: gui.py:2532
+#: gui.py:2542
 msgid "Translates every picture in the folder with your current reader and translator. Pictures that are already done are skipped, so a stopped run goes on where it ended."
 msgstr "Переводит все картинки в папке с текущими настройками распознавания и перевода. Готовые картинки пропускаются, поэтому прерванная работа продолжается с места остановки."
 
-#: gui.py:2532
+#: gui.py:2542
 msgid "Translate folder"
 msgstr "Перевести папку"
 
-#: gui.py:2535
+#: gui.py:2545
 msgid "Stops the run now. Pictures already finished are kept, and the next run goes on from there."
 msgstr "Останавливает работу сразу. Готовые картинки сохраняются, следующий запуск продолжит с этого места."
 
-#: gui.py:2535 gamespage.py:201 companion.py:200 companion.py:530
+#: gui.py:2545 gamespage.py:201 companion.py:200 companion.py:530
 #: companion.py:866 companion.py:869 companion.py:1054
 msgid "Stop"
 msgstr "Остановить"
 
-#: gui.py:2537
+#: gui.py:2547
 msgid "Opens the folder with the translated copies and the text lists."
 msgstr "Открывает папку с переведёнными копиями и текстовыми списками."
 
-#: gui.py:2537
+#: gui.py:2547
 msgid "Open result folder"
 msgstr "Открыть папку с результатом"
 
-#: gui.py:2553 gamespage.py:131
+#: gui.py:2563 gamespage.py:131
 msgid "Progress"
 msgstr "Ход работы"
 
-#: gui.py:2559 settingspages.py:326
+#: gui.py:2569 settingspages.py:326
 msgid "Preview"
 msgstr "Предпросмотр"
 
-#: gui.py:2573
+#: gui.py:2583
 msgid "No game"
 msgstr "Без игры"
 
-#: gui.py:2620
+#: gui.py:2630
 msgid "Choose a folder first."
 msgstr "Сначала выберите папку."
 
-#: gui.py:2643 firstrun.py:914
+#: gui.py:2653 firstrun.py:914
 msgid "Stopped."
 msgstr "Остановлено."
 
-#: gui.py:2643
+#: gui.py:2653
 msgid "Finished."
 msgstr "Готово."
 
-#: gui.py:2652
+#: gui.py:2662
 #, python-format
 msgid "Could not start: %s"
 msgstr "Не удалось запустить: %s"
 
-#: gui.py:2696
+#: gui.py:2706
 msgctxt "picture"
 msgid "Original"
 msgstr "Оригинал"
 
-#: gui.py:2696
+#: gui.py:2706
 msgid "Translated"
 msgstr "Перевод"
 
-#: gui.py:2721
+#: gui.py:2731
 msgid "<b>Firefox</b>"
 msgstr "<b>Firefox</b>"
 
-#: gui.py:2722
+#: gui.py:2732
 msgid "✓ Set up"
 msgstr "✓ Настроено"
 
-#: gui.py:2722
+#: gui.py:2732
 msgid "Not set up"
 msgstr "Не настроено"
 
-#: gui.py:2723
+#: gui.py:2733
 msgid "Set up"
 msgstr "Настроить"
 
-#: gui.py:2724
+#: gui.py:2734
 msgid "Remove the link between Firefox and lenslate."
 msgstr "Удалить связь между Firefox и lenslate."
 
-#: gui.py:2724
+#: gui.py:2734
 msgid "Let lenslate's Firefox add-on talk to lenslate: writes a small file into Firefox's settings folder (the same as `lenslate native-host install`)."
 msgstr "Позволяет дополнению lenslate для Firefox связываться с lenslate: записывает небольшой файл в папку настроек Firefox (то же, что `lenslate native-host install`)."
 
-#: gui.py:2733
+#: gui.py:2743
 msgid "Firefox: removed."
 msgstr "Firefox: удалено."
 
-#: gui.py:2733
+#: gui.py:2743
 msgid "Firefox: set up. Install lenslate's add-on in Firefox to use it."
 msgstr "Firefox: настроено. Установите дополнение lenslate в Firefox, чтобы им пользоваться."
 
-#: gui.py:2739
+#: gui.py:2749
 msgid "Adds <i>Translate this picture with lenslate</i> to the right-click menu of pictures on web pages. Firefox from Flatpak or Snap cannot use it. Chrome and other Chromium browsers need the add-on's id: <code>lenslate native-host install --chrome-id ID</code>."
 msgstr "Добавляет <i>Translate this picture with lenslate</i> в контекстное меню картинок на веб-страницах. В Firefox из Flatpak или Snap это не работает. Для Chrome и других браузеров на Chromium нужен идентификатор дополнения: <code>lenslate native-host install --chrome-id ID</code>."
 
-#: gui.py:2747
+#: gui.py:2757
 msgid "Which game's list to show. 'All games' applies to every game. Names are found automatically in Japanese and Chinese text while you play, or with 'Find character names'."
 msgstr "Список какой игры показать. Список «Все игры» применяется в каждой игре. Имена в японском и китайском тексте находятся автоматически во время игры или по кнопке «Найти имена персонажей»."
 
-#: gui.py:2752
+#: gui.py:2762
 msgid "Names && terms"
 msgstr "Имена и термины"
 
-#: gui.py:2753 gui.py:2809 playpage.py:122 companion.py:1614
+#: gui.py:2763 gui.py:2819 playpage.py:122 companion.py:1614
 #: lenslate.py:3961
 msgid "Original"
 msgstr "Оригинал"
 
-#: gui.py:2753 gui.py:2809
+#: gui.py:2763 gui.py:2819
 msgctxt "table column"
 msgid "Translation"
 msgstr "Перевод"
 
-#: gui.py:2753
+#: gui.py:2763
 msgid "State"
 msgstr "Состояние"
 
-#: gui.py:2756
+#: gui.py:2766
 msgid "Original = the name or term as the game writes it; Translation = how it must always be translated. State: used = applied to every translation; suggestion = found by lenslate, not used until you set it to used; rejected = not a name, never suggested again."
 msgstr "«Оригинал» — имя или термин, как в игре; «Перевод» — как его всегда переводить. «Состояние»: «используется» — применяется к каждому переводу; «предложено» — найдено lenslate и не применяется, пока вы не поставите «используется»; «отклонено» — не имя, больше не предлагается."
 
-#: gui.py:2759
+#: gui.py:2769
 msgid "Add a name or term by hand (for example 淫紋 → lewd crest)."
 msgstr "Добавить имя или термин вручную (например, 淫紋 → lewd crest)."
 
-#: gui.py:2759
+#: gui.py:2769
 msgid "Add row"
 msgstr "Добавить строку"
 
-#: gui.py:2761
+#: gui.py:2771
 msgid "Mark every suggestion as used."
 msgstr "Отметить все предложения как используемые."
 
-#: gui.py:2761
+#: gui.py:2771
 msgid "Use all suggestions"
 msgstr "Использовать все предложения"
 
-#: gui.py:2763
+#: gui.py:2773
 msgid "Write the list. The overlay and the plugin server pick it up within a few seconds."
 msgstr "Сохранить список. Оверлей и сервер плагина подхватят его в течение нескольких секунд."
 
-#: gui.py:2763 gui.py:2828 shortcutsdialog.py:106
+#: gui.py:2773 gui.py:2838 shortcutsdialog.py:106
 msgid "Save"
 msgstr "Сохранить"
 
-#: gui.py:2768
+#: gui.py:2778
 msgid "Search…"
 msgstr "Поиск…"
 
-#: gui.py:2777
+#: gui.py:2787
 msgid "No names for this game yet. Add one, or use Find character names."
 msgstr "Для этой игры пока нет имён. Добавьте имя или нажмите «Найти имена персонажей»."
 
-#: gui.py:2783
+#: gui.py:2793
 msgid "Names for"
 msgstr "Список имён"
 
-#: gui.py:2783 gui.py:2846
+#: gui.py:2793 gui.py:2856
 msgid "Find"
 msgstr "Поиск"
 
-#: gui.py:2793
+#: gui.py:2803
 msgid "Which translator's saved translations to search. Every translator keeps its own, so you always see that model's wording."
 msgstr "Выберите переводчик, в сохранённых переводах которого искать. У каждого переводчика они свои, поэтому вы всегда видите формулировки именно этой модели."
 
-#: gui.py:2795
+#: gui.py:2805
 msgid "Type part of the original or of the translation (for example a word that was translated wrong)."
 msgstr "Введите часть оригинала или перевода (например, слово, переведённое неверно)."
 
-#: gui.py:2797
+#: gui.py:2807
 msgid "Search originals and translations…"
 msgstr "Поиск в оригиналах и переводах…"
 
-#: gui.py:2805
+#: gui.py:2815
 msgctxt "saved translations"
 msgid "All"
 msgstr "Все"
 
-#: gui.py:2805
+#: gui.py:2815
 msgid "My corrections"
 msgstr "Мои исправления"
 
-#: gui.py:2805
+#: gui.py:2815
 msgid "Machine"
 msgstr "Машинные"
 
-#: gui.py:2820
+#: gui.py:2830
 msgid "Double-click a translation to correct it, then Save. Only the translation can be edited: the original is what the game showed."
 msgstr "Дважды щёлкните перевод, чтобы исправить его, затем нажмите «Сохранить». Править можно только перевод: оригинал — это то, что показала игра."
 
-#: gui.py:2822
+#: gui.py:2832
 msgid "Correct the selected translation in a small window. It is saved at once."
 msgstr "Исправить выбранный перевод в небольшом окне. Сохраняется сразу."
 
-#: gui.py:2822 playpage.py:94
+#: gui.py:2832 playpage.py:94
 msgid "Correct…"
 msgstr "Исправить…"
 
-#: gui.py:2825
+#: gui.py:2835
 msgid "Forget the selected translations: they are translated again the next time they appear (useful after changing a name or the model)."
 msgstr "Забыть выбранные переводы: они будут переведены заново при следующем появлении (полезно после смены имени или модели)."
 
-#: gui.py:2825
+#: gui.py:2835
 msgid "Delete selected"
 msgstr "Удалить выбранное"
 
-#: gui.py:2828
+#: gui.py:2838
 msgid "Keep your corrections. A running overlay or plugin server uses them within a few seconds."
 msgstr "Сохранить исправления. Запущенный оверлей или сервер плагина применит их в течение нескольких секунд."
 
-#: gui.py:2840 gui.py:3018 gui.py:3082
+#: gui.py:2850 gui.py:3028 gui.py:3092
 msgid "No saved translations yet: they appear here after lenslate has translated something."
 msgstr "Сохранённых переводов пока нет: они появятся здесь, когда lenslate что-нибудь переведёт."
 
-#: gui.py:2905
+#: gui.py:2915
 #, python-format
 msgid "%s (first default)"
 msgstr "%s (первая модель по умолчанию)"
 
-#: gui.py:2947
+#: gui.py:2957
 #, python-format
 msgid "Lines: %d"
 msgstr "Строк: %d"
 
-#: gui.py:2948
+#: gui.py:2958
 #, python-format
 msgid "The newest %d of %d lines. Search to find the others."
 msgstr "Самые новые строки: %d из %d. Остальные можно найти поиском."
 
-#: gui.py:2959
+#: gui.py:2969
 msgid "not saved"
 msgstr "не сохранено"
 
-#: gui.py:2959
+#: gui.py:2969
 msgid "✎ yours"
 msgstr "✎ ваш"
 
-#: gui.py:2960
+#: gui.py:2970
 msgid "You corrected this line."
 msgstr "Вы исправили эту строку."
 
-#: gui.py:2994
+#: gui.py:3004
 msgid "Select a translation first."
 msgstr "Сначала выберите перевод."
 
-#: gui.py:3022
+#: gui.py:3032
 msgid "Select the translations to delete first."
 msgstr "Сначала выберите переводы, которые нужно удалить."
 
-#: gui.py:3040
+#: gui.py:3050
 #, python-format
 msgid "Deleted %d translation; it is translated again when it next appears."
 msgid_plural "Deleted %d translations; they are translated again when they next appear."
@@ -1413,16 +1413,16 @@ msgstr[0] "Удалён %d перевод; он будет переведён з
 msgstr[1] "Удалено %d перевода; они будут переведены заново при следующем появлении."
 msgstr[2] "Удалено %d переводов; они будут переведены заново при следующем появлении."
 
-#: gui.py:3062
+#: gui.py:3072
 msgid "The deleted translations are back."
 msgstr "Удалённые переводы восстановлены."
 
-#: gui.py:3073
+#: gui.py:3083
 #, python-format
 msgid "Your corrections could not be saved: %s"
 msgstr "Не удалось сохранить исправления: %s"
 
-#: gui.py:3090
+#: gui.py:3100
 #, python-format
 msgid "Saved %d correction."
 msgid_plural "Saved %d corrections."
@@ -1430,19 +1430,19 @@ msgstr[0] "Сохранено %d исправление."
 msgstr[1] "Сохранено %d исправления."
 msgstr[2] "Сохранено %d исправлений."
 
-#: gui.py:3109 gui.py:3198
+#: gui.py:3119 gui.py:3208
 msgid "All games"
 msgstr "Все игры"
 
-#: gui.py:3134
+#: gui.py:3144
 msgid "used = applied to every translation of this game; suggestion = found by lenslate, waiting for you (not used yet); rejected = not a name, never suggested again."
 msgstr "«используется» — применяется ко всем переводам этой игры; «предложено» — найдено lenslate и ждёт вашего решения (пока не применяется); «отклонено» — не имя, больше не предлагается."
 
-#: gui.py:3170
+#: gui.py:3180
 msgid "Your changes to this list are not saved yet."
 msgstr "Ваши изменения в этом списке ещё не сохранены."
 
-#: gui.py:3197
+#: gui.py:3207
 #, python-format
 msgid "Saved %s (%d entry)."
 msgid_plural "Saved %s (%d entries)."
@@ -1450,175 +1450,175 @@ msgstr[0] "Сохранено: %s (%d запись)."
 msgstr[1] "Сохранено: %s (%d записи)."
 msgstr[2] "Сохранено: %s (%d записей)."
 
-#: gui.py:3204
+#: gui.py:3214
 msgid "Debug info copied. Paste it into your bug report."
 msgstr "Отладочная информация скопирована. Вставьте её в отчёт об ошибке."
 
-#: gui.py:3215
+#: gui.py:3225
 msgid "Report saved. The folder is open: attach its files to an issue if you want."
 msgstr "Отчёт сохранён, папка открыта: при желании приложите файлы к сообщению об ошибке на GitHub."
 
-#: gui.py:3221 companion.py:304
+#: gui.py:3231 companion.py:304
 msgid "About lenslate"
 msgstr "О lenslate"
 
-#: gui.py:3228
+#: gui.py:3238
 #, python-format
 msgid "Version %s"
 msgstr "Версия %s"
 
-#: gui.py:3231
+#: gui.py:3241
 msgid "Translates the text of games and other windows on your screen, on your own PC."
 msgstr "Переводит текст игр и других окон на экране прямо на вашем компьютере."
 
-#: gui.py:3233
+#: gui.py:3243
 msgid "lenslate: GPL-3.0. Each model's, voice's and dictionary's licence is on the Downloads page."
 msgstr "lenslate: GPL-3.0. Лицензии моделей, голосов и словарей указаны на странице «Загрузки»."
 
-#: gui.py:3238 settingspages.py:1024 companion.py:301 config.py:general.check_updates
+#: gui.py:3248 settingspages.py:1024 companion.py:301 config.py:general.check_updates
 msgid "Check for updates"
 msgstr "Проверить обновления"
 
-#: gui.py:3239 settingspages.py:1025
+#: gui.py:3249 settingspages.py:1025
 msgid "Checking for updates…"
 msgstr "Проверка обновлений…"
 
-#: gui.py:3257
+#: gui.py:3267
 msgid "Blue (default)"
 msgstr "Синий (по умолчанию)"
 
-#: gui.py:3257
+#: gui.py:3267
 msgid "Sky"
 msgstr "Небесный"
 
-#: gui.py:3257
+#: gui.py:3267
 msgid "Green"
 msgstr "Зелёный"
 
-#: gui.py:3258
+#: gui.py:3268
 msgid "Purple"
 msgstr "Фиолетовый"
 
-#: gui.py:3258
+#: gui.py:3268
 msgid "Pink"
 msgstr "Розовый"
 
-#: gui.py:3258
+#: gui.py:3268
 msgid "Red"
 msgstr "Красный"
 
-#: gui.py:3259
+#: gui.py:3269
 msgid "Orange"
 msgstr "Оранжевый"
 
-#: gui.py:3259
+#: gui.py:3269
 msgid "Grey"
 msgstr "Серый"
 
-#: gui.py:3268 config.py:appearance.accent
+#: gui.py:3278 config.py:appearance.accent
 msgid "Accent colour"
 msgstr "Цвет акцента"
 
-#: gui.py:3278
+#: gui.py:3288
 msgid "The default look is back."
 msgstr "Вид по умолчанию восстановлен."
 
-#: gui.py:3288
+#: gui.py:3298
 msgid "Without a voice from here, Read aloud uses Windows' own voice. A voice is used for translations into its language."
 msgstr "Если голос здесь не установлен, «Прочитать вслух» использует голос Windows. Каждый голос читает переводы на своём языке."
 
-#: gui.py:3290
+#: gui.py:3300
 msgid "Without a voice from here, Read aloud uses your system's speech (speech-dispatcher or espeak-ng), if it is installed. A voice is used for translations into its language."
 msgstr "Если голос здесь не установлен, «Прочитать вслух» использует системный синтезатор речи (speech-dispatcher или espeak-ng), если он есть. Каждый голос читает переводы на своём языке."
 
-#: gui.py:3292
+#: gui.py:3302
 msgid "Readings and meanings for 'Copy > For study' and the study cards: pinyin for Chinese, kana for Japanese."
 msgstr "Произношение и значения слов для «Копировать > Для учёбы» и учебных карточек: пиньинь для китайского, кана для японского."
 
-#: gui.py:3309
+#: gui.py:3319
 #, python-format
 msgid "Reads speech bubbles better: more of the marks at the end of a line (!!, ……) and small letters. Used by itself once it is here. %s"
 msgstr "Лучше читает речевые пузыри: реже теряет знаки в конце строки (!!, ……) и мелкие буквы. После загрузки используется автоматически. %s"
 
-#: gui.py:3314 firstrun.py:707
+#: gui.py:3324 firstrun.py:707
 msgid "Reading on the graphics card (CUDA runtime)"
 msgstr "Распознавание на видеокарте (среда CUDA)"
 
-#: gui.py:3315
+#: gui.py:3325
 #, python-format
 msgid "%.1f GB download · no progress is shown, it can take a few minutes"
 msgstr "Загрузка %.1f ГБ · ход загрузки не показывается, это может занять несколько минут"
 
-#: gui.py:3317
+#: gui.py:3327
 msgid "Text reader"
 msgstr "Распознавание текста"
 
-#: gui.py:3318
+#: gui.py:3328
 msgid "Voices"
 msgstr "Голоса"
 
-#: gui.py:3319
+#: gui.py:3329
 #, python-format
 msgid "%s voice"
 msgstr "Голос: %s"
 
-#: gui.py:3320
+#: gui.py:3330
 #, python-format
 msgid "Piper voice %s · licence: <a href='%s'>model card</a>"
 msgstr "Голос Piper %s · лицензия: <a href='%s'>карточка модели</a>"
 
-#: gui.py:3325
+#: gui.py:3335
 msgid "Dictionaries"
 msgstr "Словари"
 
-#: gui.py:3326
+#: gui.py:3336
 msgid "Chinese dictionary (CC-CEDICT)"
 msgstr "Китайский словарь (CC-CEDICT)"
 
-#: gui.py:3329
+#: gui.py:3339
 msgid "Japanese dictionary (JMdict)"
 msgstr "Японский словарь (JMdict)"
 
-#: gui.py:3345
+#: gui.py:3355
 msgid "licence"
 msgstr "лицензия"
 
-#: gui.py:3370
+#: gui.py:3380
 msgid "↓ Download"
 msgstr "↓ Скачать"
 
-#: gui.py:3372
+#: gui.py:3382
 msgid "Delete it from this computer."
 msgstr "Удалить с этого компьютера."
 
-#: gui.py:3372
+#: gui.py:3382
 msgid "Download it (from the address in its licence line)."
 msgstr "Скачать (с адреса в строке лицензии)."
 
-#: gui.py:3391
+#: gui.py:3401
 #, python-format
 msgid "%s: removed."
 msgstr "%s: удалено."
 
-#: gui.py:3398
+#: gui.py:3408
 #, python-format
 msgid "Downloading %s…"
 msgstr "Скачивание: %s…"
 
-#: gui.py:3437 playpage.py:96 companion.py:267 firstrun.py:999
+#: gui.py:3447 playpage.py:96 companion.py:267 firstrun.py:999
 #: lenslate.py:3961
 msgid "Copy"
 msgstr "Копировать"
 
-#: gui.py:3438 playpage.py:97 companion.py:267 lenslate.py:3961
+#: gui.py:3448 playpage.py:97 companion.py:267 lenslate.py:3961
 msgid "Read aloud"
 msgstr "Прочитать вслух"
 
-#: gui.py:3441
+#: gui.py:3451
 msgid "Show window"
 msgstr "Показать окно"
 
-#: gui.py:3442 companion.py:256
+#: gui.py:3452 companion.py:256
 msgid "Quit"
 msgstr "Выйти"
 
@@ -2347,7 +2347,7 @@ msgstr "Выбрать папку"
 msgid "Save to my games"
 msgstr "Сохранить в мои игры"
 
-#: gamespage.py:346 quickstart.py:84
+#: gamespage.py:346 quickstart.py:89
 msgid "Not now"
 msgstr "Не сейчас"
 
@@ -2753,7 +2753,7 @@ msgstr "Настройки, нужные во время игры"
 msgid "Only the newest line and the buttons, beside the game"
 msgstr "Только последняя строка и кнопки, рядом с игрой"
 
-#: companion.py:433 firstrun.py:279 quickstart.py:49
+#: companion.py:433 firstrun.py:279 quickstart.py:50
 msgid "What do you want to translate?"
 msgstr "Что вы хотите переводить?"
 
@@ -2807,7 +2807,7 @@ msgstr "Понятно"
 msgid "Everyday settings"
 msgstr "Повседневные настройки"
 
-#: companion.py:540 quickstart.py:86 quickstart.py:132
+#: companion.py:540 quickstart.py:91 quickstart.py:142
 msgid "Start"
 msgstr "Начать"
 
@@ -3075,7 +3075,7 @@ msgstr "Игра для Windows"
 msgid "Step %d of %d: %s"
 msgstr "Шаг %d из %d: %s"
 
-#: firstrun.py:76 firstrun.py:173 quickstart.py:45 quickstart.py:144
+#: firstrun.py:76 firstrun.py:173 quickstart.py:46 quickstart.py:154
 msgid "lenslate setup"
 msgstr "Мастер настройки lenslate"
 
@@ -3534,65 +3534,73 @@ msgstr "✓ Работает"
 msgid "Nothing arrived: look at the key in your desktop's settings"
 msgstr "Нажатие не дошло до lenslate: проверьте клавишу в настройках системы"
 
-#: quickstart.py:71
+#: quickstart.py:76
 msgid "Then test it on a sample picture"
 msgstr "Затем проверить на примере картинки"
 
-#: quickstart.py:81
+#: quickstart.py:86
 msgid "Detailed setup…"
 msgstr "Подробная настройка…"
 
-#: quickstart.py:82
+#: quickstart.py:87
 msgid "Six steps: also the quality, the graphics card, each download and the shortcuts"
 msgstr "Шесть шагов: ещё качество, видеокарта, каждая загрузка и горячие клавиши"
 
-#: quickstart.py:129
+#: quickstart.py:135
+msgid "Online translation is on as a backup: a line this PC cannot translate is sent to that company."
+msgstr "Онлайн-перевод включён как запасной: строка, которую этот ПК не может перевести, отправляется этой компании."
+
+#: quickstart.py:137
 msgid "Choose two different languages."
 msgstr "Выберите два разных языка."
 
-#: quickstart.py:130
+#: quickstart.py:138
+msgid "Your translator is an online one: the text is sent to that company."
+msgstr "Вы используете онлайн-переводчик: текст отправляется этой компании."
+
+#: quickstart.py:140
 #, python-format
 msgid "%.1f GB is downloaded for these languages, in the background. After that everything runs on this PC, free."
 msgstr "Для этих языков в фоне скачивается %.1f ГБ. После этого всё работает на этом ПК, бесплатно."
 
-#: quickstart.py:131
+#: quickstart.py:141
 msgid "Everything these languages need is on this PC. It is free."
 msgstr "Всё нужное для этих языков уже есть на этом ПК. Это бесплатно."
 
-#: quickstart.py:132
+#: quickstart.py:142
 msgid "Download and start"
 msgstr "Скачать и начать"
 
-#: quickstart.py:190
+#: quickstart.py:200
 msgid "lenslate: sample picture"
 msgstr "lenslate: пример картинки"
 
-#: quickstart.py:200
+#: quickstart.py:212
 msgid "Show the original"
 msgstr "Показать оригинал"
 
-#: quickstart.py:203
+#: quickstart.py:215
 msgid "Try again"
 msgstr "Попробовать снова"
 
-#: quickstart.py:221
+#: quickstart.py:233
 #, python-format
 msgid "Translated as soon as the download is done: %.1f GB to go"
 msgstr "Перевод появится сразу после загрузки: осталось %.1f ГБ"
 
-#: quickstart.py:226
+#: quickstart.py:238
 msgid "The download did not finish."
 msgstr "Загрузка не завершилась."
 
-#: quickstart.py:239
+#: quickstart.py:251
 msgid "Reading and translating…"
 msgstr "Чтение и перевод…"
 
-#: quickstart.py:251
+#: quickstart.py:263
 msgid "The sample could not be translated. Help > Report a problem collects what went wrong."
 msgstr "Не удалось перевести пример. «Справка > Сообщить о проблеме» соберёт сведения об ошибке."
 
-#: quickstart.py:256
+#: quickstart.py:268
 msgid "It works. Now open what you want to translate, and choose it on the Translate page."
 msgstr "Работает. Теперь откройте то, что хотите перевести, и выберите это на странице «Перевод»."
 

@@ -4226,7 +4226,7 @@ class Daemon(QObject):
         if m == self._cfg_mtime:
             if not hasattr(self, "_wanted"):
                 self._wanted = wanted_translator()
-            if follow_download(self) and not self.region.isEmpty() and not self.hidden:
+            if follow_download(self) and not self.region.isEmpty() and (not self.hidden or self.read_in_window()):
                 self.run(force=True)             # (what is on show was translated by the one that stood in)
             return
         if LOG is not None and LOG.on:

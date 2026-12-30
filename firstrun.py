@@ -850,7 +850,7 @@ class DownloadsPage(Step):
         for key in self.queue:
             self.active.pop(key, None)
             self._tell(key)
-            self._ended(key, "stopped")
+            self._ended(key, "cancelled")
         self.queue = []
         for it in self.items:
             self._draw(it["key"])
@@ -891,7 +891,7 @@ class DownloadsPage(Step):
         def end(error=None):
             self.active.pop(key, None)
             self._tell(key)
-            self._ended(key, "stopped" if error == "cancelled" else error)
+            self._ended(key, error)
             it = self.row(key)
             if error is not None:
                 self.failed[key] = (_("stopped (continues where it left off next time)") if error == "cancelled" else

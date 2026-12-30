@@ -7,6 +7,7 @@ from unittest import mock
 
 from tests import APP
 import config as cfgmod
+import gui
 import mangareader
 import models
 import quickstart
@@ -108,7 +109,7 @@ class Sample(Base):
         self.assertEqual(quickstart.sample_for("en", "English"), "")
 
     def window(self, state, code):
-        w = quickstart.SampleWindow(mock.Mock(fetch_state=lambda: state[0]),
+        w = quickstart.SampleWindow(mock.Mock(fetch_state=lambda: state[0], missing_models=gui.Window.missing_models),
                                     lambda *a: [sys.executable, "-c", code, *a])
         self.addCleanup(lambda: w.close())
         return w
@@ -120,11 +121,13 @@ class Sample(Base):
             time.sleep(0.01)
         self.assertTrue(until())
 
-    COPY = "import shutil,sys; a=sys.argv; shutil.copy(a[2], a[4]+'/x.en.png')"
+    # stands in for `lenslate batch PICTURE --out FOLDER --force`: %r = the list it writes beside the picture
+    COPY = ("import json,shutil,sys; a=sys.argv; shutil.copy(a[2], a[4]+'/x.en.png'); "
+            "json.dump({'lines': %r}, open(a[4]+'/x.en.json','w'))")
 
     def test_it_waits_for_the_download_then_shows_the_translation(self):
         state = [(0.9, .42)]
-        w = self.window(state, self.COPY)
+        w = self.window(state, self.COPY % ([{"orig": "a", "tr": "b"}],))
         self.assertIn("42%", w.text.text())
         self.assertIsNone(w.proc)
         self.have |= {m.name for m in models.BY_NAME.values()}
@@ -145,6 +148,84 @@ class Sample(Base):
         w.retry()
         self.pump(lambda: "could not be translated" in w.text.text())
         self.assertFalse(w.again.isHidden())
+
+    def test_a_picture_with_no_translated_line_is_no_success(self):
+        """Online without a connection: the batch ends well and the picture comes back as it was."""
+        self.have |= {m.name for m in models.BY_NAME.values()}
+        w = self.window([None], self.COPY % ([],))
+        self.pump(lambda: "could not be translated" in w.text.text())
+
+
+class WholeWay(Base):
+    """Through Window.run_setup with the real dialog (2026-12-30: it crashed right after Start, and no test went there)."""
+
+    def setUp(self):
+        super().setUp()
+        self.win = gui.MainWindow()
+        self.addCleanup(self.win.deleteLater)
+        self.asked = []
+        self.win.fetch_needed = lambda asked=False: self.asked.append(asked)
+
+    def run_with(self, act):
+        from PySide6.QtCore import QTimer
+
+        def press():
+            act(next(w for w in APP.topLevelWidgets() if isinstance(w, quickstart.QuickStart) and w.isVisible()))
+        QTimer.singleShot(50, press)
+        self.win.run_setup()
+
+    def test_start_fetches_and_shows_the_sample(self):
+        self.win.fetch_state = lambda: (1.0, None)
+
+        def act(d):
+            d.sample.setChecked(True)
+            d.start.click()
+        self.run_with(act)
+        self.assertEqual(self.asked, [True])
+        first = self.win.sample_window
+        self.assertTrue(first.isVisible())
+        self.run_with(act)                                   # again: one sample window, the new one
+        self.assertIsNot(self.win.sample_window, first)
+        self.assertFalse(os.path.exists(first.folder))
+        self.win.sample_window.close()
+
+    def test_not_now_does_nothing_more(self):
+        self.run_with(lambda d: d.reject())
+        self.assertEqual(self.asked, [])
+
+    def test_detailed_opens_the_six_steps(self):
+        with mock.patch.object(self.win, "run_detailed_setup") as six:
+            self.run_with(lambda d: d.done(d.DETAILED))
+        six.assert_called_once()
+
+    def test_a_big_model_the_page_did_not_name_is_asked_about(self):
+        cfgmod.set_many({"general.setup_done": True, "translator.kind": "llm", "translator.llm_model": "plamo-3-translate-2b",
+                         "translator.sources": "ja"})
+        self.have.add("plamo-3-translate-2b")
+
+        def act(d):
+            self.pick(d.into, "Portuguese (Brazil)")
+            d.start.click()
+        self.run_with(act)
+        self.assertEqual(cfgmod.get("translator.llm_model"), "gemma-4-e2b")
+        self.assertEqual(self.asked, [False])
+
+
+class Honest(Base):
+    def test_an_online_translator_is_not_called_local(self):
+        cfgmod.set_many({"general.setup_done": True, "translator.kind": "online"})
+        d = self.page()
+        self.assertIn("sent to that company", d.plan.text())
+        self.assertNotIn("on this PC", d.plan.text())
+        d.accept()
+        self.assertEqual(cfgmod.get("translator.kind"), "online")
+
+    def test_a_mix_written_by_hand_stays(self):
+        cfgmod.set("translator.sources", "ja,zh")
+        d = self.page()
+        self.assertIn("Japanese", d.sources.currentText())
+        d.accept()
+        self.assertEqual(cfgmod.get("translator.sources"), "ja,zh")
 
 
 if __name__ == "__main__":

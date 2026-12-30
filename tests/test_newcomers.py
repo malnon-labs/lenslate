@@ -152,6 +152,7 @@ class Ready(unittest.TestCase):
     def test_the_area_is_translated_unless_it_is_hidden_or_gone(self):
         self.assertEqual(self.sent({"region": [0, 0, 9, 9], "hidden": False}), ["now"])
         self.assertEqual(self.sent({"region": [0, 0, 9, 9], "hidden": True}), [])
+        self.assertEqual(self.sent({"region": [0, 0, 9, 9], "hidden": True, "reading": True}), ["now"])      # read in the window
         self.assertEqual(self.sent({"region": None}), [])
         self.assertEqual(self.sent(None), [])
 

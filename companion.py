@@ -335,7 +335,7 @@ class Panel(QMainWindow):
     def may_quit(self):
         """Quitting stops the downloads that are running: ask first."""
         tasks = self._settings.tasks if self._settings is not None else {}
-        if not any(k == "ocrgpu" or k.startswith(("model:", "voice:", "dict:")) for k in tasks):
+        if not any(k in ("ocrgpu", "mangareader") or k.startswith(("model:", "voice:", "dict:")) for k in tasks):
             return True
         from PySide6.QtWidgets import QMessageBox
         return QMessageBox.question(
@@ -1482,7 +1482,7 @@ class Panel(QMainWindow):
             now = json.loads(self.send("status") or "{}")         # (the one of the last look may be old: in the tray)
         except ValueError:
             return
-        if now.get("region") and not now.get("hidden"):
+        if now.get("region") and now.get("reading", not now.get("hidden")):       # (also with the boxes off, for the lines here)
             self._cmd("now")
 
     def _download_pressed(self):

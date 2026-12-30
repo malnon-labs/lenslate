@@ -1517,7 +1517,7 @@ class Window(SettingsPages, GamesPage, QWidget):
         r = d.exec()
         if r == d.DETAILED:
             return self.run_detailed_setup()
-        if r != d.Accepted:
+        if r != QDialog.DialogCode.Accepted:
             return
         enforce_steps()
         self.rebuild_pages()
@@ -1525,11 +1525,21 @@ class Window(SettingsPages, GamesPage, QWidget):
             self.panel.refresh()
         if d.wants_manga():
             self._fetch_manga()
-        self.fetch_needed(asked=True)
+        # (the languages may have changed the model: what the page did not name is asked about when it is big)
+        self.fetch_needed(asked=set(self.missing_models()) <= d.shown)
         if d.sample.isChecked():
+            old = getattr(self, "sample_window", None)
+            if old is not None and shiboken6.isValid(old):
+                old.close()
             self.sample_window = quickstart.SampleWindow(self, lenslate_cmd)
-            self.sample_window.destroyed.connect(lambda *_a: setattr(self, "sample_window", None))
             self.sample_window.show()
+
+    @staticmethod
+    def missing_models():
+        """The models the settings need that are not here."""
+        import hwcheck
+        import models
+        return [n for n in hwcheck.preset_needs("current")["models"] if not models.BY_NAME[n].installed()]
 
     def _fetch_manga(self):
         import mangareader
@@ -3592,12 +3602,7 @@ def main(args=()):
     pages = [a.split("=", 1)[1] for a in args if a.startswith("--page=")]
     if pages and pages[-1].lower() not in ("home", "panel"):  # --page=NAME opens the settings on that page (games,
         panel.open_settings(pages[-1])                          # pictures, translation, models, overlay, extras...)
-    if "--setup" in args:
-        try:
-            cfgmod.set("general.setup_done", False)
-        except cfgmod.ConfigError as e:
-            panel.say(str(e), kind="error")
-    QTimer.singleShot(800, lambda: panel.settings().first_launch())   # setup the first time; later: missing model
+    QTimer.singleShot(800, lambda: panel.settings().run_setup() if "--setup" in args else panel.settings().first_launch())   # setup the first time; later: missing model
     if "--tray" not in args or panel.tray is None:
         panel.restore()
         panel.show()

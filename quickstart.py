@@ -3,13 +3,14 @@ its default (Auto, Fast) and can be changed later; the six steps of firstrun.py 
 
 SampleWindow: a scene drawn for this purpose, translated with the settings of now by `lenslate batch`, beside whatever is on
 the screen and without the overlay."""
+import json
 import os
 import shutil
 import tempfile
 
 from PySide6.QtCore import QProcess, QSize, Qt, QTimer
 from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import QCheckBox, QComboBox, QDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton, QVBoxLayout, QWidget
 
 import config as cfgmod
 import firstrun
@@ -18,7 +19,7 @@ import langs
 import settingspages
 import theme
 from adaptive import Text
-from i18n import _
+from i18n import _, listed
 from playpage import FromInto
 from theme import set_role
 
@@ -60,8 +61,12 @@ class QuickStart(QDialog):
         v.addLayout(row)
         self.sources = settingspages.fill_sources(QComboBox())
         self.into = settingspages.fill_targets(QComboBox())
-        self.sources.setCurrentIndex(max(0, next((i for i in range(self.sources.count()) if self.sources.itemData(i) and langs.sources(
-            self.sources.itemData(i)) == langs.sources(cfgmod.get("translator.sources"))), 0)))
+        cur = langs.sources(cfgmod.get("translator.sources"))
+        same = [i for i in range(self.sources.count()) if self.sources.itemData(i) and langs.sources(self.sources.itemData(i)) == cur]
+        if cur and not same:                           # (a mix written by hand: it stays unless another one is chosen)
+            self.sources.insertItem(0, listed(_(langs.ALL_SOURCES[c]) for c in langs.ALL_SOURCES if c in cur),
+                                    ",".join(c for c in langs.ALL_SOURCES if c in cur))
+        self.sources.setCurrentIndex(same[0] if same else 0)
         self.into.setCurrentIndex(max(0, self.into.findData(cfgmod.get("translator.language"))))
         for box in (self.sources, self.into):
             box.currentIndexChanged.connect(self.refresh)
@@ -125,10 +130,15 @@ class QuickStart(QDialog):
         src, into = langs.sources(self.sources.currentData()), langs.target_code(self.into.currentData())
         same = src == {into}
         todo = [] if same else self.missing()
+        self.shown = {n for n, _g in todo}
         gb = sum(g for _n, g in todo)
+        backup = " " + _("Online translation is on as a backup: a line this PC cannot translate is sent to that company.") if cfgmod.get(
+            "translator.online_fallback") else ""
         self.plan.setText(_("Choose two different languages.") if same else
-                          _("%.1f GB is downloaded for these languages, in the background. After that everything runs on this PC, free.") % gb if todo else
-                          _("Everything these languages need is on this PC. It is free."))
+                          _("Your translator is an online one: the text is sent to that company.")
+                          if self.values().get("translator.kind", cfgmod.get("translator.kind")) == "online" else
+                          _("%.1f GB is downloaded for these languages, in the background. After that everything runs on this PC, free.") % gb + backup if todo else
+                          _("Everything these languages need is on this PC. It is free.") + backup)
         self.start.setText(_("Download and start") if todo else _("Start"))
         self.start.setEnabled(bool(self.chosen()) and not same)
         there = bool(sample_for(self.sources.currentData(), self.into.currentData()))
@@ -191,6 +201,8 @@ class SampleWindow(QWidget):
         self.setAttribute(Qt.WA_DeleteOnClose)
         self.source = sample_for(cfgmod.get("translator.sources"), cfgmod.get("translator.language"))
         self.out, self.proc, self.folder = "", None, tempfile.mkdtemp(prefix="lenslate-sample-")
+        folder = self.folder                           # (quitting from the tray sends no closeEvent)
+        QApplication.instance().aboutToQuit.connect(lambda: shutil.rmtree(folder, ignore_errors=True))
         v = QVBoxLayout(self)
         self.pic = Picture()
         self.pic.show_file(self.source)
@@ -222,7 +234,7 @@ class SampleWindow(QWidget):
                 " · %d%%" % (100 * share) if share is not None else "…"))
             return
         self.timer.stop()
-        if hwcheck.missing_downloads("current", by_hand=True):
+        if self.window_.missing_models():              # (the processor reads the picture: no other download matters)
             self.text.setText(_("The download did not finish."))
             theme.shown(self.again, True)
             return
@@ -230,7 +242,7 @@ class SampleWindow(QWidget):
 
     def retry(self):
         theme.shown(self.again, False)
-        if hwcheck.missing_downloads("current", by_hand=True):
+        if self.window_.missing_models():
             self.window_.fetch_needed(asked=True)
         self.timer.start()
         self.look()
@@ -240,14 +252,14 @@ class SampleWindow(QWidget):
         cmd = self.command("batch", self.source, "--out", self.folder, "--force")
         self.proc = proc = QProcess(self)
         proc.setProcessChannelMode(QProcess.MergedChannels)
-        proc.finished.connect(lambda *_a: self.finished())
-        proc.errorOccurred.connect(lambda e: e == QProcess.FailedToStart and self.finished())
+        proc.finished.connect(lambda code, *_a: self.finished(code))
+        proc.errorOccurred.connect(lambda e: e == QProcess.FailedToStart and self.finished(1))
         proc.start(cmd[0], cmd[1:])
 
-    def finished(self):
+    def finished(self, code):
         self.proc = None
         got = [f for f in os.listdir(self.folder) if f.endswith(".png")]
-        if not got:
+        if code or not got or not self._lines():
             self.text.setText(_("The sample could not be translated. Help > Report a problem collects what went wrong."))
             theme.shown(self.again, True)
             return
@@ -255,6 +267,17 @@ class SampleWindow(QWidget):
         self.pic.show_file(self.out)
         self.text.setText(_("It works. Now open what you want to translate, and choose it on the Translate page."))
         theme.shown(self.turn, True)
+
+    def _lines(self):
+        """The translated lines, from the list beside the picture (a picture comes back also when no line was translated)."""
+        for f in os.listdir(self.folder):
+            if f.endswith(".json") and not f.startswith("."):
+                try:
+                    with open(os.path.join(self.folder, f), encoding="utf-8") as fh:
+                        return [x for x in json.load(fh)["lines"] if x.get("tr")]
+                except (OSError, ValueError, KeyError):
+                    return []
+        return []
 
     def closeEvent(self, ev):
         self.timer.stop()
