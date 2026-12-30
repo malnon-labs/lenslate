@@ -5,14 +5,14 @@
 <h1 align="center">lenslate</h1>
 
 <p align="center">
-  Play games in languages you don't read, on Linux.<br>
+  Play games in languages you don't read, on Linux and Windows.<br>
   lenslate reads the text on your screen and paints the translation right on top of it, on your own PC.
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="Licence: GPL-3.0-or-later" src="https://img.shields.io/github/license/malnon-labs/lenslate"></a>
   <a href="https://github.com/malnon-labs/lenslate/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/malnon-labs/lenslate"></a>
-  <img alt="Platform: Linux" src="https://img.shields.io/badge/platform-Linux-informational">
+  <img alt="Platform: Linux and Windows" src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-informational">
 </p>
 
 <p align="center">🇬🇧 <b>English</b> · 🇨🇳 <a href="README.zh-CN.md">简体中文</a> · 🇧🇷 <a href="README.pt-BR.md">Português (Brasil)</a></p>
@@ -45,7 +45,9 @@ descriptions show up in your language in the same place, a bit like Google Lens 
   [How to set it up](docs/USAGE.md#browser-extension-experimental).
 - **Optional game plugins (hooks).** For Unity, RPG Maker MV/MZ and Ren'Py games, lenslate can also translate inside the
   game itself instead of over the screen.
-- **Your languages:** 🇯🇵 🇨🇳 🇬🇧 🇰🇷 🇷🇺 in, 🇬🇧 🇨🇳 🇪🇸 🇧🇷 out. See [Languages](#languages).
+- **Books, comics and documents.** Give it a file (EPUB, CBZ, DOCX, subtitles and more) and get a translated copy
+  beside it, or paste a text.
+- **Your languages:** 🇯🇵 🇨🇳 🇬🇧 🇰🇷 🇷🇺 🇪🇸 🇧🇷, any of them into any other. See [Languages](#languages).
 
 > **Status:** early release. It has been tested on a few setups only and is not polished yet. Expect rough
 > edges, and please [report what goes wrong](#reporting-problems).
@@ -53,8 +55,8 @@ descriptions show up in your language in the same place, a bit like Google Lens 
 | | Where |
 | --- | --- |
 | **Tested** with real games | KDE Plasma 6 (Wayland) · X11 (Linux Mint 22 Cinnamon) · two monitors and 125% display scale |
-| **New: Windows 10 / 11** | tried on one PC (Windows 11, Radeon RX 580) with a test game, windowed; a real game's picture was read, but not yet played with lenslate |
-| **Partly tested** | niri (nested in KDE, with a test picture) · screen sharing on other Wayland desktops (tried on KDE only) · game hooks (test game folders, not real games) · the browser add-on (Firefox on Fedora only) · the installer (clean Fedora, Debian, Ubuntu, Arch and openSUSE containers) |
+| **New: Windows 10 / 11** | one PC so far (Windows 11, Radeon RX 580): three Japanese games translated live with version 0.6, in a window and full screen; version 0.7 is not yet tried there, nor is an NVIDIA or Intel card or two monitors |
+| **Partly tested** | niri (nested in KDE, with a test picture) · screen sharing on other Wayland desktops (tried on KDE only) · game hooks (RPG Maker MZ in one real game; Unity and Ren'Py in test folders only) · the browser add-on (Firefox on Fedora only) · the installer (clean Fedora, Debian, Ubuntu, Arch and openSUSE containers) |
 | **Not tried yet** | Hyprland · Sway · games in exclusive fullscreen |
 | **Does not work yet** | GNOME on Wayland (it can't show the boxes) |
 
@@ -108,9 +110,11 @@ their boxes too.
 
 ## Download and install
 
-**Windows 10 / 11:** run `lenslate-<version>-setup.exe` (about 200 MB, from the first release after 0.5.0) from the
+**Windows 10 / 11:** run `lenslate-<version>-setup.exe` (about 200 MB) from the
 [Releases page](https://github.com/malnon-labs/lenslate/releases/latest). It installs for you only and needs no
 administrator. The file is not code-signed, so Windows may ask once: *More info* > *Run anyway*.
+It adds **lenslate** to the Start menu and sets up its keyboard shortcuts; a newer setup updates it, and you remove it in
+Windows' *Settings > Apps*.
 
 **Linux:** get `lenslate-<version>.tar.gz` from the [Releases page](https://github.com/malnon-labs/lenslate/releases/latest)
 (about 6 MB), then:
@@ -125,7 +129,8 @@ puts **lenslate** in your app menu and, on KDE, sets up its keyboard shortcuts. 
 removes it again. Prefer git? `git clone https://github.com/malnon-labs/lenslate.git && cd lenslate && ./install.sh`.
 
 To check the download, get the `.sha256` file from the same release and run
-`sha256sum -c lenslate-*.tar.gz.sha256` in the folder that holds both.
+`sha256sum -c lenslate-*.tar.gz.sha256` in the folder that holds both. On Windows, compare it with what
+`Get-FileHash lenslate-*-setup.exe` prints in PowerShell.
 
 **No install: AppImages.** The same Releases page has `lenslate-<version>-x86_64.AppImage` (about 360 MB), one
 file that runs without installing, and `lenslate-<version>-offline-x86_64.AppImage` (about 1.5 GB) with the 🇯🇵→🇬🇧,
@@ -133,30 +138,29 @@ file that runs without installing, and `lenslate-<version>-offline-x86_64.AppIma
 (`chmod +x lenslate-*.AppImage`) and start it; the setup window offers to add it to your app menu. On KDE Wayland
 the AppImage needs your distribution's Python Qt packages for the overlay (it says which when they are missing).
 
-**Will it run on my system?** lenslate is tested on **KDE Plasma 6 (Wayland)** and **X11 desktops** (Linux Mint
-22 Cinnamon). The installer knows Fedora, Arch, Debian 13+, Ubuntu 25.04+, openSUSE and Linux Mint 22. niri is
+**Will it run on my system?** lenslate is tested on **KDE Plasma 6 (Wayland)**, **X11 desktops** (Linux Mint
+22 Cinnamon) and one **Windows 11** PC. The Linux installer knows Fedora, Arch, Debian 13+, Ubuntu 25.04+, openSUSE and Linux Mint 22. niri is
 partly tested, Hyprland and Sway have not been tried yet, and GNOME on Wayland can't show the overlay yet. What
 works where: [docs/CAPTURE.md](docs/CAPTURE.md).
 
 ## Your first translation
 
-1. Start **lenslate** from your app menu. The first time, a setup window asks which languages you read and
-   which one you want, suggests a preset for your PC, and shows every download with its size before anything
-   is fetched.
-2. Open your game, then click **Choose area…** in lenslate's window (or in its tray icon's menu). Click the game to
+1. Start **lenslate** from your app menu (the Start menu on Windows). The first time, one page asks what you translate, from which
+   language and into which one, and shows how much will be downloaded before anything is fetched.
+2. Open your game, then click its name in lenslate's window, or click **Choose area…** and then the game, to
    translate all of it (the translations follow the window if it moves), or drag a box around just the text you want.
-3. The translation appears on top. Tick **Keep translating automatically** to keep it updating as you play,
-   and use **Show / hide** to hide it.
+3. The translation appears on top. Turn on **Auto** to keep it updating as you play, and use
+   **Boxes** to hide or show it.
 
 <sub>Inside a game one key does it all: Ctrl+Alt+Z asks what to translate, then turns translating off and on.
-Ctrl+Alt+X reads the screen again. They are set up for you on KDE; for other desktops see [hotkeys in the full guide](docs/USAGE.md#hotkeys-and-commands).</sub>
+Ctrl+Alt+X reads the screen again. They are set up for you on Windows and KDE; for other desktops see [hotkeys in the full guide](docs/USAGE.md#hotkeys-and-commands).</sub>
 
 ## A look around
 
 <table>
   <tr>
-    <td align="center"><img src="screenshots/home-page.png" alt="The Home page" width="380"><br>Pick a window or area, translate, show or hide: all buttons</td>
-    <td align="center"><img src="screenshots/translation-page.png" alt="The Translation page" width="380"><br>Presets for PCs with and without a graphics card</td>
+    <td align="center"><img src="screenshots/translate-page.png" alt="The Translate page" width="380"><br>Everything while you play: the newest line, the languages and the switches</td>
+    <td align="center"><img src="screenshots/books-page.png" alt="The Books page" width="380"><br>Books, comics, documents and subtitles from a file</td>
   </tr>
   <tr>
     <td align="center"><img src="screenshots/names.png" alt="Names and terms" width="380"><br>Character names, translated the same way every time</td>
@@ -183,7 +187,8 @@ you play, on your processor or graphics card.
 
 lenslate can also work the other way for a few engines: its optional **game plugins** (hooks) translate *inside* the game
 for **Unity** (through XUnity.AutoTranslator), **RPG Maker MV / MZ** and **Ren'Py 7 / 8**. RPG Maker games can
-even be translated ahead of time, so nothing runs while you play. The hooks back up every file they change, and
+even be translated ahead of time, so every line is there at once. The game's own program is not changed, and lenslate's
+server (`lenslate serve`) has to run while you play: without it the game stays in its original language. The hooks back up every file they change, and
 `lenslate hook remove` puts them back. See [Game hooks](docs/USAGE.md#hooks-translation-inside-the-game-no-screen-reading).
 
 ## Good to know
@@ -194,14 +199,14 @@ even be translated ahead of time, so nothing runs while you play. The hooks back
   reads well.
 - **Some AI models are for personal use only.** PLaMo and Sugoi are free for personal and non-commercial use;
   lenslate always says which licence a model has before downloading it. All licences: [NOTICE.md](NOTICE.md).
-- **New in 0.5:** earlier lines of dialogue as context for the AI model; no more flickering in games with a static or
-  film-grain filter; no more long freezes on the first long line; faster screen updates; and the Firefox add-on can
-  translate every picture on a page. See the [changelog](CHANGELOG.md).
+- **New in 0.7:** any of seven languages into any other, and 55 more as an experiment; books, comics, documents and pasted text;
+  manga bubbles read column by column; one key for everything; a one-page setup and a simpler window. See the
+  [changelog](CHANGELOG.md).
 
 ## Reporting problems
 
 Found a bug? [Open an issue](https://github.com/malnon-labs/lenslate/issues/new/choose) and tell us your Linux
-distribution and desktop, the lenslate version (`lenslate --version`), and what you saw (the output of
+distribution and desktop (or your Windows version), the lenslate version (`lenslate --version`), and what you saw (the output of
 `lenslate selftest` too, if something does not work at all). A debug recording helps
 the most: [how to make one](docs/USAGE.md#troubleshooting--contributing). It contains screenshots of your game,
 so look through it before you attach it. See [CONTRIBUTING.md](CONTRIBUTING.md) for more, and
@@ -209,10 +214,10 @@ so look through it before you attach it. See [CONTRIBUTING.md](CONTRIBUTING.md) 
 
 ## More
 
-- [Using lenslate](docs/USAGE.md): every command, setting, translator, preset and game hook.
+- [Using lenslate](docs/USAGE.md): every command, setting, translator and game plugin.
 - [Features](docs/FEATURES.md): everything lenslate does.
 - [Privacy](docs/PRIVACY.md): what goes online and what stays on your PC. No account, no telemetry.
-- [Capture on each desktop](docs/CAPTURE.md): what to share and what to expect on KDE, X11, Hyprland, Sway, GNOME.
+- [Capture on each desktop](docs/CAPTURE.md): what to share and what to expect on Windows, KDE, X11, Hyprland, Sway, GNOME.
 - [Licences of what lenslate downloads](NOTICE.md).
 
 ## Licence

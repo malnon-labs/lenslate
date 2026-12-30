@@ -4,7 +4,7 @@ The [README](../README.md) is the short tour. This page has the details: command
 presets, game hooks and how a refresh works.
 
 ## Hotkeys and commands
-Every action is in lenslate's window (its Play page and its menus) and in the tray icon's menu. The hotkeys are for
+Every action is in lenslate's window and in the tray icon's menu. The hotkeys are for
 use inside a game. One key is enough:
 
 - nothing chosen yet: it asks what to translate. Click a window, or drag a box around part of it;
@@ -63,7 +63,7 @@ language) are skipped, so a stopped run resumes. Options: `--out DIR`, `--text-o
 the lists you corrected, without reading again), `--force`, `--preview [N]` (N pictures spread over the folder into
 `<out>/preview`), `--reading accurate|careful|fast|ultrafast` and `--translator mt|sugoi|llm|online` (for this run only),
 `--game NAME` (that game's name list and corrections), `--inpaint` (fill the old text in from its surroundings: for
-gradient and soft textures; patterned or transparent art keeps the solid box). The settings window's **Pictures** page
+gradient and soft textures; patterned or transparent art keeps the solid box). The **Images** page (Media > Images)
 runs the same with Preview 3 / Translate folder / Stop, shows the previewed pictures beside their originals, and has the
 choices `--out` (Save to), `--text-only`, `--inpaint`, `--apply`, `--force` and `--game` under Options. Ctrl+C or the Stop button finishes the picture being read.
 If a picture looks like it is in a language you have not chosen, the run says which.
@@ -149,18 +149,20 @@ code-signed, so SmartScreen may ask once: *More info* > *Run anyway*. Running a 
 permission. It downloads no translation model in a desktop session: the setup window asks first.
 
 In a desktop session the first start of the window (`lenslate gui`, or the installer's last question) opens the
-**setup window**, six steps:
+**setup page**: what you translate (games, images, manga), from which language and into which one, how much is
+downloaded, and *Start*. It uses Auto and Fast, downloads in the background, and can translate a sample picture first, so you
+see a translated line before a game is open. *Detailed setup…* opens the longer way, six steps:
 1. *Welcome*: what lenslate does and what it can see. *Skip setup* keeps the settings as they are.
 2. *What do you want to translate?*: games, images, manga, or several. Manga adds the manga reader (21 MB, for Japanese) to
    the downloads, and the last step says how to start with each.
 3. *Languages*: tick the ones you read (Japanese, Chinese, English; or Korean, Russian, Spanish or Portuguese - one of these at a time,
    with English) and choose the one to translate into.
-4. *This PC*: what was found, and the choices suggested for it: *Quality* (Quick, Balanced, Detailed) and *Graphics card
+4. *This PC*: what was found, and the choices suggested for it: *Quality* (Fast, Balanced, Best) and *Graphics card
    use*. A choice that does not fit shows a warning and a button back to the suggested one.
 5. *Downloads*: only what the languages and choices need, with sizes and licences: the small processor translators
-   (always, ~0.4 GB each), Sugoi for Quick from Japanese into English (1.1 GB, non-commercial licence), and for Balanced
-   and Detailed one language model - for Balanced PLaMo 3 Translate 0.8B for Japanese into English (most natural
-   dialogue, 0.6 GB of GPU memory, non-commercial licence) and on weaker PCs, else Gemma 4 E2B; for Detailed Gemma 4 E4B.
+   (always, ~0.4 GB each), Sugoi for Fast from Japanese into English (1.1 GB, non-commercial licence), and for Balanced
+   and Best one language model - for Balanced PLaMo 3 Translate 0.8B for Japanese into English (most natural
+   dialogue, 0.6 GB of GPU memory, non-commercial licence) and on weaker PCs, else Gemma 4 E2B; for Best Gemma 4 E4B.
    A model you chose yourself is kept. Nothing is fetched until you press the button; then you can go on, and even
    finish: the downloads continue, and the Downloads page shows the models' progress.
 6. *Shortcuts*: press *Test*, then the key: it lights up when the desktop passes it on (and does nothing else during the
@@ -171,7 +173,7 @@ Your choices are saved with *Finish*. `lenslate setup` opens it again (also: Hel
 its questions in the terminal instead.
 
 ## Settings
-**Pixel fonts:** for a game with a blocky, pixelated font, turn on *Anti-aliasing* on the Translation page
+**Pixel fonts:** for a game with a blocky, pixelated font, turn on *Anti-aliasing* under Settings > Translation > Fine-tune
 (`pixel_font = true` under `[ocr]`). lenslate smooths the edges of the picture it reads; the game looks the same. Only
 use it on pixelated fonts: it makes small ordinary text harder to read.
 
@@ -179,11 +181,12 @@ Everything is in `~/.config/lenslate/config.toml`; each setting is explained in 
 shows on hover). Changes apply while lenslate runs. If you edit it and make a mistake, the next start of lenslate
 puts back the last settings that worked (kept in `config.toml.good`) and saves your version as `config.toml.broken`.
 
-`lenslate gui` opens lenslate's window, meant to sit beside the game. Its first page, **Play**, shows what lenslate
-is doing and on which area (*Change* chooses another, or a recent one), then its buttons: *Translate now*, *Auto*,
-*Show boxes* and *Stop* (stops lenslate and frees its memory; *Start* then translates the last area again). Under
-them, *Into* changes the language straight away and *Quality* is Quick, Balanced or Detailed. Before an area is
-chosen the page asks one thing: *Choose area*, with the areas used before.
+`lenslate gui` opens lenslate's window, meant to sit beside the game. Before an area is chosen, its first page, **Translate**,
+asks what to translate: one click on a window that is open now, or *Choose area*. Then it shows what lenslate is doing and
+on which area (*Change* chooses another), the newest line with its original, and the earlier ones under it. The languages,
+*Quality* (Fast, Balanced, Best) and *Text size* are beside or below them, or behind *Adjust* when there is no room. At the
+bottom, on every page: *Translate now*, switches for *Auto* and *Boxes*, and *Stop* (stops lenslate and frees its memory;
+*Start* then translates the last area again).
 
 The lines on screen are listed with their original, how it is read (romaji, pinyin) when that is known, and their
 translation; in a wide window the original and the translation sit side by side. The selected line has its own
@@ -192,18 +195,18 @@ buttons: *Original* (its box on the screen shows the original, or the translatio
 list, *Copy* and *Read aloud* do the same for every line. When your settings need a download, a banner says which and
 leads to the Downloads page. The window uses `lenslate lines`, `lenslate line ACTION JSON` and `lenslate fix JSON`.
 
-*Compact* (View menu, Ctrl+Shift+M) shrinks the window to a strip of about 360 × 110 px: the newest line,
+*Compact* (the button with two arrows, Ctrl+Shift+M) shrinks the window to a strip of about 360 × 110 px: the newest line,
 *Translate now* (the round arrow), switches for *Auto* and *Boxes*, and ⤢, which gives the whole window back as it was.
 Paused or without an area, it says so in place of the line. It can be made as small as 300 × 60 px: then it is the line,
 *Translate now* and ⤢.
 
-*Quality* is Quick, Balanced or Detailed (`lenslate level NAME`):
+*Quality* is Fast, Balanced or Best (on the command line `lenslate level quick`, `balanced` or `detailed`):
 
 | Level | Translator | Reading | Cost |
 | --- | --- | --- | --- |
-| Quick | quickmt; Sugoi for Japanese into English | Standard | 0.04-0.1 s a line, processor only |
+| Fast | quickmt; Sugoi for Japanese into English | Standard | 0.04-0.1 s a line, processor only |
 | Balanced | PLaMo 3 Translate 0.8B; Gemma 4 E2B into Portuguese or Spanish, or from Korean | Standard | 0.2-0.4 s a line, 0.5-1.7 GB graphics memory |
-| Detailed | Gemma 4 E4B (PLaMo for Chinese only) | Extra careful | 3.2 GB graphics memory, 5 GB download |
+| Best | Gemma 4 E4B (PLaMo for Chinese only) | Extra careful | 3.2 GB graphics memory, 5 GB download |
 
 Where each step runs is separate: *Reading runs on* and *Model runs on* (Settings > Translation > Fine-tune), or both at once with
 `lenslate preset nogpu|balanced|fastest`: the processor only, the language model on the card, or reading on the card too.
@@ -225,24 +228,22 @@ Everything is in the main window. The tabs on top are **Translate**, **Media** (
 `lenslate gui --page=NAME` opens one.
 
 The Settings page holds only settings; changes apply at once. A search box keeps only the categories with the words
-typed and marks the matching settings. Rarely used settings are folded ("▸ Advanced") inside their category:
+typed and marks the matching settings. Rarely used settings show after a click on *Advanced*:
 
 | Category | What is in it |
 | --- | --- |
-| Languages (`languages`) | translate from, translate into, ready-made menu translations |
-| Quality (`translation`, `quality`) | quality (Quick / Balanced / Detailed), the reading and translating steps and where each runs (behind Fine-tune), the "Your PC" panel; folded: language model, translator and reading settings |
-| Boxes (`cards`, `boxes`) | box style (over / replace / above the text), colours, text size, opacity, which boxes to show, placeholders, the bar on the boxes; folded: font, fade-in, reading tip |
-| Timing (`timing`) | when to look again, the typewriter wait, remember the area |
-| Shortcuts (`shortcuts`, `keys`) | the keyboard shortcuts (Change keys…) |
-| Appearance (`appearance`) | light / dark / follow the system, accent colour, corners, spacing, text size and language of lenslate's own windows |
-| System (`system`) | how lenslate sees the screen, skip notifications, screen sharing, the Firefox add-on, updates, config.toml; folded: debug log, files and folders |
+| Translation (`translation`, `languages`, `quality`) | the languages, quality (Fast / Balanced / Best), the reading and translating steps and where each runs (behind Fine-tune), the online fallback, the translator for books and text |
+| Boxes (`cards`, `boxes`) | text size, background, box style (over / replace / above the text), colours, which boxes to show, the buttons over the game, the buttons on the boxes |
+| Playing (`playing`, `timing`, `shortcuts`, `keys`) | when to look again, the typewriter wait, remember the area, skip notifications; the keyboard shortcuts (Change keys…); the game plugins' port |
+| Window (`window`, `appearance`) | light / dark / follow the system, accent colour, text size and language of lenslate's own windows |
+| System (`system`) | how lenslate sees the screen, the browser extension, updates, debug recordings, files and folders |
 
 The other pages (and their `--page=` names):
 
 | Page | Menu | What it does |
 | --- | --- | --- |
 | Downloads (`downloads`, `models`, `extras`) | Settings > Downloads | translation models (and offline packs), Piper voices for Read aloud, the Chinese and Japanese dictionaries, in groups on one page; Show *All*, *Installed* or *Needed by your settings*, and one button downloads all that is needed |
-| Games (`games`, `names`, `hooks`) | Media > Games | choose a game (or add its folder), then *In-game* (install or remove the game plugin, its port), *Names* (the names and terms list, find character names), *Timing* (dialogue, menus or subtitles for this game) and *Whole game* (translate all its text in advance: RPG Maker MV/MZ). `names` and `hooks` open their tab |
+| Games (`games`, `names`, `hooks`) | Media > Games | your games; add one by its window, its program or its folder. Open one for its names and terms, what it mostly shows (dialogue, menus or subtitles), *Install game plugin* and *Translate all its text now* (RPG Maker MV/MZ; [both are needed](#hooks-translation-inside-the-game-no-screen-reading)) |
 | Books (`books`, `comics`, `manga`) | Media > Books | comics, books, documents and subtitles from a file; comics inside a web page; the reader for vertical Japanese |
 | Text (`text`) | Media > Text | paste or type a text and get its translation |
 | Images (`pictures`, `files`) | Media > Images | translate a folder of pictures: where to save, the options, a preview of three |
@@ -269,10 +270,10 @@ The first start of a model compiles GPU code once (~30 s); later starts take ~2 
 
 ## Languages
 Translate from (config [translator] sources): Japanese, Chinese (Simplified and Traditional), English - and, each
-with its own reader model and chosen alone, Korean or Russian (see below). Each line's
+with its own reader model and chosen alone, Korean or Russian (see below), and Spanish or Portuguese, also chosen alone. Each line's
 language is recognised from its script (kana = Japanese, Chinese characters without kana = Chinese, Latin = English);
 text already in the target language is left alone. Translate into ([translator] language): English, Chinese
-(Simplified), Spanish, Portuguese (Brazil). Chosen from Steam's language statistics (English, Simplified Chinese,
+(Simplified), Spanish, Portuguese (Brazil), Japanese, Korean and Russian. Chosen from Steam's language statistics (English, Simplified Chinese,
 Russian on top) and the localization industry's priority targets (Spanish, Brazilian Portuguese).
 - Language models (Gemma) and online translators translate any pair directly (Gemma writes Brazilian Portuguese).
 - CPU translators: quickmt ja-en, zh-en, en-zh, en-es and OPUS en-pt (set to Brazilian Portuguese with its >>pob<< tag;
@@ -284,7 +285,7 @@ Russian on top) and the localization industry's priority targets (Spanish, Brazi
   ready-made menu words and were tried on a few lines only.
   - Into, with quickmt on the processor (or a language model): Arabic, Czech, Danish, French, German, Greek, Hebrew, Hungarian, Icelandic, Indonesian, Italian, Latvian, Persian, Polish, Romanian, Swedish, Thai,
     Turkish, Ukrainian and Vietnamese.
-  - Into, with PLaMo, Gemma or an online translator only: the other 35 (*Quick* is greyed out).
+  - Into, with PLaMo, Gemma or an online translator only: the other 35 (*Fast* is greyed out).
   - PLaMo does not know Czech, Danish, Greek, Icelandic, Romanian, Swedish, Turkish and Ukrainian: Gemma takes its place.
   - From, one at a time: Czech, Danish, French, German, Hungarian, Icelandic, Indonesian, Italian, Latvian, Polish, Romanian,
     Swedish, Turkish, and Ukrainian (with English).
@@ -298,11 +299,24 @@ Russian on top) and the localization industry's priority targets (Spanish, Brazi
   pinyin spellings); entries you add by hand work for any language.
 
 ## Hooks: translation inside the game (no screen reading)
+A game plugin translates the game's own text and shows it in the game's own windows. The game's program (its .exe) is not
+patched and no second copy of the game is made: the plugin is a small script in the game's folder that asks lenslate for each
+text. So lenslate's server has to run while you play. For an RPG Maker MV / MZ game:
+
+1. Media > Games, open the game and click **Install game plugin** (or `lenslate hook install GAME_FOLDER`).
+2. Optional: **Translate all its text now** (or `lenslate hook pretranslate GAME_FOLDER`). It fills lenslate's memory, so every line
+   is there at once. By itself it changes nothing in the game.
+3. Run `lenslate serve` in a terminal and leave it open, then start the game as always. lenslate's window does not start the
+   server yet.
+
+**The game is still in its original language?** Either the plugin is not installed (`lenslate hook status GAME_FOLDER` tells) or
+`lenslate serve` is not running. Start it; the game asks again within 30 seconds.
+
     lenslate hook status GAME_FOLDER          # engine and whether a hook is installed
     lenslate hook install GAME_FOLDER         # backs up every file it changes
     lenslate hook pretranslate GAME_FOLDER    # RPG Maker MV/MZ: translate all text now (instant while playing)
     lenslate hook remove GAME_FOLDER          # restores the backups
-While playing, `lenslate serve` must run (start it yourself, or from your game launcher).
+
 - RPG Maker MV / MZ: plugin js/plugins/Lenslate.js. Messages (word-wrapped to the window, made smaller when needed),
   choices, speaker lines, item/skill/menu texts, map names, and other text drawn by plugins (only already-translated
   text there; new text is queued). Escape codes: names/variables/icons kept as placeholders, colour changes inside a
@@ -310,15 +324,13 @@ While playing, `lenslate serve` must run (start it yourself, or from your game l
 - Ren'Py (7 and 8): game/zz_lenslate.rpy. Dialogue and menus translated before they are shown; names and buttons
   from the cache; the whole script is queued for background translation when the game starts.
 - Unity: points XUnity.AutoTranslator at lenslate (BepInEx + XUnity are installed first when missing).
-- Tested on test game folders only, not on real games yet.
+- Tested inside one real game (RPG Maker MZ). Unity and Ren'Py were tried on test game folders only.
 - No hook yet (use the screen overlay): Wolf RPG, RPG Maker VX Ace/VX/XP, KiriKiri and others.
 
 ## Quality and graphics card use
-The Languages & quality page: Languages first, then **Quality** (Quick / Balanced / Detailed, above) and **Graphics
-card use** (Processor only / Card translates / Card does everything), then the steps ("How it reads and translates")
-with the Your PC panel estimating exactly the steps set. Change any step to make your own combination (shown as
-Custom). `lenslate level quick|balanced|detailed` and `lenslate preset nogpu|balanced|fastest` from the command
-line (old preset names light/fast still work).
+Settings > Translation has the languages, **Quality** (Fast / Balanced / Best, above) and, behind *Fine-tune*, the two steps and
+where each runs. Change any step to make your own combination. `lenslate level quick|balanced|detailed` and
+`lenslate preset nogpu|balanced|fastest` do the same from the command line (old preset names light/fast still work).
 1. **Reading** (PaddleOCR PP-OCRv6 small models; quick finder PP-OCRv6 tiny), with a **CPU | GPU** switch:
    *Standard* = the finder marks each line once (area shrunk to at most 1920 px), the reader reads only those boxes.
    *Ultrafast* = meikiocr (trained on Japanese game text) finds and reads, English lines re-read by PaddleOCR;
@@ -405,7 +417,7 @@ parts of a notification that popped up inside the area: see docs/PRIVACY.md) to 
 grab() returning the saved images (see the test scripts in the history).
 
 ## Translators
-`lenslate translator [llm [MODEL] | mt | sugoi | online]` or the Translation page; saved in config.toml, switches live.
+`lenslate translator [llm [MODEL] | mt | sugoi | online]` or Settings > Translation; saved in config.toml, switches live.
 - `llm`: a language model on the graphics card through lenslate's built-in runner (llama.cpp) or Ollama. Models
   (`lenslate models`): **Gemma 4 E2B** (default: any language pair, corrects misread characters, 1.7 GB of GPU
   memory, ~0.13 s a line); **PLaMo 3 Translate 0.8B / 2B** (translation-only models, the most natural Japanese ->

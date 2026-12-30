@@ -52,7 +52,8 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
   flip between readings of the same line.
 - **Spinning marks ignored.** A turning "next" triangle at the end of a line does not make lenslate read again.
 - **Typewriter text.** Dialogue that types out letter by letter keeps its box with "…" until the line is done.
-- **Hide / show** with one key. Hiding also pauses auto refresh.
+- **One key** asks what to translate, then turns everything off and on again.
+- **Buttons over the game** (optional): a small bar beside the area.
 - **Box look:** solid or see-through background. Boxes stay inside the game's text box: text that doesn't fit
   takes another line or is made smaller, and boxes avoid covering each other and other text. Colours from the game, dark, light or high contrast; bigger or smaller text; any font;
   new boxes fade in (can be turned off).
@@ -80,14 +81,22 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
 - **Online translators** (Google, Bing, Yandex, DeepL), off by default. Use one as your translator or only as
   a fallback.
 - **Earlier lines as context** for the AI models, so "she" and "it" come out right. On by default (5 lines), with a
-  switch on the Translation page.
+  switch under Settings > Translation > Fine-tune.
 - **Ready-made packs** of common menu and settings lines.
 - **Into:** 🇬🇧 English, 🇨🇳 Chinese (Simplified), 🇪🇸 Spanish, 🇧🇷 Portuguese (Brazil), 🇯🇵 Japanese, 🇰🇷 Korean and
   🇷🇺 Russian: any language it reads into any other. Gemma and the online translators do every pair directly, PLaMo all
   but Portuguese; the processor translators go through English when neither side is English.
 
-## Pictures, learners and extras
-- **Translate a folder of pictures** (`lenslate batch <folder>`, or the Pictures page): each picture comes back as a copy
+- **55 more languages to translate into and 14 to translate from,** as an experiment.
+
+## Books, pictures, learners and extras
+- **Books, comics, documents and subtitles** (Media > Books, `lenslate book`): a translated copy beside the file. EPUB, FB2, DOCX,
+  ODT, HTML, TXT, SRT, VTT, ASS, CBZ, CBR, PDF and more (PDF not yet in the AppImage and on Windows). A language model reads
+  the paragraphs before as well, and every answer is checked.
+- **Pasted text** (Media > Text, `lenslate text`).
+- **Manga:** the columns of a bubble are read as one text and the translation takes the bubble's form; an optional reader for
+  vertical Japanese (21 MB).
+- **Translate a folder of pictures** (`lenslate batch <folder>`, or Media > Images): each picture comes back as a copy
   with the translation drawn on it, plus a text list you can proofread and redraw (`--apply`). Originals are never
   touched; a stopped run resumes.
 - **Browser extension** (experimental, Firefox): translates every picture on a web page from a toolbar button, or one
@@ -110,15 +119,15 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
 
 ## Inside the game (optional game plugins, also called hooks)
 - **RPG Maker MV / MZ:** a plugin that translates messages, choices, menus and items inside the game, and can
-  translate the whole game ahead of time.
+  translate the whole game ahead of time. lenslate's server (`lenslate serve`) runs while you play.
 - **Ren'Py 7 / 8:** a script that translates dialogue and menus before they are shown.
 - **Unity:** connects XUnity.AutoTranslator to lenslate.
 - Every file a hook changes is backed up, and `lenslate hook remove` puts it back.
 
 ## Setup and settings
-- **Setup window:** tick the languages you read, and only what they need is downloaded. Every download shows
-  its size and licence first.
-- **Quality levels** (Quick, Balanced, Detailed) with a hardware check that suggests one for your PC, and a separate choice
+- **One-page setup:** what you translate, from which language and into which. Only what that needs is downloaded, and the
+  size is shown first. The longer setup shows every download with its licence.
+- **Quality levels** (Fast, Balanced, Best) with a hardware check that suggests one for your PC, and a separate choice
   of how much the graphics card does.
 - **Settings window and tray icon** (choose an area, translate now, Auto and Show boxes are buttons there too), plus a config file where every setting is explained.
 - **Command line** for everything (`lenslate help`).

@@ -1,7 +1,7 @@
 # How lenslate sees the screen: which method, where, and what to do
 
 lenslate needs a picture of the text to read. How it gets one depends on your desktop; `lenslate capture` prints
-the method in use and its advice, and the settings window shows the same on the Overlay page ("How lenslate sees
+the method in use and its advice, and the settings window shows the same under Settings > System ("How lenslate sees
 the screen"). The texts there and here come from `captureinfo.py`.
 
 | Your desktop | Method | Game window size | Automatic translation | Cards during a read |

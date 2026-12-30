@@ -3,7 +3,7 @@
 Newest first. The version is in `version.py` (`lenslate --version`). Dates are year-month-day.
 Lines marked *(cache)* make lenslate translate cached lines again: the old ones are kept in `<cache file>.old`.
 
-## Unreleased
+## 0.7.0 - 2026-12-30
 
 - **Any language into any other:** English, Spanish, Portuguese (Brazil), Chinese, Japanese, Korean and Russian. New to
   translate into: Japanese, Korean, Russian; new to translate from: Spanish, Portuguese (chosen alone: their letters are the
@@ -15,7 +15,7 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   In another game it asks again. Ctrl+Alt+X still reads the screen again, for playing without Auto. The other commands have
   no key until you give them one; who has the four keys keeps them, and Keyboard shortcuts offers one key, a key for each, or both.
 - Installing again no longer changes keys you chose yourself. On KDE a key can move from one command to another in one go.
-- **The setup is one page:** what you translate, the two languages, how much is downloaded, Start. It can then translate a sample
+- **The setup is one page:** what you translate (games, images, manga or several; manga adds the manga reader), the two languages, how much is downloaded, Start. It can then translate a sample
   picture, so the first translated line is there before a game is open. The six steps are behind "Detailed setup…".
 - **Menus and text fields look the same on every page.**
 - **What your languages and quality need is downloaded by itself**, with its progress and a Stop on the Translate page;
@@ -27,8 +27,9 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   the background in three, with a slider for any other value. Languages have a flag.
 - **Saved can show one game or picture folder only** (From). Lines from before this version are under Everything.
 - **Books, comics, documents and subtitles from a file** (Media > Books, `lenslate book`): CBZ, CBR, PDF, EPUB, DOCX, ODT, HTML, TXT,
-  SRT and more. You get a translated copy beside the file. A language model, when there is one, reads the paragraphs before as well,
+  SRT and more (PDF not yet in the AppImage and on Windows). You get a translated copy beside the file. A language model, when there is one, reads the paragraphs before as well,
   so names stay the same and it knows who is speaking; every answer is checked.
+- **The same text size from line to line:** the boxes of a dialogue no longer grow and shrink with each line.
 - **Text** (Media > Text, `lenslate text`): paste or type a text and get its translation.
 - **Icons** on the tabs under Media and Settings, on headings, buttons, choices and menus.
 - **The menu has four entries:** Report a problem, Help, Hide window, Quit.
@@ -58,11 +59,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   careful 3.2-4.3 s). Also in the browser extension's popup. It uses the same 62 MB download as Extra careful.
 - **Manga bubbles** (vertical Japanese and Chinese): the columns of a bubble are read as one text, from right to left,
   neighbouring bubbles stay apart, and the translation is placed in its own bubble; the box takes the bubble's own form, round, spiky or cut off by the panel, and each line is as long as the bubble is wide there. Columns that were missed in a bubble are looked for again. Furigana is left out.
-- **Setup asks what you want to translate**: games, images, manga, or several. Manga adds the manga reader to the
-  downloads, and the last step says how to start with each.
 - **Manga reader**, an optional download (21 MB, Downloads page): a second reader trained on manga, used only for vertical
   Japanese. It keeps the !!, …… and ー that the usual reader often drops; where the two disagree on letters, the surer one
   is used. On 18 manga pages the two read 49 columns differently: 21 exactly right with it, 4 with the usual reader.
+- The guide says how a game plugin works: which steps it takes, and why a game can stay in its original language.
 - **Browser extension: the right-click entries are back.** In Firefox they disappeared when the extension's file was
   replaced by a newer version; now they are made again each time the extension starts.
 

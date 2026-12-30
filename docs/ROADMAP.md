@@ -1,7 +1,7 @@
 # lenslate roadmap
 
 Where lenslate is going, what I've decided along the way, and the numbers behind those decisions. The newest
-release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.md](../CHANGELOG.md).
+release is **0.7.0** (an early version). Changes per version are in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Goals
 
@@ -21,7 +21,7 @@ release is **0.6.0** (an early version). Changes per version are in [CHANGELOG.m
 ### Ideas and where they stand (2026-12-30)
 Every idea stays on this list, also when it is built or dropped: the commits show what changed, this shows what was wanted and why.
 
-Built for the next version:
+Built for 0.7.0:
 - **Friendly to newcomers first.** It works out of the box on Auto and Fast, the setup is one page, and what a language needs is
   downloaded in the background with a short notice.
 - **Order in the window.** Tabs with tabs under them: Translate, Media (Images, Games, Books, Text), Saved, Settings. The
@@ -53,6 +53,10 @@ Next, in this order:
   Tried on 2026-12-30 inside a real RPG Maker MZ game (リゲルと3つの魔魂石): the plugin works. All of the game's 1,483 texts were
   translated before playing (quickmt 34 s, PLaMo 0.8B 6 min); menus, names and the first 11 messages came up in English at once, in the
   game's own font. Reading the same scene from the screen: 9 of 10 messages nearly exact, 1 without its beginning.
+  Tried again by hand, a game stayed in Japanese: translating ahead only fills lenslate's memory. The plugin has to be installed too,
+  and `lenslate serve` has to run while playing, which the window neither starts nor says before the plugin is installed. First step: one
+  button that installs, translates ahead and starts the server, and says what is missing. Then to decide: a translated copy of the
+  game that needs nothing running.
   Next: the same for Ren'Py and Unity inside real games, then translating ahead for more engines (Ren'Py, RPG Maker XP/VX/VX Ace,
   Wolf RPG, Kirikiri), and one button for it all: "This game can be translated ahead".
 
@@ -595,6 +599,9 @@ menus. ~0.03 s a line on the processor, 0.36 / 0.41 GB.
 
 ## Done
 
+- **0.7.0 (2026-12-30):** any of seven languages into any other and 55 more as an experiment, books, comics, documents and pasted
+  text, manga bubbles, one key for everything, a one-page setup, a simpler window with tabs on top, downloads that start by
+  themselves, and the same text size from line to line.
 - **0.6.0 (2026-12-23):** Windows 10 / 11, one new window for everything (design B, docs/SPEC.md; design A is kept in
   docs/design/ui-design-a.md), a compact strip, three quality levels, a five-step setup, light / dark / coloured looks, a
   privacy notice, every text of the interface reviewed, and many reading fixes.

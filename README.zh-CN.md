@@ -32,15 +32,16 @@ lenslate 适合那些还没有你的语言版本的游戏：🇯🇵 只有日�
 - **改一次，永远有效。** 修正一条译文或角色名后，lenslate 以后都会使用你的版本。
 - **网页图片也能翻译。** 实验性的 Firefox 扩展可以在浏览器里翻译漫画、条漫和横幅图片中的文字，使用同样的本地翻译器。[设置方法](docs/USAGE.md#browser-extension-experimental)（英文）。
 - **可选的游戏钩子。** 对于 Unity、RPG Maker MV/MZ 和 Ren'Py 游戏，lenslate 也可以直接在游戏内部翻译，而不是覆盖在屏幕上。
-- **支持的语言：** 读取 🇯🇵 🇨🇳 🇬🇧 🇰🇷 🇷🇺，翻译成 🇬🇧 🇨🇳 🇪🇸 🇧🇷。详见[语言](#语言)。
+- **书籍、漫画和文档。** 给它一个文件（EPUB、CBZ、DOCX、字幕等），就会在旁边得到一份译本；也可以直接粘贴文字。
+- **支持的语言：** 🇯🇵 🇨🇳 🇬🇧 🇰🇷 🇷🇺 🇪🇸 🇧🇷，任意两种之间互译。详见[语言](#语言)。
 
 > **状态：** 早期版本。只在少数环境中测试过，还不够完善。可能会遇到问题，欢迎[反馈](#反馈问题)。
 
 | | 环境 |
 | --- | --- |
 | **已用真实游戏测试** | KDE Plasma 6（Wayland）· X11（Linux Mint 22 Cinnamon）· 双显示器和 125% 显示缩放 |
-| **新增：Windows 10 / 11** | 目前只在一台电脑上试过（Windows 11，Radeon RX 580）：实时翻译了三款日文游戏，包括窗口和全屏模式；尚未在 NVIDIA、Intel 显卡或双显示器上测试 |
-| **部分测试** | niri（嵌套在 KDE 中，使用测试图片）· 其他 Wayland 桌面上的屏幕共享（只在 KDE 上试过）· 游戏钩子（测试用的游戏文件夹，不是真实游戏）· 浏览器扩展（只在 Fedora 的 Firefox 上试过）· 安装程序（干净的 Fedora、Debian、Ubuntu、Arch 和 openSUSE 容器） |
+| **新增：Windows 10 / 11** | 目前只在一台电脑上试过（Windows 11，Radeon RX 580）：用 0.6 版实时翻译了三款日文游戏，包括窗口和全屏模式；0.7 版尚未在 Windows 上试过，也未在 NVIDIA、Intel 显卡或双显示器上测试 |
+| **部分测试** | niri（嵌套在 KDE 中，使用测试图片）· 其他 Wayland 桌面上的屏幕共享（只在 KDE 上试过）· 游戏钩子（RPG Maker MZ 在一款真实游戏中试过；Unity 和 Ren'Py 只用测试文件夹试过）· 浏览器扩展（只在 Fedora 的 Firefox 上试过）· 安装程序（干净的 Fedora、Debian、Ubuntu、Arch 和 openSUSE 容器） |
 | **尚未尝试** | Hyprland · Sway · 独占全屏的游戏 |
 | **暂不支持** | GNOME（Wayland）（无法显示卡片） |
 
@@ -52,12 +53,12 @@ lenslate 适合那些还没有你的语言版本的游戏：🇯🇵 只有日�
   <tr><td align="center"><img src="screenshots/en-pt.png" width="760" alt="英文到葡萄牙文"><br>🇬🇧 英文 → 🇧🇷 葡萄牙文（巴西）<br><sub>OPUS，CPU 运行，无需显卡</sub></td></tr>
 </table>
 
-| lenslate 可以读取 | 🇯🇵 日文 · 🇨🇳 中文（简体和繁体）· 🇬🇧 英文 · 🇰🇷 韩文 · 🇷🇺 俄文 |
+| lenslate 可以读取 | 🇯🇵 日文 · 🇨🇳 中文（简体和繁体）· 🇬🇧 英文 · 🇰🇷 韩文 · 🇷🇺 俄文 · 🇪🇸 西班牙文 · 🇧🇷 葡萄牙文；另有 14 种为实验性支持 |
 | --- | --- |
-| **并翻译成** | 🇬🇧 英文 · 🇨🇳 简体中文 · 🇪🇸 西班牙文 · 🇧🇷 葡萄牙文（巴西） |
+| **并翻译成** | 🇬🇧 英文 · 🇨🇳 简体中文 · 🇪🇸 西班牙文 · 🇧🇷 葡萄牙文（巴西）· 🇯🇵 日文 · 🇰🇷 韩文 · 🇷🇺 俄文；另有 55 种为实验性支持 |
 
-- **使用显卡上的 AI 模型或在线翻译时，** 它能读取的每种语言都可以翻译成上面的每种语言（默认 AI 模型 Gemma 如此；PLaMo 只做日文 ↔ 英文）。一个模型覆盖所有语言对，不是每个语言对一个模型。
-- **没有显卡时，** 小型 CPU 翻译模型覆盖最常用的语言对：🇯🇵→🇬🇧、🇨🇳→🇬🇧、🇬🇧→🇨🇳、🇬🇧→🇪🇸、🇬🇧→🇧🇷、🇰🇷→🇬🇧 和 🇷🇺→🇬🇧。其他语言对经由英文中转。韩文和俄文的 CPU 翻译器比较直译，单独的词容易译错（菜单词来自内置词表）；AI 模型翻译得更自然。
+- **使用显卡上的 AI 模型或在线翻译时，** 它能读取的每种语言都可以翻译成其他任何一种。一个模型覆盖所有语言对，不是每个语言对一个模型。默认模型 Gemma 支持全部语言；PLaMo 不支持葡萄牙文，最擅长日文 ↔ 英文。
+- **没有显卡时，** 每种语言都有小型 CPU 翻译模型与英文互译，其他语言对经由英文分两步翻译。它们比较直译，单独的词容易译错（菜单词来自内置词表）；AI 模型翻译得更自然。
 
 ## 各种文字
 
@@ -109,9 +110,9 @@ tar xf lenslate-*.tar.gz && cd lenslate-*/
 
 ## 第一次翻译
 
-1. 从应用菜单（Windows 上为“开始”菜单）启动 **lenslate**。第一次启动时，设置窗口会询问你能读哪些语言、想要翻译成哪种语言，为你的电脑推荐一个质量级别，并在下载任何东西之前列出每个下载及其大小。
-2. 打开游戏，然后在 lenslate 窗口（或托盘图标菜单）中点击**选择区域…**：点击游戏即可翻译整个窗口（窗口移动时译文会跟随），或只框选你想翻译的文字。
-3. 译文会显示在原文上方。打开**自动**让它在游戏过程中持续更新，用**显示文本框**隐藏或显示译文。
+1. 从应用菜单（Windows 上为“开始”菜单）启动 **lenslate**。第一次启动时，会有一个页面询问你要翻译什么、从哪种语言翻译成哪种语言，并在下载任何东西之前显示下载大小。
+2. 打开游戏，然后在 lenslate 窗口中点击它的名称，或点击**选择区域…**再点击游戏，即可翻译整个窗口（窗口移动时译文会跟随），或只框选你想翻译的文字。
+3. 译文会显示在原文上方。打开**自动**让它在游戏过程中持续更新，用**文本框**隐藏或显示译文。
 
 <sub>在游戏中只需要一个键：Ctrl+Alt+Z 先询问要翻译什么，之后关闭或重新打开翻译。Ctrl+Alt+X 重新读取画面。Windows 和 KDE 上会自动设置；其他桌面请参阅[完整指南中的快捷键部分](docs/USAGE.md#hotkeys-and-commands)（英文）。</sub>
 
@@ -119,8 +120,8 @@ tar xf lenslate-*.tar.gz && cd lenslate-*/
 
 <table>
   <tr>
-    <td align="center"><img src="screenshots/play-page.png" alt="游玩页面" width="380"><br>游玩时需要的一切：区域、语言、质量和屏幕上的文字</td>
-    <td align="center"><img src="screenshots/quality-page.png" alt="质量设置" width="380"><br>三个质量级别，适合有显卡和没有显卡的电脑</td>
+    <td align="center"><img src="screenshots/translate-page.png" alt="翻译页面" width="380"><br>游玩时需要的一切：最新的一行、语言和开关</td>
+    <td align="center"><img src="screenshots/books-page.png" alt="书籍页面" width="380"><br>翻译文件：书籍、漫画、文档和字幕</td>
   </tr>
   <tr>
     <td align="center"><img src="screenshots/names.png" alt="名称和术语" width="380"><br>角色名每次都以同样的方式翻译</td>
@@ -139,14 +140,14 @@ tar xf lenslate-*.tar.gz && cd lenslate-*/
 
 lenslate 完全不修改游戏。当引擎不受支持、你不能或不想修改游戏文件，或者要翻译的不是游戏时，就用 lenslate。代价是游玩时识别和翻译会占用 CPU 或显卡。
 
-对于少数引擎，lenslate 也可以反过来工作：可选的**游戏钩子**可以在 **Unity**（通过 XUnity.AutoTranslator）、**RPG Maker MV / MZ** 和 **Ren'Py 7 / 8** 游戏*内部*翻译。RPG Maker 游戏甚至可以提前翻译，游玩时不用运行任何东西。钩子会备份它修改的每个文件，`lenslate hook remove` 可以还原。详见[游戏钩子](docs/USAGE.md#hooks-translation-inside-the-game-no-screen-reading)（英文）。
+对于少数引擎，lenslate 也可以反过来工作：可选的**游戏钩子**可以在 **Unity**（通过 XUnity.AutoTranslator）、**RPG Maker MV / MZ** 和 **Ren'Py 7 / 8** 游戏*内部*翻译。RPG Maker 游戏甚至可以提前翻译，每一行都会立即显示。游戏程序本身不会被修改；游玩时必须运行 lenslate 的服务（`lenslate serve`），否则游戏仍显示原文。钩子会备份它修改的每个文件，`lenslate hook remove` 可以还原。详见[游戏钩子](docs/USAGE.md#hooks-translation-inside-the-game-no-screen-reading)（英文）。
 
 ## 须知
 
 - **首次启动需要下载。** 识别模型和翻译器只下载一次（一个语言对约 1 GB）。
 - **装饰性文字**（logo、发光或描边的标题）常常识别错误。普通的菜单和对话文字识别良好。
 - **部分 AI 模型仅限个人使用。** PLaMo 和 Sugoi 可免费用于个人和非商业用途；lenslate 在下载模型前总会说明其许可证。所有许可证见 [NOTICE.md](NOTICE.md)（英文）。
-- **0.6 新增：** 支持 Windows 10 和 11；所有功能集中在一个新窗口里，也可以缩成小条放在游戏旁边；三个质量级别（快速、均衡、精细）；五步设置向导；浅色、深色和多种强调色；以及许多识别方面的修复。详见[更新日志](CHANGELOG.md)（英文）。
+- **0.7 新增：** 七种语言任意互译，另有 55 种实验性语言；书籍、漫画、文档和粘贴的文字；逐列识别漫画气泡；一个快捷键完成所有操作；单页设置和更简洁的窗口。详见[更新日志](CHANGELOG.md)（英文）。
 
 ## 反馈问题
 

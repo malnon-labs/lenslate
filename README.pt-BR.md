@@ -47,7 +47,9 @@ cheia, inclusive no Wayland.
   [Como instalar](docs/USAGE.md#browser-extension-experimental) (em inglês).
 - **Ganchos de jogo opcionais.** Em jogos Unity, RPG Maker MV/MZ e Ren'Py, o lenslate também pode traduzir
   dentro do próprio jogo, em vez de por cima da tela.
-- **Seus idiomas:** lê 🇯🇵 🇨🇳 🇬🇧 🇰🇷 🇷🇺, traduz para 🇬🇧 🇨🇳 🇪🇸 🇧🇷. Veja [Idiomas](#idiomas).
+- **Livros, quadrinhos e documentos.** Dê um arquivo (EPUB, CBZ, DOCX, legendas e outros) e receba uma cópia
+  traduzida ao lado dele, ou cole um texto.
+- **Seus idiomas:** 🇯🇵 🇨🇳 🇬🇧 🇰🇷 🇷🇺 🇪🇸 🇧🇷, de qualquer um para qualquer outro. Veja [Idiomas](#idiomas).
 
 > **Status:** versão inicial. Foi testado só em poucas configurações e ainda não está polido. Espere algumas
 > arestas e, por favor, [conte o que der errado](#relatando-problemas).
@@ -55,8 +57,8 @@ cheia, inclusive no Wayland.
 | | Onde |
 | --- | --- |
 | **Testado** com jogos de verdade | KDE Plasma 6 (Wayland) · X11 (Linux Mint 22 Cinnamon) · dois monitores e escala de tela de 125% |
-| **Novo: Windows 10 / 11** | só um PC até agora (Windows 11, Radeon RX 580): três jogos japoneses traduzidos ao vivo, em janela e em tela cheia; ainda não testado com placa NVIDIA ou Intel nem com dois monitores |
-| **Testado em parte** | niri (dentro do KDE, com uma imagem de teste) · compartilhamento de tela em outros desktops Wayland (testado só no KDE) · ganchos de jogo (pastas de jogo de teste, não jogos de verdade) · a extensão do navegador (só no Firefox do Fedora) · o instalador (contêineres limpos de Fedora, Debian, Ubuntu, Arch e openSUSE) |
+| **Novo: Windows 10 / 11** | só um PC até agora (Windows 11, Radeon RX 580): três jogos japoneses traduzidos ao vivo com a versão 0.6, em janela e em tela cheia; a versão 0.7 ainda não foi testada nele, nem placas NVIDIA ou Intel, nem dois monitores |
+| **Testado em parte** | niri (dentro do KDE, com uma imagem de teste) · compartilhamento de tela em outros desktops Wayland (testado só no KDE) · ganchos de jogo (RPG Maker MZ em um jogo de verdade; Unity e Ren'Py só em pastas de teste) · a extensão do navegador (só no Firefox do Fedora) · o instalador (contêineres limpos de Fedora, Debian, Ubuntu, Arch e openSUSE) |
 | **Ainda não testado** | Hyprland · Sway · jogos em tela cheia exclusiva |
 | **Ainda não funciona** | GNOME no Wayland (não consegue mostrar os cartões) |
 
@@ -68,16 +70,16 @@ cheia, inclusive no Wayland.
   <tr><td align="center"><img src="screenshots/en-pt.png" width="760" alt="Inglês para português"><br>🇬🇧 Inglês → 🇧🇷 Português (Brasil)<br><sub>OPUS no processador, sem placa de vídeo</sub></td></tr>
 </table>
 
-| O lenslate lê | 🇯🇵 Japonês · 🇨🇳 Chinês (simplificado e tradicional) · 🇬🇧 Inglês · 🇰🇷 Coreano · 🇷🇺 Russo |
+| O lenslate lê | 🇯🇵 Japonês · 🇨🇳 Chinês (simplificado e tradicional) · 🇬🇧 Inglês · 🇰🇷 Coreano · 🇷🇺 Russo · 🇪🇸 Espanhol · 🇧🇷 Português; mais 14 em caráter experimental |
 | --- | --- |
-| **e traduz para** | 🇬🇧 Inglês · 🇨🇳 Chinês (simplificado) · 🇪🇸 Espanhol · 🇧🇷 Português (Brasil) |
+| **e traduz para** | 🇬🇧 Inglês · 🇨🇳 Chinês (simplificado) · 🇪🇸 Espanhol · 🇧🇷 Português (Brasil) · 🇯🇵 Japonês · 🇰🇷 Coreano · 🇷🇺 Russo; mais 55 em caráter experimental |
 
 - **Com o modelo de IA** na placa de vídeo, ou um tradutor online, cada idioma que ele lê pode ser traduzido
-  para cada idioma acima (com o Gemma, o modelo de IA padrão; o PLaMo é só para japonês ↔ inglês). Um modelo
-  cobre todos os pares, não um modelo por par de idiomas.
-- **Sem placa de vídeo,** tradutores pequenos no processador cobrem os pares mais comuns: 🇯🇵→🇬🇧, 🇨🇳→🇬🇧,
-  🇬🇧→🇨🇳, 🇬🇧→🇪🇸, 🇬🇧→🇧🇷, 🇰🇷→🇬🇧 e 🇷🇺→🇬🇧. Os outros pares passam pelo inglês. Os de coreano e russo são
-  literais e fracos com palavras soltas (os menus vêm de listas prontas); o modelo de IA traduz de forma mais natural.
+  para qualquer outro. Um modelo cobre todos os pares, não um modelo por par de idiomas. O Gemma, o modelo padrão, faz
+  todos; o PLaMo não tem português e é melhor em japonês ↔ inglês.
+- **Sem placa de vídeo,** tradutores pequenos no processador traduzem do inglês e para o inglês em todos os idiomas; os
+  outros pares passam pelo inglês, em dois passos. São literais e fracos com palavras soltas (os menus vêm de listas
+  prontas); o modelo de IA traduz de forma mais natural.
 
 ## Todo tipo de texto
 
@@ -145,14 +147,14 @@ sobreposição. O que funciona onde: [docs/CAPTURE.md](docs/CAPTURE.md) (em ingl
 
 ## Sua primeira tradução
 
-1. Abra o **lenslate** pelo menu de aplicativos (no Windows, o menu Iniciar). Na primeira vez, uma janela de configuração pergunta quais
-   idiomas você lê e para qual quer traduzir, sugere um nível de qualidade para o seu PC e mostra cada download com
-   o tamanho antes de baixar qualquer coisa.
-2. Abra o jogo, clique em **Escolher área…** na janela do lenslate (ou no menu do ícone da bandeja) e clique
-   no jogo para traduzir tudo (as traduções acompanham a janela se ela se mover), ou desenhe uma caixa só em volta
+1. Abra o **lenslate** pelo menu de aplicativos (no Windows, o menu Iniciar). Na primeira vez, uma
+   página pergunta o que você traduz, de qual idioma e para qual, e mostra o tamanho do download antes de baixar
+   qualquer coisa.
+2. Abra o jogo, clique no nome dele na janela do lenslate, ou em **Escolher área…** e depois no
+   jogo, para traduzir tudo (as traduções acompanham a janela se ela se mover), ou desenhe uma caixa só em volta
    do texto que você quer traduzir.
 3. A tradução aparece por cima. Ative **Automático** para ela continuar atualizando enquanto você joga,
-   e use **Mostrar caixas** para esconder ou mostrar.
+   e use **Caixas** para esconder ou mostrar.
 
 <sub>Dentro do jogo basta uma tecla: Ctrl+Alt+Z pergunta o que traduzir e depois desliga e liga a tradução. Ctrl+Alt+X lê a tela de novo. No
 Windows e no KDE eles são configurados para você; para outros desktops veja [os atalhos no guia completo](docs/USAGE.md#hotkeys-and-commands) (em inglês).</sub>
@@ -161,8 +163,8 @@ Windows e no KDE eles são configurados para você; para outros desktops veja [o
 
 <table>
   <tr>
-    <td align="center"><img src="screenshots/play-page.png" alt="A página Jogar" width="380"><br>Tudo enquanto você joga: a área, o idioma, a qualidade e as linhas na tela</td>
-    <td align="center"><img src="screenshots/quality-page.png" alt="As configurações de qualidade" width="380"><br>Três níveis de qualidade, para PCs com e sem placa de vídeo</td>
+    <td align="center"><img src="screenshots/translate-page.png" alt="A página Traduzir" width="380"><br>Tudo enquanto você joga: a linha mais nova, os idiomas e os botões</td>
+    <td align="center"><img src="screenshots/books-page.png" alt="A página Livros" width="380"><br>Livros, quadrinhos, documentos e legendas de um arquivo</td>
   </tr>
   <tr>
     <td align="center"><img src="screenshots/names.png" alt="Nomes e termos" width="380"><br>Nomes de personagens, traduzidos sempre do mesmo jeito</td>
@@ -190,7 +192,8 @@ joga, no processador ou na placa de vídeo.
 
 Para algumas engines o lenslate também funciona do outro jeito: os **ganchos de jogo** opcionais traduzem
 *dentro* do jogo no **Unity** (pelo XUnity.AutoTranslator), **RPG Maker MV / MZ** e **Ren'Py 7 / 8**. Jogos de
-RPG Maker podem até ser traduzidos com antecedência, então nada roda enquanto você joga. Os ganchos fazem backup
+RPG Maker podem até ser traduzidos com antecedência, e cada linha aparece na hora. O programa do jogo não é alterado, e o
+servidor do lenslate (`lenslate serve`) precisa estar rodando enquanto você joga: sem ele o jogo continua no idioma original. Os ganchos fazem backup
 de cada arquivo que alteram, e `lenslate hook remove` devolve tudo como era. Veja [Ganchos de jogo](docs/USAGE.md#hooks-translation-inside-the-game-no-screen-reading) (em inglês).
 
 ## Bom saber
@@ -202,9 +205,9 @@ de cada arquivo que alteram, e `lenslate hook remove` devolve tudo como era. Vej
 - **Alguns modelos de IA são só para uso pessoal.** PLaMo e Sugoi são gratuitos para uso pessoal e não
   comercial; o lenslate sempre mostra a licença de um modelo antes de baixá-lo. Todas as licenças:
   [NOTICE.md](NOTICE.md) (em inglês).
-- **Novo na 0.6:** o lenslate roda no Windows 10 e 11; uma janela nova com tudo dentro, que também cabe ao lado do jogo
-  como uma faixa pequena; três níveis de qualidade (Rápida, Equilibrada, Detalhada); uma configuração inicial em cinco
-  passos; visual claro, escuro e com cores; e muitas correções de leitura. Veja o [changelog](CHANGELOG.md) (em inglês).
+- **Novo na 0.7:** sete idiomas, de qualquer um para qualquer outro, e mais 55 experimentais; livros, quadrinhos, documentos
+  e textos colados; balões de mangá lidos coluna por coluna; uma tecla para tudo; configuração inicial em uma página e uma
+  janela mais simples. Veja o [changelog](CHANGELOG.md) (em inglês).
 
 ## Relatando problemas
 
