@@ -50,8 +50,19 @@ Next, in this order:
 - **Trying the look on a sample**, before it is used on a game.
 - **Auto for any language:** lenslate finds out what language is on the screen (docs/SPEC-auto.md).
 - **Game hooks that work and explain themselves.** Today they often do not work, or it is not clear what to do.
+  Tried on 2026-12-30 inside a real RPG Maker MZ game (リゲルと3つの魔魂石): the plugin works. All of the game's 1,483 texts were
+  translated before playing (quickmt 34 s, PLaMo 0.8B 6 min); menus, names and the first 11 messages came up in English at once, in the
+  game's own font. Reading the same scene from the screen: 9 of 10 messages nearly exact, 1 without its beginning.
+  Next: the same for Ren'Py and Unity inside real games, then translating ahead for more engines (Ren'Py, RPG Maker XP/VX/VX Ace,
+  Wolf RPG, Kirikiri), and one button for it all: "This game can be translated ahead".
 
 Files, still open:
+- **Names in a book.** Four whole books on 2026-12-30 (Botchan, Die Verwandlung, Candide, Alice): no paragraph lost. In Botchan the
+  character 山嵐 was "a mountain storm" in about a third of the paragraphs that name them. With a list of five names 268 of 274
+  mentions were right (about 192 without). The Books page has no place for such a list: find the names, show them, let them be corrected
+  before the start.
+- Paragraphs that are in the target language already (the licence in a Project Gutenberg book) are sent to the translator and then
+  counted as "not translated".
 - Books from Arabic, Thai, Hindi and other languages lenslate only translates into. PLaMo read all three well in the 2026-12-30 test.
 - PDF in the AppImage and the Windows version (they lack Qt's PDF part), and RAR without a program of the system.
 - Bold and italic words inside a translated paragraph (they lose that today).
