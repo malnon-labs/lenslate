@@ -23,5 +23,5 @@ Then: Auto for any language (SPEC-auto.md), the game hooks.
    sliders and long lists; the slider and the list are one click away.
 
 ## State (2026-12-30)
-Built: 9, 1, 2, 3, 4 (quickstart.py), 7. Of 8: menus and text fields. Open: 5, 6, the rest of 8, the look changed on a sample, the same
-text size from line to line (seen in the sample picture: two sizes in one dialogue box).
+Built: 9, 1, 2, 3, 4 (quickstart.py), 7. Of 8: menus and text fields. Open: 5, 6, the rest of 8, the look changed on a sample.
+The same text size from line to line: built (steadysize.py; the lines of one text box have one size; of four or more, a crowded one may be smaller).

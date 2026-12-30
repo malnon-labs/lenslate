@@ -74,6 +74,8 @@ class FollowWindow(unittest.TestCase):
         d.region = QRect(50, 60, 300, 100)
         d.target = ls.Target("w", QRect(origin.x() + 10, origin.y() + 10, 400, 300))
         d.history, d.junk, d.mem, d.cards, d.raw_cards = ["frame"], [], {"k": 1}, ["c"], ["c"]
+        d.sizes = ls.steadysize.SteadySizes()
+        d.sizes.places = ["old"]
         d.gen, d.last_sig, d.text_scale = 3, None, 2.0
         d.follow(ls.Target("w", QRect(origin.x() + 40, origin.y() + 30, 400, 300)))
         self.assertEqual(d.region, QRect(80, 80, 300, 100))
@@ -82,6 +84,7 @@ class FollowWindow(unittest.TestCase):
         d.follow(ls.Target("w", QRect(origin.x() + 40, origin.y() + 30, 200, 150)))   # resized: read again
         self.assertEqual(d.region.size(), QRect(0, 0, 150, 50).size())
         self.assertEqual((d.history, d.cards, d.gen, d.text_scale), ([], [], 4, None))
+        self.assertEqual(d.sizes.places, [])
 
 
 class VanishedCards(unittest.TestCase):

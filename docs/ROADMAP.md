@@ -33,9 +33,10 @@ Built for the next version:
 - **One key for everything**, the four old keys as an option, and one to translate the screen again for playing without Auto.
 - **Books, comics, documents and subtitles from a file**, into a translated copy: downloaded manga is mostly CBZ, novels are EPUB.
 - **Pasted text.** A box to paste text into, with the translation under it.
+- **The same text size from line to line**, so that a dialogue does not grow and shrink. In the recorded sessions 754 of 1,344 new
+  lines came out at a clearly different size than the line before them; now 346.
 
 Next, in this order:
-- **The same text size from line to line**, so that a dialogue does not grow and shrink.
 - **One place that always says what is going on**, or why nothing happens.
 - **Downloads sorted by language**, not by model name.
 - **One button style everywhere.**
@@ -45,7 +46,8 @@ Next, in this order:
 
 Files, still open:
 - **Which translator for books.** Measured on 2026-12-30 with 600 lines of four novels that also have a human translation. A novel
-  of 100,000 characters: quickmt 2 minutes, quickmt + Sugoi 4, PLaMo 0.8B 7, PLaMo 2B 17. In a blind reading of 24 lines
+  of 100,000 characters: quickmt 2 minutes, quickmt + Sugoi 4, PLaMo 0.8B 7, PLaMo 2B 17, Gemma E2B 21 (and further from
+  the human text than both PLaMo). In a blind reading of 24 lines
   quickmt got 12 wrong, quickmt + Sugoi 10, PLaMo 0.8B 2. A book can wait a few minutes, so a language model may be the better start
   for books than Fast. To decide.
 - **The sentences before as a help.** Who "he" or "she" is stands in an earlier sentence, and most mistakes were about that.

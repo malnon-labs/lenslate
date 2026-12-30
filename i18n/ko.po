@@ -1191,7 +1191,7 @@ msgid "Translating…"
 msgstr "번역 중…"
 
 #: gui.py:2612 gui.py:3734 playpage.py:106 firstrun.py:1000
-#: lenslate.py:4019
+#: lenslate.py:4067
 msgid "Copy"
 msgstr "복사"
 
@@ -1374,7 +1374,7 @@ msgid "Names && terms"
 msgstr "이름과 용어"
 
 #: gui.py:3014 gui.py:3079 playpage.py:132 companion.py:1652
-#: lenslate.py:4019
+#: lenslate.py:4067
 msgid "Original"
 msgstr "원문"
 
@@ -1725,7 +1725,7 @@ msgstr "%s: 제거했습니다."
 msgid "Downloading %s…"
 msgstr "%s 다운로드하는 중…"
 
-#: gui.py:3735 playpage.py:107 lenslate.py:4019
+#: gui.py:3735 playpage.py:107 lenslate.py:4067
 msgid "Read aloud"
 msgstr "소리 내어 읽기"
 
@@ -2648,11 +2648,11 @@ msgstr "이 줄의 번역을 소리 내어 읽기"
 msgid "More for this line"
 msgstr "이 줄의 다른 동작"
 
-#: playpage.py:121 lenslate.py:4020
+#: playpage.py:121 lenslate.py:4068
 msgid "Hide this box"
 msgstr "이 상자 숨기기"
 
-#: playpage.py:122 lenslate.py:4020
+#: playpage.py:122 lenslate.py:4068
 msgid "Report this line"
 msgstr "이 줄의 문제 신고"
 
@@ -3896,57 +3896,57 @@ msgstr "%s의 메모리가 %.0f GB뿐이고 게임에도 필요함"
 msgid "no graphics card with its own memory was found"
 msgstr "전용 메모리가 있는 그래픽 카드를 찾지 못함"
 
-#: lenslate.py:286
+#: lenslate.py:287
 #, python-format
 msgid "Your desktop now asks what lenslate may see. %s"
 msgstr "이제 데스크톱이 lenslate가 무엇을 볼 수 있는지 묻습니다. %s"
 
-#: lenslate.py:290
+#: lenslate.py:291
 #, python-format
 msgid "screen capture needs %s"
 msgstr "화면 캡처에 필요: %s"
 
-#: lenslate.py:321
+#: lenslate.py:322
 msgid "screen sharing stopped (lenslate share to start it again)"
 msgstr "화면 공유가 중지되었습니다(다시 시작: lenslate share)"
 
-#: lenslate.py:323
+#: lenslate.py:324
 msgid "Screen sharing stopped. Run `lenslate share` to start it again."
 msgstr "화면 공유가 중지되었습니다. 다시 시작하려면 `lenslate share`를 실행하세요."
 
-#: lenslate.py:332
+#: lenslate.py:333
 msgid "answer your desktop's screen-sharing question first"
 msgstr "먼저 데스크톱의 화면 공유 질문에 답하세요"
 
-#: lenslate.py:333
+#: lenslate.py:334
 msgid "screen sharing is not running (lenslate share)"
 msgstr "화면 공유가 실행 중이 아닙니다(lenslate share)"
 
-#: lenslate.py:336
+#: lenslate.py:337
 msgid "no picture from the shared window yet"
 msgstr "공유한 창의 화면이 아직 없습니다"
 
-#: lenslate.py:337
+#: lenslate.py:338
 msgid "no picture from the shared screen yet"
 msgstr "공유한 화면의 영상이 아직 없습니다"
 
-#: lenslate.py:365 lenslate.py:382
+#: lenslate.py:366 lenslate.py:383
 msgid "screen capture failed"
 msgstr "화면 캡처 실패"
 
-#: lenslate.py:604
+#: lenslate.py:605
 msgid "Click the game once, so lenslate knows which window to read"
 msgstr "게임을 한 번 클릭하세요. 그러면 lenslate가 어느 창을 읽을지 압니다"
 
-#: lenslate.py:915
+#: lenslate.py:916
 msgid "The shared window does not fill the screen. Your desktop does not tell lenslate where a window is, so make the game fullscreen or borderless - or run `lenslate share` and share the whole screen (the boxes then blink while lenslate reads)."
 msgstr "공유한 창이 화면 전체를 채우지 않습니다. 데스크톱은 창의 위치를 lenslate에 알려 주지 않으므로, 게임을 전체 화면이나 테두리 없는 창으로 하거나 `lenslate share`를 실행해 화면 전체를 공유하세요(그러면 lenslate가 읽는 동안 상자가 깜박입니다)."
 
-#: lenslate.py:3031
+#: lenslate.py:3077
 msgid "The language model is not downloaded, so lenslate translates with the fast processor translator (machine-like wording). Download it in lenslate (Downloads page) for better translations."
 msgstr "언어 모델이 다운로드되지 않아 lenslate가 프로세서의 빠른 번역기로 번역합니다(기계적인 표현). 더 나은 번역을 원하면 lenslate의 다운로드 페이지에서 다운로드하세요."
 
-#: lenslate.py:3037
+#: lenslate.py:3083
 #, python-format
 msgid ""
 "New names to check: %s\n"
@@ -3955,99 +3955,99 @@ msgstr ""
 "확인할 새 이름: %s\n"
 "lenslate names %s"
 
-#: lenslate.py:3039
+#: lenslate.py:3085
 msgid "OCR helper not installed (ocr-venv); using the vision model"
 msgstr "OCR 도우미(ocr-venv)가 설치되지 않아 이미지 모델을 사용합니다"
 
-#: lenslate.py:3046 lenslate.py:3258
+#: lenslate.py:3092 lenslate.py:3304
 #, python-format
 msgid "Screen sharing: %s"
 msgstr "화면 공유: %s"
 
-#: lenslate.py:3193
+#: lenslate.py:3239
 msgid "auto on"
 msgstr "자동 켜짐"
 
-#: lenslate.py:3193
+#: lenslate.py:3239
 msgid "auto off"
 msgstr "자동 꺼짐"
 
-#: lenslate.py:3236
+#: lenslate.py:3282
 #, python-format
 msgid "translator: %s"
 msgstr "번역기: %s"
 
-#: lenslate.py:3353
+#: lenslate.py:3399
 msgid "no report was started"
 msgstr "시작된 보고가 없습니다"
 
-#: lenslate.py:3490
+#: lenslate.py:3536
 msgid "Translating the whole shared window. To read only part of it, choose an area again."
 msgstr "공유한 창 전체를 번역합니다. 일부만 읽으려면 영역을 다시 고르세요."
 
-#: lenslate.py:3506
+#: lenslate.py:3552
 msgid "Click a window to translate all of it, or drag a box around the text  ·  Esc or right-click to cancel"
 msgstr "창을 클릭하면 창 전체를, 글자 둘레로 상자를 끌어 그리면 그 부분을 번역합니다  ·  Esc 또는 오른쪽 클릭으로 취소"
 
-#: lenslate.py:3507
+#: lenslate.py:3553
 msgid "Click to translate this window"
 msgstr "클릭하여 이 창 번역"
 
-#: lenslate.py:3543
+#: lenslate.py:3589
 msgid "No window found there. Drag a box around the text instead."
 msgstr "거기에서 창을 찾지 못했습니다. 대신 글자가 들어가도록 마우스로 끌어 상자를 그리세요."
 
-#: lenslate.py:3558
+#: lenslate.py:3604
 #, python-format
 msgid "Capture failed: %s"
 msgstr "캡처 실패: %s"
 
-#: lenslate.py:3716
+#: lenslate.py:3763
 msgid "The monitors changed since last time: choose the area again."
 msgstr "지난번 이후 모니터가 바뀌었습니다. 영역을 다시 고르세요."
 
-#: lenslate.py:3730
+#: lenslate.py:3777
 msgid "The area from last time: click the game to read it, or choose a new area"
 msgstr "지난번 영역입니다. 게임을 클릭하면 읽고, 새 영역을 고를 수도 있습니다"
 
-#: lenslate.py:3742 lenslate.py:3747
+#: lenslate.py:3789 lenslate.py:3794
 msgid "translating…"
 msgstr "번역 중…"
 
-#: lenslate.py:3803
+#: lenslate.py:3850
 msgid "auto needs a shared window, not a whole screen (lenslate share)"
 msgstr "자동 번역에는 화면 전체가 아니라 공유한 창이 필요합니다(lenslate share)"
 
-#: lenslate.py:4019
+#: lenslate.py:4067
 msgid "Correct"
 msgstr "고치기"
 
-#: lenslate.py:4021
+#: lenslate.py:4069
 msgid "Enter saves your wording, Esc cancels"
 msgstr "Enter로 저장, Esc로 취소"
 
-#: lenslate.py:4228
+#: lenslate.py:4276
 msgid "Report saved: Menu > Help > Open reports folder in lenslate's window"
 msgstr "보고서를 저장했습니다: lenslate 창의 메뉴 > 도움말 > 보고서 폴더 열기"
 
-#: lenslate.py:4236
+#: lenslate.py:4284
 msgid "Copied"
 msgstr "복사됨"
 
-#: lenslate.py:4243
+#: lenslate.py:4291
 msgid "No voice found: install speech-dispatcher (spd-say) or espeak-ng"
 msgstr "음성을 찾지 못했습니다. speech-dispatcher(spd-say)나 espeak-ng를 설치하세요"
 
-#: lenslate.py:4265
+#: lenslate.py:4313
 msgid "This desktop does not tell where the mouse pointer is: all boxes are shown"
 msgstr "이 데스크톱은 마우스 포인터의 위치를 알려 주지 않습니다. 모든 상자를 표시합니다"
 
-#: lenslate.py:4414
+#: lenslate.py:4462
 #, python-format
 msgid "error: %s"
 msgstr "오류: %s"
 
-#: lenslate.py:4420
+#: lenslate.py:4468
 msgid "Another window is in front of the game"
 msgstr "게임 앞에 다른 창이 있습니다"
 

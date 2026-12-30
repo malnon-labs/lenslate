@@ -76,6 +76,7 @@ class Following(unittest.TestCase):
         d.region = QRect(10, 10, 300, 200)
         d.target = ls.Target("w", QRect(self.o + QPoint(10, 10), d.region.size()))
         d.history, d.junk, d.mem, d.cards, d.raw_cards = [], [], {}, ["c"], ["c"]
+        d.sizes = ls.steadysize.SteadySizes()
         d.gen, d.last_sig, d.text_scale = 0, None, None
         d.selecting, d.worker, d.hidden = False, None, False
         self.redrawn, self.reads = [], []

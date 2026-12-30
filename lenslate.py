@@ -84,6 +84,7 @@ import gamebar
 import names as nm
 import plat
 import notifications as notif
+import steadysize
 import textflow as tf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -2087,7 +2088,7 @@ def free_room(box, obstacles, region, near=0):
 
 
 def fit_card(rect, text, region, line_h, widen=True, family=None, obstacles=(), max_px=None, text_size=1.0,
-             panel=None):
+             panel=None, wish=None):
     """Place a translation over its original text block. rect is region-local; the result (screen-local) is
     {"card", "px", "align", "mx", "my", "anywhere"}. In order of preference:
     - the card covers the original block, its font ~80% of the original line height (11-48 px);
@@ -2104,7 +2105,9 @@ def fit_card(rect, text, region, line_h, widen=True, family=None, obstacles=(), 
     card starts from ([overlay] text_size: 0.8-1.5, the smallest size stays MIN_PX).
     panel (region-local, from tf.find_panel): the text box the line is in. Its edges are walls like a neighbour's
     text: the card widens along its line inside the box, a card that needs more lines grows down from its line (up
-    when the room below is taken), and the font shrinks before the card would leave the box."""
+    when the room below is taken), and the font shrinks before the card would leave the box.
+    wish: the size of the line before in this place, taken when one line's height has room for it: a box the reader
+    made a few pixels lower than the last one gave smaller text."""
     mx, my = max(2, line_h // 6), 1
     core = rect.translated(region.x(), region.y())
     short = rect.width() < 8 * line_h
@@ -2172,7 +2175,8 @@ def fit_card(rect, text, region, line_h, widen=True, family=None, obstacles=(), 
     line_box = max(box_h, min(tall_h, int(line_h * 1.1) + 2 * my))
     anywhere = False
     size = None
-    for w, h, lo, hi in ((max_w, line_box, comfy, start), (max_w, tall_h, comfy, start),
+    wished = ((max_w, line_box, max(comfy, min(start, int(wish))), start),) if wish else ()
+    for w, h, lo, hi in wished + ((max_w, line_box, comfy, start), (max_w, tall_h, comfy, start),
                          (wide_w, tall_h, comfy, start), (max_w, tall_h, MIN_PX, comfy - 1),
                          (wide_w, tall_h, MIN_PX, comfy - 1)):
         if size is None and (h > line_box or w > max_w or lo < comfy or (w, h) == (max_w, line_box)):
@@ -2480,13 +2484,15 @@ def above_place(rect, lh, others, region, prefer=None):
     return None, lh, None
 
 
-def layout_cards(cards, region, style=None, text_size=None):
+def layout_cards(cards, region, style=None, text_size=None, steady=None, partial=False):
     """Lay out all cards (fit_card: each one into the room the others leave it), then even out the sizes: texts of
     the same original size (line heights within 30%) are drawn at about the same size, as in the game, instead of
     one big card next to a crowded small one. Cards whose original boxes overlap anyway are drawn smallest last,
     so the small one stays readable.
     style ([overlay] style): cover / erase put the card on the original text; above puts it in smaller text just
-    above the original (or below, or beside it), never over any original text. text_size: [overlay] text_size."""
+    above the original (or below, or beside it), never over any original text. text_size: [overlay] text_size.
+    steady (steadysize.SteadySizes): the sizes of the lines before, so that a dialogue keeps its size; partial: the
+    translations are still being written, nothing is remembered."""
     style = style or cfgmod.get("overlay.style")
     ts = text_size if text_size is not None else cfgmod.get("overlay.text_size")
     # captured pixels -> the overlay's logical pixels (display scale); src_rect: the card's own rect, as read
@@ -2519,6 +2525,14 @@ def layout_cards(cards, region, style=None, text_size=None):
                 rb.setLeft(mid)
     origs = [c["rect"].translated(region.x(), region.y()) for c in cards]
     fam = card_family() if cards else None
+    spots = [None] * len(cards)
+    if steady is not None and cards:         # (a pause without text forgets nothing)
+        steady.begin((style, ts, fam))
+        for i, c in enumerate(cards):
+            c["read_lh"] = c["lh"]
+            if c["tr"] and not c.get("shape"):
+                spots[i] = steady.place(c)
+                c["lh"] = steady.line_height(spots[i], c)
     out, placed = [], []
     side = None
     if style == "above":   # the side most texts have room on: the whole screen is translated on that side
@@ -2565,7 +2579,7 @@ def layout_cards(cards, region, style=None, text_size=None):
         aside = c["place"] is not c["rect"]
         r = fit_shape(c["shape"], c["tr"], c["fit_lh"], fam, text_size=ts) if c["shape"] else fit_card(
             c["place"], c["tr"], region, c["fit_lh"], family=fam, obstacles=obstacles_for(i, aside),
-            text_size=ts, panel=None if aside else c.get("panel"))
+            text_size=ts, panel=None if aside else c.get("panel"), wish=spots[i] and spots[i]["shown"])
         later = [cards[j]["place"].translated(region.x(), region.y()) for j in range(len(cards))
                  if j > i and cards[j]["place"] is not cards[j]["rect"]]
         if aside and any(r["card"].intersects(o) for o in later + [p for _j, p in placed]):
@@ -2573,30 +2587,61 @@ def layout_cards(cards, region, style=None, text_size=None):
             # over a neighbour's card, so this card covers its original as usual
             c["place"], c["fit_lh"] = c["rect"], max(8, c["lh"])
             r = fit_card(c["place"], c["tr"], region, c["fit_lh"], family=fam, obstacles=obstacles_for(i, False),
-                         text_size=ts, panel=c.get("panel"))
+                         text_size=ts, panel=c.get("panel"), wish=spots[i] and spots[i]["shown"])
         placed.append((i, r["card"]))
         out.append(dict(c, layout=(r["card"], r["px"], r["align"], r["mx"], r["my"]), anywhere=r["anywhere"],
                               lines=r.get("lines"), at=r.get("at")))
+    caps = [c["layout"][1] for c in out]
     for group in same_size_groups(out):
-        sizes = sorted(out[i]["layout"][1] for i in group)
+        sizes = sorted(caps[i] for i in group)
         cap = max(MIN_PX, int(round(sizes[len(sizes) // 4] * HARMONY)))
         for i in group:
-            c = out[i]
-            if c["layout"][1] > cap:   # smaller only; every other card is placed by now and stays where it is
-                mine = c["rect"].translated(region.x(), region.y())
-                others = [o for k, o in enumerate(out) if k != i]
-                obstacles = [o["rect"].translated(region.x(), region.y()) for o in others] + \
-                    [o["layout"][0] for o in others]
-                obstacles = [o for o in obstacles if not mine.intersects(o)]
-                if c["place"] is not c["rect"]:
-                    obstacles.append(mine)
-                r = fit_shape(c["shape"], c["tr"], c["fit_lh"], fam, cap, ts) if c["shape"] else fit_card(
-                             c["place"], c["tr"], region, c["fit_lh"], family=fam, obstacles=obstacles,
-                             max_px=cap, text_size=ts, panel=None if c["place"] is not c["rect"] else c.get("panel"))
-                out[i] = dict(c, layout=(r["card"], r["px"], r["align"], r["mx"], r["my"]), anywhere=r["anywhere"],
-                              lines=r.get("lines"), at=r.get("at"))
+            caps[i] = min(caps[i], cap)
+    own = list(caps)
+    if steady is not None:
+        for i, c in enumerate(out):
+            if c["tr"] and not c["shape"]:
+                caps[i] = min(caps[i], steady.limit(spots[i], c, caps[i]))
+    for group in same_size_groups(out):      # the lines of one text box: one size (of many lines, a crowded one may be smaller)
+        boxes = []
+        for i in group:
+            if out[i].get("panel") is not None and not out[i]["shape"]:
+                same = next((b for b in boxes if same_panel(out[b[0]], out[i])), None)
+                if same is None:
+                    boxes.append([i])
+                else:
+                    same.append(i)
+        for same in boxes:
+            cap = sorted(caps[i] for i in same)[len(same) // 4]
+            for i in same:
+                caps[i] = min(caps[i], cap)
+    for i, cap in enumerate(caps):
+        c = out[i]
+        if c["layout"][1] > cap:   # smaller only; every other card is placed by now and stays where it is
+            mine = c["rect"].translated(region.x(), region.y())
+            others = [o for k, o in enumerate(out) if k != i]
+            obstacles = [o["rect"].translated(region.x(), region.y()) for o in others] + \
+                [o["layout"][0] for o in others]
+            obstacles = [o for o in obstacles if not mine.intersects(o)]
+            if c["place"] is not c["rect"]:
+                obstacles.append(mine)
+            r = fit_shape(c["shape"], c["tr"], c["fit_lh"], fam, cap, ts) if c["shape"] else fit_card(
+                         c["place"], c["tr"], region, c["fit_lh"], family=fam, obstacles=obstacles,
+                         max_px=cap, text_size=ts, panel=None if c["place"] is not c["rect"] else c.get("panel"), wish=cap)
+            out[i] = dict(c, layout=(r["card"], r["px"], r["align"], r["mx"], r["my"]), anywhere=r["anywhere"],
+                          lines=r.get("lines"), at=r.get("at"))
+    if steady is not None and not partial:
+        for i, c in enumerate(out):
+            if c["tr"] and not c["shape"]:
+                steady.note(spots[i], dict(c, lh=c["read_lh"]), own[i], c["layout"][1])
     out.sort(key=lambda c: -(c["layout"][0].width() * c["layout"][0].height()))
     return out
+
+
+def same_panel(a, b):
+    """The text box is looked for from each line on its own: its edges come out up to a line apart."""
+    p, q, near = a["panel"], b["panel"], min(a["lh"], b["lh"])
+    return max(abs(p.left() - q.left()), abs(p.top() - q.top()), abs(p.right() - q.right()), abs(p.bottom() - q.bottom())) <= near
 
 
 def same_size_groups(cards, ratio=1.3):
@@ -3008,6 +3053,7 @@ class Daemon(QObject):
         self.cfg_timer.start()
         self.history = []          # OCR engine: [(grid, cards)] newest first, up to tf.HISTORY
         self.junk = []             # [(rect, until)] areas that only held untranslatable "text" (see OcrPipeline)
+        self.sizes = steadysize.SteadySizes()      # the same text size from line to line
         self.mem = {}              # small memory of the chosen area (e.g. mostly English text: see read_rects)
         self.target = None         # Target window the region belongs to (captured directly, even unfocused)
         self.text_scale = None     # OCR read scale for this region (None = measure on the first read)
@@ -3658,6 +3704,7 @@ class Daemon(QObject):
         self.history = []
         self.junk = []
         self.mem = {}
+        self.sizes.clear()
         self.text_scale = None
         self.target = None
         self._told_focus = False      # a new area: say again what it needs
@@ -3838,6 +3885,7 @@ class Daemon(QObject):
             self.gen += 1
             self.last_sig, self.history, self.junk[:], self.text_scale = None, [], [], None
             self.mem.clear()
+            self.sizes.clear()
             self.cards, self.raw_cards = [], []
             self.overlay.set("cards", [])
         return resized
@@ -3892,7 +3940,7 @@ class Daemon(QObject):
     def show_cards(self, cards, partial=False):
         import cardtext
         self.raw_cards = list(cards)
-        self.cards = self.card_model(cardtext.as_shown(cards, self.line_flags))
+        self.cards = self.card_model(cardtext.as_shown(cards, self.line_flags), partial)
         if not partial:     # (streamed results redraw many times a second: the recording keeps the finished ones)
             self._trace_cards()
             self._note_place()
@@ -3987,7 +4035,7 @@ class Daemon(QObject):
         else:
             self.overlay.set("cards", uncovered([dict(m, fresh=False) for m in self.cards], cover))
 
-    def card_model(self, cards):
+    def card_model(self, cards, partial=False):
         """The overlay's card list (Cards.qml) for cards: layout, the [overlay] colors and style, which cards are
         new (they fade in) and, in the erase style, where each card's part of the filled-in picture is."""
         style, scheme = cfgmod.get("overlay.style"), cfgmod.get("overlay.colors")
@@ -3999,7 +4047,7 @@ class Daemon(QObject):
             keys = self.patch[1]
             patch_url = "image://lenslate/patch-%d" % self.patch_n
         out = []
-        for c in layout_cards(cards, self.region, style=style):
+        for c in layout_cards(cards, self.region, style=style, steady=getattr(self, "sizes", None), partial=partial):
             card, px, align, mx, my = c["layout"]
             bg, fg = CARD_COLORS.get(scheme, (c["bg"].name(), c["fg"].name()))
             solid = scheme == "contrast"
