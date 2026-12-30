@@ -9,6 +9,7 @@ that changed are read again.
 Commands (sent to the running instance, which is started on demand):
   lenslate select   click a window (all of it) or drag a box around the text, then translate it
   lenslate now      read + translate the whole chosen region again
+  lenslate main     the main key: choose what to translate, or turn translating off and on again
   lenslate auto     toggle auto-refresh (re-reads only what changed)
   lenslate toggle   hide / show the overlay (hiding pauses auto-refresh); "clear" is the same
   lenslate reset    remove the overlay and forget the current screen
@@ -45,7 +46,7 @@ Commands (sent to the running instance, which is started on demand):
   lenslate status   one line of JSON: auto, hidden, region, translator (used by the GUI)
   lenslate capture  how lenslate takes its picture on this desktop, and what to know about it (docs/CAPTURE.md)
   lenslate share    (screen-sharing portal only) choose another window or screen to share
-  lenslate hotkeys [install | remove | DESKTOP]   the keys for select / now / auto / toggle on this desktop:
+  lenslate hotkeys [install | remove | DESKTOP]   the keys on this desktop:
                     ready-to-paste lines (Hyprland, Sway, i3, niri, Xfce, MATE); writes them on Cinnamon and GNOME
   lenslate hotkeys extra [DESKTOP]   paste-ready lines for optional keys for copy / read aloud / stop reading (lenslate writes nothing)
   lenslate version  the version of lenslate (also --version)
@@ -2928,6 +2929,7 @@ class Daemon(QObject):
     bar_pointer_got = Signal(object)    # the pointer, asked off the GUI thread for the bar on the cards
 
     _shooting = False       # a picture of the whole screen is being taken: no cards, no bar
+    off = False             # turned off with the main key: nothing is read, not for lenslate's window either
     _parked = False         # the cards are put away while another window covers the area
     _told_focus = False     # said once per area that the game window must be focused
 
@@ -3056,6 +3058,7 @@ class Daemon(QObject):
         self.server.newConnection.connect(self.on_conn)
         if WIN:              # nobody else starts `lenslate select` there: the keys are held here (or by the window)
             import hotkeys
+            hotkeys.settle_windows()
             self.hotkey.connect(self.hotkey_pressed)
             self.holder = hotkeys.Holder(self.hotkey.emit).start()
 
@@ -3076,8 +3079,40 @@ class Daemon(QObject):
 
     def read_in_window(self):
         """Boxes are off and lenslate's window is open: it goes on translating, for the lines there. With the window
-        closed too nobody could read them, so it pauses."""
-        return self.boxes_off and time.monotonic() - self._lines_asked < self.READING
+        closed too nobody could read them, so it pauses. The main key turns it all off."""
+        return self.boxes_off and not self.off and time.monotonic() - self._lines_asked < self.READING
+
+    def main_key(self):
+        """One key for everything: it asks what to translate, and from then on turns translating off and on there."""
+        if self.selecting:
+            return "select"
+        if self.region.isEmpty() or self.elsewhere():
+            self.select(); return "select"
+        if not self.hidden:
+            self.hide_overlay(off=True); return "off"
+        self.show_overlay(); return "on"
+
+    def elsewhere(self):
+        """The game was closed, or another program lies over the area: the area means nothing there. False where the
+        desktop does not tell."""
+        if PORTAL or self.target is None:
+            return False
+        if self.region.size() == self.screen.geometry().size() and not self.whole:
+            return False                     # the whole monitor was chosen, whatever is on it
+        glob = self.region.translated(self.screen.geometry().topLeft())
+        act = active_window()
+        if window_target(self.target.uuid) is None:
+            if X11:
+                return not (WIN and xb.exists(int(self.target.uuid)))    # (minimised: still the same game)
+            return act is not None           # (without kdotool KDE names no window at all)
+        if X11:
+            act = x_top_window(glob) or act  # (a launcher can keep the focus behind the game)
+        if act is None or act.uuid == self.target.uuid or X11 and xb.background(int(act.uuid)):
+            return False
+        name = window_game(act.uuid)
+        if "plasmashell" in name or name in OWN_CLASSES or name == window_game(self.target.uuid):
+            return False
+        return covers(act.rect, glob)
 
     # -- IPC
     def on_conn(self):
@@ -3100,6 +3135,8 @@ class Daemon(QObject):
             dbg("command:", cmd)
         if cmd == "select":
             self.select(); return "ok"
+        if cmd == "main":
+            return self.main_key()
         if cmd in ("toggle", "clear"):   # "clear" too: KDE may keep running the hotkey's old command
             if self.region.isEmpty():
                 self.select(); return "select"
@@ -3146,13 +3183,14 @@ class Daemon(QObject):
         if cmd == "auto":
             if self.region.isEmpty():
                 self.select(); self.auto.start(); return "auto on"
-            if self.hidden and not self.read_in_window():   # shown again: keep auto as requested below
+            paused = self.hidden and not self.read_in_window()
+            if paused:
                 self.show_overlay(refresh=False)
-            on = not self.auto.isActive()
+            on = paused or not self.auto.isActive()      # (paused, Auto shows as off: this turns it on)
             self.auto.start() if on else self.auto.stop()
             self.badge(_("auto on") if on else _("auto off"), 1500)
             if on:
-                self.run(force=False)   # only what changed; Translate now (Ctrl+Alt+X) is the full re-read
+                self.run(force=False)   # only what changed; Translate now is the full re-read
             return "auto on" if on else "auto off"
         if cmd.startswith("opacity"):
             parts = cmd.split()
@@ -3390,8 +3428,9 @@ class Daemon(QObject):
         self.overlay.set("cards", [])
         self.bar_sync()
 
-    def hide_overlay(self):
+    def hide_overlay(self, off=False):
         self.hidden = self.boxes_off = True
+        self.off = off
         self.bar_sync()
         if self.read_in_window():            # the lines go on in the window: only the boxes go
             self.overlay.set("badge", "")
@@ -3405,7 +3444,7 @@ class Daemon(QObject):
         self.overlay.set("visible", False)
 
     def show_overlay(self, refresh=True):
-        self.hidden = self.boxes_off = False
+        self.hidden = self.boxes_off = self.off = False
         self._parked = False
         self.overlay.set("showCards", True)
         self.overlay.place(self.screen)
@@ -3621,7 +3660,7 @@ class Daemon(QObject):
         self.target = None
         self._told_focus = False      # a new area: say again what it needs
         self._parked = False
-        self.hidden = self.boxes_off = False
+        self.hidden = self.boxes_off = self.off = False
         self.patch = None
         self.cards, self.raw_cards = [], []
         self.lines_since = time.time()
@@ -3658,11 +3697,11 @@ class Daemon(QObject):
             self._remembered = e
             lastarea.save(e)
 
-    def restore_area(self):
+    def restore_area(self, in_front=False):
         """At launch, with [overlay] remember_area on: use the area picked last time. True when it is used.
         Not when the monitors changed (another name or size). The area is read at once only when the same game's
         window is in front and still covers it (moved along if the window moved); otherwise it waits for a click
-        on the game, like a fresh area does."""
+        on the game, like a fresh area does. in_front: only when it is read at once (the main key asks otherwise)."""
         if not cfgmod.get("overlay.remember_area"):
             return False
         import lastarea
@@ -3681,6 +3720,8 @@ class Daemon(QObject):
             glob = moved_region(rect.translated(sc.geometry().topLeft()), QRect(*e["window"]), act.rect)
             if sc.geometry().contains(glob) and covers(act.rect, glob):
                 rect, read = glob.translated(-sc.geometry().topLeft()), True
+        if in_front and not read:
+            return False
         dbg("last area restored: %s on %s (read now: %s)" % (rect.getRect(), sc.name(), read))
         self.on_chosen(rect, read=read, restored=True)
         if not read:
@@ -4626,8 +4667,9 @@ def main():
     d = Daemon()
     # the area from last time ([overlay] remember_area): on a plain launch and the commands that need an area, never
     # for an explicit `lenslate select` (Pick area asks for a new one)
-    restored = (not sys.argv[1:] or cmd in ("translator", "auto", "now", "toggle")) and d.restore_area()
-    if not (restored and cmd in ("select", "toggle")):   # toggle would hide the area it just restored
+    restored = (not sys.argv[1:] or cmd in ("translator", "auto", "now", "toggle", "main")) and \
+        d.restore_area(in_front=cmd == "main")
+    if not (restored and cmd in ("select", "toggle", "main")):   # toggle and main would hide the area it just restored
         said = d.handle(cmd)
         if isinstance(said, str) and said.startswith("error:") and cmd.startswith("region"):
             print(said, file=sys.stderr)   # (an area on a monitor that is gone: say so instead of idling with none)

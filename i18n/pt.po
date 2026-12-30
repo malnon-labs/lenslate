@@ -12,7 +12,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: gui.py:191 gui.py:3250 companion.py:121 shortcutsdialog.py:103
+#: gui.py:191 gui.py:3250 companion.py:121 shortcutsdialog.py:104
 msgid "Close"
 msgstr "Fechar"
 
@@ -146,11 +146,11 @@ msgstr "Acima do texto (aprendizado)"
 msgid "Game colours"
 msgstr "Cores do jogo"
 
-#: gui.py:313 settingspages.py:947 companion.py:289
+#: gui.py:313 settingspages.py:947 companion.py:293
 msgid "Dark"
 msgstr "Escuro"
 
-#: gui.py:313 settingspages.py:947 companion.py:289
+#: gui.py:313 settingspages.py:947 companion.py:293
 msgid "Light"
 msgstr "Claro"
 
@@ -404,7 +404,7 @@ msgstr "1,7 GB na GPU"
 msgid "none"
 msgstr "nenhuma"
 
-#: gui.py:978 companion.py:365 companion.py:1054
+#: gui.py:978 companion.py:369 companion.py:1058
 msgid "Download"
 msgstr "Download"
 
@@ -670,7 +670,7 @@ msgstr ""
 "Baixar agora? Se não, o lenslate usa Rápida: os tradutores pequenos no processador."
 
 #: gui.py:1653 gui.py:1669 gui.py:3052 gamespage.py:301
-#: companion.py:1456
+#: companion.py:1460
 msgid "Undo"
 msgstr "Desfazer"
 
@@ -686,7 +686,7 @@ msgstr "Compartilhamento de tela"
 msgid "Use screen sharing"
 msgstr "Usar compartilhamento de tela"
 
-#: gui.py:1704 gui.py:1763 companion.py:270
+#: gui.py:1704 gui.py:1763 companion.py:274
 msgid "Choose what to share…"
 msgstr "Escolher o que compartilhar…"
 
@@ -710,11 +710,11 @@ msgstr "Seu ambiente gráfico pergunta qual janela ou tela o lenslate pode ver."
 msgid "Nothing is translated on screen yet: translate something first."
 msgstr "Ainda não há nada traduzido na tela: traduza algo primeiro."
 
-#: gui.py:1742 companion.py:1152
+#: gui.py:1742 companion.py:1156
 msgid "No voice found: download one on the Downloads page, or install speech-dispatcher or espeak-ng."
 msgstr "Nenhuma voz encontrada: baixe uma na página Downloads, ou instale speech-dispatcher ou espeak-ng."
 
-#: gui.py:1747 companion.py:1093 companion.py:1157
+#: gui.py:1747 companion.py:1097 companion.py:1161
 msgid "Copied to the clipboard."
 msgstr "Copiado para a área de transferência."
 
@@ -731,11 +731,11 @@ msgstr "O método de captura depende do seu ambiente gráfico (“Usar compartil
 msgid "Hotkeys saved: %s"
 msgstr "Atalhos salvos: %s"
 
-#: gui.py:1797 companion.py:1504
+#: gui.py:1797 companion.py:1508
 msgid "Undone: the languages and steps are as they were."
 msgstr "Desfeito: os idiomas e as etapas estão como antes."
 
-#: gui.py:1798 companion.py:1455
+#: gui.py:1798 companion.py:1459
 #, python-format
 msgid "Switched because of the languages: %s."
 msgstr "Trocado por causa dos idiomas: %s."
@@ -907,7 +907,7 @@ msgstr "Tradutor de visual novel (Sugoi, processador)"
 msgid "Open the folder with the translation models. Voices and dictionaries are kept in lenslate's data folder."
 msgstr "Abre a pasta dos modelos de tradução. As vozes e os dicionários ficam na pasta de dados do lenslate."
 
-#: gui.py:2076 companion.py:1415
+#: gui.py:2076 companion.py:1419
 msgid "Open folder"
 msgstr "Abrir pasta"
 
@@ -973,7 +973,7 @@ msgstr "Precisa de %.1f GB de downloads, mas só há %.1f GB livres no disco."
 msgid "✓ Installed"
 msgstr "✓ Instalado"
 
-#: gui.py:2221 settingspages.py:176 companion.py:1133
+#: gui.py:2221 settingspages.py:176 companion.py:1137
 msgid "Experimental"
 msgstr "Experimental"
 
@@ -1164,8 +1164,8 @@ msgstr "Traduzir pasta"
 msgid "Stops the run now. Pictures already finished are kept, and the next run goes on from there."
 msgstr "Interrompe a execução agora. As imagens já prontas são mantidas, e a próxima execução continua de onde parou."
 
-#: gui.py:2545 gamespage.py:201 companion.py:200 companion.py:530
-#: companion.py:866 companion.py:869 companion.py:1054
+#: gui.py:2545 gamespage.py:201 companion.py:204 companion.py:534
+#: companion.py:870 companion.py:873 companion.py:1058
 msgid "Stop"
 msgstr "Parar"
 
@@ -1259,8 +1259,8 @@ msgstr "De qual jogo mostrar a lista. “Todos os jogos” vale para todos. Os n
 msgid "Names && terms"
 msgstr "Nomes e termos"
 
-#: gui.py:2763 gui.py:2819 playpage.py:122 companion.py:1614
-#: lenslate.py:3961
+#: gui.py:2763 gui.py:2819 playpage.py:122 companion.py:1618
+#: lenslate.py:4002
 msgid "Original"
 msgstr "Original"
 
@@ -1297,7 +1297,7 @@ msgstr "Usar todas as sugestões"
 msgid "Write the list. The overlay and the plugin server pick it up within a few seconds."
 msgstr "Grava a lista. A sobreposição e o servidor do plugin passam a usá-la em poucos segundos."
 
-#: gui.py:2773 gui.py:2838 shortcutsdialog.py:106
+#: gui.py:2773 gui.py:2838 shortcutsdialog.py:107
 msgid "Save"
 msgstr "Salvar"
 
@@ -1455,7 +1455,7 @@ msgstr "Informações de depuração copiadas. Cole-as no seu relatório de erro
 msgid "Report saved. The folder is open: attach its files to an issue if you want."
 msgstr "Relatório salvo. A pasta está aberta: se quiser, anexe os arquivos a uma issue no GitHub."
 
-#: gui.py:3231 companion.py:304
+#: gui.py:3231 companion.py:308
 msgid "About lenslate"
 msgstr "Sobre o lenslate"
 
@@ -1472,7 +1472,7 @@ msgstr "Traduz o texto de jogos e de outras janelas na sua tela, no seu próprio
 msgid "lenslate: GPL-3.0. Each model's, voice's and dictionary's licence is on the Downloads page."
 msgstr "lenslate: GPL-3.0. A licença de cada modelo, voz e dicionário está na página Downloads."
 
-#: gui.py:3248 settingspages.py:1024 companion.py:301 config.py:general.check_updates
+#: gui.py:3248 settingspages.py:1024 companion.py:305 config.py:general.check_updates
 msgid "Check for updates"
 msgstr "Verificar atualizações"
 
@@ -1602,12 +1602,12 @@ msgstr "%s: removido."
 msgid "Downloading %s…"
 msgstr "Baixando %s…"
 
-#: gui.py:3447 playpage.py:96 companion.py:267 firstrun.py:999
-#: lenslate.py:3961
+#: gui.py:3447 playpage.py:96 companion.py:271 firstrun.py:1000
+#: lenslate.py:4002
 msgid "Copy"
 msgstr "Copiar"
 
-#: gui.py:3448 playpage.py:97 companion.py:267 lenslate.py:3961
+#: gui.py:3448 playpage.py:97 companion.py:271 lenslate.py:4002
 msgid "Read aloud"
 msgstr "Ler em voz alta"
 
@@ -1615,7 +1615,7 @@ msgstr "Ler em voz alta"
 msgid "Show window"
 msgstr "Mostrar janela"
 
-#: gui.py:3452 companion.py:256
+#: gui.py:3452 companion.py:260
 msgid "Quit"
 msgstr "Sair"
 
@@ -1627,8 +1627,8 @@ msgstr "Tradução"
 msgid "Reading and translating"
 msgstr "Leitura e tradução"
 
-#: settingspages.py:30 companion.py:528 companion.py:680 companion.py:864
-#: companion.py:878 gamebar.py:15
+#: settingspages.py:30 companion.py:532 companion.py:684 companion.py:868
+#: companion.py:882 gamebar.py:15
 msgid "Boxes"
 msgstr "Caixas"
 
@@ -1820,7 +1820,7 @@ msgid "Off"
 msgstr "Desligado"
 
 #: settingspages.py:384 settingspages.py:509 playpage.py:345 playpage.py:350
-#: companion.py:214 firstrun.py:514
+#: companion.py:218 firstrun.py:514
 msgid "Quality"
 msgstr "Qualidade"
 
@@ -1941,7 +1941,7 @@ msgstr "<br><b>Tela inteira, segundos</b><table cellspacing='0' cellpadding='2'>
 msgid "<span style='color:%s'>needs a download: %s</span>"
 msgstr "<span style='color:%s'>precisa de um download: %s</span>"
 
-#: settingspages.py:615 companion.py:1050
+#: settingspages.py:615 companion.py:1054
 #, python-format
 msgid "%s (%.1f GB)"
 msgstr "%s (%.1f GB)"
@@ -2099,19 +2099,19 @@ msgstr "Uma caixa fica assim."
 msgid "not set"
 msgstr "não definido"
 
-#: settingspages.py:929 firstrun.py:987
+#: settingspages.py:929 firstrun.py:988
 msgid "Change keys…"
 msgstr "Alterar teclas…"
 
-#: settingspages.py:930
-msgid "See and change the four hotkeys. lenslate checks that a key is free before it uses it."
-msgstr "Veja e altere os quatro atalhos. O lenslate verifica se a tecla está livre antes de usá-la."
+#: settingspages.py:930 firstrun.py:989
+msgid "See and change the hotkeys. lenslate checks that a key is free before it uses it."
+msgstr "Veja e altere os atalhos. O lenslate verifica se a tecla está livre antes de usá-la."
 
 #: settingspages.py:931
 msgid "See and change the hotkeys. lenslate checks that a key is free before it uses it, and writes it to KDE, GNOME or Cinnamon."
 msgstr "Veja e altere os atalhos. O lenslate verifica se uma tecla está livre antes de usá-la e a grava no KDE, GNOME ou Cinnamon."
 
-#: settingspages.py:947 companion.py:289
+#: settingspages.py:947 companion.py:293
 msgid "Follow the system"
 msgstr "Seguir o sistema"
 
@@ -2179,7 +2179,7 @@ msgstr "Abrir config.toml"
 msgid "Copies what this PC and lenslate are set to, to paste into a bug report. Nothing is sent."
 msgstr "Copia as configurações deste PC e do lenslate para colar em um relatório de erro. Nada é enviado."
 
-#: settingspages.py:1043 companion.py:302
+#: settingspages.py:1043 companion.py:306
 msgid "Copy debug info"
 msgstr "Copiar informações de depuração"
 
@@ -2363,7 +2363,7 @@ msgstr "Todos os arquivos (*)"
 msgid "Game folder"
 msgstr "Pasta do jogo"
 
-#: gamespage.py:398 companion.py:1265 companion.py:1340 companion.py:1351
+#: gamespage.py:398 companion.py:1269 companion.py:1344 companion.py:1355
 msgid "Starting lenslate…"
 msgstr "Iniciando o lenslate…"
 
@@ -2526,11 +2526,11 @@ msgstr "Lê em voz alta a tradução desta linha"
 msgid "More for this line"
 msgstr "Mais opções para esta linha"
 
-#: playpage.py:111 lenslate.py:3962
+#: playpage.py:111 lenslate.py:4003
 msgid "Hide this box"
 msgstr "Ocultar esta caixa"
 
-#: playpage.py:112 lenslate.py:3962
+#: playpage.py:112 lenslate.py:4003
 msgid "Report this line"
 msgstr "Relatar esta linha"
 
@@ -2538,11 +2538,11 @@ msgstr "Relatar esta linha"
 msgid "Its box is hidden until you choose another area."
 msgstr "A caixa dela fica oculta até você escolher outra área."
 
-#: playpage.py:240 companion.py:1084
+#: playpage.py:240 companion.py:1088
 msgid "Earlier lines"
 msgstr "Linhas anteriores"
 
-#: playpage.py:283 companion.py:208 config.py:translator.language
+#: playpage.py:283 companion.py:212 config.py:translator.language
 msgid "Translate into"
 msgstr "Traduzir para"
 
@@ -2559,7 +2559,7 @@ msgstr "Nomes: %d"
 msgid "Translate"
 msgstr "Traduzir"
 
-#: companion.py:53 companion.py:439 firstrun.py:269
+#: companion.py:53 companion.py:443 firstrun.py:269
 msgid "Images"
 msgstr "Imagens"
 
@@ -2571,470 +2571,470 @@ msgstr "Configurações"
 msgid "Games and plugins"
 msgstr "Jogos e plug-ins"
 
-#: companion.py:187 companion.py:1217
+#: companion.py:191 companion.py:1221
 msgid "Choose area…"
 msgstr "Escolher área…"
 
-#: companion.py:189
+#: companion.py:193
 #, python-format
 msgid "Click a window to translate all of it, or drag a box around the text. In a game: %s."
 msgstr "Clique numa janela para traduzi-la inteira ou arraste um retângulo em volta do texto. Num jogo: %s."
 
-#: companion.py:191 companion.py:525 companion.py:701 companion.py:866
-#: companion.py:868 gamebar.py:15 shortcutsdialog.py:40
+#: companion.py:195 companion.py:529 companion.py:705 companion.py:870
+#: companion.py:872 gamebar.py:15 shortcutsdialog.py:41
 msgid "Translate now"
 msgstr "Traduzir agora"
 
-#: companion.py:192 companion.py:526
+#: companion.py:196 companion.py:530
 #, python-format
 msgid "Read the whole area again. In a game: %s."
 msgstr "Lê a área inteira de novo. Num jogo: %s."
 
-#: companion.py:193 companion.py:528 companion.py:680 companion.py:864
-#: companion.py:878 gamebar.py:15
+#: companion.py:197 companion.py:532 companion.py:684 companion.py:868
+#: companion.py:882 gamebar.py:15
 msgid "Auto"
 msgstr "Automático"
 
-#: companion.py:195
+#: companion.py:199
 #, python-format
 msgid "Keep translating new text as it appears. In a game: %s."
 msgstr "Continua traduzindo o texto novo assim que aparece. Num jogo: %s."
 
-#: companion.py:196 config.py:overlay.show
+#: companion.py:200 config.py:overlay.show
 msgid "Show boxes"
 msgstr "Mostrar caixas"
 
-#: companion.py:199 companion.py:556
+#: companion.py:203 companion.py:560
 #, python-format
 msgid "Show the translations on the game screen, or hide them. In a game: %s."
 msgstr "Mostra as traduções na tela do jogo ou as esconde. Num jogo: %s."
 
-#: companion.py:201 companion.py:531
+#: companion.py:205 companion.py:535
 msgid "Stop translating and free the memory lenslate uses."
 msgstr "Para de traduzir e libera a memória que o lenslate usa."
 
-#: companion.py:202
+#: companion.py:206
 msgid "Report a problem…"
 msgstr "Relatar um problema…"
 
-#: companion.py:203
+#: companion.py:207
 msgid "Save the screen and its lines into a folder on this PC (nothing is sent)."
 msgstr "Salva a tela e as linhas numa pasta deste PC (nada é enviado)."
 
-#: companion.py:229
+#: companion.py:233
 msgid "Translations"
 msgstr "Traduções"
 
-#: companion.py:229
+#: companion.py:233
 msgid "Originals"
 msgstr "Originais"
 
-#: companion.py:230
+#: companion.py:234
 msgid "For study"
 msgstr "Para estudo"
 
-#: companion.py:235
+#: companion.py:239
 msgid "Read translations"
 msgstr "Ler as traduções"
 
-#: companion.py:235
+#: companion.py:239
 msgid "Read originals"
 msgstr "Ler os originais"
 
-#: companion.py:236
+#: companion.py:240
 msgid "Stop reading"
 msgstr "Parar a leitura"
 
-#: companion.py:244
+#: companion.py:248
 msgid "&File"
 msgstr "&Arquivo"
 
-#: companion.py:246
+#: companion.py:250
 msgid "Recent areas"
 msgstr "Áreas recentes"
 
-#: companion.py:249
+#: companion.py:253
 msgid "Translate pictures…"
 msgstr "Traduzir imagens…"
 
-#: companion.py:251
+#: companion.py:255
 msgid "Open reports folder"
 msgstr "Abrir pasta de relatórios"
 
-#: companion.py:253 companion.py:255
+#: companion.py:257 companion.py:259
 msgid "Close window"
 msgstr "Fechar janela"
 
-#: companion.py:255
+#: companion.py:259
 msgid "Hide window (keep running)"
 msgstr "Ocultar janela (continua rodando)"
 
-#: companion.py:256
+#: companion.py:260
 msgid "Close lenslate completely: its windows, the tray icon and the translations on screen."
 msgstr "Fechar o lenslate por completo: as janelas, o ícone da bandeja e as traduções na tela."
 
-#: companion.py:260
+#: companion.py:264
 msgid "&Translate"
 msgstr "&Traduzir"
 
-#: companion.py:271 companion.py:1370
+#: companion.py:275 companion.py:1374
 msgid "lenslate is not running."
 msgstr "O lenslate não está em execução."
 
-#: companion.py:274
+#: companion.py:278
 msgid "&View"
 msgstr "&Exibir"
 
-#: companion.py:279 companion.py:412
+#: companion.py:283 companion.py:416
 msgid "Small strip"
 msgstr "Barra pequena"
 
-#: companion.py:280
+#: companion.py:284
 msgid "Only the status and Translate now, Auto and Boxes: a small strip beside the game"
 msgstr "Só o estado e os botões “Traduzir agora”, “Automático” e “Caixas”: uma faixa pequena ao lado do jogo"
 
-#: companion.py:283 config.py:overlay.game_bar
+#: companion.py:287 config.py:overlay.game_bar
 msgid "Bar over the game"
 msgstr "Barra sobre o jogo"
 
-#: companion.py:287 config.py:appearance.theme
+#: companion.py:291 config.py:appearance.theme
 msgid "Theme"
 msgstr "Tema"
 
-#: companion.py:297
+#: companion.py:301
 msgid "&Help"
 msgstr "A&juda"
 
-#: companion.py:298 shortcutsdialog.py:52
+#: companion.py:302 shortcutsdialog.py:55 shortcutsdialog.py:64
 msgid "Keyboard shortcuts"
 msgstr "Atalhos de teclado"
 
-#: companion.py:299
+#: companion.py:303
 msgid "Run setup again…"
 msgstr "Executar a configuração inicial de novo…"
 
-#: companion.py:300
+#: companion.py:304
 msgid "Measure this PC's speed…"
 msgstr "Medir a velocidade deste PC…"
 
-#: companion.py:322
+#: companion.py:326
 msgid "The bar shows beside the area once you choose one."
 msgstr "A barra aparece ao lado da área assim que você escolher uma."
 
-#: companion.py:342
+#: companion.py:346
 msgid "Quit lenslate?"
 msgstr "Sair do lenslate?"
 
-#: companion.py:343
+#: companion.py:347
 msgid "Downloads are still running, and quitting stops them. A model goes on where it left off when you start its download again."
 msgstr "Ainda há downloads em andamento, e sair vai interrompê-los. O download de um modelo continua de onde parou quando você o iniciar de novo."
 
-#: companion.py:374
+#: companion.py:378
 msgid "An older version of lenslate is running. Restart it to use the new one."
 msgstr "Uma versão mais antiga do lenslate está em execução. Reinicie para usar a nova."
 
-#: companion.py:377
+#: companion.py:381
 msgid "Restart"
 msgstr "Reiniciar"
 
-#: companion.py:404 companion.py:406 companion.py:848
+#: companion.py:408 companion.py:410 companion.py:852
 msgid "Adjust"
 msgstr "Ajustar"
 
-#: companion.py:407
+#: companion.py:411
 msgid "The settings you use while playing"
 msgstr "As configurações que você usa enquanto joga"
 
-#: companion.py:413
+#: companion.py:417
 msgid "Only the newest line and the buttons, beside the game"
 msgstr "Só a linha mais recente e os botões, ao lado do jogo"
 
-#: companion.py:433 firstrun.py:279 quickstart.py:50
+#: companion.py:437 firstrun.py:279 quickstart.py:50
 msgid "What do you want to translate?"
 msgstr "O que você quer traduzir?"
 
-#: companion.py:437
+#: companion.py:441
 msgid "Window or area"
 msgstr "Janela ou área"
 
-#: companion.py:437
+#: companion.py:441
 msgid "Click a window, or drag a box around the text"
 msgstr "Clique em uma janela ou desenhe uma caixa em volta do texto"
 
-#: companion.py:438
+#: companion.py:442
 msgid "Whole screen"
 msgstr "Tela inteira"
 
-#: companion.py:438
+#: companion.py:442
 msgid "Everything on it, each time you press Translate now"
 msgstr "Tudo o que está nela, a cada vez que você pressiona Traduzir agora"
 
-#: companion.py:439
+#: companion.py:443
 msgid "Screenshots, comics or a whole folder"
 msgstr "Capturas de tela, quadrinhos ou uma pasta inteira"
 
-#: companion.py:447
+#: companion.py:451
 #, python-format
 msgid "Window or area, from anywhere: %s"
 msgstr "Janela ou área, de qualquer lugar: %s"
 
-#: companion.py:447 companion.py:468
+#: companion.py:451 companion.py:472
 msgid "no key set"
 msgstr "nenhuma tecla definida"
 
-#: companion.py:454 companion.py:1302
+#: companion.py:458 companion.py:1306
 msgid "Translated before"
 msgstr "Traduzidos antes"
 
-#: companion.py:468
+#: companion.py:472
 #, python-format
 msgid "No lines yet. Press Translate now (%s)."
 msgstr "Nenhuma linha ainda. Use “Traduzir agora” (%s)."
 
-#: companion.py:483
+#: companion.py:487
 msgid "<b>Tip:</b> in the game's settings, a solid text-box background, bigger text and the standard font make lenslate read faster and make fewer mistakes."
 msgstr "<b>Dica:</b> nas configurações do jogo, um fundo sólido na caixa de texto, texto maior e a fonte padrão fazem o lenslate ler mais rápido e errar menos."
 
-#: companion.py:487
+#: companion.py:491
 msgid "Got it"
 msgstr "Entendi"
 
-#: companion.py:506
+#: companion.py:510
 msgid "Everyday settings"
 msgstr "Configurações do dia a dia"
 
-#: companion.py:540 quickstart.py:91 quickstart.py:142
+#: companion.py:544 quickstart.py:91 quickstart.py:142
 msgid "Start"
 msgstr "Iniciar"
 
-#: companion.py:541
+#: companion.py:545
 msgid "Translate the last area again"
 msgstr "Traduz de novo a última área"
 
-#: companion.py:543
+#: companion.py:547
 msgid "Choose another area…"
 msgstr "Escolher outra área…"
 
-#: companion.py:555
+#: companion.py:559
 #, python-format
 msgid "Look again every second and translate what changed. In a game: %s."
 msgstr "Verifica a tela de novo a cada segundo e traduz o que mudou. Num jogo: %s."
 
-#: companion.py:603 bench.py:22
+#: companion.py:607 bench.py:22
 msgid "Menu"
 msgstr "Menu"
 
-#: companion.py:684
+#: companion.py:688
 msgid "Back to the whole window (Ctrl+Shift+M)"
 msgstr "Voltar à janela inteira (Ctrl+Shift+M)"
 
-#: companion.py:685
+#: companion.py:689
 msgid "Back to the whole window"
 msgstr "Voltar à janela inteira"
 
-#: companion.py:687 companion.py:701 gamebar.py:16 firstrun.py:1058
-#: firstrun.py:1062 shortcutsdialog.py:40
+#: companion.py:691 companion.py:705 gamebar.py:16 firstrun.py:1061
+#: firstrun.py:1065 shortcutsdialog.py:41
 msgid "Choose area"
 msgstr "Escolher área"
 
-#: companion.py:854 companion.py:855
+#: companion.py:858 companion.py:859
 msgid "Change"
 msgstr "Mudar"
 
-#: companion.py:856
+#: companion.py:860
 msgid "Choose another area, or one you used before"
 msgstr "Escolhe outra área ou uma já usada"
 
-#: companion.py:995
+#: companion.py:999
 msgid "○ Stopped. Memory freed."
 msgstr "○ Parado. Memória liberada."
 
-#: companion.py:996
+#: companion.py:1000
 #, python-format
 msgid "● Ready · %s"
 msgstr "● Pronto · %s"
 
-#: companion.py:997
+#: companion.py:1001
 msgid "○ Not running"
 msgstr "○ Não está em execução"
 
-#: companion.py:1006
+#: companion.py:1010
 msgid "◐ Reading here, boxes off"
 msgstr "◐ Lendo aqui, caixas desligadas"
 
-#: companion.py:1006 companion.py:1010
+#: companion.py:1010 companion.py:1014
 msgid "Auto on"
 msgstr "Automático ligado"
 
-#: companion.py:1006 companion.py:1010
+#: companion.py:1010 companion.py:1014
 msgid "Auto off"
 msgstr "Automático desligado"
 
-#: companion.py:1008
+#: companion.py:1012
 msgid "◐ Paused: boxes hidden"
 msgstr "◐ Pausado: caixas ocultas"
 
-#: companion.py:1010
+#: companion.py:1014
 msgid "● Translating"
 msgstr "● Traduzindo"
 
-#: companion.py:1011
+#: companion.py:1015
 msgid "working…"
 msgstr "processando…"
 
-#: companion.py:1013
+#: companion.py:1017
 #, python-format
 msgid "Area: %d×%d on %s"
 msgstr "Área: %d×%d (%s)"
 
-#: companion.py:1013
+#: companion.py:1017
 msgid "the screen"
 msgstr "tela"
 
-#: companion.py:1046
+#: companion.py:1050
 #, python-format
 msgid "Downloading what %s needs: %.1f GB to go"
 msgstr "Baixando o necessário para %s: faltam %.1f GB"
 
-#: companion.py:1049
+#: companion.py:1053
 #, python-format
 msgid "Your settings need a download: %s."
 msgstr "As suas configurações precisam de um download: %s."
 
-#: companion.py:1083
+#: companion.py:1087
 msgid "Show fewer"
 msgstr "Mostrar menos"
 
-#: companion.py:1084
+#: companion.py:1088
 #, python-format
 msgid "Show all %d"
 msgstr "Mostrar todas as %d"
 
-#: companion.py:1105
+#: companion.py:1109
 msgid "That box is hidden until you choose another area."
 msgstr "Essa caixa fica oculta até você escolher outra área."
 
-#: companion.py:1146 companion.py:1401
+#: companion.py:1150 companion.py:1405
 msgid "lenslate is not running: pick what to translate first."
 msgstr "O lenslate não está em execução: escolha primeiro o que traduzir."
 
-#: companion.py:1148 companion.py:1405
+#: companion.py:1152 companion.py:1409
 msgid "Nothing is translated on screen yet."
 msgstr "Ainda não há nada traduzido na tela."
 
-#: companion.py:1150 companion.py:1403
+#: companion.py:1154 companion.py:1407
 msgid "That line is not on the screen any more."
 msgstr "Essa linha não está mais na tela."
 
-#: companion.py:1208
+#: companion.py:1212
 msgid "None yet"
 msgstr "Nenhuma ainda"
 
-#: companion.py:1210
+#: companion.py:1214
 msgid "Clear recent areas"
 msgstr "Limpar áreas recentes"
 
-#: companion.py:1267
+#: companion.py:1271
 msgid "That window is closed."
 msgstr "Essa janela foi fechada."
 
-#: companion.py:1274
+#: companion.py:1278
 msgid "Open windows"
 msgstr "Janelas abertas"
 
-#: companion.py:1275
+#: companion.py:1279
 msgid "Open a game or a program, and it shows up here."
 msgstr "Abra um jogo ou programa e ele aparece aqui."
 
-#: companion.py:1281 lastarea.py:126
+#: companion.py:1285 lastarea.py:126
 #, python-format
 msgid "%d×%d on %s"
 msgstr "%d×%d em %s"
 
-#: companion.py:1284
+#: companion.py:1288
 msgid "Translate this window"
 msgstr "Traduzir esta janela"
 
-#: companion.py:1308
+#: companion.py:1312
 msgid "Part of the screen"
 msgstr "Parte da tela"
 
-#: companion.py:1311
+#: companion.py:1315
 msgid "Translate this area again"
 msgstr "Traduzir esta área de novo"
 
-#: companion.py:1330
+#: companion.py:1334
 msgid "this one"
 msgstr "esta"
 
-#: companion.py:1361
+#: companion.py:1365
 msgid "Restarting lenslate…"
 msgstr "Reiniciando o lenslate…"
 
-#: companion.py:1367
+#: companion.py:1371
 msgid "Saved. lenslate uses your wording for this line from now on."
 msgstr "Salvo. Daqui em diante, o lenslate usa o seu texto para esta linha."
 
-#: companion.py:1370
+#: companion.py:1374
 #, python-format
 msgid "Could not save the correction: %s"
 msgstr "Não foi possível salvar a correção: %s"
 
-#: companion.py:1407
+#: companion.py:1411
 #, python-format
 msgid "The report could not be saved: %s"
 msgstr "Não foi possível salvar o relatório: %s"
 
-#: companion.py:1414
+#: companion.py:1418
 msgid "Report saved. Look at the files before you share them: they hold the text that was on your screen."
 msgstr "Relatório salvo. Veja os arquivos antes de compartilhá-los: eles contêm o texto que estava na sua tela."
 
-#: companion.py:1480
+#: companion.py:1484
 #, python-format
 msgid "%s: ready."
 msgstr "%s: pronto."
 
-#: companion.py:1518
+#: companion.py:1522
 msgid "Hotkeys saved."
 msgstr "Atalhos salvos."
 
-#: companion.py:1601
+#: companion.py:1605
 msgid "Correct this line"
 msgstr "Corrigir esta linha"
 
-#: companion.py:1615
+#: companion.py:1619
 msgid "Your translation until now"
 msgstr "Sua tradução atual"
 
-#: companion.py:1615
+#: companion.py:1619
 msgid "Machine translation"
 msgstr "Tradução automática"
 
-#: companion.py:1617
+#: companion.py:1621
 msgid "Your translation"
 msgstr "A sua tradução"
 
-#: companion.py:1619
+#: companion.py:1623
 msgid "Used from now on whenever this exact line appears. Edit or remove it on the Saved page."
 msgstr "Usada daqui em diante sempre que exatamente esta linha aparecer. Edite ou remova na página Salvas."
 
-#: companion.py:1640
+#: companion.py:1644
 msgid "Report a problem"
 msgstr "Relatar um problema"
 
-#: companion.py:1643
+#: companion.py:1647
 msgid "Saves the lines on screen and your settings into a folder on this PC. Nothing is sent."
 msgstr "Salva as linhas da tela e suas configurações em uma pasta neste PC. Nada é enviado."
 
-#: companion.py:1652
+#: companion.py:1656
 msgid "What went wrong? (optional)"
 msgstr "O que deu errado? (opcional)"
 
-#: companion.py:1657
+#: companion.py:1661
 msgid "Include a screenshot"
 msgstr "Incluir uma captura de tela"
 
-#: companion.py:1661
+#: companion.py:1665
 msgid "Save report"
 msgstr "Salvar relatório"
 
@@ -3471,61 +3471,57 @@ msgstr "Testar"
 msgid "Press the key after this: it lights up here and does nothing else. Shows whether your desktop passes the key on to lenslate."
 msgstr "Clique aqui e depois pressione a tecla: ela acende aqui e não faz mais nada. Mostra se o seu ambiente gráfico passa a tecla ao lenslate."
 
-#: firstrun.py:988
-msgid "See and change the hotkeys. lenslate checks that a key is free before it uses it."
-msgstr "Veja e altere os atalhos. O lenslate verifica se a tecla está livre antes de usá-la."
-
-#: firstrun.py:997
+#: firstrun.py:998
 msgid "Lines for your desktop's settings"
 msgstr "Linhas para as configurações do ambiente gráfico"
 
-#: firstrun.py:1005
+#: firstrun.py:1006
 msgid "Measure this PC's speed now (about 15-40 seconds)"
 msgstr "Medir a velocidade deste PC agora (cerca de 15-40 segundos)"
 
-#: firstrun.py:1006
+#: firstrun.py:1007
 msgid "Reads and translates a sample dialogue box with each installed method, so the Quality settings can show real numbers for your processor and graphics card. The processor is busy for a moment."
 msgstr "Lê e traduz uma caixa de diálogo de exemplo com cada método instalado, para as configurações de Qualidade mostrarem números reais do seu processador e placa de vídeo. O processador fica ocupado por um momento."
 
-#: firstrun.py:1012
+#: firstrun.py:1013
 msgid "Add lenslate to the app menu"
 msgstr "Adicionar o lenslate ao menu de aplicativos"
 
-#: firstrun.py:1015
+#: firstrun.py:1016
 msgid "Puts lenslate in your desktop's app menu, with its icon. The entry starts this AppImage file where it is now: after moving the file, add it again (Settings > System)."
 msgstr "Coloca o lenslate no menu de aplicativos do seu ambiente gráfico, com o ícone. A entrada abre este arquivo AppImage onde ele está agora: se mover o arquivo, adicione de novo (Configurações > Sistema)."
 
-#: firstrun.py:1039 shortcutsdialog.py:149
+#: firstrun.py:1040 shortcutsdialog.py:155
 msgid "no key"
 msgstr "sem tecla"
 
-#: firstrun.py:1044
+#: firstrun.py:1047
 msgid "lenslate cannot add keys on this desktop itself. Paste these lines where the first line says, then test the keys."
 msgstr "O lenslate não consegue adicionar teclas por conta própria neste ambiente gráfico. Cole estas linhas onde a primeira linha indica e depois teste as teclas."
 
-#: firstrun.py:1046
+#: firstrun.py:1049
 msgid "No key is set yet: press Change keys…, then Save."
 msgstr "Nenhuma tecla definida ainda: clique em “Alterar teclas…” e depois em “Salvar”."
 
-#: firstrun.py:1057
+#: firstrun.py:1060
 #, python-format
 msgid "<b>Try it:</b> press Finish, open your game, press %s and click the game's window. The other buttons are on the Play page of lenslate's window."
 msgstr "<b>Experimente:</b> clique em “Concluir”, abra o jogo, pressione %s e clique na janela do jogo. Os outros botões estão na página Jogar da janela do lenslate."
 
-#: firstrun.py:1060
+#: firstrun.py:1063
 #, python-format
 msgid "<b>Pictures and manga on web pages:</b> lenslate's browser extension translates them in the page. <b>Picture files:</b> the Pictures page of lenslate's window. For a reader app, press %s and choose the page."
 msgstr "<b>Imagens e mangá em páginas da web:</b> a extensão do lenslate para o navegador os traduz na própria página. <b>Arquivos de imagem:</b> a página de imagens da janela do lenslate. Em um aplicativo de leitura, pressione %s e escolha a página."
 
-#: firstrun.py:1080
+#: firstrun.py:1083
 msgid "Press the key now…"
 msgstr "Pressione a tecla agora…"
 
-#: firstrun.py:1086
+#: firstrun.py:1089
 msgid "✓ Works"
 msgstr "✓ Funciona"
 
-#: firstrun.py:1095
+#: firstrun.py:1098
 msgid "Nothing arrived: look at the key in your desktop's settings"
 msgstr "A tecla não chegou: verifique-a nas configurações do ambiente gráfico"
 
@@ -3600,63 +3596,63 @@ msgid "It works. Now open what you want to translate, and choose it on the Trans
 msgstr "Funciona. Agora abra o que você quer traduzir e escolha na página Traduzir."
 
 #: shortcutsdialog.py:41
+msgid "Translate on / off"
+msgstr "Ligar / desligar a tradução"
+
+#: shortcutsdialog.py:42
 msgid "Auto on / off"
 msgstr "Ligar / desligar Automático"
 
-#: shortcutsdialog.py:41
+#: shortcutsdialog.py:42
 msgid "Show / hide boxes"
 msgstr "Mostrar / ocultar caixas"
 
-#: shortcutsdialog.py:41
+#: shortcutsdialog.py:42
 msgid "Line actions (optional)"
 msgstr "Ações da linha (opcional)"
 
-#: shortcutsdialog.py:42
+#: shortcutsdialog.py:43
+msgid "The one key you need: it asks what to translate, then turns translating off and on there. In another game it asks again."
+msgstr "A única tecla de que você precisa: ela pergunta o que traduzir e depois desliga e liga a tradução ali. Em outro jogo, pergunta de novo."
+
+#: shortcutsdialog.py:45
 msgid "Numbers show on the boxes. Press a number, then O for the original, R to read it aloud, C to copy or E to correct that line."
 msgstr "As caixas mostram números. Pressione um número e depois O para o original, R para ler em voz alta, C para copiar ou E para corrigir essa linha."
 
-#: shortcutsdialog.py:55
+#: shortcutsdialog.py:58
 #, python-format
 msgid "Press a new key combination for a command, then Save. lenslate checks first that nothing else on %s uses it."
 msgstr "Pressione uma nova combinação de teclas para um comando e depois clique em “Salvar”. O lenslate verifica antes se nada mais no %s a usa."
 
-#: shortcutsdialog.py:57
+#: shortcutsdialog.py:60
 #, python-format
 msgid "lenslate cannot change shortcuts on %s itself. Choose keys here, then add the lines below to your desktop's settings."
 msgstr "O lenslate não consegue mudar atalhos no %s por conta própria. Escolha as teclas aqui e depois adicione as linhas abaixo às configurações do seu ambiente gráfico."
 
-#: shortcutsdialog.py:77
+#: shortcutsdialog.py:83
 msgid "No key"
 msgstr "Sem tecla"
 
-#: shortcutsdialog.py:78
+#: shortcutsdialog.py:84
 msgid "Take the key away from this command"
 msgstr "Tira a tecla deste comando"
 
-#: shortcutsdialog.py:97
-msgid "Defaults"
-msgstr "Padrões"
-
-#: shortcutsdialog.py:98
-msgid "Ctrl+Alt+Z, X, C and V: free in the default shortcuts of every desktop lenslate knows"
-msgstr "Ctrl+Alt+Z, X, C e V: livres nos atalhos padrão de todos os ambientes gráficos que o lenslate conhece"
-
-#: shortcutsdialog.py:142
+#: shortcutsdialog.py:148
 #, python-format
 msgid "Could not check the keys: %s"
 msgstr "Não foi possível verificar as teclas: %s"
 
-#: shortcutsdialog.py:146
+#: shortcutsdialog.py:152
 #, python-format
 msgid "taken by %s"
 msgstr "usada por %s"
 
-#: shortcutsdialog.py:169
+#: shortcutsdialog.py:175
 #, python-format
 msgid "Nothing was changed: %s"
 msgstr "Nada foi alterado: %s"
 
-#: shortcutsdialog.py:174
+#: shortcutsdialog.py:180
 #, python-format
 msgid "Saved: %s."
 msgstr "Salvo: %s."
@@ -3766,57 +3762,57 @@ msgstr "sua %s tem só %.0f GB de memória, e o jogo precisa dela"
 msgid "no graphics card with its own memory was found"
 msgstr "nenhuma placa de vídeo com memória dedicada foi encontrada"
 
-#: lenslate.py:283
+#: lenslate.py:284
 #, python-format
 msgid "Your desktop now asks what lenslate may see. %s"
 msgstr "Seu ambiente gráfico vai perguntar agora o que o lenslate pode ver. %s"
 
-#: lenslate.py:287
+#: lenslate.py:288
 #, python-format
 msgid "screen capture needs %s"
 msgstr "a captura de tela precisa de %s"
 
-#: lenslate.py:318
+#: lenslate.py:319
 msgid "screen sharing stopped (lenslate share to start it again)"
 msgstr "o compartilhamento de tela parou (lenslate share para iniciá-lo de novo)"
 
-#: lenslate.py:320
+#: lenslate.py:321
 msgid "Screen sharing stopped. Run `lenslate share` to start it again."
 msgstr "O compartilhamento de tela parou. Execute `lenslate share` para iniciá-lo de novo."
 
-#: lenslate.py:329
+#: lenslate.py:330
 msgid "answer your desktop's screen-sharing question first"
 msgstr "responda primeiro à pergunta do seu ambiente gráfico sobre o compartilhamento de tela"
 
-#: lenslate.py:330
+#: lenslate.py:331
 msgid "screen sharing is not running (lenslate share)"
 msgstr "o compartilhamento de tela não está ativo (lenslate share)"
 
-#: lenslate.py:333
+#: lenslate.py:334
 msgid "no picture from the shared window yet"
 msgstr "ainda não há imagem da janela compartilhada"
 
-#: lenslate.py:334
+#: lenslate.py:335
 msgid "no picture from the shared screen yet"
 msgstr "ainda não há imagem da tela compartilhada"
 
-#: lenslate.py:362 lenslate.py:379
+#: lenslate.py:363 lenslate.py:380
 msgid "screen capture failed"
 msgstr "a captura de tela falhou"
 
-#: lenslate.py:601
+#: lenslate.py:602
 msgid "Click the game once, so lenslate knows which window to read"
 msgstr "Clique no jogo uma vez, para o lenslate saber qual janela ler"
 
-#: lenslate.py:912
+#: lenslate.py:913
 msgid "The shared window does not fill the screen. Your desktop does not tell lenslate where a window is, so make the game fullscreen or borderless - or run `lenslate share` and share the whole screen (the boxes then blink while lenslate reads)."
 msgstr "A janela compartilhada não ocupa a tela inteira. O ambiente gráfico não informa ao lenslate onde a janela está, então deixe o jogo em tela cheia ou sem bordas – ou rode `lenslate share` e compartilhe a tela inteira (nesse caso, as caixas piscam enquanto o lenslate lê)."
 
-#: lenslate.py:3027
+#: lenslate.py:3029
 msgid "The language model is not downloaded, so lenslate translates with the fast processor translator (machine-like wording). Download it in lenslate (Downloads page) for better translations."
 msgstr "O modelo de linguagem não foi baixado, então o lenslate traduz com o tradutor rápido no processador (tradução mais mecânica). Baixe-o no lenslate (página Downloads) para traduções melhores."
 
-#: lenslate.py:3033
+#: lenslate.py:3035
 #, python-format
 msgid ""
 "New names to check: %s\n"
@@ -3825,99 +3821,99 @@ msgstr ""
 "Novos nomes para conferir: %s\n"
 "lenslate names %s"
 
-#: lenslate.py:3035
+#: lenslate.py:3037
 msgid "OCR helper not installed (ocr-venv); using the vision model"
 msgstr "Auxiliar de OCR não instalado (ocr-venv); usando o modelo de imagem"
 
-#: lenslate.py:3042 lenslate.py:3218
+#: lenslate.py:3044 lenslate.py:3256
 #, python-format
 msgid "Screen sharing: %s"
 msgstr "Compartilhamento de tela: %s"
 
-#: lenslate.py:3153
+#: lenslate.py:3191
 msgid "auto on"
 msgstr "automático ligado"
 
-#: lenslate.py:3153
+#: lenslate.py:3191
 msgid "auto off"
 msgstr "automático desligado"
 
-#: lenslate.py:3196
+#: lenslate.py:3234
 #, python-format
 msgid "translator: %s"
 msgstr "tradutor: %s"
 
-#: lenslate.py:3313
+#: lenslate.py:3351
 msgid "no report was started"
 msgstr "nenhum relatório foi iniciado"
 
-#: lenslate.py:3449
+#: lenslate.py:3488
 msgid "Translating the whole shared window. To read only part of it, choose an area again."
 msgstr "Traduzindo a janela compartilhada inteira. Para ler só uma parte, escolha uma área de novo."
 
-#: lenslate.py:3465
+#: lenslate.py:3504
 msgid "Click a window to translate all of it, or drag a box around the text  ·  Esc or right-click to cancel"
 msgstr "Clique numa janela para traduzi-la inteira, ou arraste um retângulo em volta do texto  ·  Esc ou botão direito cancela"
 
-#: lenslate.py:3466
+#: lenslate.py:3505
 msgid "Click to translate this window"
 msgstr "Clique para traduzir esta janela"
 
-#: lenslate.py:3502
+#: lenslate.py:3541
 msgid "No window found there. Drag a box around the text instead."
 msgstr "Nenhuma janela encontrada aí. Arraste um retângulo em volta do texto."
 
-#: lenslate.py:3517
+#: lenslate.py:3556
 #, python-format
 msgid "Capture failed: %s"
 msgstr "A captura falhou: %s"
 
-#: lenslate.py:3675
+#: lenslate.py:3714
 msgid "The monitors changed since last time: choose the area again."
 msgstr "Os monitores mudaram desde a última vez: escolha a área de novo."
 
-#: lenslate.py:3687
+#: lenslate.py:3728
 msgid "The area from last time: click the game to read it, or choose a new area"
 msgstr "A área da última vez: clique no jogo para lê-la, ou escolha uma nova área"
 
-#: lenslate.py:3699 lenslate.py:3704
+#: lenslate.py:3740 lenslate.py:3745
 msgid "translating…"
 msgstr "traduzindo…"
 
-#: lenslate.py:3760
+#: lenslate.py:3801
 msgid "auto needs a shared window, not a whole screen (lenslate share)"
 msgstr "o automático precisa de uma janela compartilhada, não da tela inteira (lenslate share)"
 
-#: lenslate.py:3961
+#: lenslate.py:4002
 msgid "Correct"
 msgstr "Corrigir"
 
-#: lenslate.py:3963
+#: lenslate.py:4004
 msgid "Enter saves your wording, Esc cancels"
 msgstr "Enter salva sua versão, Esc cancela"
 
-#: lenslate.py:4170
+#: lenslate.py:4211
 msgid "Report saved: Menu > Open reports folder in lenslate's window"
 msgstr "Relatório salvo: Menu > Abrir pasta de relatórios na janela do lenslate"
 
-#: lenslate.py:4178
+#: lenslate.py:4219
 msgid "Copied"
 msgstr "Copiado"
 
-#: lenslate.py:4185
+#: lenslate.py:4226
 msgid "No voice found: install speech-dispatcher (spd-say) or espeak-ng"
 msgstr "Nenhuma voz encontrada: instale speech-dispatcher (spd-say) ou espeak-ng"
 
-#: lenslate.py:4207
+#: lenslate.py:4248
 msgid "This desktop does not tell where the mouse pointer is: all boxes are shown"
 msgstr "Este ambiente gráfico não informa onde está o ponteiro do mouse: todas as caixas são mostradas"
 
-#: lenslate.py:4356
+#: lenslate.py:4397
 #, python-format
 msgid "error: %s"
 msgstr "erro: %s"
 
-#: lenslate.py:4362
+#: lenslate.py:4403
 msgid "Another window is in front of the game"
 msgstr "Há outra janela na frente do jogo"
 
@@ -4386,81 +4382,97 @@ msgstr "portal de compartilhamento de tela: %s"
 msgid "PipeWire stream: %s"
 msgstr "fluxo do PipeWire: %s"
 
-#: hotkeys.py:32
-msgid "choose the area to translate"
-msgstr "escolher a área a traduzir"
-
 #: hotkeys.py:33
+msgid "translate on / off (asks what to translate first)"
+msgstr "ligar / desligar a tradução (primeiro pergunta o que traduzir)"
+
+#: hotkeys.py:34
 msgid "translate the area again"
 msgstr "traduzir a área de novo"
 
-#: hotkeys.py:34
+#: hotkeys.py:37
+msgid "choose the area to translate"
+msgstr "escolher a área a traduzir"
+
+#: hotkeys.py:38
 msgid "auto refresh on / off"
 msgstr "ligar / desligar a atualização automática"
 
-#: hotkeys.py:35
+#: hotkeys.py:39
 msgid "hide / show the translations"
 msgstr "ocultar / mostrar as traduções"
 
-#: hotkeys.py:38
+#: hotkeys.py:40
 msgid "number the boxes, then O, R, C or E for one line"
 msgstr "numerar as caixas e depois O, R, C ou E para uma linha"
 
-#: hotkeys.py:209
+#: hotkeys.py:211
 msgid "empty shortcut"
 msgstr "atalho vazio"
 
-#: hotkeys.py:222
+#: hotkeys.py:224
 #, python-format
 msgid "unknown modifier %r in %r"
 msgstr "modificador desconhecido %r em %r"
 
-#: hotkeys.py:233
+#: hotkeys.py:235
 #, python-format
 msgid "unknown key %r in %r"
 msgstr "tecla desconhecida %r em %r"
 
-#: hotkeys.py:254
+#: hotkeys.py:256
 msgid "needs Ctrl, Alt or Super (a key alone would fire while you type)"
 msgstr "precisa de Ctrl, Alt ou Super (uma tecla sozinha dispararia enquanto você digita)"
 
-#: hotkeys.py:366
+#: hotkeys.py:278
+msgid "One key"
+msgstr "Uma tecla"
+
+#: hotkeys.py:278
+msgid "A key for each"
+msgstr "Uma tecla para cada"
+
+#: hotkeys.py:279
+msgid "Both"
+msgstr "Ambos"
+
+#: hotkeys.py:372
 msgid "the shortcut settings read back differently from what was written (is XDG_CONFIG_HOME different from the desktop's?); nothing was changed"
 msgstr "as configurações de atalhos lidas são diferentes das gravadas (o XDG_CONFIG_HOME é diferente do usado pelo ambiente gráfico?); nada foi alterado"
 
-#: hotkeys.py:538
+#: hotkeys.py:565
 #, python-format
 msgid "also given to \"%s\""
 msgstr "também usada em “%s”"
 
-#: hotkeys.py:544
+#: hotkeys.py:571
 msgid "another program"
 msgstr "outro programa"
 
-#: hotkeys.py:622
-#, python-format
-msgid "%s: %s is already used by %s"
-msgstr "%s: %s já é usada por %s"
-
-#: hotkeys.py:630
-msgid "lenslate uses the new keys at once"
-msgstr "o lenslate já usa as novas teclas"
-
-#: hotkeys.py:647
+#: hotkeys.py:679
 #, python-format
 msgid "KDE did not take the new key for: %s"
 msgstr "o KDE não aceitou a nova tecla para: %s"
 
-#: hotkeys.py:648
+#: hotkeys.py:709
+#, python-format
+msgid "%s: %s is already used by %s"
+msgstr "%s: %s já é usada por %s"
+
+#: hotkeys.py:713
+msgid "lenslate uses the new keys at once"
+msgstr "o lenslate já usa as novas teclas"
+
+#: hotkeys.py:717
 msgid "saved in KDE's shortcuts"
 msgstr "nos atalhos do KDE"
 
-#: hotkeys.py:650
+#: hotkeys.py:719
 #, python-format
 msgid "lenslate cannot change shortcuts on %s itself"
 msgstr "o lenslate não consegue mudar atalhos no %s por conta própria"
 
-#: hotkeys.py:662
+#: hotkeys.py:725
 #, python-format
 msgid "saved in %s"
 msgstr "em %s"

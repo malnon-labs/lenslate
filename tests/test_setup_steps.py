@@ -446,10 +446,10 @@ class Shortcuts(Base):
 
     def test_a_test_for_each_key(self):
         w = self.at_keys()
-        self.assertEqual(list(w.keys.rows), ["select", "now", "auto", "toggle"])
+        self.assertEqual([a for a, r in w.keys.rows.items() if not r["key"].isHidden()], ["main", "now", "select", "toggle"])
         self.assertIn("Ctrl+Alt+Z", w.keys.rows["select"]["key"].text())
         self.assertTrue(w.keys.rows["select"]["test"].isEnabled())
-        self.assertFalse(w.keys.rows["auto"]["test"].isEnabled())          # no key to press
+        self.assertFalse(w.keys.rows["main"]["test"].isEnabled())          # no key to press
 
     def setUp(self):
         super().setUp()

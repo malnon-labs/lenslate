@@ -148,8 +148,8 @@ works where: [docs/CAPTURE.md](docs/CAPTURE.md).
 3. The translation appears on top. Tick **Keep translating automatically** to keep it updating as you play,
    and use **Show / hide** to hide it.
 
-<sub>The same four actions also have keyboard shortcuts for use inside a game (Ctrl+Alt+Z, X, C and V). They
-are set up for you on KDE; for other desktops see [hotkeys in the full guide](docs/USAGE.md#hotkeys-and-commands).</sub>
+<sub>Inside a game one key does it all: Ctrl+Alt+Z asks what to translate, then turns translating off and on.
+Ctrl+Alt+X reads the screen again. They are set up for you on KDE; for other desktops see [hotkeys in the full guide](docs/USAGE.md#hotkeys-and-commands).</sub>
 
 ## A look around
 

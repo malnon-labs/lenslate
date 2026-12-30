@@ -154,7 +154,7 @@ sobreposição. O que funciona onde: [docs/CAPTURE.md](docs/CAPTURE.md) (em ingl
 3. A tradução aparece por cima. Ative **Automático** para ela continuar atualizando enquanto você joga,
    e use **Mostrar caixas** para esconder ou mostrar.
 
-<sub>As mesmas quatro ações também têm atalhos de teclado para usar dentro do jogo (Ctrl+Alt+Z, X, C e V). No
+<sub>Dentro do jogo basta uma tecla: Ctrl+Alt+Z pergunta o que traduzir e depois desliga e liga a tradução. Ctrl+Alt+X lê a tela de novo. No
 Windows e no KDE eles são configurados para você; para outros desktops veja [os atalhos no guia completo](docs/USAGE.md#hotkeys-and-commands) (em inglês).</sub>
 
 ## Uma olhada

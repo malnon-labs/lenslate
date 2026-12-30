@@ -3576,6 +3576,7 @@ def hold_hotkeys(app):
     import hotkeys
     import winapi
     winapi.app_id()
+    hotkeys.settle_windows()
     app._pressed = Pressed(app)
     app._pressed.key.connect(hotkey_pressed)
     app._holder = hotkeys.Holder(app._pressed.key.emit).start()

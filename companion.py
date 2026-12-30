@@ -162,9 +162,13 @@ class Panel(QMainWindow):
         return a
 
     def _keyed(self, show, text, action, none=N_("none")):
-        """show(text with the action's hotkey), now and again whenever the hotkeys change (keys_changed)."""
+        """show(text with the action's hotkey), now and again whenever the hotkeys change (keys_changed). Several
+        actions: the first one that has a key."""
         self._key_texts.append((show, text, action, none))
-        show(text % (self.keys.get(action) or _(none)))
+        show(text % (self._key_of(action) or _(none)))
+
+    def _key_of(self, action):
+        return next((self.keys[a] for a in ([action] if isinstance(action, str) else action) if self.keys.get(a)), None)
 
     def _hot(self, act, action, own, tip):
         """A menu entry with a global hotkey: the hotkey is the key it shows, the window's own key works too."""
@@ -178,7 +182,7 @@ class Panel(QMainWindow):
         """Other hotkeys were saved: every place that shows them follows."""
         self.keys = dict(keys)
         for show, text, action, none in self._key_texts:
-            show(text % (self.keys.get(action) or _(none)))
+            show(text % (self._key_of(action) or _(none)))
         if self._settings is not None:
             self._settings.rebuild_pages()       # (Settings > Playing lists them)
 
@@ -444,7 +448,7 @@ class Panel(QMainWindow):
             self.choice_row.addWidget(c, 1)
         ev.addLayout(self.choice_row)
         self.key_hint = set_role(QLabel(), "hint")
-        self._keyed(self.key_hint.setText, _("Window or area, from anywhere: %s"), "select", N_("no key set"))
+        self._keyed(self.key_hint.setText, _("Window or area, from anywhere: %s"), ("main", "select"), N_("no key set"))
         self.key_hint.setWordWrap(True)
         ev.addWidget(self.key_hint)
         self.recent_box = QWidget()      # what was translated before, to go on with it in one click

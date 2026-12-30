@@ -28,11 +28,11 @@ class Keys(unittest.TestCase):
         self.assertTrue(hk.writable("windows"))
 
     def test_saved_keys_come_back_and_no_key_stays_no_key(self):
-        hk.apply("windows", {"select": "ctrl+alt+f7", "now": ""})
+        hk.apply("windows", {"main": "ctrl+alt+f7", "now": "", "auto": "Ctrl+Alt+C"})
         cur = hk.current("windows")
-        self.assertEqual(cur["select"], "Ctrl+Alt+F7")
+        self.assertEqual(cur["main"], "Ctrl+Alt+F7")
         self.assertIsNone(cur["now"])
-        self.assertEqual(cur["auto"], hk.DEFAULTS["auto"])
+        self.assertEqual(cur["auto"], "Ctrl+Alt+C")
 
     def test_a_taken_key_is_refused_but_our_own_is_not(self):
         self.taken = {"Ctrl+Alt+Q", hk.DEFAULTS["now"]}       # (our own keys count as taken for Windows too)
@@ -58,7 +58,7 @@ class Keys(unittest.TestCase):
                 return ["now"] if len(asked) == 1 else []
         h = hk.Holder(lambda a: None, Fake)
         h.look()
-        self.assertEqual(asked[0]["select"], (("Ctrl", "Alt"), "Z"))
+        self.assertEqual(asked[0]["main"], (("Ctrl", "Alt"), "Z"))
         h.look()                                 # "now" was held by somebody else: asked again
         h.look()                                 # all there, nothing changed: not asked
         self.assertEqual(len(asked), 2)

@@ -11,7 +11,7 @@ from PySide6.QtNetwork import QLocalServer, QLocalSocket
 import config as cfgmod
 import plat
 
-ACTIONS = ("select", "now", "auto", "toggle")
+ACTIONS = ("main", "now", "select", "auto", "toggle")
 _here = []       # the Listener of this process, while it waits
 
 

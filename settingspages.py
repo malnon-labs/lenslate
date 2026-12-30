@@ -927,7 +927,7 @@ class SettingsPages:
             chip.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
             grid.addRow(QLabel(_(label)), chip)
         change = set_role(QPushButton(_("Change keys…")), "secondary")
-        g.explain(change, N_("See and change the four hotkeys. lenslate checks that a key is free before it uses it.") if plat.WIN else
+        g.explain(change, N_("See and change the hotkeys. lenslate checks that a key is free before it uses it.") if plat.WIN else
                   N_("See and change the hotkeys. lenslate checks that a key is free before it uses it, and "
                      "writes it to KDE, GNOME or Cinnamon."), self.flt)
         change.clicked.connect(self.edit_shortcuts)

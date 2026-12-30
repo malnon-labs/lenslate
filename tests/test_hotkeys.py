@@ -42,14 +42,14 @@ class Desktops(unittest.TestCase):
                           ({"NIRI_SOCKET": "/run/x"}, "niri"), ({"SWAYSOCK": "/run/s"}, "sway"), ({}, "other")):
             self.assertEqual(hk.desktop(env), want, env)
 
-    def test_lines_for_every_desktop_name_all_four_commands(self):
+    def test_lines_for_every_desktop_name_the_commands(self):
         for desk in hk.NAMES:
             text = "\n".join(ln for _h, body in hk.lines(desk, cmd="/x/lenslate") for ln in body)
             for action, what in hk.ACTIONS:      # (Windows: lenslate holds the keys itself, no command is run)
                 want = {"niri": '"%s"' % action, "windows": what}.get(desk, "lenslate %s" % action)
                 self.assertIn(want, text, desk)
-        self.assertIn("bind = CTRL ALT, Z, exec, /x/lenslate select", hk.lines("hyprland", cmd="/x/lenslate")[0][1][0])
-        self.assertIn("bindsym Ctrl+Mod1+z exec /x/lenslate select", hk.lines("sway", cmd="/x/lenslate")[0][1][0])
+        self.assertIn("bind = CTRL ALT, Z, exec, /x/lenslate main", hk.lines("hyprland", cmd="/x/lenslate")[0][1][0])
+        self.assertIn("bindsym Ctrl+Mod1+z exec /x/lenslate main", hk.lines("sway", cmd="/x/lenslate")[0][1][0])
 
 
 class Cinnamon(unittest.TestCase):
@@ -60,22 +60,38 @@ class Cinnamon(unittest.TestCase):
         gs.v[(CIN, "expo")] = "@as []"
         out = hk.install("cinnamon", gs, cmd="/x/lenslate")
         self.assertIn("Ctrl+Alt+Z", out)
-        self.assertEqual(gs.v[(CIN, "custom-list")], "['custom0', 'custom1', 'custom2', 'custom3', 'custom4']")
+        self.assertEqual(gs.v[(CIN, "custom-list")], "['custom0', 'custom1', 'custom2']")
         self.assertEqual(gs.v[(item(1), "binding")], "['<Primary><Alt>z']")
-        self.assertEqual(gs.v[(item(1), "command")], "'/x/lenslate select'")
+        self.assertEqual(gs.v[(item(1), "command")], "'/x/lenslate main'")
         self.assertEqual(gs.v[(item(0), "command")], "'xterm'")                 # someone else's: untouched
         hk.install("cinnamon", gs, cmd="/x/lenslate")                            # again: replaced, not doubled
-        self.assertEqual(len(hk.custom_ids(hk.GS["cinnamon"], gs)), 5)
-        self.assertEqual(hk.remove("cinnamon", gs), 4)
+        self.assertEqual(len(hk.custom_ids(hk.GS["cinnamon"], gs)), 3)
+        self.assertEqual(hk.remove("cinnamon", gs), 2)
         self.assertEqual(gs.v[(CIN, "custom-list")], "['custom0']")
         self.assertEqual(gs.v[(item(0), "binding")], "['<Super>t']")
 
     def test_taken_keys_move_to_the_next_set(self):
-        gs = FakeSettings({(CIN, "custom-list"): "@as []", (CIN, "some-action"): "['<Control><Alt>c']"})
+        gs = FakeSettings({(CIN, "custom-list"): "@as []", (CIN, "some-action"): "['<Control><Alt>x']"})
         out = hk.install("cinnamon", gs, cmd="/x/lenslate")
         self.assertIn("some-action", out)
         self.assertEqual(gs.v[(item(0), "binding")], "['<Primary><Alt><Shift>F9']")
-        self.assertEqual(gs.v[(CIN, "some-action")], "['<Control><Alt>c']")
+        self.assertEqual(gs.v[(CIN, "some-action")], "['<Control><Alt>x']")
+
+    def test_installing_again_leaves_the_keys_somebody_has(self):
+        """The four keys from before the main key, and keys of one's own."""
+        for keys in (hk.FOUR, {"main": "Ctrl+Alt+Up", "actions": "Ctrl+Alt+L"}):
+            gs = FakeSettings({(CIN, "custom-list"): "@as []"})
+            hk.apply("cinnamon", keys, gs, cmd="/old/lenslate")
+            self.assertIn("stay", hk.install("cinnamon", gs, cmd="/new/lenslate"))
+            self.assertEqual({a: k for a, k in hk.current("cinnamon", gs).items() if k}, keys)
+            self.assertIn("/new/lenslate", gs.v[(item(0), "command")])
+
+    def test_installing_again_leaves_a_key_lenslate_cannot_read(self):
+        gs = FakeSettings({(CIN, "custom-list"): "@as []"})
+        hk.apply("cinnamon", hk.DEFAULTS, gs, cmd="lenslate")
+        gs.v[(item(0), "binding")] = "['<Primary>grave']"
+        hk.install("cinnamon", gs, cmd="lenslate")
+        self.assertEqual(gs.v[(item(0), "binding")], "['<Primary>grave']")
 
 class StoreMismatch(unittest.TestCase):
     def test_reads_from_another_database_change_nothing(self):
@@ -115,6 +131,7 @@ class ChangeKeys(unittest.TestCase):
         gs.v[(CIN, "expo")] = "@as []"
         hk.install("cinnamon", gs, cmd="/x/lenslate")
         self.assertEqual(hk.current("cinnamon", gs), hk.DEFAULTS)
+        hk.apply("cinnamon", dict(hk.FOUR, main=""), gs, cmd="/x/lenslate")
         bad = hk.conflicts("cinnamon", {"select": "Ctrl+Alt+T", "now": "Ctrl+Alt+C"}, gs)
         self.assertIn("Terminal", bad["select"])                    # someone else's key
         self.assertIn("auto refresh", bad["now"])                   # lenslate's own "auto" keeps Ctrl+Alt+C
@@ -123,11 +140,11 @@ class ChangeKeys(unittest.TestCase):
         self.assertEqual(hk.current("cinnamon", gs)["select"], "Ctrl+Alt+Z")   # nothing changed
         hk.apply("cinnamon", {"select": "Super+F9", "toggle": ""}, gs, cmd="/x/lenslate")
         now = hk.current("cinnamon", gs)
-        self.assertEqual((now["select"], now["now"], now["toggle"]), ("Super+F9", "Ctrl+Alt+X", None))
+        self.assertEqual((now["select"], now["now"], now.get("toggle")), ("Super+F9", "Ctrl+Alt+X", None))
         self.assertIn("'xterm'", gs.v.values())                    # the user's own shortcut is untouched
 
     def test_kde_through_a_fake_bus(self):
-        keys = {"net.local.lenslate-select.desktop": [hk.qt_code("Ctrl+Alt+Z")]}
+        keys = {"net.local.lenslate-main.desktop": [hk.qt_code("Ctrl+Alt+Z")]}
         owners = {hk.qt_code("Meta+E"): [("org.kde.dolphin.desktop", "Dolphin: Dolphin")]}
 
         def bus(method, *args):
@@ -139,8 +156,10 @@ class ChangeKeys(unittest.TestCase):
                 return []
             if method == "owners":
                 return owners.get(args[0], [])
+            if method in ("doRegister", "getComponent"):
+                return []
             raise AssertionError(method)
-        self.assertEqual(hk.current("kde", bus=bus)["select"], "Ctrl+Alt+Z")
+        self.assertEqual(hk.current("kde", bus=bus)["main"], "Ctrl+Alt+Z")
         self.assertEqual(hk.conflicts("kde", {"auto": "Meta+E"}, bus=bus), {"auto": "Dolphin: Dolphin"})
         import tempfile
         old = hk.APPS
@@ -163,7 +182,7 @@ class ExtraHotkeyTests(unittest.TestCase):
             self.assertNotIn("peek", text, desk)
 
     def test_extra_headings_never_offer_hotkeys_install(self):
-        """`hotkeys install` adds only the four main keys: the extras' headings must not say it adds them."""
+        """`hotkeys install` adds only the default keys: the extras' headings must not say it adds them."""
         import hotkeys
         for desk in ("gnome", "cinnamon", "kde"):
             heads = " ".join(h for h, _body in hotkeys.extra_lines(desk, "lenslate"))
@@ -177,16 +196,16 @@ class ExtraHotkeyTests(unittest.TestCase):
         self.assertIn('spawn "lenslate" "speak" "stop";', text)
         self.assertIn('spawn "lenslate" "copy";', text)
 
-    def test_the_four_default_commands_are_unchanged(self):
+    def test_the_default_commands(self):
         import hotkeys
-        self.assertEqual([a for a, _w in hotkeys.ACTIONS], ["select", "now", "auto", "toggle"])
+        self.assertEqual([a for a, _w in hotkeys.ACTIONS], ["main", "now"])
         text = "\n".join(l for _h, body in hotkeys.lines("sway", "lenslate") for l in body)
         self.assertNotIn("peek", text)
 
     def test_line_actions_is_optional(self):
-        """No key unless the user gives it one; then it is kept like the four."""
+        """No key unless the user gives it one; then it is kept like the others."""
         import hotkeys as hk
-        self.assertEqual([a for a, _w in hk.OPTIONAL], ["actions"])
+        self.assertIn("actions", [a for a, _w in hk.OPTIONAL])
         self.assertNotIn("actions", hk.DEFAULTS)
         gs = FakeSettings({(CIN, "custom-list"): "@as []"})
         hk.apply("cinnamon", dict(hk.DEFAULTS, actions=""), gs, cmd="lenslate")
@@ -203,9 +222,10 @@ class ExtraHotkeyTests(unittest.TestCase):
         with mock.patch.object(sd.hk, "current", return_value=None):
             d = sd.ShortcutsDialog(desk="sway")
         self.assertEqual(d.chosen()["actions"], "")
-        d.defaults()
+        d.take("four")
         self.assertEqual(d.chosen()["actions"], "")
 
-    def test_extra_keys_do_not_clash_with_the_default_four(self):
+    def test_extra_keys_do_not_clash_with_the_ready_sets(self):
         import hotkeys
-        self.assertFalse(set(hotkeys.EXTRA_KEYS) & set(hotkeys.KEYS))
+        taken = {k.rsplit("+", 1)[-1] for _v, _n, keys in hotkeys.SETS for k in keys.values()}
+        self.assertFalse(set(hotkeys.EXTRA_KEYS) & taken)

@@ -113,7 +113,7 @@ tar xf lenslate-*.tar.gz && cd lenslate-*/
 2. 打开游戏，然后在 lenslate 窗口（或托盘图标菜单）中点击**选择区域…**：点击游戏即可翻译整个窗口（窗口移动时译文会跟随），或只框选你想翻译的文字。
 3. 译文会显示在原文上方。打开**自动**让它在游戏过程中持续更新，用**显示文本框**隐藏或显示译文。
 
-<sub>这四个操作在游戏中也有快捷键（Ctrl+Alt+Z、X、C 和 V）。Windows 和 KDE 上会自动设置；其他桌面请参阅[完整指南中的快捷键部分](docs/USAGE.md#hotkeys-and-commands)（英文）。</sub>
+<sub>在游戏中只需要一个键：Ctrl+Alt+Z 先询问要翻译什么，之后关闭或重新打开翻译。Ctrl+Alt+X 重新读取画面。Windows 和 KDE 上会自动设置；其他桌面请参阅[完整指南中的快捷键部分](docs/USAGE.md#hotkeys-and-commands)（英文）。</sub>
 
 ## 界面一览
 

@@ -975,14 +975,15 @@ class KeysPage(Step):
         self.grid.setVerticalSpacing(6)
         self.grid.setColumnStretch(3, 1)
         self.rows = {}
-        for i, (action, _what) in enumerate(hotkeys.ACTIONS):
+        for i, (action, _what) in enumerate(a for a in hotkeys.ALL if a[0] in keytest.ACTIONS):
             key, state, test = QLabel(), QLabel(), set_role(QPushButton(_("Test")), "secondary")
             wiz.explain(test, "Press the key after this: it lights up here and does nothing else. Shows whether your "
                         "desktop passes the key on to lenslate.")
             test.clicked.connect(lambda _c=False, a=action: self.test(a))
-            for col, w in enumerate((QLabel(_(shortcutsdialog.LABELS[action])), key, test, state)):
+            name = QLabel(_(shortcutsdialog.LABELS[action]))
+            for col, w in enumerate((name, key, test, state)):
                 self.grid.addWidget(w, i, col, Qt.AlignLeft | Qt.AlignVCenter)
-            self.rows[action] = {"key": key, "test": test, "state": state}
+            self.rows[action] = {"key": key, "test": test, "state": state, "name": name}
         lay.addLayout(self.grid)
         self.change = set_role(QPushButton(_("Change keys…")), "secondary")
         wiz.explain(self.change, "See and change the hotkeys. lenslate checks that a key is free before it uses it.")
@@ -1038,6 +1039,8 @@ class KeysPage(Step):
             k = keys.get(action)
             r["key"].setText("<b>%s</b>" % k if k else _("no key"))
             r["test"].setEnabled(bool(k))
+            for w in r.values():             # (the older commands only for those who gave them a key)
+                theme.shown(w, bool(k) or action in hotkeys.DEFAULTS)
             self._state(action, "")
         by_hand = not hotkeys.writable(self.desk)
         none = not any(keys.get(a) for a in self.rows)
@@ -1055,11 +1058,11 @@ class KeysPage(Step):
         uses, tips = self.wiz.uses.chosen(), []
         if "games" in uses:
             tips.append(_("<b>Try it:</b> press Finish, open your game, press %s and click the game's window. The other "
-                          "buttons are on the Play page of lenslate's window.") % (keys.get("select") or _("Choose area")))
+                          "buttons are on the Play page of lenslate's window.") % (keys.get("main") or keys.get("select") or _("Choose area")))
         if "images" in uses or "manga" in uses:
             tips.append(_("<b>Pictures and manga on web pages:</b> lenslate's browser extension translates them in the page. "
                           "<b>Picture files:</b> the Pictures page of lenslate's window. For a reader app, press %s and "
-                          "choose the page.") % (keys.get("select") or _("Choose area")))
+                          "choose the page.") % (keys.get("main") or keys.get("select") or _("Choose area")))
         self.text.setText("<br><br>".join(tips))
 
     def change_keys(self):

@@ -1,4 +1,4 @@
-"""Global hotkeys for lenslate's four commands on every desktop (`lenslate hotkeys ...`).
+"""Global hotkeys for lenslate's commands on every desktop (`lenslate hotkeys ...`).
 
 KDE gets its hotkeys from the installer (shortcut files + kglobalshortcutsrc). Everywhere else a hotkey is a line
 in the desktop's own settings that runs `lenslate select` and so on; this module prints those lines ready to paste,
@@ -6,10 +6,10 @@ and on Cinnamon and GNOME (which keep custom shortcuts in gsettings) it can writ
 
   lenslate hotkeys                 what to do on this desktop
   lenslate hotkeys DESKTOP         the same for another one: kde, gnome, cinnamon, xfce, mate, hyprland, sway, i3, niri
-  lenslate hotkeys install         Cinnamon / GNOME: add the four shortcuts (keys that are free; never replaces one)
+  lenslate hotkeys install         Cinnamon / GNOME: add the main key and Translate now (keys that are free; never replaces one)
   lenslate hotkeys remove          Cinnamon / GNOME: take lenslate's shortcuts out again
   lenslate hotkeys extra [DESKTOP]   paste-ready lines for the optional copy / read aloud / stop reading keys (never written by lenslate)
-  lenslate hotkeys set select=Ctrl+Alt+Z ...   KDE / Cinnamon / GNOME: change the keys (checked for clashes first;
+  lenslate hotkeys set main=Ctrl+Alt+Z ...   KDE / Cinnamon / GNOME: change the keys (checked for clashes first;
                                    also the "Keyboard shortcuts" button in the settings window)
 
 Tried on a real desktop: KDE Plasma 6 only (the installer's shortcuts). The Cinnamon and GNOME writer was run
@@ -29,13 +29,15 @@ import time
 import plat
 from i18n import N_, later, reason
 
-ACTIONS = [("select", N_("choose the area to translate")),
-           ("now", N_("translate the area again")),
-           ("auto", N_("auto refresh on / off")),
-           ("toggle", N_("hide / show the translations"))]
-# In the Keyboard shortcuts dialog too, without a key until the user gives it one: numbers on the boxes, then a key for
-# what to do with that line.
-OPTIONAL = [("actions", N_("number the boxes, then O, R, C or E for one line"))]
+# The main key does what fits what is on the screen (docs/adr/0005); Translate now is for those who play without Auto.
+ACTIONS = [("main", N_("translate on / off (asks what to translate first)")),
+           ("now", N_("translate the area again"))]
+# In the Keyboard shortcuts dialog too, without a key until the user gives it one: the keys from before the main key, and
+# numbers on the boxes, then a key for what to do with that line.
+OPTIONAL = [("select", N_("choose the area to translate")),
+            ("auto", N_("auto refresh on / off")),
+            ("toggle", N_("hide / show the translations")),
+            ("actions", N_("number the boxes, then O, R, C or E for one line"))]
 ALL = ACTIONS + OPTIONAL
 # Optional extra commands (never installed by default and never written by `install` / `set`): `lenslate hotkeys extra`
 # prints the lines for them. Their suggested keys are not checked against the desktop's own shortcuts.
@@ -43,12 +45,12 @@ EXTRA_ACTIONS = [("copy", "copy the translations to the clipboard"),
                  ("speak", "read the translations aloud"),
                  ("speak stop", "stop reading aloud")]
 EXTRA_KEYS = ["B", "N", "M"]
-KEYS = ["Z", "X", "C", "V"]                       # same order as ACTIONS: the keys the KDE installer uses
-# Key sets tried in order (modifiers, keys). The first one whose four keys are all free is used. Ctrl+Alt+Z/X/C/V
+KEYS = ["Z", "X"]                                 # same order as ACTIONS: the keys the KDE installer uses
+# Key sets tried in order (modifiers, keys). The first one whose keys are all free is used. Ctrl+Alt+Z/X/C/V
 # are free in the default shortcuts of KDE, GNOME, Cinnamon, Xfce, MATE, Hyprland, Sway, niri and i3 (checked
 # 2026-11-18 against each desktop's own default files), sit under the left hand, and exist on every laptop.
 # Ctrl+Alt+arrows (the keys before 0.1.0) switch workspaces on GNOME, Cinnamon, MATE and Xfce.
-KEY_SETS = [(("Ctrl", "Alt"), KEYS), (("Ctrl", "Alt", "Shift"), ["F9", "F10", "F11", "F12"])]
+KEY_SETS = [(("Ctrl", "Alt"), KEYS), (("Ctrl", "Alt", "Shift"), ["F9", "F10"])]
 MARK = "lenslate: "                                 # every shortcut lenslate writes has a name starting with this
 OWN = "X-Lenslate-Hotkeys=true"                    # in the KDE files written here (install.sh's carry MARK too)
 
@@ -271,6 +273,10 @@ def from_qt_code(code):
 
 
 DEFAULTS = {a: combo(KEY_SETS[0][0], k) for (a, _w), k in zip(ACTIONS, KEYS)}
+FOUR = {"select": "Ctrl+Alt+Z", "now": "Ctrl+Alt+X", "auto": "Ctrl+Alt+C", "toggle": "Ctrl+Alt+V"}   # the default until 0.6
+# what the Keyboard shortcuts dialog offers in one click
+SETS = [("one", N_("One key"), DEFAULTS), ("four", N_("A key for each"), FOUR),
+        ("both", N_("Both"), dict(FOUR, main="Ctrl+Alt+G"))]
 
 
 # ------------------------------------------------------------------------------------ gsettings desktops
@@ -340,7 +346,7 @@ def _ours(spec, gs=_gs):
 
 
 def choose_keys(used):
-    """The first key set with all four keys free, or None."""
+    """The first key set with all its keys free, or None."""
     for mods, names in KEY_SETS:
         if not any(_same_key(gtk_key(mods, k), u) for k in names for u in used):
             return mods, names
@@ -385,16 +391,24 @@ def _write_entry(spec, ids, action, what, cmd, binding, gs):
 
 
 def install(desk, gs=_gs, cmd=None):
-    """Add lenslate's four shortcuts. Returns the text to print. Existing shortcuts are never changed: keys in use
-    are skipped in favour of the next free set, and lenslate's own earlier entries are replaced."""
+    """Add lenslate's shortcuts. Returns the text to print. Existing shortcuts are never changed: keys in use are
+    skipped in favour of the next free set. lenslate's own earlier entries keep the keys they have."""
     spec = GS[desk]
     cmd = cmd or command()
     check_store(spec, gs)
-    remove(desk, gs)
+    mine = _ours(spec, gs)
+    if mine:                                  # only the command: lenslate may have moved
+        for ident in mine:
+            action = str(_parse(gs("get", _item(spec, ident), "command"))).rsplit(" ", 1)[-1]
+            if action in dict(ALL):
+                gs("set", _item(spec, ident), "command", "%s %s" % (shell_command(cmd), action))
+        have = {a: k for a, k in (current(desk, gs) or {}).items() if k}
+        return "\n".join(["Your keys stay as they are:"] + ["  %-22s %s %s" % (k, cmd, a) for a, k in have.items()] +
+                         ["Change them in lenslate's window (Settings > Keyboard shortcuts), or with: lenslate hotkeys set"])
     used = taken_keys(spec, gs)
     keys = choose_keys(used)
     if keys is None:
-        return ("Every key set lenslate knows is already in use here. Add the four commands by hand in %s:\n  %s"
+        return ("Every key set lenslate knows is already in use here. Add the commands by hand in %s:\n  %s"
                 % (spec["where"], "\n  ".join("%s %s" % (cmd, a) for a, _w in ACTIONS)))
     mods, names = keys
     ids = custom_ids(spec, gs)
@@ -402,7 +416,7 @@ def install(desk, gs=_gs, cmd=None):
     if keys != KEY_SETS[0]:
         first = [gtk_key(KEY_SETS[0][0], k) for k in KEY_SETS[0][1]]
         busy = sorted({"%s (%s)" % (k, w) for k in first for u, w in used.items() if _same_key(k, u)})
-        out.append("Ctrl+Alt+Z/X/C/V are partly taken on this desktop: %s. Using %s instead."
+        out.append("Ctrl+Alt+Z/X are partly taken on this desktop: %s. Using %s instead."
                    % ("; ".join(busy), "+".join(mods) + "+" + "/".join(names)))
     for (action, what), key in zip(ACTIONS, names):
         _write_entry(spec, ids, action, what, cmd, gtk_key(mods, key), gs)
@@ -412,9 +426,22 @@ def install(desk, gs=_gs, cmd=None):
     return "\n".join(out)
 
 
+def _write_all(spec, keys, cmd, gs):
+    """lenslate's shortcuts are these and no others: {action: "Ctrl+Alt+Z"}."""
+    _remove(spec, gs)
+    ids = custom_ids(spec, gs)
+    for a, what in ALL:
+        if keys.get(a):
+            _write_entry(spec, ids, a, what, cmd, gtk_key(*parse(keys[a])), gs)
+    gs("set", spec["schema"], spec["list"], str(ids))
+
+
 def remove(desk, gs=_gs):
-    spec = GS[desk]
-    check_store(spec, gs)
+    check_store(GS[desk], gs)
+    return _remove(GS[desk], gs)
+
+
+def _remove(spec, gs):
     mine = _ours(spec, gs)
     if not mine:
         return 0
@@ -608,6 +635,64 @@ def _kde_desktop_file(action, f, cmd, real=True):
         subprocess.run(["kbuildsycoca6"], capture_output=True, timeout=60)
 
 
+def _kde_set(action, key, bus):
+    codes = [qt_code(key)] if key else []
+    bus("setForeignShortcut", "asai", 4, _kde_file(action), "_launch", "", "", len(codes), *codes)
+
+
+def _kde_register(f, bus, tries=40):
+    """KDE drops a key for a command it has not heard of, without a word, and hears of a new file a second or two later."""
+    for _i in range(tries):
+        bus("doRegister", "as", 4, f, "_launch", "", "")
+        try:
+            bus("getComponent", "s", f)
+            return True
+        except RuntimeError:
+            time.sleep(0.25)
+    return False
+
+
+def _kde_apply(keys, cmd, bus):
+    """keys: {action: "Ctrl+Alt+Z" or None}. All of them, or the keys stay as they were."""
+    have = current("kde", bus=bus) or {}
+    files = {a: _kde_file(a) for a in keys if keys[a] or a in have}
+    for a, f in files.items():
+        _kde_desktop_file(a, f, cmd, real=bus is _bus)
+    new = [a for a, f in files.items() if keys[a] and not _kde_register(f, bus)]
+    change = [a for a in files if keys[a] != have.get(a)]
+    if not new:
+        try:
+            for a in change:                 # KDE refuses a key that another command still has
+                if have.get(a):
+                    _kde_set(a, None, bus)
+            for a in change:
+                if keys[a]:
+                    _kde_set(a, keys[a], bus)
+            got = current("kde", bus=bus) or {}
+            new = [a for a in keys if keys[a] and got.get(a) != keys[a]]
+        except (RuntimeError, OSError, subprocess.SubprocessError):
+            _kde_back(change, have, bus)
+            raise
+        if new:
+            _kde_back(change, have, bus)
+    if new:
+        raise RuntimeError(later("KDE did not take the new key for: %s", _listed([later(dict(ALL)[a]) for a in new])))
+    if bus is _bus and shutil.which("kwriteconfig6"):   # (KGlobalAccel saves it too; this keeps the file in step)
+        for a, f in files.items():
+            subprocess.run(["kwriteconfig6", "--file", "kglobalshortcutsrc", "--group", "services", "--group", f,
+                            "--key", "_launch", keys[a] or "none"], capture_output=True, timeout=10)
+
+
+def _kde_back(actions, have, bus):
+    for key in (False, True):                # first free every key, then give the old ones back
+        for a in actions:
+            try:
+                if not key or have.get(a):
+                    _kde_set(a, have[a] if key else None, bus)
+            except (RuntimeError, OSError, subprocess.SubprocessError):
+                pass
+
+
 def _listed(texts, between=", "):
     """Several later() texts as one."""
     return later(between.join(["%s"] * len(texts)), *texts)
@@ -616,35 +701,19 @@ def _listed(texts, between=", "):
 def apply(desk, keys, gs=_gs, bus=_bus, cmd=None):
     """Set lenslate's keys on the desktop: keys = {action: "Ctrl+Alt+Z" or "" (no key)}. Checks first; nothing is
     changed when a key is unusable or taken (RuntimeError says which). Returns a short report."""
+    if desk == "windows":
+        settle_windows()                      # (typed before lenslate was started once: the keys used until now are kept)
     bad = conflicts(desk, keys, gs, bus)
     if bad:
         raise RuntimeError(_listed([later("%s: %s %s", later(dict(ALL)[a]), keys[a], w) if is_reason(w) else
                                     later("%s: %s is already used by %s", later(dict(ALL)[a]), keys[a], w)
                                     for a, w in bad.items()], "; "))
     if desk == "windows":
-        want = dict(_win_keys(), **{a: normal(k) if k else None for a, k in keys.items()})
-        os.makedirs(os.path.dirname(WIN_FILE), exist_ok=True)
-        with open(WIN_FILE + ".tmp", "w", encoding="utf-8") as f:
-            json.dump(want, f, indent=1)
-        plat.replace(WIN_FILE + ".tmp", WIN_FILE)
+        _win_save(dict(_win_keys(), **{a: normal(k) if k else None for a, k in keys.items()}))
         return later("lenslate uses the new keys at once")
     cmd = cmd or command()
     if desk == "kde":
-        for a, _w in ALL:
-            f = _kde_file(a)
-            if a not in keys or (a in dict(OPTIONAL) and not keys[a] and not os.path.exists(os.path.join(APPS, f))):
-                continue
-            _kde_desktop_file(a, f, cmd, real=bus is _bus)
-            codes = [qt_code(keys[a])] if keys[a] else []
-            bus("setForeignShortcut", "asai", 4, f, "_launch", "", "", len(codes), *codes)
-            if bus is _bus and shutil.which("kwriteconfig6"):   # (KGlobalAccel saves it too; this keeps the file in step)
-                subprocess.run(["kwriteconfig6", "--file", "kglobalshortcutsrc", "--group", "services", "--group", f,
-                                "--key", "_launch", normal(keys[a]) if keys[a] else "none"], capture_output=True,
-                               timeout=10)
-        got = current(desk, gs, bus) or {}
-        wrong = [a for a in keys if keys[a] and got.get(a) != normal(keys[a])]
-        if wrong:
-            raise RuntimeError(later("KDE did not take the new key for: %s", _listed([later(dict(ALL)[a]) for a in wrong])))
+        _kde_apply({a: normal(k) if k else None for a, k in keys.items()}, cmd, bus)
         return later("saved in KDE's shortcuts")
     if desk not in GS:
         raise RuntimeError(later("lenslate cannot change shortcuts on %s itself", NAMES.get(desk, desk)))
@@ -652,13 +721,7 @@ def apply(desk, keys, gs=_gs, bus=_bus, cmd=None):
     check_store(spec, gs)
     have = current(desk, gs) or {}
     want = {a: (normal(keys[a]) if keys.get(a) else None) if a in keys else have.get(a) for a, _w in ALL}
-    remove(desk, gs)
-    ids = custom_ids(spec, gs)
-    for a, what in ALL:
-        if not want[a]:
-            continue
-        _write_entry(spec, ids, a, what, cmd, gtk_key(*parse(want[a])), gs)
-    gs("set", spec["schema"], spec["list"], str(ids))
+    _write_all(spec, want, cmd, gs)
     return later("saved in %s", spec["where"])
 
 
@@ -672,9 +735,30 @@ def _win_keys():
     try:
         with open(WIN_FILE, encoding="utf-8") as f:
             got = json.load(f)
-        return _set_ones({a: (normal(got[a]) if got[a] else None) if a in got else DEFAULTS.get(a) for a, _w in ALL})
+        rest = DEFAULTS if "main" in got else FOUR        # (a file from before the main key)
+        return _set_ones({a: (normal(got[a]) if got[a] else None) if a in got else rest.get(a) for a, _w in ALL})
     except (OSError, ValueError, TypeError, AttributeError):
         return dict(DEFAULTS)
+
+
+def settle_windows():
+    """Write the keys down at the first start: who has used lenslate before keeps the four keys, who is new gets the main
+    key (and still has it after the setup)."""
+    if os.path.exists(WIN_FILE):
+        return
+    import config as cfgmod
+    try:
+        _win_save(dict(FOUR, main=None) if cfgmod.get("general.setup_done") else DEFAULTS)
+    except OSError:
+        pass                                  # (a folder nobody may write to: the default keys, and lenslate still starts)
+
+
+def _win_save(keys):
+    os.makedirs(os.path.dirname(WIN_FILE), exist_ok=True)
+    tmp = "%s.%d.tmp" % (WIN_FILE, os.getpid())          # (the window and the overlay may both write at the start)
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(keys, f, indent=1)
+    plat.replace(tmp, WIN_FILE)
 
 
 def _win_free(key):
@@ -729,7 +813,7 @@ def cli(args):
                 print("  " + ln)
         return 0
     if args and args[0] == "set":
-        # lenslate hotkeys set select=Ctrl+Alt+Z now=Ctrl+Alt+X ...  (an empty value removes that key)
+        # lenslate hotkeys set main=Ctrl+Alt+Z now=Ctrl+Alt+X ...  (an empty value removes that key)
         keys = {}
         for a in args[1:]:
             name, _, key = a.partition("=")
@@ -738,7 +822,7 @@ def cli(args):
                 return 1
             keys[name] = key
         if not keys:
-            print("usage: lenslate hotkeys set select=Ctrl+Alt+Z now=Ctrl+Alt+X auto=Ctrl+Alt+C toggle=Ctrl+Alt+V")
+            print("usage: lenslate hotkeys set main=Ctrl+Alt+Z now=Ctrl+Alt+X   (also: %s)" % ", ".join(a for a, _w in OPTIONAL))
             return 1
         try:
             if not writable(desk):

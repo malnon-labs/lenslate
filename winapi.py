@@ -180,6 +180,11 @@ def active_window():
     return None if background(wid) else wid
 
 
+def exists(wid):
+    """Still there, also when minimised."""
+    return bool(u32.IsWindow(wid))
+
+
 def geometry(wid):
     """(x, y, w, h) of the window's contents on the screen, or None if it is gone or minimised."""
     g = _client(wid)

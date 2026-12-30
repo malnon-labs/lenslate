@@ -15,7 +15,7 @@
 #   3. creates the engine environment ~/.local/share/lenslate/engine (screen OCR + CPU translators)
 #   4. puts the `lenslate` command in ~/.local/bin and the app in ~/.local/share/lenslate/app
 #   5. KDE Wayland: lets lenslate capture game windows directly (see "Capture permission" in README)
-#   6. KDE: adds the hotkeys Ctrl+Alt+Z/X/C/V (only those not already taken)
+#   6. KDE: adds the hotkeys Ctrl+Alt+Z and X (only those not already taken; keys you have stay)
 #   7. translation models: in a desktop session nothing yet - the setup window asks which languages you need and
 #      downloads only their translators (and a language model if you want one); without a desktop (or --yes) the
 #      processor translators for the configured languages, then a question about the language model
@@ -47,10 +47,8 @@ ask()  {
   [ -z "$r" ] || [[ "$r" =~ ^[Yy] ]]
 }
 
-HOTKEYS=("select:Ctrl+Alt+Z:lenslate: pick region"
-         "now:Ctrl+Alt+X:lenslate: translate now"
-         "auto:Ctrl+Alt+C:lenslate: toggle auto"
-         "toggle:Ctrl+Alt+V:lenslate: toggle overlay")
+HOTKEYS=("main:Ctrl+Alt+Z:lenslate: translate on / off"
+         "now:Ctrl+Alt+X:lenslate: translate now")
 
 if [ "$UNINSTALL" = 1 ]; then
   say "removing lenslate"
@@ -63,7 +61,11 @@ if [ "$UNINSTALL" = 1 ]; then
   rm -f "$BIN/lenslate" "$APPS/net.local.lenslate-capture.desktop" \
     "$APPS/net.local.lenslate-appimage-capture.desktop" "$APPS/lenslate.desktop" "$APPS/net.local.lenslate-clear.desktop" \
     "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps/lenslate.svg"
-  for h in "${HOTKEYS[@]}"; do rm -f "$APPS/net.local.lenslate-${h%%:*}.desktop"; done
+  for cmd in main now select auto toggle clear actions; do
+    f="net.local.lenslate-$cmd.desktop"
+    rm -f "$APPS/$f"
+    command -v kwriteconfig6 >/dev/null && kwriteconfig6 --file kglobalshortcutsrc --group services --group "$f" --key _launch --delete 2>/dev/null || true
+  done
   echo "kept: ~/.config/lenslate (settings, name lists), ~/.cache/lenslate (translations), $DATA/models"
   exit 0
 fi
@@ -310,6 +312,13 @@ chmod +x "$BIN/lenslate"
 # ------------------------------------------------------------------------------------------------ 6. hotkeys
 if [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]] && command -v kwriteconfig6 >/dev/null; then
   say "hotkeys"
+  # keys of commands that are gone (an uninstall leaves them in KDE's list) belong to nobody
+  for cmd in main now select auto toggle clear actions; do
+    f="net.local.lenslate-$cmd.desktop"
+    [ -f "$APPS/$f" ] || kwriteconfig6 --file kglobalshortcutsrc --group services --group "$f" --key _launch --delete 2>/dev/null || true
+  done
+  # who has the four keys from before the main key keeps them (Keyboard shortcuts in the window changes them)
+  [ -f "$APPS/net.local.lenslate-select.desktop" ] && HOTKEYS=("${HOTKEYS[1]}")
   for h in "${HOTKEYS[@]}"; do
     cmd="${h%%:*}"; rest="${h#*:}"; key="${rest%%:*}"; name="${rest#*:}"
     f="net.local.lenslate-$cmd.desktop"
@@ -322,6 +331,10 @@ StartupNotify=false
 Type=Application
 X-KDE-GlobalAccel-CommandShortcut=true
 EOF
+    # chosen before (another key, or none): it stays
+    if [ -n "$(kreadconfig6 --file kglobalshortcutsrc --group services --group "$f" --key _launch 2>/dev/null || true)" ]; then
+      echo "  $name: your key stays"; continue
+    fi
     # who has this key now? (group line above the _launch line)
     owner="$(grep -B1 "^_launch=$key\$" "$HOME/.config/kglobalshortcutsrc" 2>/dev/null | grep -o '\[services\]\[[^]]*\]' | head -1 || true)"
     if [ -n "$owner" ] && [[ "$owner" == *net.local.lenslate-* ]] && [[ "$owner" != *"$f"* ]]; then

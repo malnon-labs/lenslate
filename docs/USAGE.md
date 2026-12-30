@@ -5,19 +5,27 @@ presets, game hooks and how a refresh works.
 
 ## Hotkeys and commands
 Every action is in lenslate's window (its Play page and its menus) and in the tray icon's menu. The hotkeys are for
-use inside a game. They were Ctrl+Alt+arrows before 0.1.0; those switch workspaces on GNOME, Cinnamon, MATE and
-Xfce. Run `./install.sh` (KDE) or `lenslate hotkeys install` (Cinnamon, GNOME) again to move to the new keys, or
-choose your own (below).
+use inside a game. One key is enough:
+
+- nothing chosen yet: it asks what to translate. Click a window, or drag a box around part of it;
+- translating: it turns everything off, the boxes and the reading;
+- off: it goes on at the same place;
+- the game was closed, or another program lies over the area: it asks again.
+
+The second key is for playing without Auto: it reads the area again. The other commands have no key until you give them one.
+Whoever had the four keys of 0.6 and before keeps them.
 
 | Hotkey | Command | What it does |
 | --- | --- | --- |
-| Ctrl+Alt+Z | `lenslate select` | click a window to watch all of it, or drag a box around part of it (Esc / right-click cancels), then translate |
+| Ctrl+Alt+Z | `lenslate main` | the main key, as described above |
 | Ctrl+Alt+X | `lenslate now` | full re-read of the chosen area (translations still come from the cache) |
-| Ctrl+Alt+C | `lenslate auto` | toggle auto-refresh (every 1 s; only changed text is read) |
-| Ctrl+Alt+V | `lenslate toggle` | hide / show the overlay; hiding pauses auto-refresh, showing resumes it |
+| none (was Ctrl+Alt+Z) | `lenslate select` | click a window to watch all of it, or drag a box around part of it (Esc / right-click cancels), then translate |
+| none (was Ctrl+Alt+C) | `lenslate auto` | toggle auto-refresh (every 1 s; only changed text is read) |
+| none (was Ctrl+Alt+V) | `lenslate toggle` | hide / show the overlay; hiding pauses auto-refresh, showing resumes it |
 
-Change them in the settings window (Overlay page > Keyboard shortcuts > Change…) or with
-`lenslate hotkeys set select=Ctrl+Alt+Z now=Ctrl+Alt+X auto=Ctrl+Alt+C toggle=Ctrl+Alt+V`: lenslate checks every
+Change them in the settings window (Keyboard shortcuts > Change keys…). It has three ready sets: *One key*, *A key for each*
+(the four from before) and *Both* (the four, and the main key on Ctrl+Alt+G); any mix works too. Or type
+`lenslate hotkeys set main=Ctrl+Alt+Z now=Ctrl+Alt+X`: lenslate checks every
 key for clashes first and writes them to KDE, Cinnamon or GNOME itself. The installer adds these hotkeys on KDE. On other desktops run `lenslate hotkeys`: it prints the lines to paste for Hyprland, Sway, i3, niri, Xfce and MATE, and `lenslate hotkeys install` writes the shortcuts on Cinnamon and GNOME (with keys that are still free there). Also: `lenslate gui`
 (settings window and tray icon), `lenslate opacity [0.1-1]` (box background, default 1 = solid; below 0.95 the text gets
 a thin outline so it stays readable), `lenslate reset` (hide and forget the current screen; `clear` is an alias of

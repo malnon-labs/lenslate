@@ -13,11 +13,12 @@ in the background. Why: people leave such tools before the first translated line
    picture", drawn for this purpose, translated on the spot.
 5. **Always say what is going on**, in one place, with the button that helps.
 6. **Downloads by language**, model names behind Details.
-7. **One key on, the same key off**: the area key again takes the boxes away; again, they are back. To be explained to the owner first.
+7. **One key on, the same key off** (docs/adr/0005): asks what to translate, then off and on at the same place; another game asks
+   again. Translate now keeps a key for those without Auto. The older keys have none by default; who has them keeps them.
 8. **One button style** on all pages.
 
 Then: Auto for any language (SPEC-auto.md), the game hooks.
 
 ## State (2026-12-30)
-Built: 1, 2, 3, 4 (quickstart.py). Of 8: menus and text fields. Open: 5, 6, 7, the rest of 8, the look changed on a sample, the same
+Built: 1, 2, 3, 4 (quickstart.py), 7. Of 8: menus and text fields. Open: 5, 6, the rest of 8, the look changed on a sample, the same
 text size from line to line (seen in the sample picture: two sizes in one dialogue box).

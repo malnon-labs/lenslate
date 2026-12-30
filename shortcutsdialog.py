@@ -1,6 +1,6 @@
 """The "Keyboard shortcuts" dialog (settings window, Overlay page, and the setup window's last page).
 
-Shows lenslate's four hotkeys as the desktop has them now, lets the user press new ones, checks them for clashes
+Shows lenslate's hotkeys as the desktop has them now, lets the user press new ones, checks them for clashes
 (with the desktop's own shortcuts and other programs', and with each other) and writes them to the desktop
 (hotkeys.apply: KDE through KGlobalAccel, Cinnamon / GNOME through gsettings). Where lenslate cannot write them
 (Hyprland, Sway, niri, i3, Xfce, MATE ...) it shows the lines to paste, made from the keys chosen here.
@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QApplication, QDialog, QGridLayout, QHBoxLayout, 
 
 import hotkeys as hk
 import theme
+from parts import Segments
 from i18n import N_, _, shown_text
 
 
@@ -37,9 +38,11 @@ def key_text(action, keys=None):
 
 
 # each command as the dialog names it (hotkeys.ACTIONS keeps the lower-case English the desktops' lists show)
-LABELS = {"select": N_("Choose area"), "now": N_("Translate now"),
+LABELS = {"main": N_("Translate on / off"), "now": N_("Translate now"), "select": N_("Choose area"),
           "auto": N_("Auto on / off"), "toggle": N_("Show / hide boxes"), "actions": N_("Line actions (optional)")}
-TIPS = {"actions": N_("Numbers show on the boxes. Press a number, then O for the original, R to read it aloud, C to copy or E to "
+TIPS = {"main": N_("The one key you need: it asks what to translate, then turns translating off and on there. In another game it "
+                   "asks again."),
+        "actions": N_("Numbers show on the boxes. Press a number, then O for the original, R to read it aloud, C to copy or E to "
                       "correct that line.")}
 
 
@@ -58,6 +61,9 @@ class ShortcutsDialog(QDialog):
                           "below to your desktop's settings.")) % hk.NAMES.get(self.desk, self.desk))
         intro.setWordWrap(True)
         lay.addWidget(intro)
+        self.sets = Segments([(v, _(name), "", "", True) for v, name, _k in hk.SETS], None, _("Keyboard shortcuts"))
+        self.sets.picked.connect(self.take)
+        lay.addWidget(self.sets)
         grid = QGridLayout()
         grid.setColumnStretch(3, 1)
         self.edits, self.notes = {}, {}
@@ -94,11 +100,6 @@ class ShortcutsDialog(QDialog):
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
         buttons = QHBoxLayout()
-        defaults = _role(QPushButton(_("Defaults")), "secondary")
-        defaults.setToolTip(_("Ctrl+Alt+Z, X, C and V: free in the default shortcuts of every desktop lenslate "
-                              "knows"))
-        defaults.clicked.connect(self.defaults)
-        buttons.addWidget(defaults)
         buttons.addStretch(1)
         close = _role(QPushButton(_("Close")), "secondary")
         close.clicked.connect(self.reject)
@@ -128,12 +129,17 @@ class ShortcutsDialog(QDialog):
                 out[a] = t
         return out
 
-    def defaults(self):
+    def take(self, name):
+        """One of the ready sets; Line actions keeps the key the user gave it."""
+        keys = next(k for v, _n, k in hk.SETS if v == name)
         for a, e in self.edits.items():
-            e.setKeySequence(QKeySequence(hk.DEFAULTS.get(a, "")))
+            if a != "actions":
+                e.setKeySequence(QKeySequence(keys.get(a, "")))
 
     def check(self):
         keys = self.chosen()
+        given = {a: k for a, k in keys.items() if k and a != "actions"}
+        self.sets.set(next((v for v, _n, k in hk.SETS if k == given), None))
         try:
             bad = hk.conflicts(self.desk, keys, self._once(hk._gs), self._once(hk._bus)) if self.can_write else \
                 {a: w for a, w in hk.conflicts("other", keys).items()}

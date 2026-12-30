@@ -11,6 +11,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   Polish, Romanian, Czech, Arabic, Hindi, Thai ...), 14 of them also to translate from (those the readers for Latin letters
   and Cyrillic can read, one at a time). 20 have a small quickmt translator for the processor; the rest need PLaMo, Gemma or
   an online translator. No ready-made menu words, and tried on a few lines only. Five new processor translators (quickmt) and ready-made menu lists for the new languages.
+- **One key is enough:** Ctrl+Alt+Z asks what to translate, turns everything off when pressed again, and on again at the same place.
+  In another game it asks again. Ctrl+Alt+X still reads the screen again, for playing without Auto. The other commands have
+  no key until you give them one; who has the four keys keeps them, and Keyboard shortcuts offers one key, a key for each, or both.
+- Installing again no longer changes keys you chose yourself. On KDE a key can move from one command to another in one go.
 - **The setup is one page:** what you translate, the two languages, how much is downloaded, Start. It can then translate a sample
   picture, so the first translated line is there before a game is open. The six steps are behind "Detailed setup…".
 - **Menus and text fields look the same on every page.**
