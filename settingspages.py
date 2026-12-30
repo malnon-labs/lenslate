@@ -2,17 +2,17 @@
 ones behind the Advanced button, and a search over all of them. gui.Window is a SettingsPages.
 
 A setting is a row made by its key (row): the tabs and the search results show the same rows."""
-import json
 import os
 import re
 
 import config as cfgmod
+import flags
 import i18n
 import langs
 import plat
 import theme
 from i18n import N_, _
-from parts import Bars, Percent, Rail, Row, Rows, Segments
+from parts import Bars, Levels, Rail, Row, Rows, Segments, icon
 from PySide6.QtCore import QSettings, QSize, Qt, QTimer
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton, QSizePolicy,
@@ -25,7 +25,7 @@ from theme import set_role
 TABS = (
     ("translation", N_("Translation"), (
         (N_("Languages"), ("translator.sources", "translator.language", "same_language", "experimental", "translator.seed_packs")),
-        (N_("Reading and translating"), ("level", "total", "fine_tune", "card_use", "steps", "translator.online_fallback",
+        (N_("Reading and translating"), ("level", "total", "fine_tune", "steps", "translator.online_fallback",
                                          "online_note", "measure")))),
     ("cards", N_("Boxes"), (
         (N_("Boxes in the game"), ("preview", "overlay.text_size", "overlay.opacity", "overlay.style", "overlay.colors",
@@ -53,21 +53,21 @@ TRANSLATING = ("translator.context", "translator.context_lines", "translator.str
 ADVANCED = frozenset(READING + TRANSLATING + (
     "translator.seed_packs", "overlay.font", "overlay.fade", "overlay.reading_tip", "overlay.placeholder", "overlay.card_bar",
     "refresh.settle_step", "refresh.settle_max", "hook.port", "appearance.corners", "appearance.density", "capture.backend",
-    "debug.enabled", "paths.cache", "paths.models"))
+    "debug.enabled", "paths.cache", "paths.models")) - {"ocr.gpu", "translator.device"}      # (each on its own step)
 WITH_A_MODEL = ("translator.stream", "translator.device", "translator.llm_backend")     # (nothing to do for the others)
-FINE = ("card_use", "steps")                              # under Fine-tune, folded until asked for
+FINE = ("steps",)                                         # under Fine-tune, folded until asked for
 WHOLE = {"keys", "appearance.accent", "translator.online_fallback"}         # a line of their own
 # shorter than the name config.toml has
 NAMES = {"overlay.text_size": N_("Text size"), "overlay.opacity": N_("Background"), "overlay.style": N_("Position"),
-         "overlay.colors": N_("Colours"), "overlay.show": N_("Show"), "refresh.interval": N_("Look again every (seconds)"),
+         "overlay.colors": N_("Colours"), "overlay.show": N_("Which boxes"), "refresh.interval": N_("Look again every (seconds)"),
          "refresh.settle_step": N_("Typewriter wait (seconds)"), "refresh.settle_max": N_("Longest wait (seconds)"),
          "translator.sources": N_("Translate from"), "ocr.gpu": N_("Reading runs on"), "translator.device": N_("Model runs on"),
          "appearance.text": N_("Window text"), "general.check_updates": N_("Check once a day")}
 # what people call them (always in English too: the words of the window's own language are the names and their help)
 WORDS = {
     "translator.sources": "source from read", "translator.language": "target into", "level": "speed fast slow better model preset",
-    "card_use": "fine-tune fine tune gpu processor cpu memory nvidia speed", "reading": "fine-tune fine tune speed fast slow ocr missed tiny text ultrafast quality finder",
-    "translating": "fine-tune fine tune speed fast slow model quickmt sugoi plamo gemma google deepl online quality translator engine",
+    "reading": "gpu graphics card nvidia processor cpu memory fine-tune fine tune speed fast slow ocr missed tiny text ultrafast quality finder",
+    "translating": "gpu graphics card nvidia processor cpu memory fine-tune fine tune speed fast slow model quickmt sugoi plamo gemma google deepl online quality translator engine",
     "translator.online_fallback": "internet privacy", "overlay.text_size": "font letters bigger smaller larger boxes",
     "overlay.opacity": "transparent see-through opacity box darker", "overlay.style": "box style place original erase",
     "overlay.colors": "box color high contrast", "overlay.show": "boxes mouse hide", "overlay.font": "letters typeface box",
@@ -90,6 +90,12 @@ NOTES = {"ultrafast": N_("Japanese only, misses tiny text"), "fast": N_("Misses 
 LEVEL_ICONS = {"quick": "quick", "balanced": "scales", "detailed": "glasses"}
 ICONS = {"ultrafast": "quick", "fast": "eye", "careful": "search", "accurate": "glasses",
          "mt": "chip", "sugoi": "talk", "llm": "spark", "online": "globe"}
+# the everyday steps of a percentage: (name, the value it sets, the values that count as it)
+LEVELS_OF = {
+    "overlay.text_size": ((N_("Small"), 80, 80, 80), (N_("Medium"), 100, 100, 100), (N_("Big"), 120, 120, 120),
+                          (N_("Very big"), 150, 150, 150)),
+    "overlay.opacity": ((N_("Opaque"), 100, 97, 100), (N_("Translucent"), 93, 90, 96), (N_("Transparent"), 80, 0, 89))}
+MODEL_NAMES = {"plamo-3-translate-0.8b": "PLaMo 0.8B", "gemma-4-e2b": "Gemma E2B", "gemma-4-e4b": "Gemma E4B"}
 # seconds where this PC was not measured (a Ryzen 5 5500 and an RTX 4060): (as a number, as words)
 TYPICAL = {"ultrafast": {"cpu": (.6, "0.3–0.9 s"), "gpu": (.3, "0.1–0.5 s")}, "fast": {"cpu": (1.5, "1.3–1.7 s")},
            "careful": {"cpu": (1.6, "1.3–1.9 s")}, "accurate": {"cpu": (4, "3–5 s"), "gpu": (3.6, "0.2–7 s")},
@@ -171,6 +177,20 @@ def total_words(data):
     return start + upper(_("about %s s a line, %s") % ("%.1f" % secs if secs >= .1 else "%.2f" % secs, memory))
 
 
+def levels(key, name, slider=False):
+    """The control of a percentage: its few steps, or a slider."""
+    s = cfgmod.BY_KEY[key]
+    w = Levels(name, round(s.lo * 100), round(s.hi * 100), [(_(n), v, lo, hi) for n, v, lo, hi in LEVELS_OF[key]], slider)
+    w.set(round(cfgmod.get(key) * 100))
+    return w
+
+
+def source_code(value):
+    """The one language of a game-language choice; None for Auto."""
+    codes = value.split(",")
+    return codes[0] if len(codes) == 1 or codes[0] in langs.OWN_READER else None
+
+
 def heading(box):
     box.insertSeparator(box.count())
     box.addItem(_("Experimental"))
@@ -193,6 +213,8 @@ def fill_sources(box):
     heading(box)
     for code in sorted(langs.EXPERIMENTAL_SOURCES, key=lambda c: _(langs.ALL_SOURCES[c]).casefold()):
         add(code)
+    flags.mark(box, source_code)
+    box.setItemIcon(0, icon("globe", theme.color("text_muted"), theme.color("text_disabled")))
     box.setMaxVisibleItems(16)
     box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
     box.setMinimumContentsLength(12)
@@ -221,6 +243,7 @@ def fill_targets(box):
     for shown, name in experimental_targets():
         box.addItem(shown, name)
         box.setItemData(box.count() - 1, experimental_note(langs.target_code(name)), Qt.ItemDataRole.ToolTipRole)
+    flags.mark(box, langs.target_code)
     box.setMaxVisibleItems(16)
     box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
     box.setMinimumContentsLength(12)
@@ -340,6 +363,7 @@ class SettingsPages:
     """The part of gui.Window that builds the settings."""
 
     fine = False                 # is Fine-tune open?
+    more_models = False          # is the whole list of language models open?
 
     def _g(self):
         import gui
@@ -381,7 +405,7 @@ class SettingsPages:
     def name_of(self, key):
         if key in cfgmod.BY_KEY:
             return _(NAMES.get(key, cfgmod.BY_KEY[key].label))
-        return {"level": _("Quality"), "card_use": _("Graphics card"), "reading": _("Finding and reading the text"),
+        return {"level": _("Quality"), "reading": _("Finding and reading the text"),
                 "translating": _("Translating it"), "typed_out": _("Wait for typed-out text"), "keys": _("Keys"),
                 "browser": _("In your browser"), "files": _("Troubleshooting"), "capture": _("How lenslate sees the screen"),
                 }.get(key, "")
@@ -409,9 +433,8 @@ class SettingsPages:
         if s.type is bool:
             w = OnOff(val)
             w.toggled.connect(lambda v: self.keep(key, v))
-        elif key in ("overlay.text_size", "overlay.opacity"):
-            w = Percent(self.name_of(key), round(s.lo * 100), round(s.hi * 100))
-            w.set(round(val * 100))
+        elif key in LEVELS_OF:
+            w = levels(key, self.name_of(key), self.advanced)
             w.moved.connect(lambda n: self.keep(key, n / 100))
         elif s.choices and len(s.choices) <= 4:
             names = g.CHOICE_LABELS.get(key, {})
@@ -448,10 +471,10 @@ class SettingsPages:
         self.rebuild_pages()
 
     def advanced_changed(self):
-        """Did somebody change one of them? (Then the button has a dot while they are hidden.) Where things run follows
-        the Graphics card choice, which is in view; the capture method is found by itself."""
+        """Did somebody change one of them? (Then the button has a dot while they are hidden.) The capture method is
+        found by itself."""
         return any(cfgmod.get(k) != cfgmod.BY_KEY[k].default and not cfgmod.overridden(k)
-                   for k in ADVANCED - {"capture.backend", "ocr.gpu", "translator.device"})
+                   for k in ADVANCED - {"capture.backend"})
 
     def mark_advanced(self):
         b = self.advanced_btn
@@ -511,14 +534,13 @@ class SettingsPages:
         w.setEnabled(not self.measuring())
         return w
 
-    CARD_USE = {"nogpu": N_("Off"), "balanced": N_("Translates"), "fastest": N_("Does both")}
-
     def _part_fine_tune(self):
-        b = set_role(QPushButton(_("Fine-tune")), "secondary")
+        opened = self.fine or self.advanced
+        b = set_role(QPushButton(_("Hide fine-tune") if opened else _("Fine-tune")), "secondary")
         b.setCheckable(True)
-        b.setChecked(self.fine or self.advanced)
+        b.setChecked(opened)
         b.setEnabled(not self.advanced)                # (Advanced shows all there is)
-        with_icon(b, "adjust")
+        with_icon(b, "less" if opened else "adjust")
         b.setToolTip(_("Where it runs, how the screen is read, and which translator is used"))
         b.clicked.connect(lambda on: (setattr(self, "fine", on), QTimer.singleShot(0, self.rebuild_pages)))
         w = QWidget()
@@ -528,57 +550,6 @@ class SettingsPages:
         row.addWidget(b)
         row.addStretch(1)
         return w
-
-    def _part_card_use(self):
-        """Where things run. Your own combination (set under Advanced) can be brought back with Custom."""
-        cur, why = cfgmod.current_preset(), self._g().option_blocks().get(("ocr.gpu", "all"))
-        options = []
-        for n in cfgmod.PRESET_ORDER:
-            p = cfgmod.PRESETS[n]
-            no = why if p["values"].get("ocr.gpu") == "all" else None
-            options.append((n, _(self.CARD_USE[n]), "", _("%s<b>%s</b><br><i>Trade-off: %s</i>") % (
-                "<b>⚠ %s</b><br>" % _(no) if no else "", _(p["summary"]), _(p["tradeoff"])), not no))
-        if cur == "custom":
-            self.gui_state.setValue("custom_steps", json.dumps({k: cfgmod.get(k) for k in ("ocr.gpu", "translator.device")}))
-        mine = self._custom_steps()
-        if mine:
-            options.append(("custom", _("Custom"), "", _("Your own combination: %s.") % self._describe_steps(mine), True))
-        w = Segments(options, cur, _("Graphics card"))
-        w.picked.connect(lambda n: self.restore_custom() if n == "custom" else self.pick_preset(n))
-        w.setEnabled(not self.measuring())
-        return w
-
-    def _custom_steps(self):
-        try:
-            d = json.loads(self.gui_state.value("custom_steps", "") or "null")
-        except ValueError:
-            return None
-        if not isinstance(d, dict):
-            return None
-        return {k: v for k, v in d.items() if k in ("ocr.gpu", "translator.device")} or None      # (before 0.6: more keys)
-
-    @staticmethod
-    def _describe_steps(d):
-        names = {"ocr.gpu": {"off": _("reading on the processor"), "all": _("reading on the graphics card"),
-                             "reader": _("reading on the graphics card")},
-                 "translator.device": {"gpu": _("translator on the graphics card"), "cpu": _("translator on the processor"),
-                                       "auto": _("translator where it is fastest")}}
-        return ", ".join(names[k].get(v, str(v)) for k, v in d.items() if k in names)
-
-    def restore_custom(self):
-        d = self._custom_steps()
-        if not d:
-            return
-        self._click_log("custom -> %s" % d)
-        try:
-            cfgmod.set_many(d)
-        except cfgmod.ConfigError as e:
-            self.error(str(e))
-            return
-        changed = self._g().enforce_steps()     # (the languages may have changed since)
-        self.rebuild_pages()
-        if changed:
-            self.notice(_("Some of your combination no longer fits, so lenslate switched it: %s.") % "; ".join(changed))
 
     def _part_total(self):
         import bench
@@ -667,7 +638,9 @@ class SettingsPages:
             options.append((v, name, figure(model if v == "llm" else v, dev, data), tip))
         more = []
         if cfgmod.get("translator.kind") == "llm":
-            more.append(Rows([Row(_("Model"), self._model_box())], two=False))
+            more.append(Rows([Row(_("Model"), self._model_choice())], two=False))
+            if self.more_models or self.advanced or cfgmod.get("translator.llm_model") not in self._two_models():
+                more.append(Rows([Row(_("All models"), self._model_box())], two=False))
         if cfgmod.get("translator.kind") == "online" or cfgmod.get("translator.online_fallback"):
             more.append(self._online_box())
         s = self._step("translating", options, cur, _(NOTES[family()]), more + self._more(TRANSLATING), _("Time for one line"),
@@ -742,6 +715,39 @@ class SettingsPages:
     def _part_translator_context(self):
         w = self.control("translator.context")
         w.setEnabled(w.isEnabled() and cfgmod.get("translator.kind") == "llm")       # (the others take no context)
+        return w
+
+    def _two_models(self):
+        """The language models of Balanced and Best for the languages that are set: those lenslate recommends."""
+        return list(dict.fromkeys(cfgmod.level_values(n)["translator.llm_model"] for n in ("balanced", "detailed")))
+
+    def _model_choice(self):
+        """The two recommended models, and More for the whole list."""
+        import models
+        cur, two = cfgmod.get("translator.llm_model"), self._two_models()
+        options = []
+        for name in two:
+            m = models.find(name)
+            options.append((name, MODEL_NAMES.get(name, name) + ("" if m.installed() else "  ↓ %.1f GB" % m.size_gb), "",
+                            "<b>%s</b><br>%s" % (_(m.title), _(m.about)), True))
+        opened = self.more_models or self.advanced or cur not in two
+        options.append(("__all__", _("Less") if opened and cur in two and not self.advanced else _("More…"), "",
+                        _("Every language model lenslate knows, and your own"), True))
+        w = Segments(options, cur if cur in two else "__all__", _("Model"))
+
+        def pick(name):
+            if name != "__all__":
+                self._pick_model(name)
+                return
+            self.more_models = not self.more_models
+            QTimer.singleShot(0, self.rebuild_pages)
+        w.picked.connect(pick)
+        w.setEnabled(not self.measuring())
+        return w
+
+    def _part_translator_device(self):
+        w = self.control("translator.device")
+        w.picked.connect(lambda _v: QTimer.singleShot(0, self.rebuild_pages))        # (its time and memory are other ones)
         return w
 
     def _model_box(self):

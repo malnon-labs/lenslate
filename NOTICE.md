@@ -112,6 +112,12 @@ Sugoi v4 was trained on, as stated by its publisher. "LFM Open License": on the 
 | XUnity.AutoTranslator | text hook for Unity games | MIT |
 | lenslate's own RPG Maker plugin and Ren'Py script (`hooks/`) | text hooks | same as lenslate |
 
+## Pictures
+
+| What | Used for | Licence |
+|---|---|---|
+| flag-icons 7.5.0 (lipis) | the flags beside the languages (`i18n/flags`, made smaller and with round corners) | MIT, Copyright (c) 2013 Panayiotis Lipiridis |
+
 ## Voices and dictionaries (optional, only when you install them)
 
 | What | Used for | Licence |

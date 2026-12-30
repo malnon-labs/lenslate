@@ -220,7 +220,7 @@ class Menus(unittest.TestCase):
         menus = {m.title().replace("&", ""): m for m in p.menus}
         self.assertIn("Translate pictures…", self.entries(menus["File"]))
         view = {a.text(): a for a in menus["View"].actions()}
-        for page, name in (("Downloads", "Downloads"), ("Games", "Games and plugins")):
+        for page, name in (("Downloads", "Downloads"), ("Games", "Games")):
             view[name].trigger()
             self.assertEqual(p.current_page(), page)
         self.assertIs(p.page_widgets["Games"].layout().itemAt(0).widget(), p.settings().tools["gametools"])
@@ -243,7 +243,7 @@ class Menus(unittest.TestCase):
         menus = {m.title().replace("&", ""): m for m in p.menus}
         self.assertEqual(self.entries(menus["Help"]), ["Keyboard shortcuts", "Run setup again…",
                                                        "Measure this PC's speed…", "Check for updates",
-                                                       "Copy debug info", "About lenslate"])
+                                                       "Copy debug info", "Open reports folder", "About lenslate"])
 
     def test_no_entry_is_reached_twice_in_the_menu_bar(self):
         p = self.panel()

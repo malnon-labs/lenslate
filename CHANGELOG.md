@@ -21,7 +21,11 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 - **What your languages and quality need is downloaded by itself**, with its progress and a Stop on the Translate page;
   the area on show is translated as soon as it is there. A model over 1.2 GB is asked about first. While Sugoi is coming, quickmt
   translates the dialogue too.
-- **Quality is Fast, Balanced or Best**, each with one plain sentence. Where it runs and the two steps are behind Fine-tune.
+- **Quality is Fast, Balanced or Best**, each with one plain sentence. The two steps, and where each
+  runs (processor or graphics card), are behind Fine-tune. The Graphics card section with its "Custom" is gone.
+- **Fewer things to choose from:** the two recommended language models, the others behind More; text size in four steps and
+  the background in three, with a slider for any other value. Languages have a flag.
+- **Comics** has a page of its own with every way to read one.
 - **Before anything is translated the page asks only what to translate and the languages**; quality and text size come with
   the first area. Open windows show their program's icon, and the monitor when there are several.
 - Fixed: language models of your own stay on the list, all of them, whatever is chosen after them; an Ollama model whose
@@ -33,9 +37,10 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   always was: quickmt + Sugoi.
 - **The start page lists the windows that are open now**: one click translates one. (Where the desktop does not tell, the
   recent areas, as before. They are also in Menu > Recent areas.)
-- **Bar over the game** (off by default; Menu > Bar over the game): a small bar just outside the area with Translate now,
+- **Buttons over the game** (off by default; Menu > Buttons over the game): a small bar just outside the area with Translate now,
   Auto, Boxes, text size and background, and Choose area. It can be dragged and folded; only the bar takes clicks.
-- The tabs stay on top at every width; there is no sidebar and no menu bar. Images is a tab, Games and plugins is in the menu.
+- The tabs stay on top at every width; there is no sidebar and no menu bar. The tabs are Translate, Media (Images,
+  Games, Comics), Saved and Settings (with Downloads); the menu has only actions.
 - The everyday settings no longer disappear while the text size or the background is being changed.
 - A Japanese text-box line that was cut at its wide spaces, or that ends in a particle, stays one sentence with the lines
   around it. 一 (one) read as the long vowel ー is put right where it cannot be one.

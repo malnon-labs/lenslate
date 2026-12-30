@@ -101,8 +101,10 @@ class Play(unittest.TestCase):
     def test_everything_from_the_old_menus_is_in_the_menu(self):
         p = self.make(FakeOverlay(dict(RUNNING), LINES))
         m = p.menu_btn.menu()
-        for act in (p.stop_act, p.recent_menu.menuAction(), p.bar_act, p.reports_act, p.quit_act):
+        for act in (p.stop_act, p.recent_menu.menuAction(), p.bar_act, p.quit_act):
             self.assertIn(act, m.actions())
+        self.assertIn(p.menus[3].menuAction(), m.actions())
+        self.assertIn(p.reports_act, p.menus[3].actions())          # (in Help)
 
     def test_moving_the_opacity_does_not_build_the_settings_pages_again(self):
         p = self.make(FakeOverlay(dict(RUNNING), LINES))

@@ -6,7 +6,7 @@ One window with three layouts and a strip, agreed with the owner on a clickable 
 
 | | Small (below 680 px) | Medium (from 680 px) | Wide (from 920 px) |
 |---|---|---|---|
-| Pages | tabs with words on top: Translate, Images, Saved, Settings; ☰ Menu beside them (Games and plugins, Downloads, small strip, bar over the game, help) | the same | the same |
+| Pages | tabs with words on top: Translate, Media (Images, Games, Comics), Saved, Settings (Downloads is its last tab); ☰ Menu beside them has only actions (recent areas, copy, small strip, buttons over the game, help) | the same | the same |
 | Lines on Translate | the newest, and up to 3 earlier where there is room | the newest and 3 earlier | the newest and 3 earlier |
 | Everyday settings | in the free space; behind Adjust when there is none | the same | always on the right of Translate |
 | What each step costs | one total line | a short number in each button | bars that compare the options |
@@ -52,7 +52,7 @@ The recent areas are in Menu > Recent areas and under Change.
 
 ## The bar over the game
 
-`gamebar.py`, `GameBar.qml`; setting `overlay.game_bar`, off by default (Menu > Bar over the game, Settings > Boxes).
+`gamebar.py`, `GameBar.qml`; setting `overlay.game_bar`, off by default (Menu > Buttons over the game, Settings > Boxes).
 A pill just outside the area: a dot (grey: Auto off, green: Auto on, yellow: working; drag by it), Translate now, Auto, Boxes,
 text size and background, Choose area, close, fold. Above the area, else below it, else folded in its corner; its panel
 opens away from the text. It goes while another window is over its place, while an area is picked, and out of pictures of
@@ -60,7 +60,7 @@ the whole screen. Only the bar takes clicks. Dragged, it goes along with the gam
 
 ## Games
 
-Not a tab (2026-12-26): it is set up once per game, and lenslate is for anything on the screen. In ☰ Menu.
+Not a tab (2026-12-26): it is set up once per game, and lenslate is for anything on the screen. Under Media since 2026-12-30.
 
 
 Saved games in a list, each with its program, folder, names, what it mostly shows, and its tools. Add one by its window, its

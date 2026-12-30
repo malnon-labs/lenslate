@@ -41,7 +41,7 @@ class Menus(unittest.TestCase):
         self.make(dict(RUNNING))
         self.assertEqual(list(self.menus), ["File", "Translate", "View", "Help"])
         self.assertEqual(shown(self.menus["File"]), ["Choose area…", "Recent areas", "Translate pictures…",
-                                                     "Report a problem…", "Open reports folder", "Close window", "Quit"])
+                                                     "Report a problem…", "Close window", "Quit"])
         self.assertEqual(shown(self.menus["Translate"]), ["Translate now", "Auto", "Show boxes", "Stop", "Translate into",
                                                           "Quality", "Copy", "Read aloud"])
 

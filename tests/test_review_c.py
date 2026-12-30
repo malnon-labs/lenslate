@@ -56,25 +56,6 @@ class ChecksJudgeWhatWillRun(Keep):
         self.assertTrue(texts)
 
 
-class CustomGraphicsCardUse(Keep):
-    def test_custom_brings_back_only_where_it_runs(self):
-        import gui
-        from PySide6.QtWidgets import QApplication
-        QApplication.instance() or QApplication(["t"])
-        cfgmod.set_many({"translator.sources": "ja", "translator.language": "English"})
-        cfgmod.apply_level("balanced")
-        cfgmod.set_many({"ocr.gpu": "off", "translator.device": "gpu"})       # matches no preset: custom
-        w = gui.MainWindow()
-        self.addCleanup(w.deleteLater)
-        w.show_page("translation")
-        self.assertEqual(cfgmod.current_preset(), "custom")
-        w.pick_preset("balanced", check=False)
-        cfgmod.apply_level("detailed")
-        w.restore_custom()
-        self.assertEqual((cfgmod.get("translator.device"), cfgmod.get("ocr.gpu")), ("gpu", "off"))
-        self.assertEqual(cfgmod.current_level(), "detailed")
-
-
 class RecentOnAMissingMonitor(unittest.TestCase):
     def test_areas_on_a_monitor_that_is_gone_are_not_offered(self):
         import lastarea

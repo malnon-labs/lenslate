@@ -10,7 +10,7 @@ import config as cfgmod
 import theme
 
 from i18n import N_, _
-from parts import Big, Percent, Row, Rows, Segments, icon
+from parts import Big, Row, Rows, Segments, icon
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer
 from PySide6.QtGui import QGuiApplication, QPainter
 from PySide6.QtWidgets import (QAbstractButton, QApplication, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QMenu, QPushButton, QSizePolicy,
@@ -329,9 +329,8 @@ class Everyday(QWidget):
         self.sliders = {}
         for key in self.KEYS:
             s, name = cfgmod.BY_KEY[key], _(settingspages.NAMES[key])
-            w = self.sliders[key] = Percent(name, round(s.lo * 100), round(s.hi * 100))
+            w = self.sliders[key] = settingspages.levels(key, name)
             w.slider.setMinimumWidth(40)
-            w.need = lambda w=w: 2 * 34 + 40 + 3 * 6 + w.value.minimumWidth()      # (a short slider will do here)
             w.setToolTip("<p>%s</p>" % _(s.help))
             w.setEnabled(not cfgmod.overridden(key))
             w.moved.connect(lambda n, key=key: panel.change(key, n / 100))
@@ -388,6 +387,10 @@ class Everyday(QWidget):
         for r in self.rows.rows:
             r.fit(width if r is self.languages else col)
         self.quality.fit(col)
+        # (a layout remembers its last height, and hears of what fit() moved only later)
+        for w in (*self.rows.rows, self.rows, self):
+            if w.layout() is not None:
+                w.layout().invalidate()
         return self.layout().totalHeightForWidth(width)
 
 

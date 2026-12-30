@@ -312,7 +312,7 @@ CHOICE_LABELS = {
                       "above": N_("Above the text (learning)")},
     "overlay.colors": {"game": N_("Game colours"), "dark": N_("Dark"), "light": N_("Light"),
                        "contrast": N_("High contrast")},
-    "overlay.show": {"all": N_("All"), "pointer": N_("Under the mouse pointer")},
+    "overlay.show": {"all": N_("All"), "pointer": N_("Only the one under the mouse")},
 }
 OWN_NAMES = {"general.ui_language"}   # languages listed in their own language: never translated
 
@@ -444,6 +444,17 @@ class Section(Text):
         super().__init__(_(text), CONTENT_W)
         set_role(self, "section")
         self.setContentsMargins(0, GAP - 8, 0, 2)
+
+
+def sub_tab(text, go, stays=True):
+    """A tab under a tab: words, underlined when open. stays: False for one that leads to another row of tabs."""
+    b = set_role(QPushButton(text), "tab")
+    b.setCheckable(stays)
+    b.clicked.connect(lambda _c=False: go())
+    f = b.font()
+    f.setWeight(QFont.DemiBold)
+    b.setMinimumWidth(QFontMetrics(f).horizontalAdvance(text) + 14)     # (bold when chosen: nothing moves)
+    return b
 
 
 def section_label(text):
@@ -1192,15 +1203,11 @@ class Window(SettingsPages, GamesPage, QWidget):
         group = self.tab_group = QButtonGroup(self)
         self.tab_buttons = []
         for i, (_key, name, _cards) in enumerate(TABS):
-            b = set_role(QPushButton(_(name)), "tab")
-            b.setCheckable(True)
-            b.clicked.connect(lambda _c=False, i=i: self.show_index(i))
-            f = b.font()
-            f.setWeight(QFont.DemiBold)
-            b.setMinimumWidth(QFontMetrics(f).horizontalAdvance(_(name)) + 14)     # (bold when chosen: nothing moves)
+            b = sub_tab(_(name), lambda i=i: self.show_index(i))
             group.addButton(b)
             flow.addWidget(b)
             self.tab_buttons.append(b)
+        flow.addWidget(sub_tab(_("Downloads"), lambda: self.open_tool("downloads"), False))      # (a page of the main window)
         v.addWidget(tabs)
         self.search_none = QLabel()
         set_role(self.search_none, "muted")
@@ -1275,7 +1282,9 @@ class Window(SettingsPages, GamesPage, QWidget):
         ("gametools", N_("Game tools"),
          N_("Everything of one game: translate inside it, keep its names right, set its timing, or translate all its text "
             "ahead."),
-         "page_games"))
+         "page_games"),
+        ("comics", N_("Comics"),
+         N_("Comics and manga, wherever you read them."), "page_comics"))
 
     def open_tool(self, key):
         """Open (or bring forward) a tool window; it is made the first time."""
@@ -1319,6 +1328,7 @@ class Window(SettingsPages, GamesPage, QWidget):
                     "models": "tool:downloads", "extras": "tool:downloads", "voices": "tool:downloads",
                     "dictionaries": "tool:downloads", "study": "tool:downloads", "voices & study": "tool:downloads",
                     "downloads": "tool:downloads",
+                    "comics": "tool:comics", "manga": "tool:comics", "media": "tool:pictures",
                     "pictures": "tool:pictures", "files": "tool:pictures", "translate pictures": "tool:pictures",
                     "fixes": "tool:saved", "saved translations": "tool:saved", "saved": "tool:saved", "names & fixes": "tool:saved",
                     "fix translations": "tool:saved",
@@ -1397,8 +1407,9 @@ class Window(SettingsPages, GamesPage, QWidget):
         self.settled = steps_snapshot()
         # the tools that show what settings change: which models are installed (Downloads) and which translator's
         # saved lines are listed; Translate pictures and Game tools keep their state (a running job, a game folder)
-        if "downloads" in self.tools:
-            self.tools["downloads"].rebuild()
+        for key in ("downloads", "comics"):
+            if key in self.tools:
+                self.tools[key].rebuild()
         if "saved" in self.tools and getattr(self, "fix_file", None) is not None:
             self.reload_fix_files()
 
@@ -1547,6 +1558,7 @@ class Window(SettingsPages, GamesPage, QWidget):
             return
         job = self.start_job(Job(lambda progress: mangareader.install(progress)), "mangareader")
         job.failed.connect(lambda e: self.error(_("%s: %s") % (_("Manga reader (vertical Japanese)"), e)))
+        job.finished.connect(lambda: QTimer.singleShot(0, lambda: "comics" in self.tools and self.tools["comics"].rebuild()))
         job.start()
 
     def run_detailed_setup(self):
@@ -2461,6 +2473,39 @@ class Window(SettingsPages, GamesPage, QWidget):
     # (the Games page: gamespage.py)
     # --------------------------------------------------------------------------------------------- names page
     # ------------------------------------------------------------------------------------------- files page
+    def page_comics(self):
+        """The ways to read a comic, each with the button that starts it."""
+        import mangareader
+
+        def way(title, text, control):
+            words = QLabel(_(text))
+            words.setWordWrap(True)
+            row = FlowLayout(hspacing=8, vspacing=8)
+            row.addWidget(control)
+            return settingspages.Card(_(title), words, self._wrap(row))
+
+        def button(text, go, role="secondary"):
+            b = set_role(QPushButton(_(text)), role)
+            b.clicked.connect(lambda _c=False: go())
+            return b
+        here, busy = mangareader.installed(), "mangareader" in self.tasks
+        get = button(N_("Installed") if here else N_("Downloading…") if busy else N_("Download"), self._get_manga_reader)
+        get.setEnabled(not here and not busy)
+        return page(
+            way(N_("On the screen"), N_("Open the comic in any reader or web page, then choose its window or draw a box around "
+                                        "the page."),
+                button(N_("Choose area…"), lambda: self.panel.pick_area(), "primary")),
+            way(N_("Inside a web page"), N_("lenslate's browser extension translates the pictures where they are."),
+                button(N_("Set it up…"), lambda: self.panel.open_settings("system"))),
+            way(N_("A folder of pages"), N_("Every page is translated into a copy. The originals stay as they are."),
+                button(N_("Choose a folder…"), lambda: self.open_tool("pictures"))),
+            way(N_("Vertical Japanese"), N_("A second reader for columns from top to bottom (21 MB). Used by itself once it is "
+                                            "here."), get))
+
+    def _get_manga_reader(self):
+        self._fetch_manga()
+        self.tools["comics"].rebuild()
+
     def page_pictures(self):
         """`lenslate batch` in a window (docs/SPEC.md chunk 7, design B 4.6): the folder, where the copies go, the options
         in a fold, a preview of three pictures or all of them, and how far it is."""

@@ -4,7 +4,7 @@ bar, sized to sit beside the game.
 Before anything is picked the window asks one thing (Pick what to translate). Once an area is picked the toolbar gets
 Again, Auto, Cards and Stop, and the table lists the lines on screen: double-click a translation, or press Fix, to
 correct it (saved at once; lenslate keeps your wording from then on). Every menu entry does its own thing: the
-pages (Images, Saved, Settings) are tabs on top; Games and plugins, Downloads and the rest are in the menu beside them.
+pages are tabs on top: Media (Images, Games, Comics), Saved, Settings (with Downloads). The menu beside them has only actions.
 
 It talks to the running overlay through the same socket as the hotkeys (gui.send) and never starts it by accident:
 only Pick starts it.
@@ -16,7 +16,7 @@ import time
 
 from PySide6.QtCore import QEvent, QPoint, QSignalBlocker, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QGuiApplication, QIcon, QKeySequence
-from PySide6.QtWidgets import (QAbstractButton, QBoxLayout, QDialog, QCheckBox, QDialogButtonBox, QFormLayout,
+from PySide6.QtWidgets import (QButtonGroup, QAbstractButton, QBoxLayout, QDialog, QCheckBox, QDialogButtonBox, QFormLayout,
                                QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
                                QMenu, QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QToolButton, QVBoxLayout, QWidget)
 
@@ -24,6 +24,7 @@ import config as cfgmod
 import langs
 import plat
 import theme
+import flags
 import i18n
 from i18n import N_, _
 from parts import Story
@@ -49,12 +50,15 @@ STRIP = QSize(360, 110)      # compact mode's size
 LOW_STRIP = 92               # lower than this it is only the buttons (with the line too when it is long enough: LONG_STRIP)
 LONG_STRIP = 480
 # the pages of the one window: name, icon names in the icon theme, emoji when there is none
-PAGES = ("Translate", "Pictures", "Saved", "Settings", "Games", "Downloads")       # (in the order of Alt+1 ... Alt+6)
+PAGES = ("Translate", "Pictures", "Saved", "Settings", "Games", "Downloads", "Comics")       # (in the order of Alt+1 ... Alt+7)
 PAGE_NAMES = {"Translate": N_("Translate"), "Pictures": N_("Images"), "Saved": N_("Saved"), "Settings": N_("Settings"),
-              "Games": N_("Games and plugins"), "Downloads": N_("Downloads")}
-TABS = (("Translate", "translate"), ("Pictures", "pictures"), ("Saved", "saved"), ("Settings", "adjust"))
-TAB_OF = {"Games": "Settings", "Downloads": "Settings"}      # the tab that is marked for a page behind the menu
-TOOL_PAGE = {"downloads": "Downloads", "pictures": "Pictures", "saved": "Saved", "gametools": "Games"}
+              "Games": N_("Games"), "Downloads": N_("Downloads"), "Comics": N_("Comics")}
+MEDIA = ("Pictures", "Games", "Comics")           # the tabs under Media
+TABS = (("Translate", N_("Translate"), "translate"), ("Media", N_("Media"), "pictures"), ("Saved", N_("Saved"), "saved"),
+        ("Settings", N_("Settings"), "adjust"))
+TAB_OF = {"Downloads": "Settings", **dict.fromkeys(MEDIA, "Media")}      # the tab that is marked for a page under it
+TOOL_PAGE = {"downloads": "Downloads", "pictures": "Pictures", "saved": "Saved", "gametools": "Games",
+             "comics": "Comics"}
 
 
 def _icon(names, emoji):
@@ -252,7 +256,6 @@ class Panel(QMainWindow):
         m.addSeparator()
         m.addAction(_("Translate pictures…"), lambda: self.open_tool("pictures"))
         m.addAction(self.report_act)
-        self.reports_act = m.addAction(_("Open reports folder"), lambda: self.settings().open_reports())
         m.addSeparator()
         self.close_act = self._act(N_("Close window"), self.close, key="Ctrl+W")
         m.aboutToShow.connect(lambda: self.close_act.setText(
@@ -284,7 +287,7 @@ class Panel(QMainWindow):
                                      tip=_("Only the status and Translate now, Auto and Boxes: a small strip beside "
                                            "the game"), checkable=True)
         v.addAction(self.compact_act)
-        self.bar_act = self._act(N_("Bar over the game"), self.set_game_bar, tip=_(cfgmod.BY_KEY["overlay.game_bar"].help),
+        self.bar_act = self._act(N_("Buttons over the game"), self.set_game_bar, tip=_(cfgmod.BY_KEY["overlay.game_bar"].help),
                                  checkable=True)
         v.addAction(self.bar_act)
         v.aboutToShow.connect(lambda: self.bar_act.setChecked(bool(cfgmod.get("overlay.game_bar"))))
@@ -304,6 +307,7 @@ class Panel(QMainWindow):
         h.addAction(_("Measure this PC's speed…"), self.measure)
         h.addAction(_("Check for updates"), lambda: self.settings().check_for_updates(by_hand=True))
         h.addAction(_("Copy debug info"), lambda: self.settings().copy_debug_info())
+        self.reports_act = h.addAction(_("Open reports folder"), lambda: self.settings().open_reports())
         h.addSeparator()
         h.addAction(_("About lenslate"), lambda: self.settings().show_about())
         self.menus = (m, t, v, h)
@@ -590,15 +594,16 @@ class Panel(QMainWindow):
         tl.setContentsMargins(10, 8, 10, 0)
         tl.setSpacing(4)
         self.tab_buttons = []
-        for name, pic in TABS:
+        self.media = MEDIA[0]                # the one shown last: a click on Media goes back to it
+        for name, words, pic in TABS:
             b = QToolButton()
             b.setObjectName("tab")
-            b.setText(_(PAGE_NAMES[name]))
+            b.setText(_(words))
             b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
             b.setCheckable(True)
             b.setAutoExclusive(True)
             b.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-            b.clicked.connect(lambda _c=False, n=name: self.show_page(n))
+            b.clicked.connect(lambda _c=False, n=name: self.show_page(self.media if n == "Media" else n))
             with_icon(b, pic, "text_muted", on="on_primary")
             tl.addWidget(b)
             self.tab_buttons.append(b)
@@ -614,14 +619,18 @@ class Panel(QMainWindow):
         self.tab_end.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         tl.insertWidget(len(self.tab_buttons), self.tab_end)             # (the menu at the far end)
         tl.addWidget(self.menu_btn)
-        self.page_title = set_role(QLabel(), "section")       # the page's name where no tab says it (from the menu)
-        self.page_title.setContentsMargins(12, 8, 0, 2)
+        # under Media its pages; over Downloads the tabs of the settings, which it is one of
+        import settingspages
+        self.media_tabs = self._under([(n, PAGE_NAMES[n], lambda n=n: self.show_page(n)) for n in MEDIA])
+        self.settings_tabs = self._under([(k, name, lambda k=k: self.open_settings(k)) for k, name, _c in settingspages.TABS] +
+                                         [("Downloads", PAGE_NAMES["Downloads"], lambda: self.show_page("Downloads"))])
         right = QWidget()
         rl = QVBoxLayout(right)
         rl.setContentsMargins(0, 0, 0, 0)
         rl.setSpacing(0)
         rl.addWidget(self.tabs)
-        rl.addWidget(self.page_title)
+        rl.addWidget(self.media_tabs)
+        rl.addWidget(self.settings_tabs)
         rl.addWidget(self.pages, 1)
         rl.addWidget(self.foot)
         self.snack = Snack(right, self.foot)
@@ -640,13 +649,26 @@ class Panel(QMainWindow):
                                       # compact mode from a maximized window
         self.show_page("Translate")
 
+    def _under(self, tabs):
+        """A row of tabs under a tab: [(key, name, what a click does)]."""
+        from gui import FlowLayout, sub_tab
+        w, inner = QWidget(), QWidget()
+        lay = QVBoxLayout(w)
+        lay.setContentsMargins(16, 8, 16, 0)
+        lay.addWidget(inner)
+        flow = FlowLayout(inner, vspacing=0)
+        group = QButtonGroup(w)
+        w.buttons = {}
+        for key, name, go in tabs:
+            b = w.buttons[key] = sub_tab(_(name), go)
+            group.addButton(b)
+            flow.addWidget(b)
+        return w
+
     def _main_menu(self):
-        """☰: what is not a tab."""
+        """☰: what is done, not where one goes: the pages are tabs."""
         m = QMenu(self)
         file, translate = self.menus[:2]
-        for name in ("Games", "Downloads"):
-            m.addAction(_(PAGE_NAMES[name]), lambda n=name: self.show_page(n))
-        m.addSeparator()
         m.addMenu(self.recent_menu)
         m.addMenu(self.copy_sub)
         m.addMenu(self.speak_sub)
@@ -655,10 +677,8 @@ class Panel(QMainWindow):
         m.addAction(self.compact_act)
         m.addAction(self.bar_act)
         m.aboutToShow.connect(self.menus[2].aboutToShow.emit)   # (is the bar on)
-        m.addMenu(self.theme_menu)
         m.addSeparator()
         m.addAction(self.report_act)
-        m.addAction(self.reports_act)
         m.addMenu(self.menus[3])
         m.addSeparator()
         m.addAction(self.stop_act)
@@ -790,12 +810,17 @@ class Panel(QMainWindow):
         self.pages.setCurrentWidget(holder)
         tabs = [t[0] for t in TABS]
         self.tab_buttons[tabs.index(TAB_OF.get(name, name))].setChecked(True)
-        self.page_title.setText(_(PAGE_NAMES[name]))
+        if name in MEDIA:
+            self.media = name
         self._title()
         return holder
 
     def _title(self):
-        theme.shown(self.page_title, self.current_page() not in [t[0] for t in TABS])
+        name = self.current_page()
+        for row, on in ((self.media_tabs, name in MEDIA), (self.settings_tabs, name == "Downloads")):
+            theme.shown(row, on)
+            if on:
+                row.buttons[name].setChecked(True)
 
     def bring_forward(self):
         """Out of the tray or the taskbar (a flow showed a page: a download, a measurement, a question)."""
@@ -1129,7 +1154,7 @@ class Panel(QMainWindow):
         grp = QActionGroup(m)
         cur = cfgmod.get("translator.language")
         for name in langs.TARGETS.values():
-            a = QAction(_(name), m, checkable=True)
+            a = QAction(flags.icon(langs.target_code(name)), _(name), m, checkable=True)
             a.setChecked(name == cur)
             a.triggered.connect(lambda _c=False, n=name: self.set_target(n))
             grp.addAction(a)

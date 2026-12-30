@@ -196,8 +196,8 @@ Paused or without an area, it says so in place of the line. It can be made as sm
 | Balanced | PLaMo 3 Translate 0.8B; Gemma 4 E2B into Portuguese or Spanish, or from Korean | Standard | 0.2-0.4 s a line, 0.5-1.7 GB graphics memory |
 | Detailed | Gemma 4 E4B (PLaMo for Chinese only) | Extra careful | 3.2 GB graphics memory, 5 GB download |
 
-*Graphics card use* (in Settings > Quality; `lenslate preset nogpu|balanced|fastest`) is separate: the processor
-only, the language model on the card, or reading on the card too.
+Where each step runs is separate: *Reading runs on* and *Model runs on* (Settings > Translation > Fine-tune), or both at once with
+`lenslate preset nogpu|balanced|fastest`: the processor only, the language model on the card, or reading on the card too.
 
 **The box buttons** (off by default, because they can cover the game's own buttons; turn them on with Settings > Boxes >
 *Box buttons*). Rest the mouse pointer on a box for half a second: a bar shows above it with that line's buttons:
@@ -213,7 +213,7 @@ away. It works without the mouse, also where the desktop does not tell where the
 
 Everything is in the main window, one page at a time: **Play**, **Pictures**, **Games**, **Saved**, **Downloads** and
 **Settings**. Wide, a sidebar lists them (Settings at the bottom); in a thin window (under 600 px) a row of icon tabs
-does, and a ☰ button holds the menus. View lists the pages (Alt+1 … Alt+6), and `lenslate gui --page=NAME` opens one.
+does, and a ☰ button holds the menus. View lists the pages (Alt+1 … Alt+7), and `lenslate gui --page=NAME` opens one.
 
 The Settings page holds only settings; changes apply at once. A search box keeps only the categories with the words
 typed and marks the matching settings. Rarely used settings are folded ("▸ Advanced") inside their category:

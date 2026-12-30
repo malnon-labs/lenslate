@@ -1,11 +1,12 @@
 """The one-window UI (docs/SPEC-combined.md): every page in the main window, four tabs with their
 names on top at every width, the rest in the menu beside them, no separate settings or tool windows."""
 import unittest
+from unittest import mock
 
 from tests import ROOT  # noqa: F401 - sets up the scratch folders first
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 
-PAGES = ["Translate", "Pictures", "Saved", "Settings", "Games", "Downloads"]
+PAGES = ["Translate", "Pictures", "Saved", "Settings", "Games", "Downloads", "Comics"]
 
 
 class FakeOverlay:
@@ -47,7 +48,7 @@ class OneWindow(unittest.TestCase):
     def test_the_pages_in_order(self):
         p = self.panel()
         self.assertEqual(list(p.page_widgets), PAGES)
-        self.assertEqual([b.text() for b in p.tab_buttons], ["Translate", "Images", "Saved", "Settings"])
+        self.assertEqual([b.text() for b in p.tab_buttons], ["Translate", "Media", "Saved", "Settings"])
         self.assertEqual(p.current_page(), "Translate")
 
     def test_the_tabs_stay_on_top_at_every_width(self):
@@ -65,17 +66,57 @@ class OneWindow(unittest.TestCase):
         self.assertTrue(p.menu_btn.isVisible())
         acts = p.menu_btn.menu().actions()
         words = [a.text() for a in acts if not a.isSeparator()]
-        for has in ("Games and plugins", "Downloads", "Copy", "Read aloud", "Theme", "Report a problem…", "&Help", "Quit"):
+        for has in ("Copy", "Read aloud", "Report a problem…", "&Help", "Quit"):
             self.assertIn(has, words)
-        self.assertLessEqual(len(words), 15)                 # (KDE's guide: more than that is a menu bar)
-        for page, tab in (("Games", 3), ("Downloads", 3)):          # two pages without a tab: their name is above them
-            p.show_page(page)
-            self.assertEqual((p.page_title.isVisible(), p.page_title.text()), (True, {"Games": "Games and plugins"}.get(page, page)))
-            self.assertTrue(p.tab_buttons[tab].isChecked())
+        for page in ("Games", "Images", "Comics", "Downloads", "Theme"):     # (a page has a tab, a setting is in Settings)
+            self.assertNotIn(page, words)
+        self.assertLessEqual(len(words), 12)
         p.show_page("Saved")
-        self.assertFalse(p.page_title.isVisible())           # (its tab says it)
         name = p.settings().tools["saved"].heading       # the page's own title: not a second time under the tabs
         self.assertFalse(name.isVisible())
+
+    def test_media_and_settings_have_their_pages_as_tabs_under_them(self):
+        """Owner, 2026-12-30: order in the menu, "tabs with subtabs like media having images, games, comics"."""
+        p = self.panel(440)
+        rows = {"media": p.media_tabs, "settings": p.settings_tabs}
+        for page, tab, row in (("Pictures", 1, "media"), ("Games", 1, "media"), ("Comics", 1, "media"),
+                               ("Downloads", 3, "settings"), ("Saved", 2, None), ("Translate", 0, None)):
+            p.show_page(page)
+            self.assertEqual([k for k, w in rows.items() if w.isVisible()], [row] if row else [], page)
+            self.assertTrue(p.tab_buttons[tab].isChecked(), page)
+            if row:
+                self.assertEqual([k for k, b in rows[row].buttons.items() if b.isChecked()], [page])
+
+    def test_media_goes_back_to_the_page_shown_last(self):
+        p = self.panel(440)
+        p.tab_buttons[1].click()
+        self.assertEqual(p.current_page(), "Pictures")
+        p.media_tabs.buttons["Comics"].click()
+        p.tab_buttons[0].click()
+        p.tab_buttons[1].click()
+        self.assertEqual(p.current_page(), "Comics")
+
+    def test_from_the_settings_to_the_downloads_and_back(self):
+        p = self.panel(440)
+        p.open_settings("translation")
+        next(b for b in p.settings().findChildren(QPushButton) if b.text() == "Downloads" and b.isVisible()).click()
+        self.assertEqual(p.current_page(), "Downloads")
+        p.settings_tabs.buttons["cards"].click()
+        self.assertEqual(p.current_page(), "Settings")
+        self.assertEqual([b.text() for b in p.settings().tab_buttons if b.isChecked()], ["Boxes"])
+
+    def test_every_way_to_read_a_comic_starts_from_its_page(self):
+        p = self.panel(440)
+        p.show_page("Comics")
+        buttons = {b.text(): b for b in p.settings().tools["comics"].findChildren(QPushButton) if b.isVisible()}
+        with mock.patch.object(p, "pick_area") as pick:
+            buttons["Choose area…"].click()
+        pick.assert_called_once()
+        with mock.patch.object(p.settings(), "_fetch_manga") as fetch, mock.patch("mangareader.installed", lambda: False):
+            buttons["Download"].click()
+        fetch.assert_called_once()
+        buttons["Choose a folder…"].click()
+        self.assertEqual(p.current_page(), "Pictures")
 
     def test_the_buttons_stay_at_the_bottom_of_every_page(self):
         import json
@@ -116,10 +157,10 @@ class OneWindow(unittest.TestCase):
     def test_view_menu_lists_the_pages_with_alt_keys(self):
         p = self.panel()
         view = [m for m in p.menus if m.title().replace("&", "") == "View"][0]
-        names = ["Translate", "Images", "Saved", "Settings", "Games and plugins", "Downloads"]
+        names = ["Translate", "Images", "Saved", "Settings", "Games", "Downloads", "Comics"]
         acts = [a for a in view.actions() if a.text() in names]
         self.assertEqual([a.text() for a in acts], names)
-        self.assertEqual([a.shortcut().toString() for a in acts], ["Alt+%d" % i for i in range(1, 7)])
+        self.assertEqual([a.shortcut().toString() for a in acts], ["Alt+%d" % i for i in range(1, 8)])
         acts[5].trigger()
         self.assertEqual(p.current_page(), "Downloads")
 

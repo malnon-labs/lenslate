@@ -19,6 +19,9 @@ in the background. Why: people leave such tools before the first translated line
 
 Then: Auto for any language (SPEC-auto.md), the game hooks.
 
+9. **Order (owner, 2026-12-30):** pages are tabs, with tabs under them; the menu has only actions. Few named steps instead of
+   sliders and long lists; the slider and the list are one click away.
+
 ## State (2026-12-30)
-Built: 1, 2, 3, 4 (quickstart.py), 7. Of 8: menus and text fields. Open: 5, 6, the rest of 8, the look changed on a sample, the same
+Built: 9 (Saved per game is open), 1, 2, 3, 4 (quickstart.py), 7. Of 8: menus and text fields. Open: 5, 6, the rest of 8, the look changed on a sample, the same
 text size from line to line (seen in the sample picture: two sizes in one dialogue box).

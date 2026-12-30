@@ -318,6 +318,68 @@ class Percent(QWidget):
         self._show(v)
 
 
+class Levels(QWidget):
+    """A percentage in a few named steps. The button at the end puts a slider in their place, for any other value.
+    steps: [(name, the value it sets, from, to)]: a value from ... to counts as that step."""
+
+    moved = Signal(int)
+
+    def __init__(self, name, lo, hi, steps, slider=False):
+        super().__init__()
+        from playpage import with_icon
+        self.steps_of = steps
+        self.steps = Segments([(v, label, "", "", True) for label, v, _lo, _hi in steps], None, name)
+        self.percent = Percent(name, lo, hi)
+        self.slider = self.percent.slider
+        self.free = with_icon(theme.set_role(QPushButton(), "quiet"), "adjust")
+        self.free.setCheckable(True)
+        self.free.setFixedWidth(34)
+        self.free.setStyleSheet(theme.icon_padding())
+        self.free.setToolTip(_("Any other value, with a slider"))
+        self.free.setAccessibleName(_("Any other value, with a slider"))
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(4)
+        lay.addWidget(self.steps, 1)
+        lay.addWidget(self.percent, 1)
+        lay.addWidget(self.free, 0, Qt.AlignTop)
+        self.steps.picked.connect(self._stepped)
+        self.percent.moved.connect(self._slid)
+        self.free.toggled.connect(self._show)
+        self.free.setChecked(slider)
+        self._show(slider)
+
+    def _show(self, slider):
+        theme.shown(self.steps, not slider)
+        theme.shown(self.percent, slider)
+        self.updateGeometry()
+
+    def _step(self, v):
+        return next((value for _n, value, lo, hi in self.steps_of if lo <= v <= hi), None)
+
+    def _stepped(self, v):
+        self.percent.set(v)
+        self.steps.set(v)
+        self.moved.emit(v)
+
+    def _slid(self, v):
+        self.steps.set(self._step(v))
+        self.moved.emit(v)
+
+    def set(self, v):
+        """What the settings say (never against the user's own hand)."""
+        self.percent.set(v)
+        self.steps.set(self._step(v))
+        if self._step(v) is None:
+            self.free.setChecked(True)
+
+    def need(self):
+        return self.steps.need() + 38
+
+    def fit(self, width):
+        self.steps.fit(width - 38)
+
+
 class Big(QScrollArea):
     """The newest translation, large, with its original under it. A long one gets smaller type first, then scrolls
     inside its own part, so the lines before it and the controls always keep their place."""
