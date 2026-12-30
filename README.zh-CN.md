@@ -5,7 +5,7 @@
 <h1 align="center">lenslate</h1>
 
 <p align="center">
-  在 Linux 上玩看不懂语言的游戏。<br>
+  在 Linux 和 Windows 上玩看不懂语言的游戏。<br>
   lenslate 读取屏幕上的文字，并把译文直接覆盖在原文上——全部在你自己的电脑上完成。
 </p>
 
@@ -15,7 +15,7 @@
   <img alt="平台：Linux 和 Windows" src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-informational">
 </p>
 
-<p align="center">🇬🇧 <a href="README.md">English</a> · 🇨🇳 <b>简体中文</b> · 🇧🇷 <a href="README.pt-BR.md">Português (Brasil)</a></p>
+<p align="center">🇬🇧 <a href="README.md">English</a> · 🇨🇳 <b>简体中文</b> · 🇧🇷 <a href="README.pt-BR.md">Português (Brasil)</a> · 🇪🇸 <a href="README.es.md">Español</a> · 🇯🇵 <a href="README.ja.md">日本語</a> · 🇰🇷 <a href="README.ko.md">한국어</a> · 🇷🇺 <a href="README.ru.md">Русский</a></p>
 
 <p align="center"><img src="screenshots/hero.png" alt="一款日文 RPG Maker 游戏的对话，以及覆盖了 lenslate 英文译文的同一画面" width="900"></p>
 <p align="center"><sub><a href="https://www.freem.ne.jp/win/game/35454">リゲルと3つの魔魂石</a>（一款只有日文的免费 RPG），由 PLaMo 3 Translate 在本机翻译。</sub></p>
@@ -111,7 +111,7 @@ tar xf lenslate-*.tar.gz && cd lenslate-*/
 ## 第一次翻译
 
 1. 从应用菜单（Windows 上为“开始”菜单）启动 **lenslate**。第一次启动时，会有一个页面询问你要翻译什么、从哪种语言翻译成哪种语言，并在下载任何东西之前显示下载大小。
-2. 打开游戏，然后在 lenslate 窗口中点击它的名称，或点击**选择区域…**再点击游戏，即可翻译整个窗口（窗口移动时译文会跟随），或只框选你想翻译的文字。
+2. 打开游戏，然后在 lenslate 窗口中点击它的名称，或点击 **选择区域…** 再点击游戏，即可翻译整个窗口（窗口移动时译文会跟随），或只框选你想翻译的文字。
 3. 译文会显示在原文上方。打开**自动**让它在游戏过程中持续更新，用**文本框**隐藏或显示译文。
 
 <sub>在游戏中只需要一个键：Ctrl+Alt+Z 先询问要翻译什么，之后关闭或重新打开翻译。Ctrl+Alt+X 重新读取画面。Windows 和 KDE 上会自动设置；其他桌面请参阅[完整指南中的快捷键部分](docs/USAGE.md#hotkeys-and-commands)（英文）。</sub>
@@ -151,7 +151,7 @@ lenslate 完全不修改游戏。当引擎不受支持、你不能或不想修�
 
 ## 反馈问题
 
-发现了 bug？请[提交 issue](https://github.com/malnon-labs/lenslate/issues/new/choose)，并写明你的 Linux 发行版和桌面环境（或 Windows 版本）、lenslate 版本（`lenslate --version`）以及你看到的情况。调试录制最有帮助：[如何录制](docs/USAGE.md#troubleshooting--contributing)（英文）。录制中包含游戏截图，附上之前请先检查一遍。更多内容见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全问题见 [SECURITY.md](SECURITY.md)（英文）。可以用中文提交。
+发现了 bug？请[提交 issue](https://github.com/malnon-labs/lenslate/issues/new/choose)，写明发生了什么、你期望的结果以及是哪款游戏，并粘贴*菜单 > 帮助 > 复制调试信息*的内容：版本、系统和主要设置，不含读取的文字和游戏名称（如果完全无法运行，请附上 `lenslate selftest` 的输出）。调试录制最有帮助：[如何录制](docs/USAGE.md#troubleshooting--contributing)（英文）。录制中包含游戏截图，附上之前请先检查一遍。更多内容见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全问题见 [SECURITY.md](SECURITY.md)（英文）。可以用中文提交。
 
 ## 更多（英文）
 

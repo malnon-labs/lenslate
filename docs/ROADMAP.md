@@ -84,8 +84,19 @@ Decided against:
 - **Open windows instead of old areas** (2026-12-23, built 2026-12-26). The start page lists the windows that are open
   right now; one click starts translating one. Works on KDE and X11; still to check on Windows. Hyprland can list its
   windows too, but that is not built: it shows the recent areas, like GNOME, Sway and niri.
-- **The README in more languages** (2026-12-23): Russian, Japanese, Korean and Spanish, next to the Chinese and Brazilian
-  Portuguese ones, linked at the top of each. Needs no new version of lenslate.
+- **The README in more languages** (2026-12-23, done 2026-12-30): Spanish, Japanese, Korean and Russian, next to the Chinese and Brazilian
+  Portuguese ones, linked at the top of each. Still to do: a native speaker's look at all six, and lenslate's windows in Spanish.
+- **Sending a bug report made easy** (2026-12-30). Today it takes several places: *Report a problem* saves the screen and its lines into a
+  folder, *Copy debug info* is in the Help menu, the debug recording is behind Settings > System > Advanced, and zipping, finding the folder
+  and opening GitHub are left to the user. Wanted: one *Report a problem* that does it all.
+  - Say what went wrong in a sentence. lenslate adds the version, the system, the main settings, the lines on screen and the crash log
+    without its messages, and makes one zip file.
+  - *Record the problem:* starts a debug recording, says "now do it again", stops by itself and puts it into the same file.
+  - Before anything leaves the PC, show what is in it, pictures too, and let each part be left out. Nothing is sent by lenslate itself.
+  - One button opens a new GitHub issue in the browser with the text filled in; the zip file is dragged in. Its folder opens beside it.
+  - It also works when lenslate does not start or nothing is translated yet (today it says there is nothing to report), and a crash offers
+    it at the next start.
+  - To find out: a way for people without a GitHub account, and how much text fits into a link that opens a filled-in issue.
 - **Icons on more buttons** (2026-12-23): Translate now, Auto, Show boxes, Stop, Copy, Read aloud, Correct and
   the like get a small icon beside their word (the word stays), one set of icons that follows light and dark.
 - **Male and female forms** (2026-12-26). In Russian, and in other languages such as Spanish, Portuguese, French, Polish,
@@ -286,9 +297,8 @@ read at once only when the same game is in front). Tried on a real Cinnamon desk
   two important parts in bold red. lenslate can see anything private in the chosen area; the text leaves the PC only
   with an online translator, the picture never. Shown once, nothing to tick. Still to do: keep it on the Welcome page
   when the five-step setup is built.
-- **Open the debug folders from the app** (2026-12-10). Buttons in the settings window that open the
-  debug recordings, the debug logs and the testbench output, ideally showing how much disk space each takes. Today you
-  have to know they are in `~/.cache/lenslate/`.
+- **Open the debug folders from the app** (2026-12-10). Part of "Sending a bug report made easy" above; also show how much disk space
+  the debug recordings, the logs and the testbench output take.
 
 ### Getting the word out (2026-12-10)
 lenslate is a niche tool, so the plan is to go where Linux players already are, and to be upfront that it is early.

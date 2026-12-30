@@ -15,7 +15,7 @@
   <img alt="Platform: Linux and Windows" src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-informational">
 </p>
 
-<p align="center">🇬🇧 <b>English</b> · 🇨🇳 <a href="README.zh-CN.md">简体中文</a> · 🇧🇷 <a href="README.pt-BR.md">Português (Brasil)</a></p>
+<p align="center">🇬🇧 <b>English</b> · 🇨🇳 <a href="README.zh-CN.md">简体中文</a> · 🇧🇷 <a href="README.pt-BR.md">Português (Brasil)</a> · 🇪🇸 <a href="README.es.md">Español</a> · 🇯🇵 <a href="README.ja.md">日本語</a> · 🇰🇷 <a href="README.ko.md">한국어</a> · 🇷🇺 <a href="README.ru.md">Русский</a></p>
 
 <p align="center"><img src="screenshots/hero.png" alt="A Japanese RPG Maker game's dialogue, and the same screen with lenslate's English boxes on top" width="900"></p>
 <p align="center"><sub><a href="https://www.freem.ne.jp/win/game/35454">リゲルと3つの魔魂石</a> (a free Japanese-only RPG), translated on the PC by PLaMo 3 Translate.</sub></p>
@@ -205,9 +205,9 @@ server ([`lenslate serve`](docs/USAGE.md#hooks-translation-inside-the-game-no-sc
 
 ## Reporting problems
 
-Found a bug? [Open an issue](https://github.com/malnon-labs/lenslate/issues/new/choose) and tell us your Linux
-distribution and desktop (or your Windows version), the lenslate version (`lenslate --version`), and what you saw (the output of
-`lenslate selftest` too, if something does not work at all). A debug recording helps
+Found a bug? [Open an issue](https://github.com/malnon-labs/lenslate/issues/new/choose) and say what happened, what you
+expected and in which game. Paste what *Menu > Help > Copy debug info* gives you: the version, your system and the main settings,
+without any text lenslate read or game names (`lenslate debug-info` prints the same; add `lenslate selftest` if something does not work at all). A debug recording helps
 the most: [how to make one](docs/USAGE.md#troubleshooting--contributing). It contains screenshots of your game,
 so look through it before you attach it. See [CONTRIBUTING.md](CONTRIBUTING.md) for more, and
 [SECURITY.md](SECURITY.md) for security problems.

@@ -62,6 +62,7 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 - **Manga reader**, an optional download (21 MB, Downloads page): a second reader trained on manga, used only for vertical
   Japanese. It keeps the !!, …… and ー that the usual reader often drops; where the two disagree on letters, the surer one
   is used. On 18 manga pages the two read 49 columns differently: 21 exactly right with it, 4 with the usual reader.
+- The README is also in Spanish, Japanese, Korean and Russian.
 - The guide says how a game plugin works: which steps it takes, and why a game can stay in its original language.
 - **Browser extension: the right-click entries are back.** In Firefox they disappeared when the extension's file was
   replaced by a newer version; now they are made again each time the extension starts.

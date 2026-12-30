@@ -15,7 +15,7 @@
   <img alt="Plataforma: Linux e Windows" src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-informational">
 </p>
 
-<p align="center">🇬🇧 <a href="README.md">English</a> · 🇨🇳 <a href="README.zh-CN.md">简体中文</a> · 🇧🇷 <b>Português (Brasil)</b></p>
+<p align="center">🇬🇧 <a href="README.md">English</a> · 🇨🇳 <a href="README.zh-CN.md">简体中文</a> · 🇧🇷 <b>Português (Brasil)</b> · 🇪🇸 <a href="README.es.md">Español</a> · 🇯🇵 <a href="README.ja.md">日本語</a> · 🇰🇷 <a href="README.ko.md">한국어</a> · 🇷🇺 <a href="README.ru.md">Русский</a></p>
 
 <p align="center"><img src="screenshots/hero.png" alt="O diálogo de um jogo japonês de RPG Maker e a mesma tela com os cartões em inglês do lenslate por cima" width="900"></p>
 <p align="center"><sub><a href="https://www.freem.ne.jp/win/game/35454">リゲルと3つの魔魂石</a> (um RPG gratuito só em japonês), traduzido no PC pelo PLaMo 3 Translate.</sub></p>
@@ -211,8 +211,9 @@ de cada arquivo que alteram, e `lenslate hook remove` devolve tudo como era. Vej
 
 ## Relatando problemas
 
-Achou um bug? [Abra uma issue](https://github.com/malnon-labs/lenslate/issues/new/choose) e diga sua distribuição
-Linux e desktop (ou a versão do Windows), a versão do lenslate (`lenslate --version`) e o que você viu. Uma gravação de depuração ajuda
+Achou um bug? [Abra uma issue](https://github.com/malnon-labs/lenslate/issues/new/choose) e conte o que aconteceu, o que você esperava
+e em qual jogo. Cole o que *Menu > Ajuda > Copiar informações de depuração* copia: a versão, o seu sistema e as principais configurações, sem
+texto lido nem nomes de jogos (e a saída de `lenslate selftest`, se algo não funcionar de jeito nenhum). Uma gravação de depuração ajuda
 mais que tudo: [como fazer uma](docs/USAGE.md#troubleshooting--contributing) (em inglês). Ela contém capturas
 do seu jogo, então dê uma olhada antes de anexar. Veja [CONTRIBUTING.md](CONTRIBUTING.md) para mais, e
 [SECURITY.md](SECURITY.md) para problemas de segurança. Pode escrever em português.
