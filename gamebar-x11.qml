@@ -32,5 +32,5 @@ Window {
     signal act(string name)
     signal moved(real right, real y)
 
-    GameBar { id: bar; onAct: (name) => win.act(name); onMoved: (right, y) => win.moved(right, y) }
+    GamePill { id: bar; onAct: (name) => win.act(name); onMoved: (right, y) => win.moved(right, y) }
 }

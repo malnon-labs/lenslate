@@ -168,7 +168,7 @@ class OnTheScreen(unittest.TestCase):
         import os
         import re
         both = [open(os.path.join(ROOT, f), encoding="utf-8").read() for f in ("gamebar.qml", "gamebar-x11.qml")]
-        self.assertEqual(*[re.findall(r"^    (?:property|signal|GameBar).*$", t, re.M) for t in both])
+        self.assertEqual(*[re.findall(r"^    (?:property|signal|GamePill).*$", t, re.M) for t in both])
 
 
 class OffUnlessAsked(unittest.TestCase):

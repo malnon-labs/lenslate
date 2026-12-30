@@ -1,6 +1,6 @@
 """The bar over the game (docs/SPEC-combined.md): a small pill just outside the translated area with the everyday buttons,
 for who plays without lenslate's window in sight. This module decides when it shows, where, and what its buttons do;
-GameBar.qml draws it. Off unless asked for (overlay.game_bar).
+GamePill.qml draws it. Off unless asked for (overlay.game_bar).
 
 It is made to stay out of the way: it sits above or below the area, not on it; it can be dragged and folded to a dot; only
 the pill takes clicks; it goes while another window is over its place."""
@@ -10,7 +10,7 @@ from iconpaths import PATHS
 from PySide6.QtCore import QObject, QRect, QTimer
 
 GAP = 6           # px between the area and the pill
-HEIGHT = 38       # of the pill (GameBar.qml)
+HEIGHT = 38       # of the pill (GamePill.qml)
 ICONS = ("now", "repeat", "eye", "adjust", "area", "close", "chevron", "left", "less", "plus")
 LABELS = {"now": N_("Translate now"), "auto": N_("Auto"), "boxes": N_("Boxes"), "look": N_("Text size and background"),
           "area": N_("Choose area"), "close": N_("Close this bar"), "fold": N_("Fold"), "unfold": N_("Unfold"),
@@ -123,7 +123,7 @@ class GameBar(QObject):
         """The pill where it is, or would be, on its screen."""
         r = self.win.root
         w = 72 if r.property("folded") else round(r.property("fullWidth"))
-        g = self.d.screen.geometry()          # (kept on the screen as GameBar.qml does it)
+        g = self.d.screen.geometry()          # (kept on the screen as GamePill.qml does it)
         x = max(0, min(round(r.property("barRight")), g.width()) - w)
         return QRect(x, max(0, min(round(r.property("barY")), g.height() - HEIGHT)), w, HEIGHT)
 

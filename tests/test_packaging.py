@@ -19,6 +19,12 @@ class PackagingTests(unittest.TestCase):
         found = {os.path.basename(p)[:-3] for p in glob.glob(os.path.join(ROOT, "*.py"))}
         self.assertEqual(found, listed)
 
+    def test_no_two_files_differ_only_in_capitals(self):
+        """On Windows they are one file: GameBar.qml took the place of gamebar.qml, and the bar over the game never
+        opened there."""
+        names = sorted(n.lower() for n in os.listdir(ROOT))
+        self.assertEqual([n for n, after in zip(names, names[1:]) if n == after], [])
+
     def test_qt_pin_only_in_requirements(self):
         for name in ("install.sh", os.path.join("packaging", "build-appimage.sh")):
             with open(os.path.join(ROOT, name), encoding="utf-8") as f:
