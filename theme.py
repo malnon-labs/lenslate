@@ -185,7 +185,7 @@ def is_dark(pal=None):
 
 def _surfaces(t, dark):
     """The greys: a little of the accent's hue in each, every raised thing lighter by a small step, and no outlines
-    round buttons (the owner's Chira Launcher does it this way: one strong colour, everything else calm)."""
+    round buttons (one strong colour, everything else calm)."""
     from PySide6.QtGui import QColor
     hue = max(0.0, QColor(t["primary"]).hslHueF())
 

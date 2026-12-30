@@ -1,4 +1,4 @@
-"""Boxes off with lenslate's window open: it goes on translating for the lines there (the owner's review of 2026-12-25);
+"""Boxes off with lenslate's window open: it goes on translating for the lines there (review of 2026-12-25);
 with the window closed too, nobody could read them and it pauses as before."""
 import json
 import types

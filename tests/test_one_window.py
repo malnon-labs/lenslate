@@ -76,7 +76,7 @@ class OneWindow(unittest.TestCase):
         self.assertFalse(name.isVisible())
 
     def test_media_and_settings_have_their_pages_as_tabs_under_them(self):
-        """Owner, 2026-12-30: order in the menu, "tabs with subtabs like media having images, games, comics"."""
+        """2026-12-30: order in the menu, "tabs with subtabs like media having images, games, comics"."""
         p = self.panel(440)
         rows = {"media": p.media_tabs, "settings": p.settings_tabs}
         for page, tab, row in (("Pictures", 1, "media"), ("Games", 1, "media"), ("Books", 1, "media"), ("Text", 1, "media"),
@@ -107,7 +107,7 @@ class OneWindow(unittest.TestCase):
 
     def test_every_way_to_read_a_comic_starts_from_its_page(self):
         p = self.panel(440)
-        p.open_settings("comics")                # (owner, 2026-12-30: no tab of its own, Books has them)
+        p.open_settings("comics")                # (2026-12-30: no tab of its own, Books has them)
         self.assertEqual(p.current_page(), "Books")
         self.app.processEvents()
         buttons = {b.text(): b for b in p.settings().tools["books"].findChildren(QPushButton) if b.isVisible()}

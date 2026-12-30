@@ -1,4 +1,4 @@
-"""Every supported language into every other (owner's request, 2026-12-23): English, Spanish, Portuguese (Brazil),
+"""Every supported language into every other (2026-12-23): English, Spanish, Portuguese (Brazil),
 Chinese, Japanese, Korean and Russian, as source and as target."""
 import itertools
 import unittest

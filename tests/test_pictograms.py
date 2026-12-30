@@ -1,4 +1,4 @@
-"""Icons beside words (owner, 2026-12-30: "search all the places you can add an icon and do that")."""
+"""Icons beside words (2026-12-30: "search all the places you can add an icon and do that")."""
 import unittest
 from unittest import mock
 

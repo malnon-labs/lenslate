@@ -1,4 +1,4 @@
-# Friendly to newcomers (owner, 2026-12-30)
+# Friendly to newcomers (2026-12-30)
 
 Everything works out of the box: Auto, Fast quality (every PC has a processor that can translate), and what is needed is fetched
 in the background. Why: people leave such tools before the first translated line, or because of too much interface.
@@ -19,7 +19,7 @@ in the background. Why: people leave such tools before the first translated line
 
 Then: Auto for any language (SPEC-auto.md), the game hooks.
 
-9. **Order (owner, 2026-12-30):** pages are tabs, with tabs under them; the menu has only actions. Few named steps instead of
+9. **Order (2026-12-30):** pages are tabs, with tabs under them; the menu has only actions. Few named steps instead of
    sliders and long lists; the slider and the list are one click away.
 
 ## State (2026-12-30)

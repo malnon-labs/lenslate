@@ -101,7 +101,7 @@ class Play(unittest.TestCase):
     def test_everything_from_the_old_menus_is_in_the_menu(self):
         p = self.make(FakeOverlay(dict(RUNNING), LINES))
         m = p.menu_btn.menu()
-        self.assertEqual([a for a in m.actions() if not a.isSeparator()],         # (owner, 2026-12-30: only these four)
+        self.assertEqual([a for a in m.actions() if not a.isSeparator()],         # (2026-12-30: only these four)
                          [p.report_act, p.menus[3].menuAction(), p.close_act, p.quit_act])
         self.assertTrue(p.stop_btn.isVisible() and p.strip_btn.isVisible() and p.change_btn.isVisible())
         more = p.card.tools.more_btn.menu().actions()
@@ -349,7 +349,7 @@ class Play(unittest.TestCase):
         self.assertFalse(p.adjust_btn.isVisible())
 
     def test_a_narrow_tall_window_shows_the_settings_in_its_free_space(self):
-        """Owner, 2026-12-26: "in this size it could also use some settings"."""
+        """2026-12-26: "in this size it could also use some settings"."""
         p = self.make(FakeOverlay(RUNNING, LINES), width=340)
         self.size(p, 340, 900)
         self.assertTrue(p.everyday.isVisible() and p.inline.isAncestorOf(p.everyday))
@@ -360,7 +360,7 @@ class Play(unittest.TestCase):
             self.assertTrue(p.rect().contains(w.mapTo(p, w.rect().bottomRight())), w)
 
     def test_stop_stays_in_the_bottom_right_corner_at_every_width(self):
-        """Owner, 2026-12-30: in a thin window it was up beside All settings."""
+        """2026-12-30: in a thin window it was up beside All settings."""
         p = self.make(FakeOverlay(RUNNING, LINES))
         for w in (340, 400, 451, 500, 560, 679, 680, 700, 919, 920, 1300):
             self.size(p, w, 740)
@@ -374,7 +374,7 @@ class Play(unittest.TestCase):
         self.assertEqual(p.stop_btn.property("role"), "stop")
 
     def test_only_languages_quality_and_text_size_are_on_the_page(self):
-        """Owner, 2026-12-30: the minimum here; the rest is on the Settings tab."""
+        """2026-12-30: the minimum here; the rest is on the Settings tab."""
         p = self.make(FakeOverlay(RUNNING, LINES), width=1000)
         self.assertEqual(list(p.everyday.sliders), ["overlay.text_size"])
         self.assertNotIn("All settings", [b.text() for b in p.everyday.findChildren(QPushButton)])

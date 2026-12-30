@@ -678,7 +678,7 @@ class Panel(QMainWindow):
         return w
 
     def _main_menu(self):
-        """☰: only what belongs to no page (owner, 2026-12-30). Areas are under Change, all lines under ⋯ of the newest line."""
+        """☰: only what belongs to no page (2026-12-30). Areas are under Change, all lines under ⋯ of the newest line."""
         m = QMenu(self)
         m.addAction(self.report_act)
         m.addMenu(self.menus[3])

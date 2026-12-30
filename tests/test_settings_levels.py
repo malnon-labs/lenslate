@@ -1,4 +1,4 @@
-"""Settings in plain steps (owner, 2026-12-30): four text sizes, three backgrounds, two language models, flags, and where
+"""Settings in plain steps (2026-12-30): four text sizes, three backgrounds, two language models, flags, and where
 things run on the step it is about."""
 import os
 import time

@@ -1,4 +1,4 @@
-"""Which icon stands beside which words (owner, 2026-12-30: "search all the places you can add an icon"). One table by the
+"""Which icon stands beside which words (2026-12-30: "search all the places you can add an icon"). One table by the
 English text, so the same words have the same icon everywhere. The words always stay; the shapes are in iconpaths.py."""
 from i18n import _
 from PySide6.QtWidgets import QMenu, QPushButton, QWidget

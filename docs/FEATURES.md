@@ -66,9 +66,10 @@ Foundation (CC-BY 3.0, <a href="https://durian.blender.org">durian.blender.org</
 
 ## Reading text (OCR)
 - **Reads 🇯🇵 Japanese, 🇨🇳 Chinese (Simplified and Traditional) and 🇬🇧 English** with one model, and 🇰🇷 **Korean**
-  and 🇷🇺 **Russian** with their own readers.
+  and 🇷🇺 **Russian** with their own readers. 🇪🇸 Spanish and 🇧🇷 Portuguese are chosen alone.
 - **Standard** reading on any processor, or on an NVIDIA graphics card for the lowest delay.
 - **Anti-aliasing for pixel fonts** (optional): smooths blocky game fonts before reading them.
+- **Careful** reading: Standard first, then a bigger finder looks for missed text.
 - **Ultrafast** reading for Japanese (meikiocr, trained on game text).
 - **Repairs common misreads,** for example katakana read as look-alike kanji.
 

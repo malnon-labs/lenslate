@@ -5,14 +5,14 @@
 <h1 align="center">lenslate</h1>
 
 <p align="center">
-  Jogue em idiomas que você não lê, no Linux.<br>
+  Jogue em idiomas que você não lê, no Linux e no Windows.<br>
   O lenslate lê o texto da sua tela e pinta a tradução por cima dele, no seu próprio PC.
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="Licença: GPL-3.0-or-later" src="https://img.shields.io/github/license/malnon-labs/lenslate"></a>
   <a href="https://github.com/malnon-labs/lenslate/releases/latest"><img alt="Última versão" src="https://img.shields.io/github/v/release/malnon-labs/lenslate"></a>
-  <img alt="Plataforma: Linux" src="https://img.shields.io/badge/platform-Linux-informational">
+  <img alt="Plataforma: Linux e Windows" src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-informational">
 </p>
 
 <p align="center">🇬🇧 <a href="README.md">English</a> · 🇨🇳 <a href="README.zh-CN.md">简体中文</a> · 🇧🇷 <b>Português (Brasil)</b></p>
@@ -77,8 +77,8 @@ cheia, inclusive no Wayland.
 - **Com o modelo de IA** na placa de vídeo, ou um tradutor online, cada idioma que ele lê pode ser traduzido
   para qualquer outro. Um modelo cobre todos os pares, não um modelo por par de idiomas. O Gemma, o modelo padrão, faz
   todos; o PLaMo não tem português e é melhor em japonês ↔ inglês.
-- **Sem placa de vídeo,** tradutores pequenos no processador traduzem do inglês e para o inglês em todos os idiomas; os
-  outros pares passam pelo inglês, em dois passos. São literais e fracos com palavras soltas (os menus vêm de listas
+- **Sem placa de vídeo,** tradutores pequenos no processador traduzem do inglês e para o inglês nos sete idiomas principais
+  (e do inglês para 20 dos experimentais); os outros pares passam pelo inglês, em dois passos. São literais e fracos com palavras soltas (os menus vêm de listas
   prontas); o modelo de IA traduz de forma mais natural.
 
 ## Todo tipo de texto
@@ -140,8 +140,8 @@ tradutores 🇯🇵→🇬🇧, 🇨🇳→🇬🇧 e 🇬🇧→🇧🇷, para 
 Wayland o AppImage precisa dos pacotes Python Qt da sua distribuição para a sobreposição (ele diz quais quando
 faltam).
 
-**Vai rodar no meu sistema?** O lenslate foi testado no **KDE Plasma 6 (Wayland)** e em **desktops X11** (Linux
-Mint 22 Cinnamon). O instalador conhece Fedora, Arch, Debian 13+, Ubuntu 25.04+, openSUSE e Linux Mint 22. O niri foi
+**Vai rodar no meu sistema?** O lenslate foi testado no **KDE Plasma 6 (Wayland)**, em **desktops X11** (Linux
+Mint 22 Cinnamon) e em um PC com **Windows 11** (versão 0.6). O instalador para Linux conhece Fedora, Arch, Debian 13+, Ubuntu 25.04+, openSUSE e Linux Mint 22. O niri foi
 testado em parte, Hyprland e Sway ainda não foram testados, e o GNOME no Wayland ainda não consegue mostrar a
 sobreposição. O que funciona onde: [docs/CAPTURE.md](docs/CAPTURE.md) (em inglês).
 

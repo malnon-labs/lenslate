@@ -75,8 +75,8 @@ descriptions show up in your language in the same place, a bit like Google Lens 
 - **With the AI model** on your graphics card, or an online translator, every language it reads can be
   translated into every other. One model covers every pair, not one model per language pair. Gemma, the default,
   does them all; PLaMo has no Portuguese and is best at Japanese ↔ English.
-- **Without a graphics card,** small processor translators work from and into English for every language; the other
-  pairs go through English in two steps. They are literal and weak on lone words (menus come from ready-made
+- **Without a graphics card,** small processor translators work from and into English for the seven main languages (and into 20 of the
+  experimental ones); the other pairs go through English in two steps. They are literal and weak on lone words (menus come from ready-made
   lists); the AI model reads more naturally.
 
 ## All kinds of text
@@ -139,7 +139,7 @@ file that runs without installing, and `lenslate-<version>-offline-x86_64.AppIma
 the AppImage needs your distribution's Python Qt packages for the overlay (it says which when they are missing).
 
 **Will it run on my system?** lenslate is tested on **KDE Plasma 6 (Wayland)**, **X11 desktops** (Linux Mint
-22 Cinnamon) and one **Windows 11** PC. The Linux installer knows Fedora, Arch, Debian 13+, Ubuntu 25.04+, openSUSE and Linux Mint 22. niri is
+22 Cinnamon) and one **Windows 11** PC (version 0.6). The Linux installer knows Fedora, Arch, Debian 13+, Ubuntu 25.04+, openSUSE and Linux Mint 22. niri is
 partly tested, Hyprland and Sway have not been tried yet, and GNOME on Wayland can't show the overlay yet. What
 works where: [docs/CAPTURE.md](docs/CAPTURE.md).
 
@@ -188,7 +188,7 @@ you play, on your processor or graphics card.
 lenslate can also work the other way for a few engines: its optional **game plugins** (hooks) translate *inside* the game
 for **Unity** (through XUnity.AutoTranslator), **RPG Maker MV / MZ** and **Ren'Py 7 / 8**. RPG Maker games can
 even be translated ahead of time, so every line is there at once. The game's own program is not changed, and lenslate's
-server (`lenslate serve`) has to run while you play: without it the game stays in its original language. The hooks back up every file they change, and
+server ([`lenslate serve`](docs/USAGE.md#hooks-translation-inside-the-game-no-screen-reading)) has to run while you play: without it the game stays in its original language. The hooks back up every file they change, and
 `lenslate hook remove` puts them back. See [Game hooks](docs/USAGE.md#hooks-translation-inside-the-game-no-screen-reading).
 
 ## Good to know

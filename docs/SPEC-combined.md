@@ -1,6 +1,6 @@
 # The combined window
 
-One window with three layouts and a strip, agreed with the owner on a clickable prototype (2026-12-25 and 26). Why: ADR 0004.
+One window with three layouts and a strip, agreed on a clickable prototype (2026-12-25 and 26). Why: ADR 0004.
 
 ## Layouts
 
@@ -17,7 +17,7 @@ One window with three layouts and a strip, agreed with the owner on a clickable 
 - The newest line on a card: translation large, original under it, Correct, Copy, Read aloud, and the rest behind ⋯.
 - "Show all" lists every line since the window opened. With Boxes off every line is listed: the window is then the place to
   read, and lenslate goes on translating while the window is open.
-- Everyday settings, the minimum (owner, 2026-12-30): translate from and into (side by side from 340 px of room, else under
+- Everyday settings, the minimum (2026-12-30): translate from and into (side by side from 340 px of room, else under
   each other), quality, text size, the total. The background and everything else is on the Settings tab.
 - Stop is red and in the bottom right corner at every width; in a thin window it keeps only its icon.
 - A few choices have an icon in place of the ✓: quality, reading, translator. Where the icons would make a row of
@@ -68,7 +68,7 @@ program or its folder. Taking one off the list deletes nothing and can be undone
 
 ## After the first look at the real thing (2026-12-26)
 
-The owner tried it with nothing running and did not like it: a page called More that said nothing, an almost empty start
+Tried with nothing running, it did not work well: a page called More that said nothing, an almost empty start
 page, and an old Saved page. What changed, and what it rests on:
 
 - **Four tabs and ☰ Menu instead of More.** GNOME's guide wants three to five views in a tab row, a sidebar for more;
@@ -84,13 +84,13 @@ page, and an old Saved page. What changed, and what it rests on:
 
 ## Screen by screen, 1: Translate (2026-12-26)
 
-The owner likes the look of their own Chira launcher, and said what lenslate is not: it does not start games and is not only
+What lenslate is not: a game launcher. It does not start games and is not only
 for games. It is started on its own and sits beside anything: a game, the live desktop, images.
 
 - The page is called Translate and asks "What do you want to translate?": window or area, whole screen, images. This
   replaces Continue. What was translated before is a list under it, one click each.
 - "Game language" is now "Translate from".
-- From Chira: round buttons, surfaces with a little of the accent colour, rounded tabs. Not its game covers.
+- Taken over: round buttons, surfaces with a little of the accent colour, rounded tabs. Not its game covers.
 - The whole screen is read each time Translate now is pressed. Auto needs one window, as before.
 - The other pages keep their old layout until their turn.
 

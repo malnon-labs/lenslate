@@ -70,7 +70,7 @@ class BackToTheDesktopsPalette(unittest.TestCase):
 
 
 class DesktopsThatDoNotSay(unittest.TestCase):
-    """Cinnamon (Linux Mint, the owner's laptop, 2026-12-17): the desktop is dark (Mint-L-Dark-Blue, Mint's own
+    """Cinnamon (Linux Mint, 2026-12-17): the desktop is dark (Mint-L-Dark-Blue, Mint's own
     color-scheme = prefer-dark) but tells programs "no preference", which Qt reads as Light."""
 
     def fake(self, values):

@@ -324,7 +324,7 @@ class FromInto(QWidget):
 
 class Everyday(QWidget):
     """The settings used while playing, the same everywhere they show: beside the lines, in the free space under
-    them, or behind Adjust. Only the languages, the quality and the text size (owner, 2026-12-30: the minimum here)."""
+    them, or behind Adjust. Only the languages, the quality and the text size (2026-12-30: the minimum here)."""
 
     KEYS = ("overlay.text_size",)
 

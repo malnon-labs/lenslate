@@ -12,7 +12,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="许可证：GPL-3.0-or-later" src="https://img.shields.io/github/license/malnon-labs/lenslate"></a>
   <a href="https://github.com/malnon-labs/lenslate/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/malnon-labs/lenslate"></a>
-  <img alt="平台：Linux" src="https://img.shields.io/badge/platform-Linux-informational">
+  <img alt="平台：Linux 和 Windows" src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-informational">
 </p>
 
 <p align="center">🇬🇧 <a href="README.md">English</a> · 🇨🇳 <b>简体中文</b> · 🇧🇷 <a href="README.pt-BR.md">Português (Brasil)</a></p>
@@ -58,7 +58,7 @@ lenslate 适合那些还没有你的语言版本的游戏：🇯🇵 只有日�
 | **并翻译成** | 🇬🇧 英文 · 🇨🇳 简体中文 · 🇪🇸 西班牙文 · 🇧🇷 葡萄牙文（巴西）· 🇯🇵 日文 · 🇰🇷 韩文 · 🇷🇺 俄文；另有 55 种为实验性支持 |
 
 - **使用显卡上的 AI 模型或在线翻译时，** 它能读取的每种语言都可以翻译成其他任何一种。一个模型覆盖所有语言对，不是每个语言对一个模型。默认模型 Gemma 支持全部语言；PLaMo 不支持葡萄牙文，最擅长日文 ↔ 英文。
-- **没有显卡时，** 每种语言都有小型 CPU 翻译模型与英文互译，其他语言对经由英文分两步翻译。它们比较直译，单独的词容易译错（菜单词来自内置词表）；AI 模型翻译得更自然。
+- **没有显卡时，** 七种主要语言都有小型 CPU 翻译模型与英文互译（另有 20 种实验性语言可从英文译入），其他语言对经由英文分两步翻译。它们比较直译，单独的词容易译错（菜单词来自内置词表）；AI 模型翻译得更自然。
 
 ## 各种文字
 
@@ -106,7 +106,7 @@ tar xf lenslate-*.tar.gz && cd lenslate-*/
 
 **免安装：AppImage。** 同一个发布页面还有 `lenslate-<版本>-x86_64.AppImage`（约 360 MB），一个无需安装即可运行的文件；以及 `lenslate-<版本>-offline-x86_64.AppImage`（约 1.5 GB），内置 🇯🇵→🇬🇧、🇨🇳→🇬🇧、🇬🇧→🇧🇷 翻译器，适合没有网络的电脑。给文件加上执行权限（`chmod +x lenslate-*.AppImage`）后启动即可；设置窗口会询问是否把它加入应用菜单。在 KDE Wayland 上，AppImage 需要发行版自带的 Python Qt 软件包来显示覆盖层（缺少时会提示需要哪些）。
 
-**能在我的系统上运行吗？** lenslate 已在 **KDE Plasma 6（Wayland）** 和 **X11 桌面**（Linux Mint 22 Cinnamon）上测试。安装程序支持 Fedora、Arch、Debian 13+、Ubuntu 25.04+、openSUSE 和 Linux Mint 22。niri 做过部分测试，Hyprland 和 Sway 尚未尝试，GNOME（Wayland）暂时无法显示覆盖层。详见 [docs/CAPTURE.md](docs/CAPTURE.md)（英文）。
+**能在我的系统上运行吗？** lenslate 已在 **KDE Plasma 6（Wayland）** 、**X11 桌面**（Linux Mint 22 Cinnamon）以及一台 **Windows 11** 电脑（0.6 版）上测试。Linux 安装程序支持 Fedora、Arch、Debian 13+、Ubuntu 25.04+、openSUSE 和 Linux Mint 22。niri 做过部分测试，Hyprland 和 Sway 尚未尝试，GNOME（Wayland）暂时无法显示覆盖层。详见 [docs/CAPTURE.md](docs/CAPTURE.md)（英文）。
 
 ## 第一次翻译
 

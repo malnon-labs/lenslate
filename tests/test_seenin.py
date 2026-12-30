@@ -1,4 +1,4 @@
-"""The Saved page by game (owner, 2026-12-30: "saved having the translation databases of previous ones")."""
+"""The Saved page by game (2026-12-30: "saved having the translation databases of previous ones")."""
 import os
 import shutil
 import unittest

@@ -76,7 +76,7 @@ class OwnReaderLanguages(unittest.TestCase):
 
 class Menu(unittest.TestCase):
     def test_the_list_of_languages_does_not_say_only_on_every_line(self):
-        """Owner, 2026-12-30."""
+        """2026-12-30."""
         import settingspages
         from PySide6.QtWidgets import QApplication, QComboBox
         QApplication.instance() or QApplication(["t"])

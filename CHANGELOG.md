@@ -43,7 +43,7 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 - **PLaMo, Gemma and your own models are one choice, "Language model"**, with a list under it. The Sugoi button now says what it
   always was: quickmt + Sugoi.
 - **The start page lists the windows that are open now**: one click translates one. (Where the desktop does not tell, the
-  recent areas, as before. They are also in Menu > Recent areas.)
+  recent areas, as before. They are also under Change, beside the area.)
 - **Buttons over the game** (off by default; Settings > Boxes): a small bar just outside the area with Translate now,
   Auto, Boxes, text size and background, and Choose area. It can be dragged and folded; only the bar takes clicks.
 - The tabs stay on top at every width; there is no sidebar and no menu bar. The tabs are Translate, Media (Images,

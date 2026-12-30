@@ -126,7 +126,7 @@ class Translators(Keep):
         return [win.llm_combo.itemData(i) for i in range(win.llm_combo.count())]
 
     def test_one_list_has_every_language_model_and_ones_own(self):
-        """Owner, 2026-12-30: PLaMo, Gemma and a model of one's own are one choice with a list."""
+        """2026-12-30: PLaMo, Gemma and a model of one's own are one choice with a list."""
         cfgmod.set_many({"translator.kind": "llm", "translator.llm_model": "/x/my.gguf"})
         win = self.window()
         for name in ("plamo-3-translate-0.8b", "gemma-4-e2b", "/x/my.gguf", "__gguf__", "__other__", "__more__"):

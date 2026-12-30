@@ -1,4 +1,4 @@
-"""A country's flag beside each language, for finding it at a glance (owner, 2026-12-30). The name always stands beside it: a
+"""A country's flag beside each language, for finding it at a glance (2026-12-30). The name always stands beside it: a
 language is not a country. The pictures are i18n/flags/<language code>.png, from flag-icons (MIT)."""
 import os
 

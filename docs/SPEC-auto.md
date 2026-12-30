@@ -1,6 +1,6 @@
 # Translate from: Auto, for any language (plan, 2026-12-30)
 
-Wanted by the owner: one line in Arabic, the next in French, both translated, with nothing to choose. Most people will use this.
+Wanted: one line in Arabic, the next in French, both translated, with nothing to choose. Most people will use this.
 
 ## Today
 

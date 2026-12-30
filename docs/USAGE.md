@@ -23,7 +23,7 @@ Whoever had the four keys of 0.6 and before keeps them.
 | none (was Ctrl+Alt+C) | `lenslate auto` | toggle auto-refresh (every 1 s; only changed text is read) |
 | none (was Ctrl+Alt+V) | `lenslate toggle` | hide / show the overlay; hiding pauses auto-refresh, showing resumes it |
 
-Change them in the settings window (Keyboard shortcuts > Change keys…). It has three ready sets: *One key*, *A key for each*
+Change them in the settings window (Settings > Playing > Change keys…). It has three ready sets: *One key*, *A key for each*
 (the four from before) and *Both* (the four, and the main key on Ctrl+Alt+G); any mix works too. Or type
 `lenslate hotkeys set main=Ctrl+Alt+Z now=Ctrl+Alt+X`: lenslate checks every
 key for clashes first and writes them to KDE, Cinnamon or GNOME itself. The installer adds these hotkeys on KDE. On other desktops run `lenslate hotkeys`: it prints the lines to paste for Hyprland, Sway, i3, niri, Xfce and MATE, and `lenslate hotkeys install` writes the shortcuts on Cinnamon and GNOME (with keys that are still free there). Also: `lenslate gui`
@@ -41,8 +41,8 @@ where it says it downloads something.
 | Command | What it does |
 | --- | --- |
 | `lenslate copy [original\|both\|study]` | puts the translations (or the originals, or original + reading + translation) on the clipboard, in reading order. Tray: *Copy translations*. Uses wl-copy, xclip or xsel when installed |
-| `lenslate speak [original\|stop]` | reads the translations aloud: a Piper voice if you installed one for the target language, else speech-dispatcher / espeak-ng. `original` reads the source lines; `stop` stops it mid-line. Tray: *Read aloud* and *Stop reading aloud*; the window: Translate > *Read aloud* and *Stop reading aloud* |
-| `lenslate report [text]` | saves the screenshot, every line with its translation, the translator and the settings into `~/.local/share/lenslate/reports/<time>/` (`report.md` to paste into an issue) and prints the folder; `text` marks the wrong line. Nothing is sent. The window has the same in Translate > *Report a bad translation…*; the newest 50 are kept |
+| `lenslate speak [original\|stop]` | reads the translations aloud: a Piper voice if you installed one for the target language, else speech-dispatcher / espeak-ng. `original` reads the source lines; `stop` stops it mid-line. Tray: *Read aloud* and *Stop reading aloud*; the window: ⋯ of the newest line > *Read all lines aloud* |
+| `lenslate report [text]` | saves the screenshot, every line with its translation, the translator and the settings into `~/.local/share/lenslate/reports/<time>/` (`report.md` to paste into an issue) and prints the folder; `text` marks the wrong line. Nothing is sent. The window has the same in Menu > *Report a problem…*; the newest 50 are kept |
 
 Optional hotkeys for copy, read aloud and `speak stop`: `lenslate hotkeys extra [DESKTOP]` prints lines for Ctrl+Alt+B / N / M;
 lenslate writes nothing, and the keys are suggestions.
@@ -93,7 +93,7 @@ niri checked on a real nested niri: size, no position). The window translations 
 
 **Older graphics cards:** cards from before the GTX 16 / RTX 20 series are read on the processor. To read on one
 anyway (experimental): set `old_gpu = true` under `[ocr]` in `~/.config/lenslate/config.toml` (or turn it on in the
-settings window, under *Reading fine-tuning*), then `lenslate ocr-gpu install`.
+settings window, under Settings > Translation > Fine-tune), then `lenslate ocr-gpu install`.
 
 **Automatic CPU / GPU switching (opt-in):** `[ocr] gpu_auto = true` with reading on the graphics card: every 15 s lenslate
 looks at the free graphics memory; under 300 MB left (a game took it) reading moves to the processor, and it moves back
@@ -121,8 +121,8 @@ and translators. It does not translate the text of the page itself.
 **Setting it up.** It needs lenslate from the source download (the `browser-extension/` folder is in it) and a Firefox
 that is not from Flatpak or Snap.
 
-1. Connect Firefox to lenslate: `lenslate native-host install`, or **Set up** under *In your browser* on the Pictures
-   page.
+1. Connect Firefox to lenslate: `lenslate native-host install`, or **Set up** under *In your browser* on the
+   System tab of the settings.
 2. Install the extension. It is not signed by Mozilla yet, so it is not a one-click install:
    - **To try it (any Firefox):** open `about:debugging#/runtime/this-firefox`, press *Load Temporary Add-on…* and pick
      `browser-extension/manifest.json`. Firefox removes it again when you quit.
@@ -205,7 +205,7 @@ Paused or without an area, it says so in place of the line. It can be made as sm
 | Level | Translator | Reading | Cost |
 | --- | --- | --- | --- |
 | Fast | quickmt; Sugoi for Japanese into English | Standard | 0.04-0.1 s a line, processor only |
-| Balanced | PLaMo 3 Translate 0.8B; Gemma 4 E2B into Portuguese or Spanish, or from Korean | Standard | 0.2-0.4 s a line, 0.5-1.7 GB graphics memory |
+| Balanced | PLaMo 3 Translate 0.8B into English from Japanese, Chinese or Russian, and for most experimental languages; otherwise Gemma 4 E2B | Standard | 0.2-0.4 s a line, 0.5-1.7 GB graphics memory |
 | Best | Gemma 4 E4B (PLaMo for Chinese only) | Extra careful | 3.2 GB graphics memory, 5 GB download |
 
 Where each step runs is separate: *Reading runs on* and *Model runs on* (Settings > Translation > Fine-tune), or both at once with
@@ -218,13 +218,13 @@ Esc cancels), Copy, and ⋯ with Hide this box and Report this line. Its window 
 the game gets every other click; it goes about ¾ s after the pointer leaves the box and the bar. It needs a desktop that
 tells where the pointer is (KDE through kdotool, X11, Hyprland).
 
-**Line actions** (optional, no key until you give it one under Settings > Shortcuts): numbers show on the boxes for five
+**Line actions** (optional, no key until you give it one under Settings > Playing): numbers show on the boxes for five
 seconds. Press a number, then O (original), R (read aloud), C (copy) or E (correct). Esc or the hotkey again puts them
 away. It works without the mouse, also where the desktop does not tell where the pointer is. The command is
 `lenslate actions`.
 
 Everything is in the main window. The tabs on top are **Translate**, **Media** (Images, Games, Books, Text), **Saved** and
-**Settings** (its last tab is Downloads); the ☰ Menu beside them has the actions. Alt+1 … Alt+7 open the pages, and
+**Settings** (its last tab is Downloads); the ☰ Menu beside them has the actions. Alt+1 … Alt+8 open the pages, and
 `lenslate gui --page=NAME` opens one.
 
 The Settings page holds only settings; changes apply at once. A search box keeps only the categories with the words
@@ -276,9 +276,9 @@ text already in the target language is left alone. Translate into ([translator] 
 (Simplified), Spanish, Portuguese (Brazil), Japanese, Korean and Russian. Chosen from Steam's language statistics (English, Simplified Chinese,
 Russian on top) and the localization industry's priority targets (Spanish, Brazilian Portuguese).
 - Language models (Gemma) and online translators translate any pair directly (Gemma writes Brazilian Portuguese).
-- CPU translators: quickmt ja-en, zh-en, en-zh, en-es and OPUS en-pt (set to Brazilian Portuguese with its >>pob<< tag;
+- CPU translators: quickmt from and into English for Chinese, Japanese, Korean, Russian and Spanish, quickmt pt-en, and OPUS en-pt (set to Brazilian Portuguese with its >>pob<< tag;
   quickmt's own en-pt writes European Portuguese); other pairs go through English (ja -> en -> es). Sugoi is
-  Japanese -> English only (then on to Spanish/Portuguese). Going through English loses some meaning on single words.
+  Japanese -> English only (then on to the other languages). Going through English loses some meaning on single words.
 - OCR (PP-OCRv6 small) reads Japanese, Simplified and Traditional Chinese and English with one model. Every crop gets a
   margin (text near the edge was missed), rows in different languages stay separate boxes.
 - Experimental: 55 more languages to translate into and 14 to translate from, under *Experimental* in both menus. They have no
@@ -306,7 +306,8 @@ text. So lenslate's server has to run while you play. For an RPG Maker MV / MZ g
 1. Media > Games, open the game and click **Install game plugin** (or `lenslate hook install GAME_FOLDER`).
 2. Optional: **Translate all its text now** (or `lenslate hook pretranslate GAME_FOLDER`). It fills lenslate's memory, so every line
    is there at once. By itself it changes nothing in the game.
-3. Run `lenslate serve` in a terminal and leave it open, then start the game as always. lenslate's window does not start the
+3. Run `lenslate serve` in a terminal and leave it open (AppImage: `./lenslate-*.AppImage serve`; Windows, in PowerShell:
+   `& "$env:LOCALAPPDATA\Programs\lenslate\lenslate.cmd" serve`), then start the game as always. lenslate's window does not start the
    server yet.
 
 **The game is still in its original language?** Either the plugin is not installed (`lenslate hook status GAME_FOLDER` tells) or
@@ -355,7 +356,7 @@ where each runs. Change any step to make your own combination. `lenslate level q
 | Balanced (recommended) | Standard | Processor | Language model |
 | Fastest | Standard | Graphics card (NVIDIA) | Language model |
 
-Presets never change the language model you chose or the typewriter wait (Settings > Timing). The setup window (or,
+Presets never change the language model you chose or the typewriter wait (Settings > Playing). The setup window (or,
 without a desktop, the installer: `lenslate models get --needed`, then `models pick` / `models use`) offers the
 language model for your languages: declined, cancelled or failed -> No GPU. Picking a preset
 runs a hardware check (graphics-card memory with room left for a game, NVIDIA for Fastest, RAM, disk space);
@@ -432,11 +433,11 @@ grab() returning the saved images (see the test scripts in the history).
   local translator fails.
 - Every translator has its own cache file in `~/.cache/lenslate/`, so what you see is always that translator's
   wording. Cached lines are instant and keep their wording; there is no fuzzy matching (a misread character = a new
-  entry). Corrections you make on the Fixes page always win.
+  entry). Corrections you make on the Saved page always win.
 - Seed packs (`seeds/<from>-<to>.tsv`, setting `[translator] seed_packs`, on by default): ready-made translations
-  of common menu / UI lines (en->zh/pt/es ~665 lines each, ja->en and zh->en ~300). Whole lines only. Your own
+  of common menu / UI lines (from English ~750 lines each, es/pt->en ~660, ja/zh->en ~300, ko/ru->en ~200). Whole lines only. Your own
   packs: `~/.local/share/lenslate/seeds/<from>-<to>.tsv`.
-- Earlier lines as context (`[translator] context`, on by default; `context_lines` = how many, 3): a language model gets the last few dialogue
+- Earlier lines as context (`[translator] context`, on by default; `context_lines` = how many, 5): a language model gets the last few dialogue
   lines with each new one, so it knows who is speaking and what "it" refers to (in tests "the teacher said they'd
   come" became "she" after a line saying the teacher is a woman). Menus and labels never get context; a line is
   still translated once and keeps that wording.
@@ -479,8 +480,8 @@ Typewriter text
 
 ## Platforms
 - **Windows 10 (2004 or newer) and 11, 64-bit** (new after 0.5). `winapi.py` does what `x11.py` does on X11: the
-  window you clicked, its picture (PrintWindow, 10-60 ms), what covers it, and the four hotkeys, which lenslate holds
-  itself while it runs (Settings > Shortcuts changes them; nothing is written into Windows). `plat.py` has the folders:
+  window you clicked, its picture (PrintWindow, 10-60 ms), what covers it, and the hotkeys, which lenslate holds
+  itself while it runs (Settings > Playing changes them; nothing is written into Windows). `plat.py` has the folders:
   settings in `%APPDATA%\lenslate`, models, saved translations and logs in `%LOCALAPPDATA%\lenslate`. Language models
   run through llama.cpp's Vulkan build (NVIDIA, AMD, Intel). Read aloud uses Windows' own voices or Piper. The program
   is python.org's signed Python with the packages beside it, not one packed .exe, which virus scanners often distrust.
