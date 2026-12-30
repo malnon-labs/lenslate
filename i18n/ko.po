@@ -4652,7 +4652,7 @@ msgstr "PDF가 손상되었습니다"
 msgid "the translated PDF could not be written"
 msgstr "번역된 PDF를 저장할 수 없습니다"
 
-#: books.py:249 books.py:406
+#: books.py:249 books.py:414
 msgid "the translator gave no answer"
 msgstr "번역기가 응답하지 않았습니다"
 
@@ -4660,23 +4660,23 @@ msgstr "번역기가 응답하지 않았습니다"
 msgid "there are no pictures in it"
 msgstr "이미지가 없습니다"
 
-#: books.py:593
+#: books.py:601
 msgid "this e-book has copy protection (DRM), so it cannot be opened"
 msgstr "이 전자책은 복제 방지(DRM)가 걸려 있어 열 수 없습니다"
 
-#: books.py:647
+#: books.py:655
 msgid "lenslate does not know this kind of file"
 msgstr "lenslate가 지원하지 않는 파일 형식입니다"
 
-#: books.py:649
+#: books.py:657
 msgid "the file is not there"
 msgstr "파일이 없습니다"
 
-#: books.py:658
+#: books.py:666
 msgid "the file is too big"
 msgstr "파일이 너무 큽니다"
 
-#: books.py:680 books.py:724
+#: books.py:688 books.py:732
 msgid "there is no text in the languages you translate from"
 msgstr "번역할 언어로 된 글이 없습니다"
 

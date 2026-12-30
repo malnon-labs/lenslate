@@ -382,6 +382,14 @@ def join(a, b):
     return a + b if not a or not b or NO_SPACE.match(a[-1]) and NO_SPACE.match(b[0]) else a + " " + b
 
 
+READING = re.compile("(?<=[\u3005\u4e00-\u9fff])[(（][\u3041-\u3096\u30a1-\u30faー・]+[)）]")
+
+
+def without_readings(text):
+    """How a word is read, in brackets after it: 淡泊（たんばく）. Translators took it for more words ("the tanbaku treatment")."""
+    return READING.sub("", text)
+
+
 AT_ONCE = 32                    # paragraphs in one go: 3.7 times as fast as one by one with the small models (2026-12-30)
 
 
@@ -407,7 +415,7 @@ class Lines:
 
     def __call__(self, text):
         """The translation of a paragraph; None: it stays as it is."""
-        flat = re.sub(r"\s*\n\s*", " ", text).strip()
+        flat = without_readings(re.sub(r"\s*\n\s*", " ", text).strip())
         if not flat or not re.search(r"\w", flat) or not self.wants(flat):
             return None
         parts = [(p, self.wants(p)) for p in pieces(flat)]

@@ -241,6 +241,10 @@ class Text(Files):
         self.assertEqual(go('<p><span>3</span>人がいた。</p>'), '<p><span></span>EN(3人がいた。)</p>')
         self.assertEqual(go('<p><ruby>猫<rt>ねこ</ruby>だ。</p><p>はい</p>'), '<p><ruby><rt></ruby>EN(猫だ。)</p><p>EN(はい)</p>')
 
+    def test_readings_in_brackets_are_left_out(self):
+        self.assertEqual(self.text("r.txt", "例に似ぬ淡泊（たんばく）な処置\n犬（ポチという名）だ\nこれ（はい）"),
+                         "EN(例に似ぬ淡泊な処置)\nEN(犬（ポチという名）だ)\nEN(これ（はい）)")
+
     def test_many_paragraphs_at_once_and_each_only_once(self):
         asked = []
         r = books.translate(self.file("m.txt", "はい\n" * 5 + "\n".join("猫%d" % i for i in range(40))), lang="en", wants=japanese,

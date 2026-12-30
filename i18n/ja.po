@@ -4652,7 +4652,7 @@ msgstr "PDFが壊れています"
 msgid "the translated PDF could not be written"
 msgstr "翻訳したPDFを書き込めませんでした"
 
-#: books.py:249 books.py:406
+#: books.py:249 books.py:414
 msgid "the translator gave no answer"
 msgstr "翻訳エンジンから応答がありませんでした"
 
@@ -4660,23 +4660,23 @@ msgstr "翻訳エンジンから応答がありませんでした"
 msgid "there are no pictures in it"
 msgstr "画像が入っていません"
 
-#: books.py:593
+#: books.py:601
 msgid "this e-book has copy protection (DRM), so it cannot be opened"
 msgstr "この電子書籍はコピー防止（DRM）がかかっているため開けません"
 
-#: books.py:647
+#: books.py:655
 msgid "lenslate does not know this kind of file"
 msgstr "lenslateが対応していない種類のファイルです"
 
-#: books.py:649
+#: books.py:657
 msgid "the file is not there"
 msgstr "ファイルが見つかりません"
 
-#: books.py:658
+#: books.py:666
 msgid "the file is too big"
 msgstr "ファイルが大きすぎます"
 
-#: books.py:680 books.py:724
+#: books.py:688 books.py:732
 msgid "there is no text in the languages you translate from"
 msgstr "翻訳元の言語の文章がありません"
 

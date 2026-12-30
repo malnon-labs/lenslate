@@ -44,6 +44,11 @@ Next, in this order:
 - **Game hooks that work and explain themselves.** Today they often do not work, or it is not clear what to do.
 
 Files, still open:
+- **Which translator for books.** Measured on 2026-12-30 with 600 lines of four novels that also have a human translation. A novel
+  of 100,000 characters: quickmt 2 minutes, quickmt + Sugoi 4, PLaMo 0.8B 7, PLaMo 2B 17. In a blind reading of 24 lines
+  quickmt got 12 wrong, quickmt + Sugoi 10, PLaMo 0.8B 2. A book can wait a few minutes, so a language model may be the better start
+  for books than Fast. To decide.
+- **The sentences before as a help.** Who "he" or "she" is stands in an earlier sentence, and most mistakes were about that.
 - PDF in the AppImage and the Windows version (they lack Qt's PDF part), and RAR without a program of the system.
 - Bold and italic words inside a translated paragraph (they lose that today).
 - MOBI, AZW3, RTF and old DOC files: not planned until somebody asks.
