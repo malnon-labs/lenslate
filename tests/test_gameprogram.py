@@ -3,11 +3,12 @@ import os
 import tempfile
 import unittest
 
-from tests import ROOT  # noqa: F401 - sets up the scratch folders first
+from tests import ROOT, linux_only  # noqa: F401 - sets up the scratch folders first
 
 import gameprogram
 
 
+@linux_only("/proc; on Windows winapi asks for the program itself")
 class Program(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory()

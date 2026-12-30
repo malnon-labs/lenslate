@@ -222,6 +222,8 @@ class SettingsWindowClicks(unittest.TestCase):
         import ocrgpu
         from PySide6.QtWidgets import QMessageBox
         fresh_config(self, "")
+        self.win.step_fits = lambda *a: True          # (a PC without a graphics card would be asked first)
+        self.addCleanup(lambda: delattr(self.win, "step_fits"))
         release, asked = threading.Event(), []
         real = ocrgpu.allowed, ocrgpu.installed, QMessageBox.question
 
@@ -256,6 +258,8 @@ class SettingsWindowClicks(unittest.TestCase):
         import ocrgpu
         from PySide6.QtWidgets import QMessageBox
         fresh_config(self, "")
+        self.win.step_fits = lambda *a: True          # (a PC without a graphics card would be asked first)
+        self.addCleanup(lambda: delattr(self.win, "step_fits"))
         release, asked = threading.Event(), []
         real = ocrgpu.allowed, ocrgpu.installed, QMessageBox.question
 
@@ -288,6 +292,8 @@ class SettingsWindowClicks(unittest.TestCase):
     def test_52_asking_about_the_graphics_reader_does_not_hold_up_the_window(self):
         import ocrgpu
         fresh_config(self, "")
+        self.win.step_fits = lambda *a: True          # (a PC without a graphics card would be asked first)
+        self.addCleanup(lambda: delattr(self.win, "step_fits"))
         gate, where = threading.Event(), []
 
         def slow():

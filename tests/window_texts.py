@@ -104,6 +104,7 @@ def collect(lang):
     panel = companion.Panel(send=lambda cmd, t=0: answers.get(cmd, "ok") if cmd in answers else "ok",
                             run=lambda *a: None)
     panel.timer.stop()
+    panel.resize(440, 1400)                   # room for the earlier lines, whatever the font of this PC
     panel._fill_lang_menu()
     walk(panel, "panel")
     for a in panel.menuBar().actions():       # the menus are not children the walk finds

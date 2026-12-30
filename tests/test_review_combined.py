@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from tests import ROOT  # noqa: F401 - sets up the scratch folders first
+from tests import ROOT, linux_only  # noqa: F401 - sets up the scratch folders first
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 
@@ -38,6 +38,7 @@ class SavedGames(unittest.TestCase):
         sg.save("Game A", self.a, "")
         self.assertEqual(sg.save("", "", self.d)["name"], "Game A")
 
+    @linux_only("/bin/sh")
     def test_a_program_of_the_system_runs_many_games(self):
         sg.save("Castle", "/bin/sh", "", "sh")
         self.assertIsNone(sg.find("/bin/sh", "Harbor"))
