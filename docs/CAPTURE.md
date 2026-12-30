@@ -57,8 +57,8 @@ lenslate the picture but never tells it *where* a shared window is on the screen
 - With a shared screen the cards are part of the picture, so they switch off for a moment whenever lenslate reads,
   and automatic translation is not offered: press the Translate now hotkey when the text changes.
 - Several monitors: share the monitor the game is on, and pick the area on that monitor.
-- Changed your mind, or changed how the game is shown? `lenslate share` (or "Choose what to share…" on the Overlay
-  page) asks again.
+- Changed your mind, or changed how the game is shown? `lenslate share` (or "Choose what to share…" under
+  Settings > System) asks again.
 - Some desktops only offer whole screens in the dialog (Sway with xdg-desktop-portal-wlr): then the shared-screen
   rules apply.
 - Needs: python3-gobject, GStreamer's PipeWire plugin, xdg-desktop-portal with your desktop's backend

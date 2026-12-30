@@ -1,6 +1,6 @@
 # Contributing to lenslate
 
-Thanks for helping! lenslate is young (0.5, an early version), so bug reports from real games and real desktops are the most
+Thanks for helping! lenslate is young (an early version), so bug reports from real games and real desktops are the most
 useful thing right now.
 
 ## Reporting a bug
@@ -8,14 +8,13 @@ useful thing right now.
 [Open an issue](https://github.com/malnon-labs/lenslate/issues/new/choose) and include:
 
 - your Linux distribution and desktop (for example "Fedora 44, KDE Plasma 6, Wayland")
-- the lenslate version (`lenslate --version`) and how you installed it (release download or git); the output of
-  `lenslate debug-info` (or the **Copy debug info** button on the Help & about page) has this and more
-- the game (or what was on screen), the languages, and the preset or translator you used
+- what *Menu > Help > Copy debug info* gives you (`lenslate debug-info` prints the same): the version, your PC and the main settings
+- how you installed it (release download, AppImage or git)
+- the game (or what was on screen), the languages, and the quality or translator you used
 - what you expected and what happened
 
-**A debug recording helps the most.** Turn it on with `[debug] enabled = true` in
-`~/.config/lenslate/config.toml` (or start lenslate with `LENSLATE_DEBUG=1`), repeat the problem, and attach
-the newest folder in `~/.cache/lenslate/debug/`. It contains screenshots of your game, so look through it
+**A debug recording helps the most.** Turn on *Debug log* under Settings > System > Advanced, press *Stop* and *Start* (or start lenslate with `LENSLATE_DEBUG=1`), repeat the problem, and attach
+the newest folder in `~/.cache/lenslate/debug/` (Windows: `%LOCALAPPDATA%\lenslate\cache\debug`). It contains screenshots of your game, so look through it
 first (on Cinnamon, GNOME and tiling desktops a notification that popped up inside the area can be in them too;
 Do Not Disturb while recording avoids that).
 
@@ -25,7 +24,8 @@ a screenshot of that spot helps.
 
 ## Translating lenslate's pages
 
-The README is available in [简体中文](README.zh-CN.md) and [Português (Brasil)](README.pt-BR.md). If you're a
+The README is available in [简体中文](README.zh-CN.md), [Português (Brasil)](README.pt-BR.md), [Español](README.es.md),
+[日本語](README.ja.md), [한국어](README.ko.md) and [Русский](README.ru.md). None of them has been checked by a native speaker yet. If you're a
 native speaker and something reads oddly, a pull request or an issue with a better wording is very welcome.
 lenslate's own windows are in English, Portuguese (Brazil), Chinese, Japanese, Korean and Russian; those five were written by the author and need a native speaker's check. How to correct them or add a language: [docs/dev/TRANSLATING.md](docs/dev/TRANSLATING.md).
 

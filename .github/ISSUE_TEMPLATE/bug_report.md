@@ -9,25 +9,15 @@ about: Something is read wrong, translated wrong, placed wrong, slow, or does no
 **Where** (game or program, and whether it runs fullscreen, borderless or in a window)
 
 
-**Your system** - paste the output of these three commands (Windows: *Help > Copy debug info* in
-lenslate's window is enough):
+**Your system** - in lenslate's window choose *Menu > Help > Copy debug info* and paste it here (or paste what `lenslate debug-info`
+prints). It holds no game names and none of the text lenslate read.
 
-```
-lenslate --version
-lenslate capture
-lenslate hwcheck
-```
 
 **A debug recording (the most useful thing you can attach)**
 
-1. `touch ~/.cache/lenslate/debug-on` then `lenslate quit`
-2. Reproduce the problem (a minute is enough).
-3. `lenslate quit`, then `rm ~/.cache/lenslate/debug-on`
-4. Zip the newest folder in `~/.cache/lenslate/debug/` and attach it.
-
-On Windows: choose *Quit* in lenslate's menu, make an empty file with
-`ni "$env:LOCALAPPDATA\lenslate\cache\debug-on"` in PowerShell, start lenslate and reproduce the problem. Then quit, delete
-that file, and zip the newest folder in `%LOCALAPPDATA%\lenslate\cache\debug`.
+1. Turn on *Debug log* under Settings > System > Advanced, then press *Stop* and *Start*: it begins with the next start.
+2. Reproduce the problem (a minute is enough), then turn it off and press *Stop* again.
+3. Zip the newest folder in `~/.cache/lenslate/debug/` (Windows: `%LOCALAPPDATA%\lenslate\cache\debug`) and attach it.
 
 The recording holds screenshots of the area you chose and the text read from it - look through it first and
 leave out anything private. It never contains anything outside the chosen area, but a desktop notification that

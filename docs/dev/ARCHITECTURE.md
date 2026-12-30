@@ -9,8 +9,8 @@ each module starts with a docstring that says what it is for. The other develope
 | Process | Runs on | What it does |
 |---|---|---|
 | **overlay daemon** (`lenslate.py`, class `Daemon`) | the system Python with the distro's PySide6 (or lenslate's own Qt on distros without one) | captures the picked area, draws the cards (`overlay.qml`, `overlay-x11.qml`), listens for commands (`lenslate start`, `quit`, ...) |
-| **main window, settings and tray** (`companion.py` + `gui.py`, `lenslate gui`) | same | the main window (panel), the settings window, the tool windows (downloads, pictures, saved translations, game tools), the tray menu |
-| **setup window** (`firstrun.py`) | same | languages, preset with the hardware check, downloads |
+| **main window, settings and tray** (`companion.py` + `gui.py`, `lenslate gui`) | same | one window with tabs: Translate (`playpage.py`), Media (images, games in `gamespage.py`, books, text), Saved, Settings (`settingspages.py`) with Downloads; the tray menu |
+| **setup** (`quickstart.py`, one page; `firstrun.py`, the detailed six steps) | same | what to translate, the languages, downloads |
 | **OCR helper** (`ocr_server.py`) | the *engine* environment (`requirements-engine.txt`) | RapidOCR + onnxruntime; keeps the models loaded and answers one JSON request per line |
 | **translator helper** (`mt_server.py`) | the engine environment | CTranslate2 + sentencepiece (quickmt, Sugoi) |
 | **language model** (`llm.py`) | llama.cpp's `llama-server` or Ollama | the Gemma / PLaMo translators |
@@ -36,6 +36,9 @@ reference.
 The browser extension (`browser-extension/`) sends pictures from web pages to `nativehost.py`, which reads and
 translates them and draws the result.
 
+Files and pasted text (`lenslate book`, `lenslate text`): `books.py` takes the text or the pages out of a file and writes the translated
+copy; `prose.py` sends the paragraphs before along to the language model and checks its answers.
+
 Game hooks skip steps 1-3: `hooks.py` installs a plugin into the game (`hooks/`, `unityloader.py`) and the game's
 own text arrives at `hookserve.py`, which translates it with the same translators (`rpgm.py` for RPG Maker).
 
@@ -49,8 +52,7 @@ own text arrives at `hookserve.py`, which translates it with the same translator
   `tests/test_i18n_windows.py` opens every window in every language and fails on English left over.
 - `adaptive.py`: what makes the settings window fit any width: `Text` (a wrapping label that asks for its natural
   width), `Expander` (a folded group of settings) and `problems()`, the check `tests/test_adaptive_layout.py` runs on
-  every page at several widths (no sideways scrolling, nothing cut off). `gui.Window.adapt()` switches the sidebar:
-  a sidebar with the page names (narrower below 980 px) or a ☰ Menu on top (below 700 px).
+  every page at several widths (no sideways scrolling, nothing cut off). The tabs stay on top at every width.
 - `hotkeys.py`, `notifications.py`, `appmenu.py`, `captureinfo.py`: desktop glue.
 
 ## Tests

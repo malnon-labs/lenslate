@@ -16,6 +16,8 @@ clearer hierarchy, calmer layout. It is written to be applied directly. Design r
   menus. No help bar: explanations are tooltips (also on Tab focus); messages float at the bottom of the window
   (`gui.MessageStrip`) only when there is one. `tests/test_adaptive_layout.py` checks every page and tool at several
   widths. The sections below describe the older pages and still hold for their parts;
+- since 0.7 (docs/SPEC-combined.md, docs/adr/0004-combined-window.md) there is no sidebar and no menu bar: four tabs on top
+  (Translate, Media, Saved, Settings) with tabs under them, and a menu of four entries. Where this differs from the lines above, this holds;
 - nothing switches behind the user's back: a setting lenslate changes itself (an option the new languages cannot
   use) is said in a notice with Undo, and automatic CPU / GPU switching is opt-in.
 

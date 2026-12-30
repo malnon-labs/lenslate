@@ -398,8 +398,8 @@ Offline tests (no models, network or GPU; own empty config and cache folders): `
 `lenslate selftest` checks screen capture, the window the boxes are drawn in, the text reader, the translator and the
 command socket, one line each, without showing anything. Paste its output into a bug report.
 
-Debug recording: set `enabled = true` under [debug] in config.toml (or run with LENSLATE_DEBUG=1, or
-`touch ~/.cache/lenslate/debug-on` to turn it on for hotkey-started sessions; delete the file to turn it off).
+Debug recording: turn on *Debug log* under Settings > System > Advanced (`enabled = true` under [debug] in config.toml), then press *Stop* and *Start*, or run with LENSLATE_DEBUG=1, or
+`touch ~/.cache/lenslate/debug-on` to turn it on for hotkey-started sessions; delete the file to turn it off.
 Each session then writes ~/.cache/lenslate/debug/<time>/: session.log, runs.jsonl and the captured image of every real
 read. runs.jsonl is the whole session in time order, one JSON record per event ("kind"):
 - `session`: lenslate version, desktop, screens, translator and every setting (never the DeepL key);
@@ -479,7 +479,7 @@ Typewriter text
    resort covers them. Positions are in logical pixels at any display scale.
 
 ## Platforms
-- **Windows 10 (2004 or newer) and 11, 64-bit** (new after 0.5). `winapi.py` does what `x11.py` does on X11: the
+- **Windows 10 (2004 or newer) and 11, 64-bit** (since 0.6). `winapi.py` does what `x11.py` does on X11: the
   window you clicked, its picture (PrintWindow, 10-60 ms), what covers it, and the hotkeys, which lenslate holds
   itself while it runs (Settings > Playing changes them; nothing is written into Windows). `plat.py` has the folders:
   settings in `%APPDATA%\lenslate`, models, saved translations and logs in `%LOCALAPPDATA%\lenslate`. Language models

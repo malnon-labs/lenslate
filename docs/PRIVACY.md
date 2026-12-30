@@ -7,8 +7,8 @@ translate only if you turn on an online translator yourself, and to look for a n
 ## What stays on your PC
 
 - **The pictures of your screen.** lenslate captures the area you picked, reads it on your PC and throws the
-  picture away. Pictures are only kept if you turn on a debug recording (below) or press *Report a bad
-  translation*, which saves that screen into `~/.local/share/lenslate/reports/` on your PC (the newest 50 are kept).
+  picture away. Pictures are only kept if you turn on a debug recording (below) or save a report with
+  *Report a problem*, which puts that screen (unless you untick it) into `~/.local/share/lenslate/reports/` on your PC (the newest 50 are kept).
 - **The text it reads and its translations**, with the local translators (the processor translators and the
   AI models on your graphics card). Translations are cached in `~/.cache/lenslate/` so a line you've seen
   before shows up instantly. Beside them (`places/`) is which game or folder of pictures each line was seen in, by the
@@ -17,7 +17,7 @@ translate only if you turn on an online translator yourself, and to look for a n
 - **A crash log**, `~/.cache/lenslate/crash.log` (under 200 KB): when lenslate hits an unexpected error, the error
   and where it happened are appended there, with your home folder written as `~`. It is never sent anywhere. The full
   error message is kept in that file, so it can hold text from your screen or a game's name; next to it,
-  `crash.log.share` keeps the same crashes without the messages. The **Copy debug info** entry (Help menu)
+  `crash.log.share` keeps the same crashes without the messages. The **Copy debug info** entry (Menu > Help)
   and `lenslate debug-info` put the version, desktop, PC parts, main settings and the end of `crash.log.share` on the
   clipboard / screen so you can paste them into a bug report; they hold no game names, read text or keys. Deleting
   `crash.log` clears both.
@@ -30,8 +30,10 @@ translate only if you turn on an online translator yourself, and to look for a n
 
 ## When lenslate goes online
 
-**1. Downloads.** These happen during install, in the setup window, or when you pick a model. Each one is
-shown with its size first, and nothing large downloads until you press Download. (The offline AppImage already
+**1. Downloads.** The setup page shows how much your languages need before anything is fetched. Later, when you choose another
+language or quality, lenslate fetches what that needs by itself, in the background, with its progress and a Stop on the Translate page;
+a model over 1.2 GB is asked about first. The Linux installer fetches the engine's Python packages (and, without a desktop or with `--yes`, the translators), and
+the reader fetches its own models on first use. Other downloads start only when you press a button. (The offline AppImage already
 contains the reader and three translators, so it needs none of these unless you add models.)
 
 | What | From |
