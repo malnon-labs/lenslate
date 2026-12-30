@@ -59,7 +59,7 @@ Next, in this order:
 Files, still open:
 - **Names in a book.** Four whole books on 2026-12-30 (Botchan, Die Verwandlung, Candide, Alice): no paragraph lost. In Botchan the
   character 山嵐 was "a mountain storm" in about a third of the paragraphs that name them. With a list of five names 268 of 274
-  mentions were right (about 192 without). The Books page has no place for such a list: find the names, show them, let them be corrected
+  mentions were right (about 192 without). Alice into Russian mixed Элис and Алиса. The Books page has no place for such a list: find the names, show them, let them be corrected
   before the start.
 - Paragraphs that are in the target language already (the licence in a Project Gutenberg book) are sent to the translator and then
   counted as "not translated".
