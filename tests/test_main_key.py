@@ -167,6 +167,11 @@ class Keys(unittest.TestCase):
             self.assertEqual(len(set(keys.values())), len(keys), name)
             self.assertEqual(hk.conflicts("other", keys), {}, name)
 
+    def test_a_second_copy_names_its_own_command(self):
+        """The installed copy may be too old to know the main key."""
+        with mock.patch.dict(os.environ, {"LENSLATE_COMMAND": "/x/lenslate-new"}):
+            self.assertEqual(hk.command(), "/x/lenslate-new")
+
     def test_the_setups_test_hears_it(self):
         import keytest
         self.assertEqual(set(keytest.ACTIONS), {a for a, _w in hk.ALL} - {"actions"})

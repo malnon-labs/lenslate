@@ -98,8 +98,8 @@ def desktop(env=None):
 
 def command():
     """The lenslate command as a desktop should run it (full path: a desktop's shortcut runner may not have
-    ~/.local/bin in its PATH)."""
-    return shutil.which("lenslate") or os.path.expanduser("~/.local/bin/lenslate")
+    ~/.local/bin in its PATH). LENSLATE_COMMAND: a second copy beside the installed one names its own."""
+    return os.environ.get("LENSLATE_COMMAND") or shutil.which("lenslate") or os.path.expanduser("~/.local/bin/lenslate")
 
 
 def shell_command(path):
