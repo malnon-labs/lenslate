@@ -52,7 +52,7 @@ The recent areas are in Menu > Recent areas and under Change.
 
 ## The bar over the game
 
-`gamebar.py`, `GameBar.qml`; setting `overlay.game_bar`, off by default (Menu > Buttons over the game, Settings > Boxes).
+`gamebar.py`, `GameBar.qml`; setting `overlay.game_bar`, off by default (Settings > Boxes).
 A pill just outside the area: a dot (grey: Auto off, green: Auto on, yellow: working; drag by it), Translate now, Auto, Boxes,
 text size and background, Choose area, close, fold. Above the area, else below it, else folded in its corner; its panel
 opens away from the text. It goes while another window is over its place, while an area is picked, and out of pictures of

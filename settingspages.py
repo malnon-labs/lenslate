@@ -9,6 +9,7 @@ import config as cfgmod
 import flags
 import i18n
 import langs
+import pictograms
 import plat
 import theme
 from i18n import N_, _
@@ -281,7 +282,7 @@ class Card(QFrame):
         v.setSpacing(8)
         head = set_role(QLabel(title), "section")
         head.setWordWrap(True)
-        v.addWidget(head)
+        v.addWidget(pictograms.heading(head, title))
         for w in parts:
             v.addWidget(w)
 
@@ -438,10 +439,13 @@ class SettingsPages:
             w.moved.connect(lambda n: self.keep(key, n / 100))
         elif s.choices and len(s.choices) <= 4:
             names = g.CHOICE_LABELS.get(key, {})
-            w = Segments([(c, _(names.get(c, str(c))), "", "", True) for c in s.choices], val, self.name_of(key))
+            w = Segments([(c, _(names.get(c, str(c))), "", "", True) for c in s.choices], val, self.name_of(key),
+                         pictograms.CHOICES.get(key))
             w.picked.connect(lambda v: self.keep(key, v))
         else:
             w = g.setting_widget(key, self.flt, self.error)
+            if key == "general.ui_language":
+                flags.mark(w.combo, lambda code: code)
             if hasattr(w, "currentIndexChanged"):
                 w.setMinimumContentsLength(8)
                 w.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents if key != "overlay.font" else
@@ -714,7 +718,7 @@ class SettingsPages:
         options = [("off", _("Processor"), "", "", True), ("all", _("Graphics card"), "", _(why) if why else "", not why)]
         if now == "reader":                            # (from config.toml: the finder on the processor)
             options.append(("reader", _(self._g().CHOICE_LABELS["ocr.gpu"]["reader"]), "", "", True))
-        w = Segments(options, now, self.name_of("ocr.gpu"))
+        w = Segments(options, now, self.name_of("ocr.gpu"), pictograms.CHOICES["ocr.gpu"])
         w.picked.connect(lambda v: self.set_step("ocr.gpu", v))
         w.setting_key = "ocr.gpu"
         self._lock(w, "ocr.gpu")
@@ -968,7 +972,7 @@ class SettingsPages:
 
     # ------------------------------------------------------------------------------------------------ this window
     def _look(self, key, options):
-        w = Segments([(v, _(name), "", "", True) for v, name in options], cfgmod.get(key), self.name_of(key))
+        w = Segments([(v, _(name), "", "", True) for v, name in options], cfgmod.get(key), self.name_of(key), pictograms.CHOICES.get(key))
         w.picked.connect(lambda v: self.set_look(key, v))
         w.setting_key = key
         return self._g().explain(w, cfgmod.BY_KEY[key].help, self.flt)
@@ -1164,6 +1168,7 @@ class SettingsPages:
         old = self.found_page
         at = old.verticalScrollBar().value() if isinstance(old, QScrollArea) and old.property("query") == q else 0
         self.found_page = self._page(cards)
+        pictograms.dress(self.found_page)
         self.found_page.setProperty("query", q)
         self.stack.addWidget(self.found_page)
         self.stack.setCurrentWidget(self.found_page)

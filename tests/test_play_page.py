@@ -101,8 +101,11 @@ class Play(unittest.TestCase):
     def test_everything_from_the_old_menus_is_in_the_menu(self):
         p = self.make(FakeOverlay(dict(RUNNING), LINES))
         m = p.menu_btn.menu()
-        for act in (p.stop_act, p.recent_menu.menuAction(), p.bar_act, p.quit_act):
-            self.assertIn(act, m.actions())
+        self.assertEqual([a for a in m.actions() if not a.isSeparator()],         # (owner, 2026-12-30: only these four)
+                         [p.report_act, p.menus[3].menuAction(), p.close_act, p.quit_act])
+        self.assertTrue(p.stop_btn.isVisible() and p.strip_btn.isVisible() and p.change_btn.isVisible())
+        more = p.card.tools.more_btn.menu().actions()
+        self.assertTrue(p.copy_sub.menuAction() in more and p.speak_sub.menuAction() in more)
         self.assertIn(p.menus[3].menuAction(), m.actions())
         self.assertIn(p.reports_act, p.menus[3].actions())          # (in Help)
 
@@ -212,7 +215,8 @@ class Play(unittest.TestCase):
             tools.speak_btn.click()
             self.assertIn("line speak " + line, o.sent)
             more = {a.text(): a for a in tools.more_btn.menu().actions()}
-            self.assertEqual(list(more), ["Original", "Hide this box", "Report this line"])
+            self.assertEqual([t for t in more if t], ["Original", "Hide this box", "Report this line"] + (
+                ["Copy all lines", "Read all lines aloud"] if tools is p.card.tools else []))
             more["Original"].trigger()
             self.assertIn("line original " + line, o.sent)
             more["Hide this box"].trigger()
@@ -239,11 +243,11 @@ class Play(unittest.TestCase):
         p = self.make(o)
         translate = next(m for m in p.menus if m.title().replace("&", "") == "Translate")
         sub = {a.text(): a.menu() for a in translate.actions() if a.menu()}
-        copy = {a.text(): a for a in sub["Copy"].actions()}
+        copy = {a.text(): a for a in sub["Copy all lines"].actions()}
         self.assertEqual(list(copy), ["Translations", "Originals", "For study"])
         copy["For study"].trigger()
         self.assertIn("copy study", o.sent)
-        speak = {a.text(): a for a in sub["Read aloud"].actions()}
+        speak = {a.text(): a for a in sub["Read all lines aloud"].actions()}
         self.assertEqual(list(speak), ["Read translations", "Read originals", "Stop reading"])
         speak["Read originals"].trigger()
         self.assertIn("speak original", o.sent)

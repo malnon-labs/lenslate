@@ -47,6 +47,11 @@ where it says it downloads something.
 Optional hotkeys for copy, read aloud and `speak stop`: `lenslate hotkeys extra [DESKTOP]` prints lines for Ctrl+Alt+B / N / M;
 lenslate writes nothing, and the keys are suggestions.
 
+**Files:** `lenslate book FILE...` (or Media > Books) makes a translated copy beside the file, `Tale.cbz` -> `Tale.en.cbz`; the
+original is never changed. Comics: CBZ, ZIP, CBT, CBR, CB7, PDF and EPUB made of pictures (CBR and CB7 need 7-Zip, unrar or unar,
+and come back as CBZ; PDF needs Qt's PDF part, which the AppImage and the Windows version do not have yet). Text: EPUB, FB2, DOCX,
+ODT, HTML, TXT, MD, and subtitles SRT, VTT, ASS. Stopped, it goes on where it ended. Files with copy protection are refused.
+
 **Pictures instead of the screen:** `lenslate batch FOLDER` translates every picture (PNG, JPEG, WebP, BMP; subfolders
 too) and writes `name.<lang>.png` with the translation drawn on it plus `name.<lang>.json` (original, translation and box
 of every line) into `FOLDER/lenslate-<lang>/`. Originals are never touched; pictures already done (same file, same

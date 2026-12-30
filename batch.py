@@ -344,8 +344,9 @@ def found_instead(read, sources, target):
 
 
 def run(paths, out=None, text_only=False, force=False, lang=None, translate=None, progress=print, stop=lambda: False,
-        preview=0, game=None, inpaint=False):
+        preview=0, game=None, inpaint=False, place=None):
     """Translate every image. `translate(img) -> entries` is injectable (the tests have no models).
+    `place`: what the Saved page calls them (their folder's name otherwise).
     `preview` = only that many images, spread over the folder, into <out>/preview.
     Returns {"done": n, "skipped": n, "failed": [(name, why)], "empty": [name with no text found], "stopped": bool}."""
     from PySide6.QtGui import QImage
@@ -395,7 +396,7 @@ def run(paths, out=None, text_only=False, force=False, lang=None, translate=None
                 listed = not force and is_done(manifest, rel, digest, lang, out)
                 entries = read_list(os.path.join(out, output_names(rel, lang)[1]))[2] if listed else translate(img)
                 if not listed:
-                    seenin.add("pictures", os.path.basename(os.path.dirname(os.path.abspath(src))),
+                    seenin.add("pictures", place or os.path.basename(os.path.dirname(os.path.abspath(src))),
                                 [e["orig"] for e in entries if e.get("orig") and e.get("tr")])
             except Exception as e:  # noqa: BLE001 - one bad image must not stop the folder
                 summary["failed"].append((rel, str(e)))
@@ -406,7 +407,8 @@ def run(paths, out=None, text_only=False, force=False, lang=None, translate=None
             if not text_only:
                 dst = os.path.join(out, name_img)
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
-                if not draw(canvas, entries, inpaint=inpaint and canvas is img).save(dst):
+                fine = 92 if dst.lower().endswith((".jpg", ".jpeg", ".webp")) else -1        # (Qt's own 75 shows on line art)
+                if not draw(canvas, entries, inpaint=inpaint and canvas is img).save(dst, None, fine):
                     summary["failed"].append((rel, "could not save " + dst))
                     continue
             manifest[rel] = {"hash": digest, "lang": lang, "text_only": bool(text_only), "lines": len(entries),

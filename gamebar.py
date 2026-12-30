@@ -167,7 +167,7 @@ class GameBar(QObject):
             value = round(cfgmod.get(key) + (0.1 if name[-1] == "+" else -0.1), 2)
             self.save(key, max(low, min(high, value)))
         elif name == "close" and self.save("overlay.game_bar", False):
-            d.badge(_("The bar is closed. Menu > Buttons over the game brings it back."), 5000)
+            d.badge(_("The bar is closed. Settings > Boxes > Buttons over the game brings it back."), 5000)
         self.sync()
 
     def save(self, key, value):

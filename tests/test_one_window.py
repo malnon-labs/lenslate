@@ -6,7 +6,7 @@ from unittest import mock
 from tests import ROOT  # noqa: F401 - sets up the scratch folders first
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 
-PAGES = ["Translate", "Pictures", "Saved", "Settings", "Games", "Downloads", "Comics"]
+PAGES = ["Translate", "Pictures", "Saved", "Settings", "Games", "Downloads", "Comics", "Books"]
 
 
 class FakeOverlay:
@@ -66,11 +66,11 @@ class OneWindow(unittest.TestCase):
         self.assertTrue(p.menu_btn.isVisible())
         acts = p.menu_btn.menu().actions()
         words = [a.text() for a in acts if not a.isSeparator()]
-        for has in ("Copy", "Read aloud", "Report a problem…", "&Help", "Quit"):
+        for has in ("Report a problem…", "&Help", "Close window", "Quit"):
             self.assertIn(has, words)
         for page in ("Games", "Images", "Comics", "Downloads", "Theme"):     # (a page has a tab, a setting is in Settings)
             self.assertNotIn(page, words)
-        self.assertLessEqual(len(words), 12)
+        self.assertEqual(len(words), 4)
         p.show_page("Saved")
         name = p.settings().tools["saved"].heading       # the page's own title: not a second time under the tabs
         self.assertFalse(name.isVisible())
@@ -79,7 +79,7 @@ class OneWindow(unittest.TestCase):
         """Owner, 2026-12-30: order in the menu, "tabs with subtabs like media having images, games, comics"."""
         p = self.panel(440)
         rows = {"media": p.media_tabs, "settings": p.settings_tabs}
-        for page, tab, row in (("Pictures", 1, "media"), ("Games", 1, "media"), ("Comics", 1, "media"),
+        for page, tab, row in (("Pictures", 1, "media"), ("Games", 1, "media"), ("Comics", 1, "media"), ("Books", 1, "media"),
                                ("Downloads", 3, "settings"), ("Saved", 2, None), ("Translate", 0, None)):
             p.show_page(page)
             self.assertEqual([k for k, w in rows.items() if w.isVisible()], [row] if row else [], page)
@@ -157,10 +157,10 @@ class OneWindow(unittest.TestCase):
     def test_view_menu_lists_the_pages_with_alt_keys(self):
         p = self.panel()
         view = [m for m in p.menus if m.title().replace("&", "") == "View"][0]
-        names = ["Translate", "Images", "Saved", "Settings", "Games", "Downloads", "Comics"]
+        names = ["Translate", "Images", "Saved", "Settings", "Games", "Downloads", "Comics", "Books"]
         acts = [a for a in view.actions() if a.text() in names]
         self.assertEqual([a.text() for a in acts], names)
-        self.assertEqual([a.shortcut().toString() for a in acts], ["Alt+%d" % i for i in range(1, 8)])
+        self.assertEqual([a.shortcut().toString() for a in acts], ["Alt+%d" % i for i in range(1, 9)])
         acts[5].trigger()
         self.assertEqual(p.current_page(), "Downloads")
 

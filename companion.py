@@ -4,7 +4,7 @@ bar, sized to sit beside the game.
 Before anything is picked the window asks one thing (Pick what to translate). Once an area is picked the toolbar gets
 Again, Auto, Cards and Stop, and the table lists the lines on screen: double-click a translation, or press Fix, to
 correct it (saved at once; lenslate keeps your wording from then on). Every menu entry does its own thing: the
-pages are tabs on top: Media (Images, Games, Comics), Saved, Settings (with Downloads). The menu beside them has only actions.
+pages are tabs on top: Media (Images, Games, Comics, Books), Saved, Settings (with Downloads). The menu beside them has only actions.
 
 It talks to the running overlay through the same socket as the hotkeys (gui.send) and never starts it by accident:
 only Pick starts it.
@@ -26,6 +26,7 @@ import plat
 import theme
 import flags
 import i18n
+import pictograms
 from i18n import N_, _
 from parts import Story
 from playpage import (LOOK, Choice, Everyday, GameCard, LineList, NewestCard, OneLine, Recent, Snack, copy_text, is_on, repaint_icons,
@@ -50,15 +51,15 @@ STRIP = QSize(360, 110)      # compact mode's size
 LOW_STRIP = 92               # lower than this it is only the buttons (with the line too when it is long enough: LONG_STRIP)
 LONG_STRIP = 480
 # the pages of the one window: name, icon names in the icon theme, emoji when there is none
-PAGES = ("Translate", "Pictures", "Saved", "Settings", "Games", "Downloads", "Comics")       # (in the order of Alt+1 ... Alt+7)
+PAGES = ("Translate", "Pictures", "Saved", "Settings", "Games", "Downloads", "Comics", "Books")       # (in the order of Alt+1 ... Alt+8)
 PAGE_NAMES = {"Translate": N_("Translate"), "Pictures": N_("Images"), "Saved": N_("Saved"), "Settings": N_("Settings"),
-              "Games": N_("Games"), "Downloads": N_("Downloads"), "Comics": N_("Comics")}
-MEDIA = ("Pictures", "Games", "Comics")           # the tabs under Media
+              "Games": N_("Games"), "Downloads": N_("Downloads"), "Comics": N_("Comics"), "Books": N_("Books")}
+MEDIA = ("Pictures", "Games", "Comics", "Books")           # the tabs under Media
 TABS = (("Translate", N_("Translate"), "translate"), ("Media", N_("Media"), "pictures"), ("Saved", N_("Saved"), "saved"),
         ("Settings", N_("Settings"), "adjust"))
 TAB_OF = {"Downloads": "Settings", **dict.fromkeys(MEDIA, "Media")}      # the tab that is marked for a page under it
 TOOL_PAGE = {"downloads": "Downloads", "pictures": "Pictures", "saved": "Saved", "gametools": "Games",
-             "comics": "Comics"}
+             "comics": "Comics", "books": "Books"}
 
 
 def _icon(names, emoji):
@@ -148,6 +149,7 @@ class Panel(QMainWindow):
         self.look = look
         for w in (self.tabs, self.foot, self.play, self.snack):
             w.setStyleSheet(LOOK % look)
+        pictograms.dress(self)
         repaint_icons(self)
         self.adapt()
 
@@ -271,7 +273,7 @@ class Panel(QMainWindow):
         self.lang_menu = self.into_menu(t)
         self.quality_menu(t)
         t.addSeparator()
-        self.copy_sub, self.speak_sub = t.addMenu(_("Copy")), t.addMenu(_("Read aloud"))
+        self.copy_sub, self.speak_sub = t.addMenu(_("Copy all lines")), t.addMenu(_("Read all lines aloud"))
         self.copy_menu(self.copy_sub)
         self.speak_menu(self.speak_sub)
         self.share_act = t.addAction(_("Choose what to share…"), lambda: self.say(
@@ -471,6 +473,10 @@ class Panel(QMainWindow):
 
         iv.addWidget(self.empty_state)
         self.card = NewestCard(self)
+        more = self.card.tools.more_btn.menu()
+        more.addSeparator()
+        more.addMenu(self.copy_sub)
+        more.addMenu(self.speak_sub)
         iv.addWidget(self.card)
         self.no_lines = set_role(QLabel(), "muted")
         self._keyed(self.no_lines.setText, _("No lines yet. Press Translate now (%s)."), "now", N_("no key set"))
@@ -666,26 +672,15 @@ class Panel(QMainWindow):
         return w
 
     def _main_menu(self):
-        """☰: what is done, not where one goes: the pages are tabs."""
+        """☰: only what belongs to no page (owner, 2026-12-30). Areas are under Change, all lines under ⋯ of the newest line."""
         m = QMenu(self)
-        file, translate = self.menus[:2]
-        m.addMenu(self.recent_menu)
-        m.addMenu(self.copy_sub)
-        m.addMenu(self.speak_sub)
-        m.addAction(self.share_act)
-        m.addSeparator()
-        m.addAction(self.compact_act)
-        m.addAction(self.bar_act)
-        m.aboutToShow.connect(self.menus[2].aboutToShow.emit)   # (is the bar on)
-        m.addSeparator()
         m.addAction(self.report_act)
         m.addMenu(self.menus[3])
         m.addSeparator()
-        m.addAction(self.stop_act)
         m.addAction(self.close_act)
         m.addAction(self.quit_act)
-        m.aboutToShow.connect(file.aboutToShow.emit)            # (what Close is called)
-        m.aboutToShow.connect(translate.aboutToShow.emit)       # (whether there is anything to share)
+        m.aboutToShow.connect(self.menus[0].aboutToShow.emit)   # (what Close is called)
+        m.aboutToShow.connect(lambda: pictograms.dress_menu(m))
         return m
 
     def _compact_bar(self):
@@ -1255,6 +1250,10 @@ class Panel(QMainWindow):
             a = m.addAction(lastarea.recent_label(e))
             a.setData(e)
             a.triggered.connect(lambda _c=False, e=e: self.pick_recent(e))
+        if (self.status or {}).get("capture") == "portal":       # (the desktop asks which window lenslate may see)
+            m.addSeparator()
+            m.addAction(_("Choose what to share…"), self.share_act.trigger)
+        pictograms.dress_menu(m)
 
     WINDOWS_EVERY = 3.0      # seconds between two looks at which windows are open, while the start page shows
 

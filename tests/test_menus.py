@@ -43,7 +43,7 @@ class Menus(unittest.TestCase):
         self.assertEqual(shown(self.menus["File"]), ["Choose area…", "Recent areas", "Translate pictures…",
                                                      "Report a problem…", "Close window", "Quit"])
         self.assertEqual(shown(self.menus["Translate"]), ["Translate now", "Auto", "Show boxes", "Stop", "Translate into",
-                                                          "Quality", "Copy", "Read aloud"])
+                                                          "Quality", "Copy all lines", "Read all lines aloud"])
 
     def test_every_action_shows_its_hotkey(self):
         p = self.make(dict(RUNNING))
@@ -126,10 +126,10 @@ class Menus(unittest.TestCase):
         with mock.patch.object(p, "pick_level") as pick:
             sub["Quality"].actions()[1].trigger()
         pick.assert_called_once_with("balanced")
-        self.assertEqual(shown(sub["Copy"]), ["Translations", "Originals", "For study"])
-        sub["Copy"].actions()[1].trigger()
+        self.assertEqual(shown(sub["Copy all lines"]), ["Translations", "Originals", "For study"])
+        sub["Copy all lines"].actions()[1].trigger()
         self.assertIn("copy original", self.overlay.sent)
-        self.assertEqual(shown(sub["Read aloud"]), ["Read translations", "Read originals", "Stop reading"])
+        self.assertEqual(shown(sub["Read all lines aloud"]), ["Read translations", "Read originals", "Stop reading"])
 
     def test_with_a_tray_the_window_hides_and_says_so(self):
         p = self.make(dict(RUNNING))
