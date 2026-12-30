@@ -68,6 +68,86 @@ class Books(_Base):
             next(b for b in s.tools["books"].findChildren(QPushButton) if b.text() == "Open").click()
         opened.assert_called_once_with("/b/Tale 1.en.cbz")
 
+    def test_who_translates_is_said_and_chosen_on_the_page(self):
+        import config as cfgmod
+        from PySide6.QtWidgets import QLabel
+        from parts import Segments
+        self.addCleanup(cfgmod.set, "books.translator", "natural")
+        p = self.panel(460)
+        p.show_page("Books")
+        s = p.settings()
+
+        def words():
+            return " ".join(w.text() for w in s.tools["books"].findChildren(QLabel))
+        with mock.patch("hwcheck.book_model", lambda: ("plamo-3-translate-0.8b", False)):
+            s._rebuild_long()
+            self.app.processEvents()
+            self.assertIn("PLaMo 0.8B is not downloaded yet", words())
+        with mock.patch("hwcheck.book_model", lambda: ("plamo-3-translate-0.8b", True)):
+            s._rebuild_long()
+            self.app.processEvents()
+            self.assertIn("PLaMo 0.8B. It reads the paragraphs before", words())
+        next(w for w in s.tools["books"].findChildren(Segments) if w.value() == "natural").picked.emit("same")
+        for _i in range(5):
+            self.app.processEvents()
+        self.assertEqual(cfgmod.get("books.translator"), "same")
+        self.assertIn("set on the Translate page", words())
+
+    def test_choosing_while_a_book_runs_leaves_the_rest_of_the_page_alone(self):
+        p = self.panel(460)
+        p.show_page("Books")
+        s = p.settings()
+        s.book_proc, s._book_at = mock.Mock(), 0
+        try:
+            s.tools["books"].build()
+            s._book_line("file: Tale.epub")
+            s._book_line("[320/900] He left.")
+            bar = s.book_bar
+            s._rebuild_long()                                 # (what a choice and the end of a download do)
+            self.assertIs(s.book_bar, bar)
+            s.tools["books"].build()                          # (another setting changed)
+            self.assertEqual((s.book_bar.format(), s.book_now.text()), ("320 / 900", "Tale.epub"))
+        finally:
+            s.book_proc = None
+
+    def test_the_card_follows_the_settings(self):
+        import config as cfgmod
+        self.addCleanup(cfgmod.set, "books.translator", "natural")
+        p = self.panel(460)
+        p.show_page("Text")
+        s = p.settings()
+        with mock.patch.object(s, "_rebuild_long", wraps=s._rebuild_long) as again:
+            s.rebuild_pages()                                  # (what other languages do)
+            self.assertTrue(again.called)
+            again.reset_mock()
+            s.keep("books.translator", "same")
+            self.app.processEvents()
+            self.assertTrue(again.called)
+
+    def test_the_card_follows_the_download(self):
+        import time
+        import models
+        from PySide6.QtWidgets import QPushButton
+        p = self.panel(460)
+        p.show_page("Books")
+        s = p.settings()
+
+        def button():
+            self.app.processEvents()
+            return [(b.text(), b.isEnabled()) for b in s.tools["books"].findChildren(QPushButton)
+                    if b.isVisible() and b.text().startswith("Download") and "GB" in b.text() or b.text() == "Downloading…"]
+        with mock.patch("hwcheck.book_model", lambda: ("plamo-3-translate-0.8b", False)), \
+                mock.patch("models.download", side_effect=RuntimeError("no network")), mock.patch.object(s, "error"):
+            s._rebuild_long()
+            self.assertEqual(button(), [("Download (0.6 GB)", True)])
+            s._download_model(models.BY_NAME["plamo-3-translate-0.8b"])
+            s._rebuild_long()
+            self.assertEqual(button(), [("Downloading…", False)])
+            end = time.time() + 10
+            while button() != [("Download (0.6 GB)", True)] and time.time() < end:
+                pass
+            self.assertEqual(button(), [("Download (0.6 GB)", True)])
+
     def test_the_command_runs_and_says_why_a_file_failed(self):
         import os
         import sys

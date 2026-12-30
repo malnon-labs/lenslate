@@ -101,6 +101,7 @@ SECTIONS = {
     "general": "The preset: several settings chosen together.",
     "translator": "Who translates the text, and how.",
     "overlay": "How the translation boxes look.",
+    "books": "Books, documents, subtitles and pasted text.",
     "refresh": "When lenslate looks at the screen again.",
     "ocr": "Reading text from the screen.",
     "capture": "How lenslate takes the picture of the screen it reads.",
@@ -257,6 +258,9 @@ SCHEMA = [
     S("overlay.game_bar", False, "", "Buttons over the game",
       "A small bar just outside the translated area: Translate now, Auto, Boxes, text size and background, Choose "
       "area. Drag it by its dot, or fold it. Only the bar takes clicks."),
+    S("books.translator", "natural", "", "Translator for books and text",
+      "natural: a language model, when one that knows the languages is downloaded; it reads the paragraphs before as well, so names and "
+      "who is speaking stay right. A novel takes minutes. same: the translator that is set on the Translate page.", choices=("natural", "same")),
     S("overlay.fade", True, "LENSLATE_FADE", "Fade in new boxes",
       "New translations fade in over a tenth of a second instead of appearing at once. Turn it off to have no "
       "motion at all."),

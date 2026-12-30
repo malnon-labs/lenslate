@@ -27,7 +27,8 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   the background in three, with a slider for any other value. Languages have a flag.
 - **Saved can show one game or picture folder only** (From). Lines from before this version are under Everything.
 - **Books, comics, documents and subtitles from a file** (Media > Books, `lenslate book`): CBZ, CBR, PDF, EPUB, DOCX, ODT, HTML, TXT,
-  SRT and more. You get a translated copy beside the file.
+  SRT and more. You get a translated copy beside the file. A language model, when there is one, reads the paragraphs before as well,
+  so names stay the same and it knows who is speaking; every answer is checked.
 - **Text** (Media > Text, `lenslate text`): paste or type a text and get its translation.
 - **Icons** on the tabs under Media and Settings, on headings, buttons, choices and menus.
 - **The menu has four entries:** Report a problem, Help, Hide window, Quit.

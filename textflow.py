@@ -2052,6 +2052,8 @@ class Translator:
             cache = self._cache()
         cache.put(self._key(text), tr)
         self._seen(text, tr)
+        if self.whole:
+            return
         now = time.time()
         flat = re.sub(r"\s+", "", text)
         keep = []
@@ -2204,6 +2206,28 @@ class Translator:
             if tr is not None:
                 self.put(text, tr)
         return tr
+
+    def long_text(self):
+        """A prose.Prose for files and pasted text (language models only): pieces with the ones before them, checked."""
+        import prose
+        self.whole = True
+
+        def ask(text, history):
+            hint = nm.NameBook.prompt_hint(self.names.matches(text)) + (PLACEHOLDER_HINT if PLACEHOLDER.search(text) else "")
+            plain = prose.quieter(text)
+            tr = translate_one(plain or text, self.lang, self.model, lambda: self.halt(), hint, None, history)
+            tr = tidy(plain or text, tr, self.target) if tr else None
+            return prose.louder(tr, self.target) if tr and plain else tr
+        return prose.Prose(ask, room=int(num_ctx() * .45), halt=lambda: self.halt())
+
+    def online_instead(self, text):
+        """The online translator for a piece the language model had no answer for, when that is allowed; else None."""
+        if self.halt() or not cfgmod.get("translator.online_fallback"):
+            return None
+        return self._online([text], [self.names.matches(text)], [0], None, self.halt).get(0)
+
+    halt = staticmethod(lambda: False)
+    whole = False            # whole text from a file: no line is another one half typed
 
     def _discover(self, texts):
         """Names seen often enough in new text -> ask the LLM for their spelling in the background and add them to

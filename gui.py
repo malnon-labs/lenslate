@@ -310,6 +310,7 @@ CHOICE_LABELS = {
     "ocr.gpu": {"off": N_("Processor"), "reader": N_("Reader on the graphics card"), "all": N_("Graphics card")},
     "ocr.big_text": {"normal": N_("Normal"), "half": N_("Half size")},
     "capture.backend": {"auto": N_("Automatic"), "portal": N_("Screen sharing (portal)")},
+    "books.translator": {"natural": N_("Natural"), "same": N_("As on the Translate page")},
     "overlay.style": {"cover": N_("Box over the text"), "erase": N_("Replace the text"),
                       "above": N_("Above the text (learning)")},
     "overlay.colors": {"game": N_("Game colours"), "dark": N_("Dark"), "light": N_("Light"),
@@ -1419,6 +1420,7 @@ class Window(SettingsPages, GamesPage, QWidget):
         # the tools that show what settings change: which models are installed (Downloads) and which translator's
         # saved lines are listed; Translate pictures and Game tools keep their state (a running job, a game folder)
         self._rebuild_downloads()
+        self._rebuild_long()
         if "saved" in self.tools and getattr(self, "fix_file", None) is not None:
             self.reload_fix_files()
 
@@ -2314,6 +2316,7 @@ class Window(SettingsPages, GamesPage, QWidget):
         def end(ok_or_err, failed=False):
             row()
             self._downloads_changed()
+            self._rebuild_long()
             if failed and ok_or_err != "stopped":
                 self.error(_("%s: %s") % (m.title, ok_or_err))
             if not self.model_ended(m.name, ok_or_err if failed else None) and not failed:
@@ -2494,6 +2497,58 @@ class Window(SettingsPages, GamesPage, QWidget):
         get.setEnabled(not here and not busy)
         return web, reader
 
+    def _long_text(self):
+        """The card that says who translates files and pasted text, in a place of its own: it changes (a choice, a
+        download that ended) without building the page again under somebody who types or watches a book."""
+        place = QWidget()
+        lay = QVBoxLayout(place)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.addWidget(self._long_card())
+        self.long_places = [p for p in getattr(self, "long_places", []) if shiboken6.isValid(p)] + [place]
+        return place
+
+    def _rebuild_long(self):
+        for place in getattr(self, "long_places", ()):
+            if shiboken6.isValid(place):
+                old = place.layout().takeAt(0).widget()
+                old.hide()
+                old.deleteLater()
+                place.layout().addWidget(self._long_card())
+
+    def _long_card(self):
+        """Who translates files and pasted text: a language model, or as on the Translate page."""
+        import hwcheck
+        import models
+        from parts import Segments
+        from playpage import with_icon
+        now = cfgmod.get("books.translator")
+        name, here = hwcheck.book_model()
+        m = models.find(name)
+        title = settingspages.MODEL_NAMES.get(name) or (_(m.title) if m else os.path.basename(name))
+        busy = m is not None and "model:" + m.name in self.tasks
+        about = (_("The translator that is set on the Translate page.") if now == "same" else
+                 _("%s. It reads the paragraphs before as well, so names stay the same and it knows who is speaking. Slower than Fast.") % title if here else
+                 _("%s is not downloaded yet. Until it is, the translator of the Translate page does it.") % title)
+        choice = Segments([("natural", _("Natural"), "", "", True), ("same", _("As on the Translate page"), "", "", True)], now,
+                          _("Translator for books and text"))
+
+        def pick(v):
+            cfgmod.set("books.translator", v)
+            self._rebuild_long()
+        choice.picked.connect(lambda v: QTimer.singleShot(0, lambda: pick(v)))
+        words = QLabel(about)
+        words.setWordWrap(True)
+        rows = [choice, words]
+        if now == "natural" and not here and m is not None:
+            get = set_role(QPushButton(_("Downloading…") if busy else _("Download (%.1f GB)") % m.size_gb), "secondary")
+            get.setEnabled(not busy)
+            with_icon(get, "downloads", "text")
+            get.clicked.connect(lambda: (self._download_model(m), self._rebuild_long()))
+            row = FlowLayout(hspacing=8, vspacing=8)
+            row.addWidget(get)
+            rows.append(self._wrap(row))
+        return settingspages.Card(_("Translator"), *rows)
+
     def set_books(self, files):
         self.book_files, self.book_out = list(files), []
         self.tools["books"].build()
@@ -2530,7 +2585,10 @@ class Window(SettingsPages, GamesPage, QWidget):
         self.book_now.setTextFormat(Qt.PlainText)
         self.book_now.setWordWrap(True)
         theme.shown(self.book_now, False)
-        parts = [settingspages.Card(_("Files"), names, self._wrap(row), self.book_bar, self.book_now)]
+        if run:                                # (built again meanwhile: it still says how far it is)
+            for line in getattr(self, "book_said", {}).values():
+                self._book_shows(line)
+        cards = [settingspages.Card(_("Files"), names, self._wrap(row), self.book_bar, self.book_now)]
         rows = []
         for name, path, why in getattr(self, "book_out", ()):
             lab = QLabel("%s: %s" % (name, why) if why else name)
@@ -2545,8 +2603,8 @@ class Window(SettingsPages, GamesPage, QWidget):
                     line.addWidget(b)
             rows.append(self._wrap(line))
         if rows:
-            parts.append(settingspages.Card(_("Done"), *rows))
-        return page(*parts, *self._book_ways())
+            cards.append(settingspages.Card(_("Done"), *rows))
+        return page(*cards, self._long_text(), *self._book_ways())
 
     def start_books(self):
         from PySide6.QtCore import QProcess
@@ -2624,7 +2682,7 @@ class Window(SettingsPages, GamesPage, QWidget):
             row.addWidget(w)
         below.addWidget(copy)
         return page(settingspages.Card(_("Text to translate"), self.text_box, self._wrap(row)),
-                    settingspages.Card(_("Translation"), self.text_result, self._wrap(below)))
+                    settingspages.Card(_("Translation"), self.text_result, self._wrap(below)), self._long_text())
 
     def _text_state(self):
         """Which buttons there are. (The page is not built again: who types on while it translates keeps their place.)"""
@@ -2680,7 +2738,8 @@ class Window(SettingsPages, GamesPage, QWidget):
             proc.kill()
             self._text_state()
 
-    def _book_line(self, text):
+    def _book_shows(self, text):
+        """The file's name and how far it is, from what the command said."""
         m = re.match(r"\[(\d+)/(\d+)\] ", text)
         if m:
             n, total = int(m[1]), int(m[2])
@@ -2690,9 +2749,16 @@ class Window(SettingsPages, GamesPage, QWidget):
         elif text.startswith("file: "):
             self.book_bar.setRange(0, 0)
             self.book_bar.setFormat("")
-            self._book_at += 1
             self.book_now.setText(text[6:])
             theme.shown(self.book_now, True)
+
+    def _book_line(self, text):
+        self._book_shows(text)
+        if text.startswith("file: "):
+            self._book_at += 1
+            self.book_said = {"file": text}
+        elif text.startswith("["):
+            self.book_said = {**getattr(self, "book_said", {}), "at": text}
         elif text.startswith("saved: "):
             m = re.fullmatch(r"(.*?)(?: \((\d+) not translated\))?", text[7:])
             self.book_out.append((os.path.basename(m[1]), m[1], _("%d not translated") % int(m[2]) if m[2] else ""))

@@ -12,7 +12,7 @@ ICONS = {
     "Reading and translating": "glasses", "Boxes in the game": "talk", "Timing": "clock", "Keys while playing": "keys",
     "Game plugins": "games", "How lenslate sees the screen": "screen", "In your browser": "globe", "Updates": "now",
     "Troubleshooting": "help", "Files": "folder", "Keyboard shortcuts": "keys", "How this window looks": "drop", "On the screen": "screen", "Inside a web page": "globe",
-    "A downloaded comic": "comic", "Vertical Japanese": "text", "Add a game": "plus",
+    "A downloaded comic": "comic", "Vertical Japanese": "text", "Translator": "translate", "Add a game": "plus",
     # the menu
     "Report a problem…": "report", "&Help": "help", "Close window": "close", "Close": "close", "Hide window (keep running)": "hide", "Quit": "power",
     "Run setup again…": "repeat", "Measure this PC's speed…": "quick", "Check for updates": "now", "Copy debug info": "copy",

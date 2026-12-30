@@ -51,6 +51,8 @@ lenslate writes nothing, and the keys are suggestions.
 original is never changed. Comics: CBZ, ZIP, CBT, CBR, CB7, PDF and EPUB made of pictures (CBR and CB7 need 7-Zip, unrar or unar,
 and come back as CBZ; PDF needs Qt's PDF part, which the AppImage and the Windows version do not have yet). Text: EPUB, FB2, DOCX,
 ODT, HTML, TXT, MD, and subtitles SRT, VTT, ASS. Stopped, it goes on where it ended. A file that is already there is never written over (`Tale.en-2.cbz`). Files with copy protection are refused.
+Books, documents, subtitles and pasted text go through a language model when one that knows the languages is downloaded: it also
+reads the paragraphs before, so names stay the same. "As on the Translate page" (or `--translator mt`) uses the usual translator.
 
 **Text:** Media > Text translates what you paste or type. In a terminal: `lenslate text WORDS`, or `lenslate text < file`.
 

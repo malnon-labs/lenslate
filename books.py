@@ -28,6 +28,7 @@ import zipfile
 
 import batch
 import config as cfgmod
+import prose
 import seenin
 from i18n import later
 
@@ -365,9 +366,9 @@ NO_SPACE = re.compile("[%s\u3400-\u9fff\uff00-\uffef]" % ("\u3000-\u30ff"))
 SENTENCE = re.compile(r"(?<=[。！？!?])(?![。！？!?」』）)\"”’])|(?<=[.!?][\"”’»)])\s+|(?<=[.!?…])\s+|(?<=[。！？!?][」』）])")
 
 
-def pieces(text):
-    """A paragraph in parts a translator can take: whole sentences, up to about 160 (240 for Latin letters)."""
-    most = 160 if NO_SPACE.search(text) else 240
+def pieces(text, most=None):
+    """A paragraph in parts a translator can take: whole sentences, up to about 160 letters (240 for Latin ones), or `most`."""
+    most = most or (160 if NO_SPACE.search(text) else 240)
     out = []
     for s in (s for s in SENTENCE.split(text) if s and s.strip()):
         if out and len(out[-1]) + len(s) <= most:
@@ -393,22 +394,40 @@ def without_readings(text):
 AT_ONCE = 32                    # paragraphs in one go: 3.7 times as fast as one by one with the small models (2026-12-30)
 
 
+def model_for(kind=None):
+    """(translator, language model) for files and pasted text: [books] translator says "natural" (a language model that is
+    here and knows the languages) or "same" (as set on the Translate page). kind: asked for on the command line."""
+    import hwcheck
+    import models
+    now, model = kind or cfgmod.get("translator.kind"), cfgmod.get("translator.llm_model")
+    if not kind and cfgmod.get("books.translator") == "natural":
+        best, here = hwcheck.book_model()
+        if here:
+            return "llm", best
+    m = models.find(model)
+    return ("mt" if now == "llm" and m is not None and not m.installed() else now), model
+
+
 class Lines:
     """Translates paragraphs. A file is gone through twice: first the paragraphs are only collected (counting), then run()
     translates them many at a time, then they are put in. `many(texts)`: their translations, None for one that failed;
-    `wants(text)`: is it in the language to translate?"""
+    `wants(text)`: is it in the language to translate? A language model (`many.long`) gets bigger pieces, one at a time, and
+    `many.start(texts)` says that a new file begins; `many.partial`: texts of which only some sentences are translated."""
 
     def __init__(self, many, wants, stop=lambda: False, progress=print):
         self.many, self.wants, self.stop, self.progress = many, wants, stop, progress
+        self.long = getattr(many, "long", False)
         self.counting, self.total, self.missing, self.need, self.got = True, 0, 0, {}, {}
 
     def run(self):
         self.counting, need = False, list(self.need)
-        for i in range(0, len(need), AT_ONCE):
+        getattr(self.many, "start", lambda _texts: None)(need)
+        step = 1 if self.long else AT_ONCE
+        for i in range(0, len(need), step):
             if self.stop():
                 return
             self.progress("[%d/%d] %s" % (i + 1, len(need), need[i][:60]))
-            part = need[i:i + AT_ONCE]
+            part = need[i:i + step]
             self.got.update(zip(part, self.many(part)))
         if need and all(v is None for v in self.got.values()) and not self.stop():
             raise BookError(later("the translator gave no answer"))
@@ -418,7 +437,8 @@ class Lines:
         flat = without_readings(re.sub(r"\s*\n\s*", " ", text).strip())
         if not flat or not re.search(r"\w", flat) or not self.wants(flat):
             return None
-        parts = [(p, self.wants(p)) for p in pieces(flat)]
+        most = prose.PIECE[0 if NO_SPACE.search(flat) else 1] if self.long else None
+        parts = [(p, self.wants(p)) for p in pieces(flat, most)]
         if self.counting:
             self.total += 1
             self.need.update((p, 1) for p, w in parts if w)
@@ -426,7 +446,7 @@ class Lines:
         out = ""
         for p, w in parts:
             tr = self.got.get(p) if w else p
-            self.missing += tr is None
+            self.missing += tr is None or p in getattr(self.many, "partial", ())
             out = join(out, p if tr is None else tr)
         return out
 
@@ -696,18 +716,65 @@ def translate(path, out=None, lang=None, many=None, wants=None, run=batch.run, p
     return {"out": dst, "stopped": False, "count": lines.total, "missing": lines.missing}
 
 
-def translator(game=None, stop=lambda: False):
-    """(many(texts), what ends it) with the translator that is set; every line is saved, so a stopped run goes on."""
+def translator(game=None, stop=lambda: False, chosen=None):
+    """(many(texts), what ends it) with the translator that is set; every line is saved, so a stopped run goes on.
+    chosen: what model_for said."""
     import testbench
     import textflow as tf
-    tr = tf.Translator(testbench.HERE, cfgmod.cache_path(), cfgmod.get("translator.language"),
-                       cfgmod.get("translator.llm_model"), cfgmod.get("translator.ollama_url"), cfgmod.get("translator.kind"))
+    kind, model = chosen or model_for(os.environ.get("LENSLATE_TRANSLATOR"))
+    tr = tf.Translator(testbench.HERE, cfgmod.cache_path(), cfgmod.get("translator.language"), model,
+                       cfgmod.get("translator.ollama_url"), kind)
     if game:
         import names
         tr.set_game(names.game_id(game))
     tr.warm()
+    tr.halt = stop
+    long = tr.long_text() if tr.kind == "llm" else None
+    failed, partial = [], set()                       # the errors since the last answer; what is only half translated
+    any_done, left = False, 0                                          # pieces of this file that are still to come
+
+    def one(text):
+        """A single failed request costs its piece only; three in a row, or nothing but failures: the model is gone."""
+        got = None
+        try:
+            got = long.translate(text)
+            failed.clear()
+        except Exception as e:  # noqa: BLE001 - the server's answer, a timeout, no server
+            failed.append(e)
+        half = got is not None and long.partial
+        if got is None or half:
+            other = tr.online_instead(text)
+            if other:
+                failed.clear()
+                long.known(text, other)
+                got, half = other, False
+        if failed and (len(failed) >= 3 or left <= 0 and not any_done):
+            raise failed[-1]
+        if half:
+            partial.add(text)                         # (not saved: the next run tries again)
+        elif got is not None:
+            tr.put(text, got)
+        return got
+
+    def in_order(texts):
+        """One after the other: each piece goes with the ones before it."""
+        nonlocal left, any_done
+        out = []
+        for t in texts:
+            got = tr.get(t)
+            left -= 1
+            if got is not None:
+                long.known(t, got)
+            elif not stop():
+                got = one(t)
+            any_done = any_done or got is not None
+            out.append(got)
+        tr.save()
+        return out
 
     def many(texts):
+        if long is not None:
+            return in_order(texts)
         got = {t: tr.get(t) for t in texts}
         new = [t for t in texts if got[t] is None]
         if new:
@@ -716,6 +783,15 @@ def translator(game=None, stop=lambda: False):
                 tr.put(new[i], text)
             tr.save()
         return [got[t] for t in texts]
+
+    def start(texts):
+        nonlocal left, any_done
+        left, any_done = len(texts), False
+        failed.clear()
+        partial.clear()
+        if long is not None:
+            long.start()
+    many.start, many.long, many.partial = start, long is not None, partial
 
     def end():
         tr.save()
@@ -795,8 +871,16 @@ def cli(args):
         """The translator starts at the first line: a comic has its own (batch.run)."""
         nonlocal many, end
         if many is None:
-            many, end = translator(o["game"], lambda: stopped["v"])
+            many, end = translator(o["game"], lambda: stopped["v"], chosen)
         return many(texts)
+
+    def start(texts):
+        if many is None:
+            lazy([])
+        many.start(texts)
+        lazy.partial = many.partial
+    chosen = model_for(os.environ.get("LENSLATE_TRANSLATOR"))      # (once: a model whose download ends meanwhile changes nothing)
+    lazy.start, lazy.long = start, chosen[0] == "llm"
     try:
         for path in files:
             if stopped["v"]:

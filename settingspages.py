@@ -27,7 +27,7 @@ TABS = (
     ("translation", N_("Translation"), (
         (N_("Languages"), ("translator.sources", "translator.language", "same_language", "experimental", "translator.seed_packs")),
         (N_("Reading and translating"), ("level", "total", "fine_tune", "steps", "translator.online_fallback",
-                                         "online_note", "measure")))),
+                                         "online_note", "measure", "books.translator")))),
     ("cards", N_("Boxes"), (
         (N_("Boxes in the game"), ("preview", "overlay.text_size", "overlay.opacity", "overlay.style", "overlay.colors",
                                    "overlay.show", "overlay.font", "overlay.fade", "overlay.reading_tip",
@@ -69,7 +69,7 @@ WORDS = {
     "translator.sources": "source from read", "translator.language": "target into", "level": "speed fast slow better model preset",
     "reading": "gpu graphics card nvidia processor cpu memory fine-tune fine tune speed fast slow ocr missed tiny text ultrafast quality finder",
     "translating": "gpu graphics card nvidia processor cpu memory fine-tune fine tune speed fast slow model quickmt sugoi plamo gemma google deepl online quality translator engine",
-    "translator.online_fallback": "internet privacy", "overlay.text_size": "font letters bigger smaller larger boxes",
+    "books.translator": "book novel document subtitle epub paste", "translator.online_fallback": "internet privacy", "overlay.text_size": "font letters bigger smaller larger boxes",
     "overlay.opacity": "transparent see-through opacity box darker", "overlay.style": "box style place original erase",
     "overlay.colors": "box color high contrast", "overlay.show": "boxes mouse hide", "overlay.font": "letters typeface box",
     "overlay.fade": "animation", "overlay.reading_tip": "hint", "overlay.placeholder": "wait", "overlay.card_bar": "bar hover correct copy",
@@ -472,6 +472,8 @@ class SettingsPages:
         if key.startswith("overlay."):
             for p in self.findChildren(Preview):
                 p.show_now()
+        if key == "books.translator":
+            self._rebuild_long()
         self.mark_advanced()
 
     # ------------------------------------------------------------------------------------------------ Advanced

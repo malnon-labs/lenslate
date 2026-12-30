@@ -220,6 +220,27 @@ def pick_llm(sources=None, target=None, info=None):
     return "gemma-4-e2b", _("handles every language you chose")
 
 
+def book_model():
+    """(name, is it here) of the language model for files and pasted text: the one that is set, else PLaMo 0.8B, else Gemma,
+    whichever is here and knows the languages. PLaMo first: on 2026-12-30 it was as good on literary text (zh-en 50.2 and
+    48.6 chrF++, ko-en 54.7 and 53.4, ru-en 46 and 47), three times as fast, and a smaller download."""
+    import langs
+    import models
+    src, into = langs.sources(cfgmod.get("translator.sources")), langs.target_code(cfgmod.get("translator.language"))
+    own = cfgmod.get("translator.llm_model")
+    best = "plamo-3-translate-0.8b" if langs.plamo_knows(into, *src) else "gemma-4-e2b"
+    if cfgmod.get("translator.kind") == "llm" and models.find(own) is None:
+        return own, True                              # (their own file or Ollama name)
+
+    def fits(name):
+        m = models.find(name)
+        knows = m is not None and (langs.plamo_knows(into, *src) if m.style == "plamo" else
+                                   {into, *src} <= {"ja", "en"} if m.style == "lfm2-mt" else True)
+        return knows and m.installed()
+    order = ([own] if cfgmod.get("translator.kind") == "llm" else []) + [best, own, *AUTO_LLMS]
+    return next(((n, True) for n in order if fits(n)), (best, False))
+
+
 def llm_instead(sources=None, target=None):
     """(model, reason) for a language the processor translators do not know. A model somebody chose stays (their own file
     or Ollama name, or another one of the catalog that is here); the default Gemma E2B gives way to a better pick that is
