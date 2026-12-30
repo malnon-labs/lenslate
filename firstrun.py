@@ -398,7 +398,7 @@ class LanguagesPage(Step):
         self.plan = _label(_(""))
         wiz.explain(self.plan, "What these languages need. The processor translators are always installed for "
                     "them (small, no graphics-card memory, also the backup when the language model is busy or "
-                    "missing). The language model is for the Balanced and Detailed quality (next step).")
+                    "missing). The language model is for the Balanced and Best quality (next step).")
         plan = set_role(QFrame(), "card")
         pl = QVBoxLayout(plan)
         pl.setContentsMargins(12, 10, 12, 10)
@@ -832,18 +832,25 @@ class DownloadsPage(Step):
         if a is None:
             win.tasks.pop(self._task(key), None)
         else:
-            win.tasks[self._task(key)] = {"value": a["value"], "text": a["text"] or _("waiting")}
+            win.tasks[self._task(key)] = {"value": a["value"], "text": a["text"] or _("waiting"), "cancel": self.cancel}
         if key in getattr(win, "model_rows", {}):       # (that page is built when first shown)
             try:
                 win._update_model_row(models.BY_NAME[key])
             except RuntimeError:       # (that page is waiting to be built again)
                 pass
 
+    def _ended(self, key, error):
+        """lenslate's window may be waiting for the same model."""
+        win = self.wiz.window_tasks
+        if hasattr(win, "model_ended"):
+            win.model_ended(key, error)
+
     def cancel(self):
         self.cancelled = True
         for key in self.queue:
             self.active.pop(key, None)
             self._tell(key)
+            self._ended(key, "stopped")
         self.queue = []
         for it in self.items:
             self._draw(it["key"])
@@ -884,6 +891,7 @@ class DownloadsPage(Step):
         def end(error=None):
             self.active.pop(key, None)
             self._tell(key)
+            self._ended(key, "stopped" if error == "cancelled" else error)
             it = self.row(key)
             if error is not None:
                 self.failed[key] = (_("stopped (continues where it left off next time)") if error == "cancelled" else

@@ -179,6 +179,16 @@ def wanted_translator():
     return cfgmod.get("translator.kind"), cfgmod.get("translator.llm_model")
 
 
+def follow_download(daemon):
+    """The wanted translator's download has ended: use it. True when it was switched now."""
+    waits = daemon.cache.waits_for
+    if waits is None or daemon.worker is not None or not waits.installed():
+        return False
+    dbg("the wanted model is here now: %s" % daemon.cache.set_kind(*wanted_translator(), force=True))
+    threading.Thread(target=daemon.cache.warm, daemon=True).start()
+    return True
+
+
 def clamp_opacity(v):
     return max(0.1, min(1.0, float(v)))
 RUNTIME = cfgmod.runtime_dir()
@@ -3129,6 +3139,8 @@ class Daemon(QObject):
             else:
                 if self.hidden and not self.read_in_window():
                     self.show_overlay(refresh=False)
+                self.cache.failed.clear()        # (asked for by hand, or a model has just arrived: try them again)
+                follow_download(self)
                 self.run(force=True)
             return "ok"
         if cmd == "auto":
@@ -4212,10 +4224,10 @@ class Daemon(QObject):
         not taken as seen, so the next check (every 2 s, and right after the refresh ends) applies them."""
         m = self._config_mtime()
         if m == self._cfg_mtime:
-            waits = self.cache.waits_for
-            if waits is not None and self.worker is None and waits.installed():      # its download has ended
-                dbg("the language model is here now: %s" % self.cache.set_kind(*wanted_translator(), force=True))
-                threading.Thread(target=self.cache.warm, daemon=True).start()
+            if not hasattr(self, "_wanted"):
+                self._wanted = wanted_translator()
+            if follow_download(self) and not self.region.isEmpty() and not self.hidden:
+                self.run(force=True)             # (what is on show was translated by the one that stood in)
             return
         if LOG is not None and LOG.on:
             now = settings_snapshot()
@@ -4228,7 +4240,11 @@ class Daemon(QObject):
         busy = self.worker is not None
         applied = not busy
         kind, llm = wanted_translator()
-        switch = kind != self.cache.kind or (kind == "llm" and llm != self.cache.model)
+        # another translator stands in while the wanted one is downloaded: any other setting may change meanwhile
+        waiting = self.cache.waits_for is not None and getattr(self, "_wanted", None) == (kind, llm)
+        switch = not waiting and (kind != self.cache.kind or (kind == "llm" and llm != self.cache.model))
+        if not busy:
+            self._wanted = (kind, llm)
         # the language first: a translator is judged, and its helpers are kept, by the language it is to write
         lang = cfgmod.get("translator.language")
         if lang != self.cache.lang and not busy:   # target language changed in the settings

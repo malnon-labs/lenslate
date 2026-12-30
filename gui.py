@@ -1116,6 +1116,7 @@ class Window(SettingsPages, GamesPage, QWidget):
         self.resize(1120, 700)
         self.jobs = []
         self.fetching, self.stopped = [], set()      # models that are fetched by themselves; task keys told to stop
+        self.auto, self.refused = set(), set()       # of those: started by lenslate itself; stopped by the user
         self.tasks = {}     # running background work by key: {"value": 0-1000 or None (busy), "text": str}
         self.messages = MessageStrip(self)
         self.flt = HelpFilter(self.messages)
@@ -1470,6 +1471,7 @@ class Window(SettingsPages, GamesPage, QWidget):
         self.rebuild_pages()
         if self.panel is not None:
             self.panel._mark_level()
+        self.refused.clear()
         QTimer.singleShot(0, self.fetch_needed)
 
     def level_fits(self, name):
@@ -1509,6 +1511,35 @@ class Window(SettingsPages, GamesPage, QWidget):
         return False
 
     def run_setup(self):
+        """One page; the six steps when asked for (docs/SPEC-newcomers.md 4)."""
+        import quickstart
+        d = quickstart.QuickStart(self._host())
+        r = d.exec()
+        if r == d.DETAILED:
+            return self.run_detailed_setup()
+        if r != d.Accepted:
+            return
+        enforce_steps()
+        self.rebuild_pages()
+        if self.panel is not None:
+            self.panel.refresh()
+        if d.wants_manga():
+            self._fetch_manga()
+        self.fetch_needed(asked=True)
+        if d.sample.isChecked():
+            self.sample_window = quickstart.SampleWindow(self, lenslate_cmd)
+            self.sample_window.destroyed.connect(lambda *_a: setattr(self, "sample_window", None))
+            self.sample_window.show()
+
+    def _fetch_manga(self):
+        import mangareader
+        if mangareader.installed() or "mangareader" in self.tasks or os.environ.get("LENSLATE_NO_FETCH"):
+            return
+        job = self.start_job(Job(lambda progress: mangareader.install(progress)), "mangareader")
+        job.failed.connect(lambda e: self.error(_("%s: %s") % (_("Manga reader (vertical Japanese)"), e)))
+        job.start()
+
+    def run_detailed_setup(self):
         import firstrun as setup
         ok, measure = setup.run(self)
         changed = enforce_steps()     # the setup may have changed the languages
@@ -1538,12 +1569,14 @@ class Window(SettingsPages, GamesPage, QWidget):
         if cfgmod.get("translator.kind") != "llm":
             return
         m = models.find(cfgmod.get("translator.llm_model"))
-        if m is None or m.installed(wait=True):
+        if m is None or m.installed(wait=True) or getattr(self, "_offering", False):
             return
+        self._offering = True
         r = QMessageBox.question(self._host(), _("Download the language model?"),
                                  _("This quality translates with %s (%.1f GB download, about %.1f GB of GPU memory).\n\n"
                                    "Download it now? If not, lenslate uses Fast: the small translators on the "
                                    "processor.") % (m.title, m.size_gb, m.vram_gb or 0))
+        self._offering = False
         if r == QMessageBox.Yes:
             self.fetch_needed(asked=True)
         else:     # (no second question: refusing Quick here would leave a model that is not downloaded)
@@ -1750,6 +1783,7 @@ class Window(SettingsPages, GamesPage, QWidget):
                     self.error(str(e))
                     return
                 self.rebuild_pages()
+                self.fetch_needed()
                 self.say(_("Undone: the languages and steps are as they were."))
             self.notice(_("Switched because of the languages: %s.") % "; ".join(changed), undo)
 
@@ -2270,26 +2304,10 @@ class Window(SettingsPages, GamesPage, QWidget):
         def end(ok_or_err, failed=False):
             row()
             self._downloads_changed()
-            mine = bool(self.fetching) and self.fetching[0] == m.name
-            if failed and ok_or_err == "stopped":
-                if mine and key not in self.stopped:       # (chosen again in the meantime)
-                    self._fetch_next()
-                elif mine:
-                    self.fetching.clear()
-            elif failed:
-                if mine:
-                    self.fetching.clear()
+            if failed and ok_or_err != "stopped":
                 self.error(_("%s: %s") % (m.title, ok_or_err))
-            elif not mine:
-                if m.name in self.fetching:                # (started by hand on the Downloads page)
-                    self.fetching.remove(m.name)
+            if not self.model_ended(m.name, ok_or_err if failed else None) and not failed:
                 self.say(_("%s is installed.") % m.title)
-            else:
-                self.fetching.pop(0)
-                if self.fetching:
-                    self._fetch_next()
-                elif self.panel is not None:
-                    self.panel.fetched()
         job.progress.connect(prog)
         job.finished_ok.connect(lambda _r: end(None))
         job.failed.connect(lambda e: end(e, True))
@@ -2307,28 +2325,63 @@ class Window(SettingsPages, GamesPage, QWidget):
             return
         need = [models.BY_NAME[n] for n in hwcheck.preset_needs("current")["models"]]
         need = sorted((m for m in need if not m.installed()), key=lambda m: m.kind == "sugoi")
-        if not asked and any(m.size_gb > self.AUTO_GB for m in need):
-            need = [m for m in need if m.size_gb <= self.AUTO_GB]
-            QTimer.singleShot(0, self.offer_model)
         now = self.fetching[0] if self.fetching else None
+        if asked:
+            self.refused.clear()
+        else:
+            coming = {n for n in self.fetching if "model:" + n not in self.stopped}      # (agreed to already)
+            big = [m for m in need if m.size_gb > self.AUTO_GB and m.name not in coming and "model:" + m.name not in self.tasks]
+            need = [m for m in need if m not in big]
+            if any(m.name not in self.refused for m in big):
+                QTimer.singleShot(0, self.offer_model)
         self.fetching[:] = [m.name for m in need]
         if now in self.fetching:                       # (it goes on)
+            self.stopped.discard("model:" + now)
             self.fetching.remove(now)
             self.fetching.insert(0, now)
         else:
-            if now is not None:
+            if now in self.auto:
                 self.stopped.add("model:" + now)       # another language was chosen meanwhile
             self._fetch_next()
+        if self.panel is not None:
+            self.panel.look_for_downloads()
 
     def _fetch_next(self):
         import models
         if self.fetching:
-            self._download_model(models.BY_NAME[self.fetching[0]])
+            name = self.fetching[0]
+            if "model:" + name not in self.tasks:      # (else started by hand or by the setup: model_ended hears of it)
+                self.auto.add(name)
+            self._download_model(models.BY_NAME[name])
+
+    def model_ended(self, name, error=None):
+        """A model's download has ended, whoever started it (error: why it failed, "stopped"). True when it was one of those
+        fetched by themselves: the next one starts, and after the last one the panel is told."""
+        self.auto.discard(name)
+        if name not in self.fetching:
+            return False
+        first = self.fetching[0] == name
+        if error is None:
+            self.fetching.remove(name)
+            if self.fetching and first:
+                self._fetch_next()
+            elif not self.fetching and self.panel is not None:
+                self.panel.fetched()
+        elif first and error == "stopped" and "model:" + name not in self.stopped:
+            self._fetch_next()                         # (chosen again before it had stopped)
+        elif first:
+            self.fetching.clear()
+        return True
 
     def stop_fetching(self):
         if self.fetching:
-            self.stopped.add("model:" + self.fetching[0])
+            name = self.fetching[0]
+            self.refused.update(self.fetching)
+            self.stopped.add("model:" + name)
             del self.fetching[1:]
+            cancel = (self.tasks.get("model:" + name) or {}).get("cancel")
+            if cancel is not None:                     # (the setup's own download)
+                cancel()
 
     def fetch_state(self):
         """(GB still to come, share of the file that is coming or None), or None when nothing is being fetched."""

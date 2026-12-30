@@ -48,6 +48,19 @@ QListWidget#nav::item:selected { background: $accent_tint; color: $accent_text; 
 /* ---------- search: what matched ---------- */
 *[found="true"] { background: $accent_tint; color: $accent_text; border-radius: $r_small; }
 
+/* ---------- menus to choose from, and text fields: one look on every page ---------- */
+QComboBox, QLineEdit { background: $surface_button; color: $text; border: 1px solid transparent; border-radius: 14px; min-height: 26px; }
+QComboBox { padding: 0 24px 0 12px; }
+QLineEdit { padding: 0 12px; }
+QComboBox:hover, QLineEdit:hover { background: $hover_tint; }
+QComboBox:focus, QLineEdit:focus { border: 2px solid $accent; min-height: 24px; }
+QComboBox:focus { padding: 0 23px 0 11px; }
+QLineEdit:focus { padding: 0 11px; }
+QComboBox:disabled, QLineEdit:disabled { color: $text_disabled; }
+QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: center right; width: 24px; border: none; }
+QComboBox::down-arrow { image: url("$arrow"); width: 10px; height: 10px; }
+QComboBox QLineEdit, QAbstractSpinBox QLineEdit { background: transparent; border: none; border-radius: 0; padding: 0; min-height: 0; }
+
 /* ---------- surfaces ---------- */
 QFrame[role="card"]  { background: $surface_card; border: 1px solid $border_subtle; border-radius: $r_card; }
 QFrame[role="card"][state="current"]          { background: $accent_tint; border: 1px solid $accent; }
@@ -296,11 +309,30 @@ def color(name):
 _last = [None]
 
 
+def arrow(colour):
+    """A small ▾ in one colour (a style sheet can only show a file there)."""
+    import os
+
+    import config as cfgmod
+    path = os.path.join(cfgmod.CACHE_DIR, "ui", "arrow-%s.svg" % colour.strip("#"))
+    if not os.path.isfile(path):
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10"><path d="M1 3 L5 7 '
+                        'L9 3" fill="none" stroke="%s" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
+                        '</svg>' % colour)
+        except OSError:
+            pass
+    return path.replace("\\", "/")
+
+
 def apply(app=None):
     """Set the application stylesheet; skipped when nothing changed (a palette-change event can come back while the
     stylesheet is being set)."""
     app = app or QApplication.instance()
-    qss = QSS.substitute(tokens())
+    t = tokens()
+    qss = QSS.substitute(t, arrow=arrow(t["text_muted"]))
     if qss == _last[0]:
         return
     _last[0] = qss

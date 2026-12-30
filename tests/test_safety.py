@@ -370,6 +370,8 @@ class PinnedDownloads(unittest.TestCase):
                 s._cfg_mtime, s.opacity = cfgmod.mtime(), cfgmod.get("overlay.opacity")
 
                 class C:
+                    waits_for = None
+
                     kind, model, lang = "mt", "gemma-4-e2b", "English"
 
                     def set_kind(c, k, m=None, force=False):

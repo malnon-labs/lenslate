@@ -11,8 +11,11 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   Polish, Romanian, Czech, Arabic, Hindi, Thai ...), 14 of them also to translate from (those the readers for Latin letters
   and Cyrillic can read, one at a time). 20 have a small quickmt translator for the processor; the rest need PLaMo, Gemma or
   an online translator. No ready-made menu words, and tried on a few lines only. Five new processor translators (quickmt) and ready-made menu lists for the new languages.
+- **The setup is one page:** what you translate, the two languages, how much is downloaded, Start. It can then translate a sample
+  picture, so the first translated line is there before a game is open. The six steps are behind "Detailed setup…".
+- **Menus and text fields look the same on every page.**
 - **What your languages and quality need is downloaded by itself**, with its progress and a Stop on the Translate page;
-  the area on show is translated as soon as it is there. Over 1.2 GB it asks first. While Sugoi is coming, quickmt
+  the area on show is translated as soon as it is there. A model over 1.2 GB is asked about first. While Sugoi is coming, quickmt
   translates the dialogue too.
 - **Quality is Fast, Balanced or Best**, each with one plain sentence. Where it runs and the two steps are behind Fine-tune.
 - **Before anything is translated the page asks only what to translate and the languages**; quality and text size come with

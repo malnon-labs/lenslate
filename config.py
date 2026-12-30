@@ -115,7 +115,7 @@ SCHEMA = [
     S("general.preset", "balanced", "LENSLATE_PRESET", "Graphics card use",
       "Where lenslate runs, as picked last: nogpu (the processor only), balanced (the language model on the graphics "
       "card) or fastest (reading on the graphics card too); custom when you changed it by hand. The quality "
-      "(Quick, Balanced, Detailed) is a choice of its own: `lenslate level`.",
+      "(Fast, Balanced, Best) is a choice of its own: `lenslate level`.",
       choices=("nogpu", "balanced", "fastest", "custom"),
       # 2026-11-10: seven presets became three. Old names: Light -> No GPU, Fast -> Balanced; the rest (Careful
       # reading, Sugoi, Ultrafast as presets) are steps you can still pick, so they read as custom.
@@ -707,7 +707,7 @@ PRESETS = {
         "label": "Processor only",
         "summary": "Everything on the processor: no graphics-card memory at all. For weaker PCs and games that "
                    "need the whole graphics card.",
-        "tradeoff": "Slower with a language model (Balanced and Detailed): about 0.4-1 s a line instead of 0.1-0.3.",
+        "tradeoff": "Slower with a language model (Balanced and Best): about 0.4-1 s a line instead of 0.1-0.3.",
         "values": {"ocr.gpu": "off", "translator.device": "cpu"},
         # what the estimates, the hardware check and the first setup take with it (not set by the Graphics card use row)
         "assumes": {"ocr.reading": "fast", "translator.kind": "mt"},

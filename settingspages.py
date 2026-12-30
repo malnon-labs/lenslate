@@ -66,8 +66,8 @@ NAMES = {"overlay.text_size": N_("Text size"), "overlay.opacity": N_("Background
 # what people call them (always in English too: the words of the window's own language are the names and their help)
 WORDS = {
     "translator.sources": "source from read", "translator.language": "target into", "level": "speed fast slow better model preset",
-    "card_use": "gpu processor cpu memory nvidia speed", "reading": "speed fast slow ocr missed tiny text ultrafast quality finder",
-    "translating": "speed fast slow model quickmt sugoi plamo gemma google deepl online quality translator engine",
+    "card_use": "fine-tune fine tune gpu processor cpu memory nvidia speed", "reading": "fine-tune fine tune speed fast slow ocr missed tiny text ultrafast quality finder",
+    "translating": "fine-tune fine tune speed fast slow model quickmt sugoi plamo gemma google deepl online quality translator engine",
     "translator.online_fallback": "internet privacy", "overlay.text_size": "font letters bigger smaller larger boxes",
     "overlay.opacity": "transparent see-through opacity box darker", "overlay.style": "box style place original erase",
     "overlay.colors": "box color high contrast", "overlay.show": "boxes mouse hide", "overlay.font": "letters typeface box",

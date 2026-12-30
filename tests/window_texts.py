@@ -139,6 +139,11 @@ def collect(lang):
         add(wiz.buttonText(b), "setup window")
     wiz.close()
 
+    import quickstart
+    q = quickstart.QuickStart()
+    walk(q, "setup window")
+    q.close()
+
     import shortcutsdialog
     dlg = shortcutsdialog.ShortcutsDialog(None)
     walk(dlg, "shortcuts dialog")

@@ -48,15 +48,20 @@ class Service:
 
     def _follow_config(self):
         """config.toml changed (GUI, hand edit, `lenslate translator`): switch translator and target language."""
+        kind, llm = wanted = cfgmod.get("translator.kind"), cfgmod.get("translator.llm_model")
+        waits = self.tr.waits_for
+        if waits is not None and waits.installed():      # its download has ended
+            self.log("translator -> %s %s" % (kind, self.tr.set_kind(kind, llm, force=True)))
         m = cfgmod.mtime()
         if m != self.mtime:
             self.mtime = m
-            kind, llm = cfgmod.get("translator.kind"), cfgmod.get("translator.llm_model")
             lang = cfgmod.get("translator.language")
             if lang != self.tr.lang:   # "Translate into" changed: the new language's cache files and models
                 note = self.tr.set_language(lang)
                 self.log("language -> %s %s" % (lang, note))
-            if kind != self.tr.kind or (kind == "llm" and llm != self.tr.model):
+            same = self.tr.waits_for is not None and getattr(self, "_wanted", None) == wanted    # another one stands in
+            self._wanted = wanted
+            if not same and (kind != self.tr.kind or (kind == "llm" and llm != self.tr.model)):
                 note = self.tr.set_kind(kind, llm, force=True)   # the user's choice, even with a model missing
                 self.log("translator -> %s %s" % (self.tr.label(), note))
 

@@ -403,13 +403,15 @@ class Downloads(Base):
             t = tf.Translator(ROOT, os.path.join(cfgmod.DATA_DIR, "late.json"), "English", name, "http://127.0.0.1:9",
                               "llm", False)
             self.assertEqual(t.kind, "mt")
-            d = types.SimpleNamespace(cache=t, worker=None, _cfg_mtime=1, _config_mtime=lambda: 1)
+            again = []
+            d = types.SimpleNamespace(cache=t, worker=None, _cfg_mtime=1, _config_mtime=lambda: 1, hidden=False,
+                                      region=mock.Mock(isEmpty=lambda: False), run=lambda force: again.append(force))
             with mock.patch.object(t, "warm"):
                 ls.Daemon.reload_config(d)
                 self.assertEqual(t.kind, "mt")
                 self.have.add(name)
                 ls.Daemon.reload_config(d)
-        self.assertEqual(t.kind, "llm")
+        self.assertEqual((t.kind, again), ("llm", [True]))         # (and what is on show is translated with it)
         self.assertIsNone(t.waits_for)
 
     def test_a_download_that_fails_after_finish_is_said(self):

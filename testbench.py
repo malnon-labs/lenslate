@@ -38,6 +38,15 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")   # no windows: drawing an
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAMPLES = os.path.join(HERE, "samples", "testbench")
 USER_DIR = os.path.expanduser("~/Pictures/lenslate-tests")
+FIRST = {        # one scene in more languages: name, then its lines
+    "ko": ("미나", "저기, 저 탑 위에 불빛이 보여. 누가 있는 걸까?", "할머니가 말씀하셨어. 보름달 밤에 빛나면", "문이 열린다고... 정말이었구나."),
+    "ru": ("Мина", "Смотри, на той башне горит свет. Там кто-то есть?", "Бабушка говорила: если он загорится в полнолуние,",
+           "дверь откроется... Значит, это была правда."),
+    "es": ("Mina", "Oye, ¿ves esa luz en lo alto de la torre? ¿Habrá alguien?", "La abuela decía que si brillaba en luna llena,",
+           "la puerta se abriría... Era verdad."),
+    "pt": ("Mina", "Ei, você está vendo aquela luz no alto da torre?", "A vovó dizia que, se ela brilhasse na lua cheia,",
+           "a porta se abriria... Era verdade."),
+}
 IMG_EXT = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 
 
@@ -126,25 +135,32 @@ def make_samples(out=SAMPLES, scale=1.5):
     img.save(os.path.join(out, "2-status-menu.png"))
     _save_truth(os.path.join(out, "2-status-menu.png"), truth)
 
-    # 3. visual-novel dialogue: scenery + dialogue box with a name plate
-    img, p = canvas(1280, 720, "#f3a46b", "#5a3a6e")
-    p.setPen(Qt.NoPen)
-    p.setBrush(QColor(40, 30, 60))
-    p.drawEllipse(QPointF(300, 760), 520, 260)
-    p.drawEllipse(QPointF(1050, 780), 600, 280)
-    p.setBrush(QColor(70, 55, 95))
-    p.drawEllipse(QPointF(640, 330), 120, 150)            # a character silhouette
-    p.drawRoundedRect(QRectF(520, 430, 240, 300), 60, 60)
-    panel(p, QRect(60, 470, 1160, 220), (12, 14, 30, 225), "#e8d9b0")
-    panel(p, QRect(90, 440, 170, 50), (60, 40, 90, 240), "#e8d9b0")
-    text(p, 125, 475, "ミナ", font(26, bold=True), "#ffe7a8")
-    text(p, 110, 545, "ねえ、あの塔の上に光が見えるよ。誰かいるのかな？", font(30))
-    text(p, 110, 595, "おばあちゃんが言ってた。満月の夜に光ったら、", font(30))
-    text(p, 110, 645, "扉が開くんだって……本当だったんだ。", font(30))
-    text(p, 1150, 670, "▼", font(20), "#e8d9b0", False)
-    p.end()
-    img.save(os.path.join(out, "3-dialogue.png"))
-    _save_truth(os.path.join(out, "3-dialogue.png"), truth)
+    # 3. visual-novel dialogue: scenery + dialogue box with a name plate; and the same scene in the languages that have
+    # no other sample, for "Test it on a sample picture" (quickstart.py)
+    def dialogue(png, name, lines, size=30):
+        img, p = canvas(1280, 720, "#f3a46b", "#5a3a6e")
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(40, 30, 60))
+        p.drawEllipse(QPointF(300, 760), 520, 260)
+        p.drawEllipse(QPointF(1050, 780), 600, 280)
+        p.setBrush(QColor(70, 55, 95))
+        p.drawEllipse(QPointF(640, 330), 120, 150)            # a character silhouette
+        p.drawRoundedRect(QRectF(520, 430, 240, 300), 60, 60)
+        panel(p, QRect(60, 470, 1160, 220), (12, 14, 30, 225), "#e8d9b0")
+        panel(p, QRect(90, 440, 170, 50), (60, 40, 90, 240), "#e8d9b0")
+        text(p, 125, 475, name, font(26, bold=True), "#ffe7a8")
+        for i, line in enumerate(lines):
+            text(p, 110, 545 + 50 * i, line, font(size))
+        text(p, 1150, 670, "▼", font(20), "#e8d9b0", False)
+        p.end()
+        os.makedirs(os.path.dirname(png), exist_ok=True)
+        img.save(png)
+        _save_truth(png, truth)
+    dialogue(os.path.join(out, "3-dialogue.png"), "ミナ", (
+        "ねえ、あの塔の上に光が見えるよ。誰かいるのかな？", "おばあちゃんが言ってた。満月の夜に光ったら、", "扉が開くんだって……本当だったんだ。"))
+    first = os.path.join(os.path.dirname(out), "first")
+    for code, (name, *lines) in FIRST.items():
+        dialogue(os.path.join(first, code + ".png"), name, lines, 28)
 
     # 4. wall of text in a text editor (Kate-like: white page, line numbers, the samples/ja-test.txt text)
     lines = open(os.path.join(HERE, "samples", "ja-test.txt"), encoding="utf-8").read().splitlines()

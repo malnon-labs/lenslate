@@ -191,7 +191,7 @@ CATALOG = [
           gguf=("unsloth/gemma-4-E2B-it-GGUF", "gemma-4-E2B-it-Q4_K_M.gguf")),
     Model("gemma-4-e4b", "llm", "Gemma 4 E4B (language model)",
           "The larger Gemma 4: the best translations in tests (Japanese, Russian, Portuguese, menus; 2026-12-17). "
-          "The Detailed quality. ~0.23 s a line on an RTX 4060, about 1 s on a GTX 1050.",
+          "The Best quality. ~0.23 s a line on an RTX 4060, about 1 s on a GTX 1050.",
           5.0, "Gemma terms of use", ollama="hf.co/unsloth/gemma-4-E4B-it-GGUF:Q4_K_M", vram_gb=3.2, ram_gb=3.5,
           gguf=("unsloth/gemma-4-E4B-it-GGUF", "gemma-4-E4B-it-Q4_K_M.gguf")),
     Model("qwen3.5-4b-uncensored", "llm", "Qwen3.5 4B uncensored (language model)",

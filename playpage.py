@@ -38,12 +38,6 @@ QPushButton#recent { background: %(surface_button)s; border: 1px solid transpare
 QPushButton#recent:hover { background: %(hover_tint)s; }
 QPushButton#recent:focus { border: 2px solid %(accent)s; }
 QPushButton#recent QLabel { background: transparent; }
-QWidget#play QComboBox { background: %(surface_button)s; color: %(text)s; border: 1px solid transparent; border-radius: 14px;
-                         min-height: 26px; padding: 0 24px 0 12px; }
-QWidget#play QComboBox:hover { background: %(hover_tint)s; }
-QWidget#play QComboBox:focus { border: 2px solid %(accent)s; padding: 0 23px 0 11px; min-height: 24px; }
-QWidget#play QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: center right; width: 24px; border: none; }
-QWidget#play QComboBox::down-arrow { image: url("%(arrow)s"); width: 10px; height: 10px; }
 QFrame#foot { background: %(surface_card)s; border: none; border-top: 1px solid %(border_subtle)s; }
 QFrame#aside { background: %(surface_card)s; border: none; border-left: 1px solid %(border_subtle)s; }
 QFrame#row { background: transparent; border: none; border-bottom: 1px solid %(border_subtle)s; }
@@ -54,21 +48,6 @@ QScrollArea, QWidget#big, QWidget#inner { background: transparent; }
 QFrame#snack { background: %(surface_card)s; border: 1px solid %(border_strong)s; border-radius: %(r_btn)s; }
 QFrame#snack QLabel { background: transparent; border: none; }
 """
-
-
-def arrow(colour):
-    """A small ▾ in one colour (a style sheet can only show a file there)."""
-    path = os.path.join(cfgmod.CACHE_DIR, "ui", "arrow-%s.svg" % colour.strip("#"))
-    if not os.path.isfile(path):
-        try:
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w", encoding="utf-8") as f:
-                f.write('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10"><path d="M1 3 L5 7 '
-                        'L9 3" fill="none" stroke="%s" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
-                        '</svg>' % colour)
-        except OSError:
-            pass
-    return path.replace("\\", "/")
 
 
 def with_icon(w, name, colour="text", on=None):

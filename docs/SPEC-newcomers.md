@@ -4,7 +4,7 @@ Everything works out of the box: Auto, Fast quality (every PC has a processor th
 in the background. Why: people leave such tools before the first translated line, or because of too much interface.
 
 1. **Downloads by themselves.** Choosing a language or a quality starts the downloads it needs. One line on the Translate page says what,
-   how big and how far, with Stop. Over 1.2 GB together, or a model over that size: asks first. quickmt comes before Sugoi, and
+   how big and how far, with Stop. A model over 1.2 GB: asks first. quickmt comes before Sugoi, and
    translates everything until Sugoi is there. When all is there, the area on show is translated by itself.
 2. **Start page:** what starts something, and the languages. Quality and text size appear once an area is chosen.
 3. **One quality question:** Fast | Balanced | Best, each with one honest sentence and the time on this PC. "Fine-tune" opens where it runs
@@ -17,3 +17,7 @@ in the background. Why: people leave such tools before the first translated line
 8. **One button style** on all pages.
 
 Then: Auto for any language (SPEC-auto.md), the game hooks.
+
+## State (2026-12-30)
+Built: 1, 2, 3, 4 (quickstart.py). Of 8: menus and text fields. Open: 5, 6, 7, the rest of 8, the look changed on a sample, the same
+text size from line to line (seen in the sample picture: two sizes in one dialogue box).

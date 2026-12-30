@@ -27,7 +27,7 @@ import theme
 import i18n
 from i18n import N_, _
 from parts import Story
-from playpage import (LOOK, arrow, Choice, Everyday, GameCard, LineList, NewestCard, OneLine, Recent, Snack, copy_text, is_on, repaint_icons,
+from playpage import (LOOK, Choice, Everyday, GameCard, LineList, NewestCard, OneLine, Recent, Snack, copy_text, is_on, repaint_icons,
                       square, with_icon)
 from strip import Newest, StripText, Switch
 from theme import set_role
@@ -138,7 +138,7 @@ class Panel(QMainWindow):
     def _restyle(self):
         """The window's own look and its icons in the theme's colours, again whenever that changed."""
         t = theme.tokens()
-        look = dict(t, font=QGuiApplication.font().toString(), arrow=arrow(t["text_muted"]))
+        look = dict(t, font=QGuiApplication.font().toString())
         if look == self.look:
             return
         self.look = look
@@ -1446,10 +1446,10 @@ class Panel(QMainWindow):
             self.say(str(e), kind="error")
             return
         if key.startswith("translator."):
-            QTimer.singleShot(0, self.fetch_needed)
             if self._settings is not None:
-                self._settings.languages_changed()
+                self._settings.languages_changed()       # (and fetches what they need)
             else:
+                QTimer.singleShot(0, self.fetch_needed)
                 switched = self.gui.enforce_steps()
                 if switched:
                     self.say(_("Switched because of the languages: %s.") % "; ".join(switched), kind="warning",
@@ -1464,16 +1464,25 @@ class Panel(QMainWindow):
         """The downloads the settings need start by themselves (SPEC-newcomers.md)."""
         import hwcheck
         if (asked or not os.environ.get("LENSLATE_NO_FETCH")) and hwcheck.missing_downloads("current", by_hand=True):
-            self.settings().fetch_needed(asked)
+            s = self.settings()
+            s.fetch_needed(asked)
+            if asked and s.fetch_state() is None:        # (only the graphics card's reader is missing: it is there)
+                self.show_page("Downloads")
+        self.look_for_downloads()
+
+    def look_for_downloads(self):
         self._missing = (0, [])
         self._show_missing()
 
     def fetched(self):
         """All of it is there: translate what is on show, without another press."""
-        self._missing = (0, [])
-        self._show_missing()
+        self.look_for_downloads()
         self.say(_("%s: ready.") % self._lang_words())
-        if self.status and self.status.get("region"):
+        try:
+            now = json.loads(self.send("status") or "{}")         # (the one of the last look may be old: in the tray)
+        except ValueError:
+            return
+        if now.get("region") and not now.get("hidden"):
             self._cmd("now")
 
     def _download_pressed(self):
@@ -1491,6 +1500,7 @@ class Panel(QMainWindow):
             return
         if self._settings is not None:
             self._settings.rebuild_pages()
+        self.fetch_needed()
         self.say(_("Undone: the languages and steps are as they were."))
         self.refresh()
 

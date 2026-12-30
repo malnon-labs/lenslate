@@ -115,7 +115,7 @@ class HookServer(unittest.TestCase):
         fresh_config(self, '[translator]\nlanguage = "English"\n')
 
         class Translator:
-            kind, model, lang = None, None, "English"
+            kind, model, lang, waits_for = None, None, "English", None
             names = type("N", (), {"game": "g"})
 
             def set_language(self, lang):
