@@ -76,6 +76,7 @@ import i18n
 import langs
 import plat
 import settingspages
+import parts
 import theme
 import version
 from adaptive import Text
@@ -2855,6 +2856,15 @@ class Window(SettingsPages, GamesPage, QWidget):
         self.fix_timer.setSingleShot(True)
         self.fix_timer.timeout.connect(self.load_fixes)
         self.fix_file.currentIndexChanged.connect(lambda _i: self.load_fixes())
+        self.fix_from = explain(QComboBox(), "Only the lines seen in this game or folder of pictures. Lines from before "
+                                "lenslate 0.7 do not say where they were seen: they are under Everything.", f)
+        self.fix_from.setAccessibleName(_("From"))
+        self.fix_from_row = QWidget()
+        seen = QHBoxLayout(self.fix_from_row)
+        seen.setContentsMargins(0, 0, 0, 0)
+        seen.addWidget(set_role(QLabel(_("From")), "muted"))
+        seen.addWidget(self.fix_from, 1)
+        self.fix_from.currentIndexChanged.connect(lambda _i: self.load_fixes())
         self.fix_filter = getattr(self, "fix_filter", "all")
         show, self.fix_show = self._show_row(
             (("all", pgettext("saved translations", "All")), ("mine", N_("My corrections")), ("machine", N_("Machine"))), self.fix_filter,
@@ -2911,7 +2921,7 @@ class Window(SettingsPages, GamesPage, QWidget):
         acts.setLayout(row)
         row.setContentsMargins(0, 0, 0, 0)
         under = Across(acts, translator)
-        area = page(find, self.fix_empty, self.fix_count, self.fix_table, under, wide=True)
+        area = page(self.fix_from_row, find, self.fix_empty, self.fix_count, self.fix_table, under, wide=True)
         self.fix_table.itemSelectionChanged.connect(lambda: self._fix_buttons())
         self.fix_one = (b_one, b_del)
         self._fix_buttons()
@@ -2963,7 +2973,21 @@ class Window(SettingsPages, GamesPage, QWidget):
         i = self.fix_file.findData(current)
         self.fix_file.setCurrentIndex(max(0, i))
         self.fix_file.blockSignals(False)
+        self._fill_places()
         self.load_fixes()
+
+    def _fill_places(self):
+        """Everything, then the games and picture folders lines were seen in, the last one first."""
+        import seenin
+        was, places = self.fix_from.currentData(), seenin.places()
+        self.fix_from.blockSignals(True)
+        self.fix_from.clear()
+        self.fix_from.addItem(_("Everything"), None)
+        for kind, name, path in places:
+            self.fix_from.addItem(parts.icon(kind, theme.color("text"), theme.color("text_disabled")), name, path)
+        self.fix_from.setCurrentIndex(max(0, self.fix_from.findData(was)) if was else 0)
+        self.fix_from.blockSignals(False)
+        theme.shown(self.fix_from_row, bool(places))
 
     def load_fixes(self):
         if self._typing_fix(self.load_fixes):
@@ -2982,8 +3006,12 @@ class Window(SettingsPages, GamesPage, QWidget):
         fixed = self.fix_cache.fixed
         q = self.fix_search.text().strip().lower()
         what = self.fix_filter
+        import seenin
+        place = self.fix_from.currentData()
+        here = seenin.lines(place) if place else None
         rows = [(k, pending.get(k, v)) for k, v in self.fix_cache.data.items()
-                if (not q or q in k.lower() or q in v.lower() or q in pending.get(k, "").lower())
+                if (here is None or seenin.flat(tf.line_of(k)) in here)
+                and (not q or q in k.lower() or q in v.lower() or q in pending.get(k, "").lower())
                 and (what == "all" or (k in fixed) == (what == "mine") or (what == "mine" and k in pending))]
         for k, v in rows[-self.FIX_ROWS:][::-1]:   # newest first
             r = self.fix_table.rowCount()

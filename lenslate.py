@@ -3893,6 +3893,7 @@ class Daemon(QObject):
         self.cards = self.card_model(cardtext.as_shown(cards, self.line_flags))
         if not partial:     # (streamed results redraw many times a second: the recording keeps the finished ones)
             self._trace_cards()
+            self._note_place()
         self._ptr_shown = None
         if self.cards and self.target is not None and not self.cover_timer.isActive():
             self.cover_timer.start()
@@ -3906,6 +3907,20 @@ class Daemon(QObject):
         self.ptr_timer.stop()
         self.overlay.set("cards", uncovered(self.cards, self.cover))
         self.bar_sync()
+
+    def _note_place(self):
+        """The Saved page can show one game's lines: which ones were shown here."""
+        if self.target is None:
+            return
+        import seenin
+        uuid = self.target.uuid
+
+        def name():
+            import savedgames
+            program = window_program(uuid)
+            saved = savedgames.find(program, window_title(uuid))
+            return saved["name"] if saved else re.sub(r"\.exe$", "", os.path.basename(program), flags=re.I)
+        seenin.add("games", self.cache.names.game, [c["orig"] for c in self.raw_cards if c.get("orig") and c.get("tr")], name)
 
     def _trace_cards(self):
         """The cards as drawn (screen-local px): where the original was, where its card went, the font size, and

@@ -11,7 +11,8 @@ translate only if you turn on an online translator yourself, and to look for a n
   translation*, which saves that screen into `~/.local/share/lenslate/reports/` on your PC (the newest 50 are kept).
 - **The text it reads and its translations**, with the local translators (the processor translators and the
   AI models on your graphics card). Translations are cached in `~/.cache/lenslate/` so a line you've seen
-  before shows up instantly.
+  before shows up instantly. Beside them (`places/`) is which game or folder of pictures each line was seen in, by the
+  name of the program or folder, for the Saved page. Window titles are not kept.
 - **Your settings, name lists and corrections** (`~/.config/lenslate/`).
 - **A crash log**, `~/.cache/lenslate/crash.log` (under 200 KB): when lenslate hits an unexpected error, the error
   and where it happened are appended there, with your home folder written as `~`. It is never sent anywhere. The full

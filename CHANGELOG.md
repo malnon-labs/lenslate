@@ -25,6 +25,7 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
   runs (processor or graphics card), are behind Fine-tune. The Graphics card section with its "Custom" is gone.
 - **Fewer things to choose from:** the two recommended language models, the others behind More; text size in four steps and
   the background in three, with a slider for any other value. Languages have a flag.
+- **Saved can show one game or picture folder only** (From). Lines from before this version are under Everything.
 - **Comics** has a page of its own with every way to read one.
 - **Before anything is translated the page asks only what to translate and the languages**; quality and text size come with
   the first area. Open windows show their program's icon, and the monitor when there are several.

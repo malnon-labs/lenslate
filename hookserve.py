@@ -27,6 +27,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import rpgm
+import seenin
 import textflow as tf
 
 import config as cfgmod
@@ -83,10 +84,14 @@ class Service:
             finally:
                 self.lock.release()
         if self.tr.names.game == (game or "unknown"):
-            return self.tr.get(key)
-        with self.lock:
-            self.tr.set_game(game)
-            return self.tr.get(key)
+            tr = self.tr.get(key)
+        else:
+            with self.lock:
+                self.tr.set_game(game)
+                tr = self.tr.get(key)
+        if tr is not None:
+            seenin.add("games", game, [key])
+        return tr
 
     def translate_key(self, key, game):
         """Cache hit or translate now (blocks while the model works)."""
@@ -104,6 +109,7 @@ class Service:
                 self.log("FAILED (%.2fs) %s" % (time.time() - t0, _shown(key, 80)))
                 return None
             self.stats["new"] += 1
+            seenin.add("games", game, [key])
             self.log("%s %.2fs  %s  ->  %s" % (self.tr.label(), time.time() - t0, _shown(key, 60), _shown(tr, 80)))
             return tr
 

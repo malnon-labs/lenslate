@@ -32,6 +32,7 @@ import os
 import sys
 import time
 import plat
+import seenin
 
 IMG_EXT = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 MANIFEST = ".lenslate-batch.json"
@@ -393,6 +394,9 @@ def run(paths, out=None, text_only=False, force=False, lang=None, translate=None
                 # its text was done before (text only): drawn from that list, which may have been proofread
                 listed = not force and is_done(manifest, rel, digest, lang, out)
                 entries = read_list(os.path.join(out, output_names(rel, lang)[1]))[2] if listed else translate(img)
+                if not listed:
+                    seenin.add("pictures", os.path.basename(os.path.dirname(os.path.abspath(src))),
+                                [e["orig"] for e in entries if e.get("orig") and e.get("tr")])
             except Exception as e:  # noqa: BLE001 - one bad image must not stop the folder
                 summary["failed"].append((rel, str(e)))
                 continue
