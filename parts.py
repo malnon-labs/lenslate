@@ -8,7 +8,7 @@ import re
 import theme
 from i18n import _
 from iconpaths import PATHS
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea,
                                QSizePolicy, QSlider, QVBoxLayout, QWidget)
@@ -491,10 +491,71 @@ class Story:
 
 
 # --------------------------------------------------------------------------------------------------- choices
+def two_lines(text):
+    """The text on two lines, broken at the space that makes them most alike (one long word stays as it is)."""
+    words = text.split(" ")
+    return min((" ".join(words[:i]) + "\n" + " ".join(words[i:]) for i in range(1, len(words))),
+               key=lambda t: max(map(len, t.split("\n"))), default=text)
+
+
+class LongButton(QPushButton):
+    """A button whose words go on two lines where one line has no room (long languages, big fonts, a thin window)."""
+
+    def __init__(self, text=""):
+        super().__init__()
+        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
+        self.setText(text)
+
+    def setText(self, text):
+        self.words = text
+        self.setAccessibleName(text)
+        super().setText(text)
+        self.fold()
+
+    def text(self):
+        return self.words
+
+    def _wide(self, text):
+        """The button's width with this text."""
+        fm = self.fontMetrics()
+        now, then = (max(fm.horizontalAdvance(t) for t in s.split("\n")) for s in (super().text(), text))
+        return super().sizeHint().width() - now + then
+
+    def sizeHint(self):
+        return QSize(self._wide(super().text()), super().sizeHint().height())
+
+    def minimumSizeHint(self):
+        return QSize(self._wide(two_lines(self.words)), super().sizeHint().height())
+
+    def fold(self):
+        p = self.parentWidget()
+        if p is None or p.width() <= 0:
+            return
+        m = p.layout().contentsMargins() if p.layout() is not None else p.contentsMargins()
+        room = p.width() - m.left() - m.right()       # (the layout's own rectangle is still the old one here)
+        text = self.words if self._wide(self.words) <= room else two_lines(self.words)
+        if text != super().text():
+            super().setText(text)
+
+    def showEvent(self, ev):
+        super().showEvent(ev)
+        p = self.parentWidget()
+        if p is not None and getattr(self, "_watched", None) is not p:
+            p.installEventFilter(self)
+            self._watched = p
+        self.fold()
+
+    def eventFilter(self, obj, ev):
+        if obj is self.parentWidget() and ev.type() == QEvent.Resize:
+            self.fold()
+        return False
+
+
 class Segments(QWidget):
     """One choice out of a few, as joined buttons. options: [(value, name, figure or "", help, enabled)]; `picked` gets
     the value. The figures (a short number under each name) show only when asked for. They wrap in a thin window, and
-    each line of them is a joined group of its own. icons: {value: the name of its icon}, in place of the ✓."""
+    each line of them is a joined group of its own; a name longer than the whole line goes on two. icons: {value: the
+    name of its icon}, in place of the ✓."""
 
     picked = Signal(object)
 
@@ -506,7 +567,7 @@ class Segments(QWidget):
         self.group = QButtonGroup(self)
         self.group.setExclusive(True)
         self.setAccessibleName(name)
-        self.buttons, self.figures, self.options = [], False, list(options)
+        self.buttons, self.figures, self.options, self.room = [], False, list(options), None
         for value, _label, _figure, tip, enabled in self.options:
             b = QPushButton()
             b.setCheckable(True)
@@ -538,29 +599,40 @@ class Segments(QWidget):
             self.figures = on
             self._write()
 
-    def _widths(self, iconed):
+    def _width(self, text, iconed):
+        """What a button with this text needs (with room for the mark and the bold type, so that a click moves nothing)."""
         bold = QFont(self.font())
         bold.setWeight(QFont.DemiBold)
         fm = QFontMetrics(bold)
-        # (room for the mark and the bold type, so that a click moves nothing)
-        return [max(fm.horizontalAdvance(t) for t in (("" if iconed else "✓ ") + label + (
-            "\n" + figure if self.figures and figure else "")).split("\n")) + theme.segment_padding() + (26 if iconed else 0)
-            for _v, label, figure, _t, _e in self.options]
+        return max(fm.horizontalAdvance(t) for t in (("" if iconed else "✓ ") + text).split("\n")) + theme.segment_padding() + (
+            26 if iconed else 0)
+
+    def _texts(self, iconed):
+        """The names with their figures; a name wider than all the room there is goes on two lines."""
+        names = [two_lines(o[1]) if self.room and self._width(o[1], iconed) > self.room else o[1] for o in self.options]
+        return [n + ("\n" + o[2] if self.figures and o[2] else "") for n, o in zip(names, self.options)]
+
+    def _widths(self, iconed):
+        return [self._width(t, iconed) for t in self._texts(iconed)]
+
+    def minimumSizeHint(self):
+        return QSize(max((self._width(two_lines(o[1]), False) for o in self.options), default=0), super().minimumSizeHint().height())
 
     def need(self):
         return sum(self._widths(bool(self.icons)))
 
     def fit(self, width):
-        """The icons go when that keeps all of it on one line."""
-        iconed = bool(self.icons) and not sum(self._widths(False)) <= width < self.need()
-        if iconed != self.iconed:
+        """The icons go when that keeps all of it on one line, or a name on one."""
+        before, self.room = self._texts(self.iconed), width
+        iconed = bool(self.icons) and not sum(self._widths(False)) <= width < self.need() and all(
+            self._width(o[1], True) <= width for o in self.options)
+        if iconed != self.iconed or before != self._texts(iconed):
             self.iconed = iconed
             self._write()
 
     def _write(self):
         from playpage import with_icon
-        for b, (_v, label, figure, _t, _e), width in zip(self.buttons, self.options, self._widths(self.iconed)):
-            text = label + ("\n" + figure if self.figures and figure else "")
+        for b, (_v, label, _f, _t, _e), text in zip(self.buttons, self.options, self._texts(self.iconed)):
             if self.iconed:
                 with_icon(b, self.icons[b.value], on="on_primary")
             elif hasattr(b, "drawn"):
@@ -569,7 +641,7 @@ class Segments(QWidget):
             b.setAccessibleName(label)
             mark = "" if self.iconed else "✓ "
             b.setText((mark if b.isChecked() else "") + text)
-            b.setMinimumWidth(width)
+            b.setMinimumWidth(self._width(text, self.iconed))
         self._join()
         self.updateGeometry()
 

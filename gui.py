@@ -83,6 +83,7 @@ from adaptive import Text
 from gamespage import GamesPage
 from i18n import N_, _, ngettext, pgettext
 from settingspages import TABS, SettingsPages
+from parts import LongButton
 from playpage import item_icon, with_icon
 from theme import set_role
 
@@ -467,9 +468,17 @@ def section_label(text):
     return Section(text)
 
 
+class Note(QLabel):
+    """Wrapping text with a widest width. A layout asks a plain QLabel how tall it is at the layout's own width, so in
+    a wider window its last line was cut off."""
+
+    def heightForWidth(self, w):
+        return super().heightForWidth(min(w, self.maximumWidth()))
+
+
 def note(text, width=TEXT_W):
     """A quieter explanation line (muted text colour that passes contrast in light and dark)."""
-    lab = QLabel(_(text))
+    lab = Note(_(text))
     lab.setWordWrap(True)
     if width:
         lab.setMaximumWidth(width)
@@ -2050,7 +2059,7 @@ class Window(SettingsPages, GamesPage, QWidget):
             self.download_groups.append((head, ["model:" + m.name for m in found]))
             if kind == "mt":
                 self.more_pairs = getattr(self, "more_pairs", False)
-                self.more_btn = set_role(QPushButton(), "quiet")
+                self.more_btn = set_role(LongButton(), "quiet")
                 self.more_btn.clicked.connect(self._show_more_pairs)
             for m in found:
                 w = self.download_rows["model:" + m.name] = self._model_row(m)

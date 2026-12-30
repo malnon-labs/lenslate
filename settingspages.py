@@ -12,11 +12,12 @@ import langs
 import pictograms
 import plat
 import theme
+from adaptive import Text
 from i18n import N_, _
-from parts import Bars, Levels, Rail, Row, Rows, Segments
+from parts import Bars, Levels, LongButton, Rail, Row, Rows, Segments
 from PySide6.QtCore import QSettings, QSize, Qt, QTimer
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QComboBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton, QSizePolicy,
+from PySide6.QtWidgets import (QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QProgressBar, QPushButton, QSizePolicy,
                                QToolButton, QVBoxLayout, QWidget)
 from strip import Switch
 from playpage import item_icon, with_icon
@@ -952,16 +953,16 @@ class SettingsPages:
         v = QVBoxLayout(w)
         v.setContentsMargins(0, 0, 0, 0)
         v.setSpacing(8)
-        grid = QFormLayout()
-        grid.setRowWrapPolicy(QFormLayout.WrapLongRows)
-        grid.setLabelAlignment(Qt.AlignLeft)      # (as every row on the cards)
+        grid = QGridLayout()                      # (a form squeezes the keys when one name is long; here the name wraps)
+        grid.setColumnStretch(2, 1)
         grid.setHorizontalSpacing(16)
         grid.setVerticalSpacing(6)
-        for action, label in shortcutsdialog.LABELS.items():
+        for n, (action, label) in enumerate(shortcutsdialog.LABELS.items()):
             k = keys.get(action)
             chip = set_role(QLabel(k or _("not set")), "kbd" if k else "hint")
             chip.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
-            grid.addRow(QLabel(_(label)), chip)
+            grid.addWidget(Text(_(label)), n, 0)
+            grid.addWidget(chip, n, 1, Qt.AlignLeft)
         change = set_role(QPushButton(_("Change keys…")), "secondary")
         g.explain(change, N_("See and change the hotkeys. lenslate checks that a key is free before it uses it.") if plat.WIN else
                   N_("See and change the hotkeys. lenslate checks that a key is free before it uses it, and "
@@ -1076,7 +1077,7 @@ class SettingsPages:
         cfg = g.explain(QPushButton(_("Open config.toml")), "Open the settings file in your text editor. Every "
                         "setting is explained in it. Most changes apply at once; the debug log needs Stop and Start.", f)
         cfg.clicked.connect(lambda: plat.open_path(cfgmod.CONFIG_PATH))
-        info = g.explain(QPushButton(_("Copy debug info")), "Copies what this PC and lenslate are set to, to paste into a bug "
+        info = g.explain(LongButton(_("Copy debug info")), "Copies what this PC and lenslate are set to, to paste into a bug "
                          "report. Nothing is sent.", f)
         info.clicked.connect(self.copy_debug_info)
         for b in (cfg, info):

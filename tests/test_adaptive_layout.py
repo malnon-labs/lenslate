@@ -5,7 +5,7 @@ import unittest
 from tests import SCRATCH  # noqa: F401 - sets the private config and cache folders
 
 try:
-    from PySide6.QtWidgets import QApplication, QWidget
+    from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 except ImportError:
     QApplication = None
 
@@ -80,6 +80,43 @@ class Widths(unittest.TestCase):
         self.assertFalse(step.bars.isVisible() or step.choices.figures)
         for rows in self.win.pages.currentWidget().findChildren(Rows):
             self.assertEqual(len({w.x() for w in rows.children() if isinstance(w, QWidget) and w.isVisible()}), 1)
+
+
+@unittest.skipIf(QApplication is None, "PySide6 is not installed")
+class NoRoomForTheName(unittest.TestCase):
+    """The names wrap whatever the font of this PC (GitHub's has a wider one, 2026-12-30)."""
+
+    def shown(self, w, width):
+        from PySide6.QtWidgets import QVBoxLayout
+        box = QWidget()
+        lay = QVBoxLayout(box)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.addWidget(w)
+        self.addCleanup(box.close)
+        box.show()
+        for size in (900, width):
+            box.resize(size, 200)
+            for _ in range(5):
+                QApplication.processEvents()
+        self.assertEqual(box.width(), width)
+        return box
+
+    def test_a_segment_and_a_button_go_on_two_lines_and_back(self):
+        from parts import LongButton, Segments
+        name = "Text recognition of everything there is"
+        for w, inside in ((Segments([(1, name, "", "", True), (2, "No", "", "", True)], 1), lambda w: w.buttons[0]),
+                          (LongButton(name), lambda w: w)):
+            one = inside(w).sizeHint().width()
+            box = self.shown(w, one - 20)
+            b = inside(w)
+            self.assertIn("\n", QPushButton.text(b))
+            self.assertLessEqual(b.geometry().right(), box.width())
+            self.assertGreaterEqual(b.width() + 1, b.sizeHint().width())
+            box.resize(900, 200)
+            for _ in range(5):
+                QApplication.processEvents()
+            self.assertNotIn("\n", QPushButton.text(b))
+            self.assertEqual(b.accessibleName(), name)
 
 
 @unittest.skipIf(QApplication is None, "PySide6 is not installed")
