@@ -6,7 +6,7 @@ from unittest import mock
 from tests import ROOT  # noqa: F401 - sets up the scratch folders first
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 
-PAGES = ["Translate", "Pictures", "Saved", "Settings", "Games", "Downloads", "Comics", "Books", "Text"]
+PAGES = ["Translate", "Pictures", "Saved", "Settings", "Games", "Downloads", "Books", "Text"]
 
 
 class FakeOverlay:
@@ -68,7 +68,7 @@ class OneWindow(unittest.TestCase):
         words = [a.text() for a in acts if not a.isSeparator()]
         for has in ("Report a problem…", "&Help", "Close window", "Quit"):
             self.assertIn(has, words)
-        for page in ("Games", "Images", "Comics", "Downloads", "Theme"):     # (a page has a tab, a setting is in Settings)
+        for page in ("Games", "Images", "Books", "Downloads", "Theme"):     # (a page has a tab, a setting is in Settings)
             self.assertNotIn(page, words)
         self.assertEqual(len(words), 4)
         p.show_page("Saved")
@@ -79,7 +79,7 @@ class OneWindow(unittest.TestCase):
         """Owner, 2026-12-30: order in the menu, "tabs with subtabs like media having images, games, comics"."""
         p = self.panel(440)
         rows = {"media": p.media_tabs, "settings": p.settings_tabs}
-        for page, tab, row in (("Pictures", 1, "media"), ("Games", 1, "media"), ("Comics", 1, "media"), ("Books", 1, "media"), ("Text", 1, "media"),
+        for page, tab, row in (("Pictures", 1, "media"), ("Games", 1, "media"), ("Books", 1, "media"), ("Text", 1, "media"),
                                ("Downloads", 3, "settings"), ("Saved", 2, None), ("Translate", 0, None)):
             p.show_page(page)
             self.assertEqual([k for k, w in rows.items() if w.isVisible()], [row] if row else [], page)
@@ -91,10 +91,10 @@ class OneWindow(unittest.TestCase):
         p = self.panel(440)
         p.tab_buttons[1].click()
         self.assertEqual(p.current_page(), "Pictures")
-        p.media_tabs.buttons["Comics"].click()
+        p.media_tabs.buttons["Books"].click()
         p.tab_buttons[0].click()
         p.tab_buttons[1].click()
-        self.assertEqual(p.current_page(), "Comics")
+        self.assertEqual(p.current_page(), "Books")
 
     def test_from_the_settings_to_the_downloads_and_back(self):
         p = self.panel(440)
@@ -107,15 +107,15 @@ class OneWindow(unittest.TestCase):
 
     def test_every_way_to_read_a_comic_starts_from_its_page(self):
         p = self.panel(440)
-        p.show_page("Comics")
-        buttons = {b.text(): b for b in p.settings().tools["comics"].findChildren(QPushButton) if b.isVisible()}
-        with mock.patch.object(p, "pick_area") as pick:
-            buttons["Choose area…"].click()
-        pick.assert_called_once()
+        p.open_settings("comics")                # (owner, 2026-12-30: no tab of its own, Books has them)
+        self.assertEqual(p.current_page(), "Books")
+        self.app.processEvents()
+        buttons = {b.text(): b for b in p.settings().tools["books"].findChildren(QPushButton) if b.isVisible()}
+        self.assertIn("Set it up…", buttons)
         with mock.patch.object(p.settings(), "_fetch_manga") as fetch, mock.patch("mangareader.installed", lambda: False):
             buttons["Download"].click()
         fetch.assert_called_once()
-        buttons["Choose a folder…"].click()
+        buttons["A folder of pages…"].click()
         self.assertEqual(p.current_page(), "Pictures")
 
     def test_the_buttons_stay_at_the_bottom_of_every_page(self):
@@ -157,10 +157,10 @@ class OneWindow(unittest.TestCase):
     def test_view_menu_lists_the_pages_with_alt_keys(self):
         p = self.panel()
         view = [m for m in p.menus if m.title().replace("&", "") == "View"][0]
-        names = ["Translate", "Images", "Saved", "Settings", "Games", "Downloads", "Comics", "Books", "Text"]
+        names = ["Translate", "Images", "Saved", "Settings", "Games", "Downloads", "Books", "Text"]
         acts = [a for a in view.actions() if a.text() in names]
         self.assertEqual([a.text() for a in acts], names)
-        self.assertEqual([a.shortcut().toString() for a in acts], ["Alt+%d" % i for i in range(1, 10)])
+        self.assertEqual([a.shortcut().toString() for a in acts], ["Alt+%d" % i for i in range(1, 9)])
         acts[5].trigger()
         self.assertEqual(p.current_page(), "Downloads")
 

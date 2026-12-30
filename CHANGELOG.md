@@ -31,7 +31,6 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 - **Text** (Media > Text, `lenslate text`): paste or type a text and get its translation.
 - **Icons** on the tabs under Media and Settings, on headings, buttons, choices and menus.
 - **The menu has four entries:** Report a problem, Help, Hide window, Quit.
-- **Comics** has a page of its own with every way to read one.
 - **Before anything is translated the page asks only what to translate and the languages**; quality and text size come with
   the first area. Open windows show their program's icon, and the monitor when there are several.
 - Fixed: language models of your own stay on the list, all of them, whatever is chosen after them; an Ollama model whose
@@ -46,7 +45,7 @@ Lines marked *(cache)* make lenslate translate cached lines again: the old ones 
 - **Buttons over the game** (off by default; Settings > Boxes): a small bar just outside the area with Translate now,
   Auto, Boxes, text size and background, and Choose area. It can be dragged and folded; only the bar takes clicks.
 - The tabs stay on top at every width; there is no sidebar and no menu bar. The tabs are Translate, Media (Images,
-  Games, Comics, Books, Text), Saved and Settings (with Downloads); the menu has only actions.
+  Games, Books, Text), Saved and Settings (with Downloads); the menu has only actions.
 - The everyday settings no longer disappear while the text size or the background is being changed.
 - A Japanese text-box line that was cut at its wide spaces, or that ends in a particle, stays one sentence with the lines
   around it. 一 (one) read as the long vowel ー is put right where it cannot be one.

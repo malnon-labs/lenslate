@@ -50,7 +50,7 @@ lenslate writes nothing, and the keys are suggestions.
 **Files:** `lenslate book FILE...` (or Media > Books) makes a translated copy beside the file, `Tale.cbz` -> `Tale.en.cbz`; the
 original is never changed. Comics: CBZ, ZIP, CBT, CBR, CB7, PDF and EPUB made of pictures (CBR and CB7 need 7-Zip, unrar or unar,
 and come back as CBZ; PDF needs Qt's PDF part, which the AppImage and the Windows version do not have yet). Text: EPUB, FB2, DOCX,
-ODT, HTML, TXT, MD, and subtitles SRT, VTT, ASS. Stopped, it goes on where it ended. Files with copy protection are refused.
+ODT, HTML, TXT, MD, and subtitles SRT, VTT, ASS. Stopped, it goes on where it ended. A file that is already there is never written over (`Tale.en-2.cbz`). Files with copy protection are refused.
 
 **Text:** Media > Text translates what you paste or type. In a terminal: `lenslate text WORDS`, or `lenslate text < file`.
 
@@ -218,7 +218,7 @@ seconds. Press a number, then O (original), R (read aloud), C (copy) or E (corre
 away. It works without the mouse, also where the desktop does not tell where the pointer is. The command is
 `lenslate actions`.
 
-Everything is in the main window. The tabs on top are **Translate**, **Media** (Images, Games, Comics), **Saved** and
+Everything is in the main window. The tabs on top are **Translate**, **Media** (Images, Games, Books, Text), **Saved** and
 **Settings** (its last tab is Downloads); the ☰ Menu beside them has the actions. Alt+1 … Alt+7 open the pages, and
 `lenslate gui --page=NAME` opens one.
 
@@ -241,7 +241,8 @@ The other pages (and their `--page=` names):
 | --- | --- | --- |
 | Downloads (`downloads`, `models`, `extras`) | Settings > Downloads | translation models (and offline packs), Piper voices for Read aloud, the Chinese and Japanese dictionaries, in groups on one page; Show *All*, *Installed* or *Needed by your settings*, and one button downloads all that is needed |
 | Games (`games`, `names`, `hooks`) | Media > Games | choose a game (or add its folder), then *In-game* (install or remove the game plugin, its port), *Names* (the names and terms list, find character names), *Timing* (dialogue, menus or subtitles for this game) and *Whole game* (translate all its text in advance: RPG Maker MV/MZ). `names` and `hooks` open their tab |
-| Comics (`comics`, `manga`) | Media > Comics | every way to read a comic: on the screen, inside a web page, a folder of pages, and the reader for vertical Japanese |
+| Books (`books`, `comics`, `manga`) | Media > Books | comics, books, documents and subtitles from a file; comics inside a web page; the reader for vertical Japanese |
+| Text (`text`) | Media > Text | paste or type a text and get its translation |
 | Images (`pictures`, `files`) | Media > Images | translate a folder of pictures: where to save, the options, a preview of three |
 | Saved (`saved`, `fixes`) | Saved | every remembered translation: *From* one game or picture folder, search, Show *All*, *My corrections* or *Machine* (your own lines are marked ✎ yours), correct or delete; a deletion can be undone for a few seconds |
 

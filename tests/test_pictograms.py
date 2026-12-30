@@ -45,21 +45,24 @@ class Books(_Base):
     def test_a_file_is_chosen_translated_and_opened(self):
         from PySide6.QtWidgets import QFileDialog
         p = self.panel(460)
-        p.show_page("Comics")
+        p.show_page("Books")
         s = p.settings()
         with mock.patch.object(QFileDialog, "getOpenFileNames", return_value=(["/b/Tale 1.cbz"], "")) as ask:
-            next(b for b in s.tools["comics"].findChildren(QPushButton) if b.text() == "Choose a file…").click()
-        self.assertTrue(ask.call_args[0][3].startswith("Comics ("))
+            next(b for b in s.tools["books"].findChildren(QPushButton) if b.text() == "Choose files…").click()
+        self.assertIn("*.cbz", ask.call_args[0][3])
         self.assertEqual((p.current_page(), s.book_files), ("Books", ["/b/Tale 1.cbz"]))
         self.app.processEvents()
         self.assertTrue(s.book_go.isVisible())
+        s._book_all, s._book_at = list(s.book_files), -1
         for line in ("file: Tale 1.cbz", "[3/9] 000003.jpg"):
             s._book_line(line)
         self.assertEqual((s.book_bar.maximum(), s.book_bar.value(), s.book_now.text()), (9, 2, "Tale 1.cbz"))
         s.book_out = []
         s._book_line("saved: /b/Tale 1.en.cbz (2 not translated)")
-        s._book_line("failed: x.cbr: the archive has a password")
-        self.assertEqual(s.book_out, [("Tale 1.en.cbz", "/b/Tale 1.en.cbz", ""), ("x.cbr", "", "the archive has a password")])
+        self.assertEqual(s.book_files, [])                       # (Translate after a Stop does not do it again)
+        s._book_line("file: Re: x.cbr")
+        s._book_line("failed: Re: x.cbr: the archive has a password")
+        self.assertEqual(s.book_out, [("Tale 1.en.cbz", "/b/Tale 1.en.cbz", "2 not translated"), ("Re: x.cbr", "", "the archive has a password")])
         s.tools["books"].build()
         with mock.patch("plat.open_path") as opened:
             next(b for b in s.tools["books"].findChildren(QPushButton) if b.text() == "Open").click()

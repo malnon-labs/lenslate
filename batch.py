@@ -360,7 +360,7 @@ def run(paths, out=None, text_only=False, force=False, lang=None, translate=None
                  % (", ".join(left[:5]), " and %d more" % (len(left) - 5) if len(left) > 5 else ""))
     if preview:
         files = spread(files, preview)
-    summary = {"done": 0, "skipped": 0, "failed": [], "empty": [], "stopped": False, "total": len(files)}
+    summary = {"done": 0, "skipped": 0, "failed": [], "empty": [], "lines": 0, "silent": 0, "stopped": False, "total": len(files)}
     if not files:
         return summary
     if out is None:
@@ -397,7 +397,9 @@ def run(paths, out=None, text_only=False, force=False, lang=None, translate=None
                 entries = read_list(os.path.join(out, output_names(rel, lang)[1]))[2] if listed else translate(img)
                 if not listed:
                     seenin.add("pictures", place or os.path.basename(os.path.dirname(os.path.abspath(src))),
-                                [e["orig"] for e in entries if e.get("orig") and e.get("tr")])
+                                [e["orig"] for e in entries if e.get("orig") and e.get("tr")], where=os.path.dirname(os.path.abspath(src)))
+                summary["lines"] += sum(bool(e.get("orig")) for e in entries)
+                summary["silent"] += sum(bool(e.get("orig") and not e.get("tr")) for e in entries)
             except Exception as e:  # noqa: BLE001 - one bad image must not stop the folder
                 summary["failed"].append((rel, str(e)))
                 continue

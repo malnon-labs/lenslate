@@ -24,7 +24,7 @@ Every idea stays on this list, also when it is built or dropped: the commits sho
 Built for the next version:
 - **Friendly to newcomers first.** It works out of the box on Auto and Fast, the setup is one page, and what a language needs is
   downloaded in the background with a short notice.
-- **Order in the window.** Tabs with tabs under them: Translate, Media (Images, Games, Comics, Books, Text), Saved, Settings. The
+- **Order in the window.** Tabs with tabs under them: Translate, Media (Images, Games, Books, Text), Saved, Settings. The
   Translate page has only the languages, the quality and the text size. The menu has four entries.
 - **Saved translations by game or folder**, instead of one long list.
 - **Fewer choices at once.** Two recommended language models and the rest behind More; named steps for text size and

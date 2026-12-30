@@ -6,7 +6,7 @@ One window with three layouts and a strip, agreed with the owner on a clickable 
 
 | | Small (below 680 px) | Medium (from 680 px) | Wide (from 920 px) |
 |---|---|---|---|
-| Pages | tabs with words on top: Translate, Media (Images, Games, Comics), Saved, Settings (Downloads is its last tab); ☰ Menu beside them has only actions (recent areas, copy, small strip, buttons over the game, help) | the same | the same |
+| Pages | tabs with words on top: Translate, Media (Images, Games, Books, Text), Saved, Settings (Downloads is its last tab); ☰ Menu beside them has only actions (report, help, hide, quit) | the same | the same |
 | Lines on Translate | the newest, and up to 3 earlier where there is room | the newest and 3 earlier | the newest and 3 earlier |
 | Everyday settings | in the free space; behind Adjust when there is none | the same | always on the right of Translate |
 | What each step costs | one total line | a short number in each button | bars that compare the options |

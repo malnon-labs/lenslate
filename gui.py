@@ -1292,8 +1292,6 @@ class Window(SettingsPages, GamesPage, QWidget):
          N_("Everything of one game: translate inside it, keep its names right, set its timing, or translate all its text "
             "ahead."),
          "page_games"),
-        ("comics", N_("Comics"),
-         N_("Comics and manga, wherever you read them."), "page_comics"),
         ("books", N_("Books"),
          N_("Books, comics, documents and subtitles from a file. You get a translated copy beside it; the original stays as it is."),
          "page_books"),
@@ -1341,7 +1339,7 @@ class Window(SettingsPages, GamesPage, QWidget):
                     "models": "tool:downloads", "extras": "tool:downloads", "voices": "tool:downloads",
                     "dictionaries": "tool:downloads", "study": "tool:downloads", "voices & study": "tool:downloads",
                     "downloads": "tool:downloads",
-                    "comics": "tool:comics", "manga": "tool:comics", "books": "tool:books", "documents": "tool:books", "text": "tool:text", "media": "tool:pictures",
+                    "comics": "tool:books", "manga": "tool:books", "books": "tool:books", "documents": "tool:books", "text": "tool:text", "media": "tool:pictures",
                     "pictures": "tool:pictures", "files": "tool:pictures", "translate pictures": "tool:pictures",
                     "fixes": "tool:saved", "saved translations": "tool:saved", "saved": "tool:saved", "names & fixes": "tool:saved",
                     "fix translations": "tool:saved",
@@ -1543,7 +1541,7 @@ class Window(SettingsPages, GamesPage, QWidget):
         self._rebuild_downloads()          # (both pages with its button show that it runs)
 
     def _rebuild_downloads(self):
-        for key in ("downloads", "comics"):
+        for key in ("downloads", "books"):
             if key in self.tools:
                 self.tools[key].rebuild()
 
@@ -2463,53 +2461,38 @@ class Window(SettingsPages, GamesPage, QWidget):
     # (the Games page: gamespage.py)
     # --------------------------------------------------------------------------------------------- names page
     # ------------------------------------------------------------------------------------------- files page
-    def page_comics(self):
-        """The ways to read a comic, each with the button that starts it."""
-        import mangareader
-
-        def way(title, text, *controls):
-            words = QLabel(_(text))
-            words.setWordWrap(True)
-            row = FlowLayout(hspacing=8, vspacing=8)
-            for c in controls:
-                row.addWidget(c)
-            return settingspages.Card(_(title), words, self._wrap(row))
-
-        def button(text, go, role="secondary"):
-            b = set_role(QPushButton(_(text)), role)
-            b.clicked.connect(lambda _c=False: go())
-            return b
-        here, busy = mangareader.installed(), "mangareader" in self.tasks
-        get = button(N_("Installed") if here else N_("Downloading…") if busy else N_("Download"), self._get_manga_reader)
-        get.setEnabled(not here and not busy)
-        return page(
-            way(N_("On the screen"), N_("Open the comic in any reader or web page, then choose its window or draw a box around "
-                                        "the page."),
-                button(N_("Choose area…"), lambda: self.panel and self.panel.pick_area(), "primary")),
-            way(N_("Inside a web page"), N_("lenslate's browser extension translates the pictures where they are."),
-                button(N_("Set it up…"), lambda: self.panel and self.panel.open_settings("system"))),
-            way(N_("A downloaded comic"), N_("A file (CBZ, CBR, PDF, EPUB) or a folder of pages. You get a translated copy; the "
-                                             "original stays as it is."),
-                button(N_("Choose a file…"), self.choose_comic), button(N_("Choose a folder…"), lambda: self.open_tool("pictures"))),
-            way(N_("Vertical Japanese"), N_("A second reader for columns from top to bottom (21 MB). Used by itself once it is "
-                                            "here."), get))
-
     # ------------------------------------------------------------------------------------------------ Books
     book_proc = None
     book_files = ()
 
-    def choose_comic(self):
-        self.open_tool("books")
-        self.choose_books(comics=True)
-
-    def choose_books(self, comics=False):
+    def choose_books(self):
         import books
-        kinds = [(N_("Books, comics and documents"), books.ALL), (N_("Comics"), (*books.PICTURES, ".epub"))]
-        filters = ["%s (%s)" % (_(name), " ".join("*" + e for e in exts)) for name, exts in (reversed(kinds) if comics else kinds)]
-        got, _f = QFileDialog.getOpenFileNames(self._host(), _("Choose files…"), os.path.dirname(self.book_files[0]) if self.book_files
-                                               else os.path.expanduser("~"), ";;".join(filters))
+        got, _f = QFileDialog.getOpenFileNames(
+            self._host(), _("Choose files…"), os.path.dirname(self.book_files[0]) if self.book_files else os.path.expanduser("~"),
+            "%s (%s)" % (_("Books, comics and documents"), " ".join("*" + e for e in books.ALL)))
         if got:
             self.set_books(got)
+
+    def _book_ways(self):
+        """What else there is for comics, each with the button that starts it."""
+        import mangareader
+
+        def way(title, text, words, go):
+            b = set_role(QPushButton(_(words)), "secondary")
+            b.clicked.connect(lambda _c=False: go())
+            about = QLabel(_(text))
+            about.setWordWrap(True)
+            row = FlowLayout(hspacing=8, vspacing=8)
+            row.addWidget(b)
+            return settingspages.Card(_(title), about, self._wrap(row)), b
+        here, busy = mangareader.installed(), "mangareader" in self.tasks
+        web, _b = way(N_("Comics inside a web page"), N_("lenslate's browser extension translates the pictures where they are."),
+                      N_("Set it up…"), lambda: self.panel and self.panel.open_settings("system"))
+        reader, get = way(N_("Vertical Japanese"), N_("A second reader for columns from top to bottom (21 MB). Used by itself once it is "
+                                                      "here."),
+                          N_("Installed") if here else N_("Downloading…") if busy else N_("Download"), self._get_manga_reader)
+        get.setEnabled(not here and not busy)
+        return web, reader
 
     def set_books(self, files):
         self.book_files, self.book_out = list(files), []
@@ -2532,8 +2515,11 @@ class Window(SettingsPages, GamesPage, QWidget):
         self.book_stop = set_role(QPushButton(_("Stop")), "quiet")
         self.book_stop.clicked.connect(self.stop_books)
         theme.shown(self.book_stop, run)
+        folder = set_role(QPushButton(_("A folder of pages…")), "quiet")
+        folder.clicked.connect(lambda: self.open_tool("pictures"))
+        theme.shown(folder, not run and not self.book_files)
         row = FlowLayout(hspacing=8, vspacing=8)
-        for b in (choose, self.book_go, self.book_stop):
+        for b in (choose, folder, self.book_go, self.book_stop):
             row.addWidget(b)
         self.book_bar = QProgressBar()
         self.book_bar.setAccessibleName(_("Progress"))
@@ -2547,7 +2533,7 @@ class Window(SettingsPages, GamesPage, QWidget):
         parts = [settingspages.Card(_("Files"), names, self._wrap(row), self.book_bar, self.book_now)]
         rows = []
         for name, path, why in getattr(self, "book_out", ()):
-            lab = QLabel(name if path else "%s: %s" % (name, why))
+            lab = QLabel("%s: %s" % (name, why) if why else name)
             lab.setTextFormat(Qt.PlainText)
             lab.setWordWrap(True)
             line = FlowLayout(hspacing=8, vspacing=4)
@@ -2560,7 +2546,7 @@ class Window(SettingsPages, GamesPage, QWidget):
             rows.append(self._wrap(line))
         if rows:
             parts.append(settingspages.Card(_("Done"), *rows))
-        return page(*parts)
+        return page(*parts, *self._book_ways())
 
     def start_books(self):
         from PySide6.QtCore import QProcess
@@ -2571,7 +2557,7 @@ class Window(SettingsPages, GamesPage, QWidget):
         proc.setProcessChannelMode(QProcess.MergedChannels)
         proc.setProgram(cmd[0])
         proc.setArguments(cmd[1:])
-        self.book_out, self._book_stopped, rest = [], False, [b""]
+        self._book_stopped, self._book_all, self._book_at, rest = False, list(self.book_files), -1, [b""]
 
         def read(last=False):
             *lines, rest[0] = (rest[0] + bytes(proc.readAllStandardOutput())).split(b"\n")
@@ -2586,7 +2572,7 @@ class Window(SettingsPages, GamesPage, QWidget):
             proc.deleteLater()
             if self._book_stopped:
                 self.say(_("Stopped. Translate goes on where it ended."))
-            elif code and not self.book_out:
+            elif self._book_at + 1 < len(self._book_all) or self.book_files:
                 self.error(_("The files could not be translated."))
             self.tools["books"].build()
         proc.readyReadStandardOutput.connect(read)
@@ -2607,7 +2593,6 @@ class Window(SettingsPages, GamesPage, QWidget):
 
     def page_text(self):
         """`lenslate text` in a window: paste, one button, copy."""
-        run = self.text_proc is not None
         self.text_box = QPlainTextEdit(self.text_in)
         self.text_box.setPlaceholderText(_("Paste or type here"))
         self.text_box.setAccessibleName(_("Text to translate"))
@@ -2622,13 +2607,12 @@ class Window(SettingsPages, GamesPage, QWidget):
         self.text_go.clicked.connect(self.start_text)
         stop = set_role(QPushButton(_("Stop")), "quiet")
         stop.clicked.connect(self.stop_text)
-        theme.shown(self.text_go, not run)
-        theme.shown(stop, run)
-        self.text_now = set_role(QLabel(_("Translating…") if run else ""), "muted")
-        theme.shown(self.text_now, run)
+        self.text_now = set_role(QLabel(_("Translating…")), "muted")
+        self.text_stop = stop
         copy = set_role(QPushButton(_("Copy")), "secondary")
         copy.clicked.connect(lambda: QGuiApplication.clipboard().setText(self.text_out))
-        copy.setEnabled(bool(self.text_out))
+        self.text_copy = copy
+        self._text_state()
 
         def typed():
             self.text_in = self.text_box.toPlainText()
@@ -2641,6 +2625,15 @@ class Window(SettingsPages, GamesPage, QWidget):
         below.addWidget(copy)
         return page(settingspages.Card(_("Text to translate"), self.text_box, self._wrap(row)),
                     settingspages.Card(_("Translation"), self.text_result, self._wrap(below)))
+
+    def _text_state(self):
+        """Which buttons there are. (The page is not built again: who types on while it translates keeps their place.)"""
+        run = self.text_proc is not None
+        theme.shown(self.text_go, not run)
+        theme.shown(self.text_stop, run)
+        theme.shown(self.text_now, run)
+        self.text_now.setText(_("Translating…"))
+        self.text_copy.setEnabled(bool(self.text_out))
 
     def start_text(self):
         from PySide6.QtCore import QProcess
@@ -2666,10 +2659,11 @@ class Window(SettingsPages, GamesPage, QWidget):
             proc.deleteLater()
             if code == 0:
                 self.text_out = bytes(proc.readAllStandardOutput()).decode("utf-8", "replace")
+                self.text_result.setPlainText(self.text_out)
             else:
                 why = re.findall(r"^failed: (.+)$", said[0].decode("utf-8", "replace"), re.M)
                 self.error(_("The text could not be translated.") + (" (%s)" % _(why[-1].strip()) if why else ""))
-            self.tools["text"].build()
+            self._text_state()
         proc.readyReadStandardError.connect(errors)
         proc.finished.connect(lambda code, status: end(code if status == QProcess.NormalExit else 1))
         proc.errorOccurred.connect(lambda e: e == QProcess.FailedToStart and end(1))
@@ -2677,14 +2671,14 @@ class Window(SettingsPages, GamesPage, QWidget):
         proc.write(self.text_in.encode("utf-8"))      # (not on the command line, where other programs could see it)
         proc.closeWriteChannel()
         if self.text_proc is proc:
-            self.tools["text"].build()
+            self._text_state()
 
     def stop_text(self):
         proc, self.text_proc = self.text_proc, None
         if proc is not None:
             proc.finished.connect(lambda *_a: proc.deleteLater())
             proc.kill()
-            self.tools["text"].build()
+            self._text_state()
 
     def _book_line(self, text):
         m = re.match(r"\[(\d+)/(\d+)\] ", text)
@@ -2696,14 +2690,23 @@ class Window(SettingsPages, GamesPage, QWidget):
         elif text.startswith("file: "):
             self.book_bar.setRange(0, 0)
             self.book_bar.setFormat("")
+            self._book_at += 1
             self.book_now.setText(text[6:])
             theme.shown(self.book_now, True)
         elif text.startswith("saved: "):
-            path = re.sub(r" \(\d+ not translated\)$", "", text[7:])
-            self.book_out.append((os.path.basename(path), path, ""))
+            m = re.fullmatch(r"(.*?)(?: \((\d+) not translated\))?", text[7:])
+            self.book_out.append((os.path.basename(m[1]), m[1], _("%d not translated") % int(m[2]) if m[2] else ""))
+            self._book_over()
         elif text.startswith("failed: "):
-            name, _s, why = text[8:].partition(": ")
+            name = self.book_now.text()                    # (a name can have ": " in it)
+            why = text[8:].removeprefix(name + ": ")
             self.book_out.append((name, "", _(why) if why else ""))
+            self._book_over()
+
+    def _book_over(self):
+        """This file is finished: Translate after a Stop goes on with the others."""
+        done = self._book_all[self._book_at] if 0 <= self._book_at < len(self._book_all) else None
+        self.book_files = [f for f in self.book_files if f != done]
 
     def _get_manga_reader(self):
         self._fetch_manga()
@@ -3300,6 +3303,8 @@ class Window(SettingsPages, GamesPage, QWidget):
         return d
 
     def delete_fixes(self):
+        import seenin
+        import textflow as tf
         if self.fix_cache is None:
             self.say(_("No saved translations yet: they appear here after lenslate has translated something."))
             return
@@ -3315,6 +3320,7 @@ class Window(SettingsPages, GamesPage, QWidget):
             for k in keys:
                 cache.delete(k)
             cache.save()
+            places = seenin.forget(tf.line_of(k) for k in keys)
             cache.unmark_fixed(k for k, _v, mine, _p in gone if mine)    # (else its next translation would count as yours)
         except OSError as e:
             self.error(str(e))
@@ -3325,12 +3331,14 @@ class Window(SettingsPages, GamesPage, QWidget):
         self.load_fixes()
         self.say(ngettext("Deleted %d translation; it is translated again when it next appears.",
                           "Deleted %d translations; they are translated again when they next appear.", len(keys))
-                 % len(keys), button=(_("Undo"), lambda: self._restore_fixes(cache.path, gone)))
+                 % len(keys), button=(_("Undo"), lambda: self._restore_fixes(cache.path, gone, places)))
 
-    def _restore_fixes(self, path, gone):
+    def _restore_fixes(self, path, gone, places=None):
         """Undo of a deletion: the texts, which of them were the user's own, and edits not saved yet. A line the user
         corrected again meanwhile keeps the newer wording."""
         import textflow as tf
+        import seenin
+        seenin.restore(places or {})
         cache = tf.TextCache(path)
         back = [g for g in gone if g[0] not in cache.fixed]
         try:

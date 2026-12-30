@@ -37,6 +37,34 @@ class Places(Clean):
             os.utime(seenin.places()[0][2] if not i else os.path.join(seenin.folder(), "games-two.log"), (100 + i, 100 + i))
         self.assertEqual([p[1] for p in seenin.places()], ["two", "one"])
 
+    def test_two_folders_of_one_name_and_a_name_with_signs(self):
+        for where in ("/a/Chapter 1", "/b/Chapter 1"):
+            seenin.add("pictures", "Chapter 1", [where], where=where)
+        seenin.add("pictures", "My Book (2020), Vol. 1", ["はい"], where="/x")
+        self.assertEqual(sorted(p[1] for p in seenin.places()), ["Chapter 1", "Chapter 1", "My Book (2020), Vol. 1"])
+
+    def test_a_deleted_line_goes_and_comes_back_with_undo(self):
+        seenin.add("games", "a", ["はい", "いいえ"], "A")
+        gone = seenin.forget(["はい"])
+        path = seenin.places()[0][2]
+        self.assertEqual(seenin.lines(path), {"いいえ"})
+        with open(path, encoding="utf-8") as f:
+            self.assertNotIn("はい", f.read())
+        seenin.restore(gone)
+        self.assertEqual((seenin.lines(path), seenin.places()[0][1]), ({"はい", "いいえ"}, "A"))
+
+    def test_the_oldest_lines_and_places_go_at_the_limit(self):
+        from unittest import mock
+        with mock.patch.object(seenin, "MOST", 8), mock.patch.object(seenin, "MOST_PLACES", 2):
+            for i in range(12):
+                seenin.add("games", "a", ["line%d" % i], "A")
+            got = seenin.lines(seenin.places()[0][2])
+            self.assertTrue("line11" in got and "line0" not in got and len(got) <= 8, got)
+            for i, n in enumerate("bc"):
+                seenin.add("games", n, ["x"], n)
+                os.utime(os.path.join(seenin.folder(), "games-%s.log" % n), (2e9 + i, 2e9 + i))
+            self.assertEqual([p[1] for p in seenin.places()], ["c", "b"])
+
     def test_no_place_no_list_and_a_broken_line_is_skipped(self):
         seenin.add("games", "unknown", ["はい"])
         seenin.add("games", "", ["はい"])

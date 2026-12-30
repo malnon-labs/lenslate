@@ -217,7 +217,7 @@ class MangaReader(Steps):
                 mock.patch.dict(os.environ):
             os.environ.pop("LENSLATE_NO_FETCH", None)            # (nothing is fetched: install is a stand-in)
             win = self.window()
-            win.tools.update(downloads=mock.Mock(), comics=mock.Mock())
+            win.tools.update(downloads=mock.Mock(), books=mock.Mock())
             self.addCleanup(win.tools.clear)
             win._fetch_manga()
             for t in win.tools.values():

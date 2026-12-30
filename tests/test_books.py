@@ -18,8 +18,8 @@ from PySide6.QtGui import QColor, QGuiApplication, QImage
 from PySide6.QtWidgets import QApplication
 
 
-def one(text):
-    return "EN(%s)" % text
+def one(texts):
+    return ["EN(%s)" % t for t in texts]
 
 
 def japanese(text):
@@ -50,6 +50,13 @@ def red(paths, out, lang="en", progress=None, stop=lambda: False, place=None):
     return {"done": n, "failed": [], "stopped": n < len(files), "total": len(files)}
 
 
+def silent(*a, **k):
+    return {**_red(*a, **k), "lines": 5, "silent": 5}
+
+
+_red = red
+
+
 def colour(raw):
     c = QImage.fromData(raw).pixelColor(5, 5)
     return "red" if c.red() > 200 and c.green() < 60 else "white" if c.green() > 200 else c.name()
@@ -78,7 +85,7 @@ class Files(unittest.TestCase):
 
     def go(self, path, **more):
         said = []
-        r = books.translate(path, lang="en", one=one, wants=japanese, run=red, progress=said.append, **more)
+        r = books.translate(path, lang="en", many=one, wants=japanese, run=red, progress=said.append, **more)
         self.said = said
         return r
 
@@ -126,7 +133,7 @@ class Comics(Files):
                 t.addfile(i, io.BytesIO(d))
         r = self.go(path)
         self.assertTrue(r["out"].endswith("t.en.cbz"))
-        self.assertEqual(sorted(self.names(r["out"])), ["000001.jpg", "000002.png"])      # (page2 before page10)
+        self.assertEqual(sorted(self.names(r["out"])), ["000001.jpg", "000002.png", "ComicInfo.xml"])      # (page2 before page10)
         if shutil.which("7z"):
             import subprocess
             src = tempfile.mkdtemp(dir=self.dir)
@@ -134,7 +141,43 @@ class Comics(Files):
                 with open(os.path.join(src, os.path.basename(n)), "wb") as f:
                     f.write(d)
             subprocess.run(["7z", "a", os.path.join(self.dir, "s.cb7"), "."], cwd=src, stdout=subprocess.DEVNULL, check=True)
-            self.assertEqual(sorted(self.names(self.go(os.path.join(self.dir, "s.cb7"))["out"])), ["000001.jpg", "000002.png"])
+            self.assertEqual(sorted(self.names(self.go(os.path.join(self.dir, "s.cb7"))["out"])), ["000001.jpg", "000002.png", "ComicInfo.xml"])
+            with open(os.path.join(self.dir, "s.cb7"), "rb") as f:
+                cut = self.file("cut.cb7", f.read()[:-60])
+            with self.assertRaises(books.BookError):                      # (never a part of a comic as if it were all)
+                self.go(cut)
+            with mock.patch.object(books, "MOST_BYTES", 10), self.assertRaisesRegex(books.BookError, "too big"):
+                self.go(os.path.join(self.dir, "s.cb7"))
+
+    def test_a_file_that_is_there_is_never_written_over(self):
+        mine = self.file("a.en.txt", "mine")
+        r = self.go(self.file("a.txt", "はい"))
+        self.assertEqual(os.path.basename(r["out"]), "a.en-2.txt")
+        with open(mine) as f:
+            self.assertEqual(f.read(), "mine")
+
+    def test_a_page_of_another_kind_keeps_its_place(self):
+        path = os.path.join(self.dir, "g.cbt")
+        with tarfile.open(path, "w") as t:
+            for n, d in (("1.png", picture()), ("2.gif", b"GIF89a"), ("3.png", picture())):
+                i = tarfile.TarInfo(n)
+                i.size = len(d)
+                t.addfile(i, io.BytesIO(d))
+        self.assertEqual(sorted(self.names(self.go(path)["out"])), ["000001.png", "000002.gif", "000003.png"])
+
+    def test_a_translator_without_an_answer_is_not_a_finished_comic(self):
+        with mock.patch.dict(globals(), red=lambda *a, **k: {**silent(*a, **k)}), self.assertRaisesRegex(books.BookError, "no answer"):
+            self.go(self.zip("q.cbz", self.PAGES))
+        self.assertEqual(os.listdir(self.dir), ["q.cbz"])
+        self.assertEqual(os.listdir(os.path.join(cfgmod.CACHE_DIR, "books")), [])
+
+    def test_a_full_disk_leaves_nothing_behind(self):
+        with mock.patch.object(books, "_bytes", side_effect=OSError("full")), self.assertRaises(OSError):
+            self.go(self.zip("f.cbz", self.PAGES))
+        self.assertEqual(os.listdir(self.dir), ["f.cbz"])
+
+    def test_odd_numbers_in_names(self):
+        self.assertEqual(sorted(["10²3.png", "2.png"], key=books.natural), ["2.png", "10²3.png"])
 
     def test_without_a_program_for_rar_it_says_what_to_do(self):
         with mock.patch("shutil.which", lambda n: None), self.assertRaisesRegex(books.BookError, "7-Zip"):
@@ -182,10 +225,32 @@ class Text(Files):
         self.assertEqual(books.decode("안녕하세요 반갑습니다".encode("cp949")), "안녕하세요 반갑습니다")
         self.assertEqual(books.decode("我们今天去公园玩，天气很好。".encode("gb18030")), "我们今天去公园玩，天气很好。")
 
+    def test_western_files_from_before_utf8_are_not_russian(self):
+        for text in ("¿Dónde está el niño? Mañana será otro día, señor.", "Où êtes-vous allé cet été, à la forêt ?", "Não há ninguém aqui, só você.",
+                     "Schöne Grüße aus München, über alle Straßen."):
+            self.assertEqual(books.decode(text.encode("cp1252")), text)
+
+    def test_the_translation_goes_where_most_of_the_text_was(self):
+        def go(html):
+            lines = books.Lines(one, japanese, progress=lambda t: None)
+            books.markup(html, lines)
+            lines.run()
+            return books.markup(html, lines)
+        self.assertEqual(go('<p><a href="#1"><sup>1</sup></a>これは注です。</p>'), '<p><a href="#1"><sup>1</sup></a>EN(これは注です。)</p>')
+        self.assertEqual(go('<p><span class="big">む</span>かしむかし。</p>'), '<p><span class="big"></span>EN(むかしむかし。)</p>')
+        self.assertEqual(go('<p><span>3</span>人がいた。</p>'), '<p><span></span>EN(3人がいた。)</p>')
+        self.assertEqual(go('<p><ruby>猫<rt>ねこ</ruby>だ。</p><p>はい</p>'), '<p><ruby><rt></ruby>EN(猫だ。)</p><p>EN(はい)</p>')
+
+    def test_many_paragraphs_at_once_and_each_only_once(self):
+        asked = []
+        r = books.translate(self.file("m.txt", "はい\n" * 5 + "\n".join("猫%d" % i for i in range(40))), lang="en", wants=japanese,
+                            many=lambda ts: asked.append(len(ts)) or one(ts), progress=lambda t: None)
+        self.assertEqual((asked, r["count"], r["missing"]), ([32, 9], 45, 0))
+
     def test_english_broken_at_a_fixed_width_is_one_paragraph(self):
         rows = ["It was the best of times, it was the worst of times, it was", "the age of wisdom, it was the age of foolishness, it was the", "epoch."]
         path = self.file("a.txt", "\n".join(rows) + "\n\nEnd.")
-        r = books.translate(path, lang="ja", one=one, wants=lambda t: True, progress=lambda t: None)
+        r = books.translate(path, lang="ja", many=one, wants=lambda t: True, progress=lambda t: None)
         with open(r["out"], encoding="utf-8") as f:
             self.assertEqual(f.read(), "EN(%s)\n\nEN(End.)" % " ".join(rows))
 
@@ -214,7 +279,7 @@ class Text(Files):
         got = self.text("a.html", page.encode("cp932"))
         self.assertIn('<html lang="en">', got)
         self.assertIn('charset="utf-8"', got)
-        self.assertIn('<p class="a">EN(今日はいい&amp;天気です。)<b></b><ruby><rp></rp><rt></rt><rp></rp></ruby></p>', got)
+        self.assertIn('<p class="a"><b></b>EN(今日はいい&amp;天気です。)<ruby><rp></rp><rt></rt><rp></rp></ruby></p>', got)
         self.assertIn("<script>var 猫=1<2;</script><p>EN(はい)<br/>EN(いいえ)</p><p>Hi</p>", got)
 
     def test_an_ebook(self):
@@ -240,7 +305,7 @@ class Text(Files):
         with self.assertRaisesRegex(books.BookError, "no text"):
             books.translate_text("Hello", one, japanese, lambda t: None)
         with self.assertRaisesRegex(books.BookError, "no answer"):
-            books.translate_text("はい", lambda t: None, japanese, lambda t: None)
+            books.translate_text("はい", lambda ts: [None for _t in ts], japanese, lambda t: None)
 
     def test_an_ebook_with_copy_protection_is_refused(self):
         path = self.zip("d.epub", [("META-INF/encryption.xml", '<e><CipherReference URI="1.xhtml"/></e>'), ("1.xhtml", b"\x00\x01")])
@@ -253,18 +318,18 @@ class Text(Files):
         r = self.go(self.zip("d.docx", [("word/document.xml", body), ("word/styles.xml", "<x>本</x>")]))
         with zipfile.ZipFile(r["out"]) as z:
             got, styles = z.read("word/document.xml").decode(), z.read("word/styles.xml").decode()
-        self.assertIn("<w:t>EN(これは本 です)</w:t>", got)
-        self.assertIn('<w:t xml:space="preserve"></w:t>', got)
+        self.assertIn('<w:t xml:space="preserve">EN(これは本 です)</w:t>', got)
+        self.assertIn("<w:r><w:t></w:t></w:r>", got)
         self.assertIn("<w:t>OK</w:t>", got)
         self.assertEqual(styles, "<x>本</x>")
 
     def test_a_translation_cannot_break_the_file(self):
-        r = books.translate(self.file("a.html", "<p>はい</p>"), lang="en", one=lambda t: "<b>a & b", wants=japanese, progress=lambda t: None)
+        r = books.translate(self.file("a.html", "<p>はい</p>"), lang="en", many=lambda ts: ["<b>a & b" for _t in ts], wants=japanese, progress=lambda t: None)
         with open(r["out"], encoding="utf-8") as f:
             self.assertEqual(f.read(), "<p>&lt;b&gt;a &amp; b</p>")
 
     def test_a_line_that_failed_stays_and_is_counted(self):
-        r = books.translate(self.file("a.txt", "はい\nいいえ"), lang="en", one=lambda t: None if t == "はい" else "No", wants=japanese,
+        r = books.translate(self.file("a.txt", "はい\nいいえ"), lang="en", many=lambda ts: [None if t == "はい" else "No" for t in ts], wants=japanese,
                             progress=lambda t: None)
         with open(r["out"], encoding="utf-8") as f:
             self.assertEqual((f.read(), r["missing"]), ("はい\nNo", 1))

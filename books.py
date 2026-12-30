@@ -7,11 +7,13 @@ Comics:     CBZ, ZIP, CBT, CBR, RAR, CB7, 7Z, PDF, and EPUB made of pictures. Th
             `lenslate batch` does. A CBR comes back as a CBZ (nothing free writes RAR).
 Text:       EPUB, FB2, HTML, DOCX, ODT, TXT, MD, and subtitles (SRT, VTT, ASS, SSA). The form of the file stays; only its
             text changes, paragraph by paragraph. A word in bold inside a paragraph loses that.
+A file that is already there is never written over: the copy is then called Tale.en-2.epub.
 
 A run that was stopped goes on where it ended: pages are kept in <cache>/books until the file is finished, and lines
 are in the saved translations. Files are untrusted: names inside an archive are never used as paths, sizes are capped,
 and markup is changed as text, never run or resolved. A file with copy protection is refused.
 """
+import contextlib
 import html
 import io
 import os
@@ -43,12 +45,39 @@ class BookError(Exception):
 # ------------------------------------------------------------------------------------------------ archives
 def natural(name):
     """Sort key: page2 before page10."""
-    return [(1, int(p), "") if p.isdigit() else (0, 0, p.lower()) for p in re.split(r"(\d+)", name) if p]
+    return [(1, int(p), "") if p.isdecimal() else (0, 0, p.lower()) for p in re.split(r"(\d+)", name) if p]
 
 
 def is_picture(name):
     base = os.path.basename(name)
     return name.lower().endswith(batch.IMG_EXT) and not base.startswith(".") and "__MACOSX" not in name
+
+
+def is_page(name):
+    """A page, also one of a kind lenslate cannot read: it keeps its place in the book."""
+    return is_picture(name) or bool(re.search(r"\.(gif|avif|jxl|tiff?|jp2|heic)$", name, re.I)) and "__MACOSX" not in name
+
+
+def free(path, taken=os.path.exists):
+    """A name nobody uses: Tale.en.cbz, else Tale.en-2.cbz. A file that is there is never written over."""
+    stem, ext = os.path.splitext(path)
+    n = 1
+    while taken(path):
+        n += 1
+        path = "%s-%d%s" % (stem, n, ext)
+    return path
+
+
+@contextlib.contextmanager
+def writing(dst):
+    """The name to write to; it gets its real name when all of it is written, and is taken away when that fails."""
+    part = free(dst + ".part")
+    try:
+        yield part
+        os.replace(part, free(dst))
+    finally:
+        with contextlib.suppress(OSError):
+            os.remove(part)
 
 
 def zip_items(path):
@@ -71,7 +100,7 @@ def _tar(path, folder):
     with tarfile.open(path) as t:
         n = size = 0
         for m in t:
-            if not m.isfile() or not is_picture(m.name):
+            if not m.isfile() or "__MACOSX" in m.name:
                 continue
             n, size = n + 1, size + m.size
             if n > MOST_FILES or size > MOST_BYTES or m.size > MOST_ONE:
@@ -86,6 +115,29 @@ UNPACKERS = (("7z", ["x", "-y", "-p-", "-o{to}", "--", "{file}"]), ("7zz", ["x",
              ("bsdtar", ["-xf", "{file}", "-C", "{to}"]), (r"C:\Windows\System32\tar.exe", ["-xf", "{file}", "-C", "{to}"]))
 
 
+def _unpack(cmd, to):
+    """Runs an unpacker; it is stopped when what it writes grows past the limits. True: all of the archive is there."""
+    p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    end = time.time() + 900
+    try:
+        while True:
+            try:
+                code = p.wait(.5)
+            except subprocess.TimeoutExpired:
+                code = None
+            sizes = [os.lstat(os.path.join(r, f)).st_size for r, _d, fs in os.walk(to) for f in fs if os.path.lexists(os.path.join(r, f))]
+            if len(sizes) > MOST_FILES or sum(sizes) > MOST_BYTES or max(sizes, default=0) > MOST_ONE:
+                raise BookError(later("the archive is too big"))
+            if code is not None:
+                return code == 0
+            if time.time() > end:
+                return False
+    finally:
+        if p.poll() is None:
+            p.kill()
+            p.wait()
+
+
 def _other(path, folder):
     """RAR and 7Z: a program of the system unpacks them into an empty folder."""
     tried = False
@@ -96,13 +148,14 @@ def _other(path, folder):
         tried = True
         to = tempfile.mkdtemp(dir=folder)
         try:
-            subprocess.run([exe] + [a.format(file=path, to=to) for a in args], stdin=subprocess.DEVNULL,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=900)
-        except (OSError, subprocess.SubprocessError):
-            pass
+            whole = _unpack([exe] + [a.format(file=path, to=to) for a in args], to)
+        except OSError:
+            continue
+        if not whole:                                # (cut off or damaged: a part of a comic is not passed off as all of it)
+            continue
         got = [os.path.join(r, f) for r, _d, fs in os.walk(to) for f in fs
-               if is_picture(f) and not os.path.islink(os.path.join(r, f))]
-        if got:                                      # (7z without its RAR part gives nothing: the next one)
+               if "__MACOSX" not in r and os.path.isfile(os.path.join(r, f)) and not os.path.islink(os.path.join(r, f))]
+        if any(is_picture(f) for f in got):                                      # (7z without its RAR part gives nothing: the next one)
             return [(os.path.relpath(f, to), f) for f in got]
     if tried:
         raise BookError(later("it could not be unpacked: it is damaged, has a password, or has no pictures"))
@@ -129,7 +182,8 @@ def _pdf_pages(path, folder, progress, stop):
         if stop():
             break
         pt = doc.pagePointSize(i)
-        k = 2000 / max(pt.width(), pt.height(), 1)
+        w, h = max(pt.width(), 1), max(pt.height(), 1)
+        k = min(max(2000 / max(w, h), 1000 / min(w, h)), (40e6 / (w * h)) ** .5)          # (a long strip keeps its width)
         name = os.path.join(folder, "%06d.png" % (i + 1))
         if not os.path.exists(name):
             drawn = doc.render(i, QSize(max(1, round(pt.width() * k)), max(1, round(pt.height() * k))))
@@ -190,6 +244,9 @@ def _draw_pages(work, name, lang, run):
             done[f] = new
     if s["failed"] and not done:
         raise BookError(s["failed"][0][1])
+    if s.get("lines") and s.get("silent") == s["lines"] and not s["stopped"]:
+        shutil.rmtree(work, True)                  # (or the next run would take these pages as done)
+        raise BookError(later("the translator gave no answer"))
     return s, done
 
 
@@ -197,12 +254,12 @@ def _comic(path, dst, lang, run, progress, stop):
     """A file of pages: every picture translated, everything else in it as it was. (summary, the new file)"""
     ext, work = os.path.splitext(path)[1].lower(), _work(path, lang)
     src, name = os.path.join(work, "in"), os.path.splitext(os.path.basename(path))[0]
-    part = dst + ".part"
     if ext == ".pdf":
         pages = _pdf_pages(path, src, progress, stop)
         s, done = _draw_pages(work, name, lang, run)
         if not s["stopped"] and not stop():
-            _write_pdf(part, [(done.get(os.path.basename(f), f), size) for f, size in pages])
+            with writing(dst) as part:
+                _write_pdf(part, [(done.get(os.path.basename(f), f), size) for f, size in pages])
     elif zipfile.is_zipfile(path):
         z, infos = zip_items(path)
         with z:
@@ -218,7 +275,7 @@ def _comic(path, dst, lang, run, progress, stop):
                 raise BookError(later("there are no pictures in it"))
             s, done = _draw_pages(work, name, lang, run)
             if not s["stopped"] and not stop():
-                with zipfile.ZipFile(part, "w") as out:
+                with writing(dst) as part, zipfile.ZipFile(part, "w") as out:
                     for i in infos:
                         new = done.get(pages.get(i.filename))
                         out.writestr(_info(i), _bytes(new) if new else z.read(i), _packing(i))
@@ -228,18 +285,24 @@ def _comic(path, dst, lang, run, progress, stop):
             got = list(_tar(path, tmp)) if tarfile.is_tarfile(path) else _other(path, tmp)
             if not got:
                 raise BookError(later("there are no pictures in it"))
-            pages = []
-            for n, (inside, f) in enumerate(sorted(got, key=lambda g: natural(g[0])), 1):
-                pages.append("%06d%s" % (n, os.path.splitext(inside)[1].lower()))
-                os.replace(f, os.path.join(src, pages[-1]))
+            pages, others = [], {}
+            for inside, f in sorted(got, key=lambda g: natural(g[0])):
+                if is_page(inside):
+                    pages.append("%06d%s" % (len(pages) + 1, os.path.splitext(inside)[1].lower()))
+                    os.replace(f, os.path.join(src, pages[-1]))
+                elif os.path.getsize(f) < 1 << 20:          # (ComicInfo.xml: what the comic is called)
+                    others[os.path.basename(inside.replace("\\", "/"))] = _bytes(f)
+            if not any(map(is_picture, pages)):
+                raise BookError(later("there are no pictures in it"))
         s, done = _draw_pages(work, name, lang, run)
         if not s["stopped"] and not stop():
-            with zipfile.ZipFile(part, "w", zipfile.ZIP_STORED) as out:
+            with writing(dst) as part, zipfile.ZipFile(part, "w", zipfile.ZIP_STORED) as out:
                 for f in pages:
                     out.write(done.get(f) or os.path.join(src, f), f)
+                for f, raw in others.items():
+                    out.writestr(f, raw)
     if s["stopped"] or stop():
         return s
-    os.replace(part, dst)
     shutil.rmtree(work, True)                      # (finished: the pages are in the new file)
     return s
 
@@ -261,9 +324,10 @@ def _packing(i):
 
 # ------------------------------------------------------------------------------------------------ text
 KANA = "\u3040-\u30ff"
-# (how much of the text must be these letters; kana first: read as Chinese, a Japanese file is all rare characters)
-ENCODINGS = ((("cp932", "euc_jp"), KANA, .15), (("cp949",), "\uac00-\ud7a3", .5), (("cp1251", "koi8_r"), "\u0430-\u044f", .5),
-             (("gb18030", "big5"), "\u4e00-\u9fff", .5))
+# (how much must be these letters: of the letters that are not English ones, and of all letters - read as Cyrillic or Chinese, the few
+# accents of a Spanish file are letters as well. Kana first: read as Chinese, a Japanese file is all rare characters)
+ENCODINGS = ((("cp932", "euc_jp"), KANA, .15, .05), (("cp949",), "\uac00-\ud7a3", .6, .4), (("cp1251", "koi8_r"), "\u0430-\u044f", .6, .4),
+             (("gb18030", "big5"), "\u4e00-\u9fff", .6, .4))
 
 
 def decode(raw):
@@ -278,19 +342,22 @@ def decode(raw):
             return raw.decode(enc or "utf-8")
         except (UnicodeDecodeError, LookupError):
             pass
-    for encs, letters, least in ENCODINGS:
-        best = (least, None)
+    best = 0, None
+    for encs, letters, least, of_all in ENCODINGS:
         for enc in encs:
             try:
                 text = raw.decode(enc)
             except UnicodeDecodeError:
                 continue
-            body = re.sub(r"[\s\x00-\x7f]", "", text)
-            share = len(re.findall("[%s]" % letters, body)) / max(1, len(body))
-            if share > best[0]:
+            body = re.sub(r"[\W\d_]", "", TAG.sub("", text))
+            n = len(re.findall("[%s]" % letters, body))
+            share = n / max(1, len(re.sub("[a-zA-Z]", "", body)))
+            if share >= least and n >= of_all * len(body) and share > best[0]:
                 best = share, text
-        if best[1] is not None:
-            return best[1]
+        if best[1] is not None and letters == KANA:
+            break
+    if best[1] is not None:
+        return best[1]
     return raw.decode("cp1252", "replace")
 
 
@@ -315,44 +382,50 @@ def join(a, b):
     return a + b if not a or not b or NO_SPACE.match(a[-1]) and NO_SPACE.match(b[0]) else a + " " + b
 
 
-class Lines:
-    """Translates paragraphs and counts them. `one(text)`: its translation or None; `wants(text)`: is it in the
-    language to translate? First every paragraph is only counted (counting=True), so that there is a total."""
+AT_ONCE = 32                    # paragraphs in one go: 3.7 times as fast as one by one with the small models (2026-12-30)
 
-    def __init__(self, one, wants, stop=lambda: False, progress=print, place=""):
-        self.one, self.wants, self.stop, self.progress, self.place = one, wants, stop, progress, place
-        self.counting, self.total, self.done, self.missing, self.seen = True, 0, 0, 0, []
+
+class Lines:
+    """Translates paragraphs. A file is gone through twice: first the paragraphs are only collected (counting), then run()
+    translates them many at a time, then they are put in. `many(texts)`: their translations, None for one that failed;
+    `wants(text)`: is it in the language to translate?"""
+
+    def __init__(self, many, wants, stop=lambda: False, progress=print):
+        self.many, self.wants, self.stop, self.progress = many, wants, stop, progress
+        self.counting, self.total, self.missing, self.need, self.got = True, 0, 0, {}, {}
+
+    def run(self):
+        self.counting, need = False, list(self.need)
+        for i in range(0, len(need), AT_ONCE):
+            if self.stop():
+                return
+            self.progress("[%d/%d] %s" % (i + 1, len(need), need[i][:60]))
+            part = need[i:i + AT_ONCE]
+            self.got.update(zip(part, self.many(part)))
+        if need and all(v is None for v in self.got.values()) and not self.stop():
+            raise BookError(later("the translator gave no answer"))
 
     def __call__(self, text):
         """The translation of a paragraph; None: it stays as it is."""
         flat = re.sub(r"\s*\n\s*", " ", text).strip()
         if not flat or not re.search(r"\w", flat) or not self.wants(flat):
             return None
+        parts = [(p, self.wants(p)) for p in pieces(flat)]
         if self.counting:
             self.total += 1
+            self.need.update((p, 1) for p, w in parts if w)
             return None
-        if self.stop():
-            return None
-        self.done += 1
-        if self.done % 10 == 1 or self.done == self.total:
-            self.progress("[%d/%d] %s" % (self.done, self.total, flat[:60]))
-        out = []
-        for p in pieces(flat):
-            tr = self.one(p) if self.wants(p) else p
-            if tr is None:
-                self.missing += 1
-                tr = p
-            else:
-                self.seen.append(p)
-            out.append(tr)
-        got = ""
-        for tr in out:
-            got = join(got, tr)
-        return got
+        out = ""
+        for p, w in parts:
+            tr = self.got.get(p) if w else p
+            self.missing += tr is None
+            out = join(out, p if tr is None else tr)
+        return out
 
 
 TAG = re.compile(r"<!--.*?-->|<!\[CDATA\[.*?\]\]>|<\?.*?\?>|<(?:[^<>\"']|\"[^\"]*\"|'[^']*')*>", re.S)
 NAME = re.compile(r"</?\s*([\w:.-]+)")
+NOTE = re.compile(r"\s*[\[(（［]?(?:\d+|[*†‡※]+)[\])）］]?\s*")
 # markup inside a paragraph; every other tag ends one
 INLINE = frozenset("a abbr acronym b bdi bdo big cite code del dfn em emphasis font i img image ins kbd label mark q rb rtc ruby s "
                    "samp small span strike strong style sub sup time tt u var wbr rt rp style-inline "
@@ -366,7 +439,7 @@ SKIP = frozenset(("script", "style", "pre", "svg", "math", "head", "binary", "te
 def markup(text, lines, word=False):
     """The same HTML / XML with its paragraphs translated. Tags stay as they are, letter for letter. word: a DOCX part,
     where text is only what stands in <w:t>."""
-    parts, at, para, skip, drop, out_t = [], 0, [], None, 0, not word
+    parts, at, para, skip, drop, out_t, mark = [], 0, [], None, None, not word, 0
 
     def end():
         """The paragraph is over: its translation goes where its first words were."""
@@ -374,18 +447,21 @@ def markup(text, lines, word=False):
         joined = html.unescape("".join(parts[i] for i in real))
         tr = lines(joined) if joined.strip() else None
         if tr is not None:
-            first = next(i for i in real if parts[i].strip())
-            lead = re.match(r"\s*", parts[first]).group() if not word else ""
-            for i, _keep in para:
-                parts[i] = ""
-            parts[first] = lead + html.escape(tr, quote=False)
+            # where most of the text was: not in the big first letter or the bold first word
+            main = max(real, key=lambda i: len(parts[i].strip()))
+            lead = "" if word else re.match(r"\s*", parts[main]).group()
+            for i, keep in para:
+                if keep is not None:
+                    parts[i] = ""
+            parts[main] = lead + html.escape(tr, quote=False)
         para.clear()
     for m in [*TAG.finditer(text), None]:
         chunk = text[at:m.start() if m else len(text)]
         if chunk:
             parts.append(chunk)
             if skip is None and out_t:
-                para.append((len(parts) - 1, not drop))
+                # None: the number of a footnote, which stays with its link
+                para.append((len(parts) - 1, None if mark and NOTE.fullmatch(chunk) else drop is None))
         if m is None:
             break
         at, tag = m.end(), m.group()
@@ -408,9 +484,14 @@ def markup(text, lines, word=False):
             end()
             skip = name
         elif name in DROP:
-            drop = max(0, drop + (-1 if closing else 0 if alone else 1))
+            drop = None if closing or alone else name
+        elif name in ("ruby", "text:ruby", "rb"):
+            drop = None                                  # (HTML may leave </rt> out)
+        elif name in ("a", "sup", "text:a"):
+            mark = max(0, mark + (-1 if closing else 0 if alone else 1))
         elif name not in INLINE:
             end()
+            drop = None
     end()
     return "".join(parts)
 
@@ -508,7 +589,7 @@ def _zipped(path, lines, lang):
         names = {i.filename for i in infos}
         if "META-INF/encryption.xml" in names:
             locked = re.findall(r"CipherReference[^>]*URI=[\"']([^\"']+)", decode(z.read("META-INF/encryption.xml")))
-            if any(re.search(r"\.x?html?$", u, re.I) for u in locked) or "META-INF/rights.xml" in names:
+            if any(not re.search(r"\.(otf|ttf|woff2?|ttc|eot)$", u, re.I) for u in locked) or "META-INF/rights.xml" in names:
                 raise BookError(later("this e-book has copy protection (DRM), so it cannot be opened"))
         out = io.BytesIO()
         with zipfile.ZipFile(out, "w") as new:
@@ -556,8 +637,8 @@ def target_name(path, lang, out=None):
     return os.path.join(out or os.path.dirname(os.path.abspath(path)), "%s.%s%s" % (stem, lang, ext))
 
 
-def translate(path, out=None, lang=None, one=None, wants=None, run=batch.run, progress=print, stop=lambda: False):
-    """One file. `one`, `wants` and `run` are injectable (the tests have no models).
+def translate(path, out=None, lang=None, many=None, wants=None, run=batch.run, progress=print, stop=lambda: False):
+    """One file. `many`, `wants` and `run` are injectable (the tests have no models).
     {"out": the new file or None, "stopped": bool, "count": pages or paragraphs, "missing": how many stayed as they were}"""
     import langs
     import textflow as tf
@@ -567,15 +648,15 @@ def translate(path, out=None, lang=None, one=None, wants=None, run=batch.run, pr
     if not os.path.isfile(path):
         raise BookError(later("the file is not there"))
     lang = lang or langs.target_code(cfgmod.get("translator.language"))
-    dst = target_name(path, lang, out)
+    dst = free(target_name(path, lang, out))
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     if ext in PICTURES or ext == ".epub" and is_picture_book(path):
         s = _comic(path, dst, lang, lambda *a, **k: run(*a, progress=progress, stop=stop, **k), progress, stop)
         stopped = s["stopped"] or stop()
-        return {"out": None if stopped else dst, "stopped": stopped, "count": s["total"], "missing": len(s["failed"])}
+        return {"out": None if stopped else dst, "stopped": stopped, "count": s["total"], "missing": len(s["failed"]) + s.get("silent", 0)}
     if os.path.getsize(path) > MOST_ONE:
         raise BookError(later("the file is too big"))
-    lines = Lines(one, wants or tf.wants_translation, stop, progress)
+    lines = Lines(many, wants or tf.wants_translation, stop, progress)
     if ext in (".epub", ".docx", ".odt"):
         def make():
             return _zipped(path, lines, lang)
@@ -597,19 +678,18 @@ def translate(path, out=None, lang=None, one=None, wants=None, run=batch.run, pr
     make()                                        # how many there are
     if not lines.total:
         raise BookError(later("there is no text in the languages you translate from"))
-    lines.counting = False
-    new = make()
-    seenin.add("pictures", os.path.splitext(os.path.basename(path))[0], lines.seen)
+    lines.run()
+    seenin.add("pictures", os.path.splitext(os.path.basename(path))[0], [p for p, tr in lines.got.items() if tr], where=os.path.abspath(path))
     if stop():
-        return {"out": None, "stopped": True, "count": lines.total, "missing": lines.missing}
-    with open(dst + ".part", "wb") as f:
+        return {"out": None, "stopped": True, "count": lines.total, "missing": 0}
+    new = make()
+    with writing(dst) as part, open(part, "wb") as f:
         f.write(new)
-    os.replace(dst + ".part", dst)
     return {"out": dst, "stopped": False, "count": lines.total, "missing": lines.missing}
 
 
-def translator(game=None):
-    """(one(text), what ends it) with the translator that is set; every line is saved, so a stopped run goes on."""
+def translator(game=None, stop=lambda: False):
+    """(many(texts), what ends it) with the translator that is set; every line is saved, so a stopped run goes on."""
     import testbench
     import textflow as tf
     tr = tf.Translator(testbench.HERE, cfgmod.cache_path(), cfgmod.get("translator.language"),
@@ -618,39 +698,37 @@ def translator(game=None):
         import names
         tr.set_game(names.game_id(game))
     tr.warm()
-    n = [0]
 
-    def one(text):
-        got = tr.translate_text(text)
-        n[0] += 1
-        if n[0] % 25 == 0:
+    def many(texts):
+        got = {t: tr.get(t) for t in texts}
+        new = [t for t in texts if got[t] is None]
+        if new:
+            for i, text in tr.translate_batch(new, stop=stop).items():
+                got[new[i]] = text
+                tr.put(new[i], text)
             tr.save()
-        return got
+        return [got[t] for t in texts]
 
     def end():
         tr.save()
         tr.stop()
-    return one, end
+    return many, end
 
 
-def translate_text(text, one, wants=None, progress=print, stop=lambda: False):
+def translate_text(text, many, wants=None, progress=print, stop=lambda: False):
     """Pasted text: its translation, with the lines and paragraphs where they were."""
     import textflow as tf
-    lines = Lines(one, wants or tf.wants_translation, stop, progress)
+    lines = Lines(many, wants or tf.wants_translation, stop, progress)
     plain(text, lines)
     if not lines.total:
         raise BookError(later("there is no text in the languages you translate from"))
-    lines.counting = False
-    new = plain(text, lines)
-    if lines.missing == lines.total:
-        raise BookError(later("the translator gave no answer"))
-    return new
+    lines.run()
+    return plain(text, lines)
 
 
 def text_cli(args):
     """`lenslate text [words...]`: translates the words, or what comes in on standard input. Only the translation goes to
     standard output; progress and errors go to standard error."""
-    import contextlib
     text = " ".join(args) if args else sys.stdin.buffer.read().decode("utf-8", "replace")
     os.environ.setdefault("LENSLATE_DEBUG", "0")
     end = None
@@ -659,8 +737,8 @@ def text_cli(args):
             import lenslate as ls
             import testbench
             ls.LOG = testbench._Log()
-            one, end = translator()
-            new = translate_text(text, one, progress=lambda t: print(t, flush=True))
+            many, end = translator()
+            new = translate_text(text, many, progress=lambda t: print(t, flush=True))
     except BookError as e:
         print("failed: %s" % e, file=sys.stderr)
         return 1
@@ -702,24 +780,24 @@ def cli(args):
     import lenslate as ls
     import testbench
     ls.LOG = testbench._Log()
-    one = end = None
+    many = end = None
     bad = 0
 
-    def lazy(text):
+    def lazy(texts):
         """The translator starts at the first line: a comic has its own (batch.run)."""
-        nonlocal one, end
-        if one is None:
-            one, end = translator(o["game"])
-        return one(text)
+        nonlocal many, end
+        if many is None:
+            many, end = translator(o["game"], lambda: stopped["v"])
+        return many(texts)
     try:
         for path in files:
             if stopped["v"]:
                 break
             print("file: %s" % os.path.basename(path), flush=True)
             try:
-                r = translate(path, o["out"], one=lazy, stop=lambda: stopped["v"], progress=lambda t: print(t, flush=True),
+                r = translate(path, o["out"], many=lazy, stop=lambda: stopped["v"], progress=lambda t: print(t, flush=True),
                               run=lambda *a, **k: batch.run(*a, game=o["game"], **k))
-            except (BookError, OSError, zipfile.BadZipFile, tarfile.TarError) as e:
+            except Exception as e:  # noqa: BLE001 - one bad file must not stop the others
                 bad += 1
                 print("failed: %s: %s" % (os.path.basename(path), e), flush=True)
                 continue

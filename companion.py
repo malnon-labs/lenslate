@@ -4,7 +4,7 @@ bar, sized to sit beside the game.
 Before anything is picked the window asks one thing (Pick what to translate). Once an area is picked the toolbar gets
 Again, Auto, Cards and Stop, and the table lists the lines on screen: double-click a translation, or press Fix, to
 correct it (saved at once; lenslate keeps your wording from then on). Every menu entry does its own thing: the
-pages are tabs on top: Media (Images, Games, Comics, Books, Text), Saved, Settings (with Downloads). The menu beside them has only actions.
+pages are tabs on top: Media (Images, Games, Books, Text), Saved, Settings (with Downloads). The menu beside them has only actions.
 
 It talks to the running overlay through the same socket as the hotkeys (gui.send) and never starts it by accident:
 only Pick starts it.
@@ -51,16 +51,16 @@ STRIP = QSize(360, 110)      # compact mode's size
 LOW_STRIP = 92               # lower than this it is only the buttons (with the line too when it is long enough: LONG_STRIP)
 LONG_STRIP = 480
 # the pages of the one window: name, icon names in the icon theme, emoji when there is none
-PAGES = ("Translate", "Pictures", "Saved", "Settings", "Games", "Downloads", "Comics", "Books", "Text")       # (in the order of Alt+1 ... Alt+9)
+PAGES = ("Translate", "Pictures", "Saved", "Settings", "Games", "Downloads", "Books", "Text")       # (in the order of Alt+1 ... Alt+8)
 PAGE_NAMES = {"Translate": N_("Translate"), "Pictures": N_("Images"), "Saved": N_("Saved"), "Settings": N_("Settings"),
-              "Games": N_("Games"), "Downloads": N_("Downloads"), "Comics": N_("Comics"), "Books": N_("Books"),
+              "Games": N_("Games"), "Downloads": N_("Downloads"), "Books": N_("Books"),
               "Text": N_("Text")}
-MEDIA = ("Pictures", "Games", "Comics", "Books", "Text")           # the tabs under Media
+MEDIA = ("Pictures", "Games", "Books", "Text")           # the tabs under Media
 TABS = (("Translate", N_("Translate"), "translate"), ("Media", N_("Media"), "pictures"), ("Saved", N_("Saved"), "saved"),
         ("Settings", N_("Settings"), "adjust"))
 TAB_OF = {"Downloads": "Settings", **dict.fromkeys(MEDIA, "Media")}      # the tab that is marked for a page under it
 TOOL_PAGE = {"downloads": "Downloads", "pictures": "Pictures", "saved": "Saved", "gametools": "Games",
-             "comics": "Comics", "books": "Books", "text": "Text"}
+             "books": "Books", "text": "Text"}
 
 
 def _icon(names, emoji):
@@ -347,7 +347,12 @@ class Panel(QMainWindow):
         """Quitting stops the downloads that are running: ask first."""
         tasks = self._settings.tasks if self._settings is not None else {}
         if not any(k in ("ocrgpu", "mangareader") or k.startswith(("model:", "voice:", "dict:")) for k in tasks):
-            return True
+            if self._settings is None or self._settings.book_proc is None:
+                return True
+            from PySide6.QtWidgets import QMessageBox
+            return QMessageBox.question(self if self.isVisible() else None, _("Quit lenslate?"), _(
+                "A file is still being translated, and quitting stops that."),
+                QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel) == QMessageBox.Yes
         from PySide6.QtWidgets import QMessageBox
         return QMessageBox.question(
             self if self.isVisible() else None, _("Quit lenslate?"),
