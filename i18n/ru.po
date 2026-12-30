@@ -2325,8 +2325,8 @@ msgid "Add to app menu"
 msgstr "Добавить в меню приложений"
 
 #: settingspages.py:1076
-msgid "Open the settings file in your text editor. Every setting is explained in it; changes apply while lenslate runs."
-msgstr "Открыть файл настроек в текстовом редакторе. Каждый параметр там описан; изменения применяются во время работы lenslate."
+msgid "Open the settings file in your text editor. Every setting is explained in it. Most changes apply at once; the debug log needs Stop and Start."
+msgstr "Открыть файл настроек в текстовом редакторе. Каждый параметр там описан. Большинство изменений действует сразу; для журнала отладки нажмите «Остановить» и «Начать»."
 
 #: settingspages.py:1076
 msgid "Open config.toml"

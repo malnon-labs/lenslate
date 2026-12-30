@@ -2295,7 +2295,7 @@ msgid "Add to app menu"
 msgstr ""
 
 #: settingspages.py:1076
-msgid "Open the settings file in your text editor. Every setting is explained in it; changes apply while lenslate runs."
+msgid "Open the settings file in your text editor. Every setting is explained in it. Most changes apply at once; the debug log needs Stop and Start."
 msgstr ""
 
 #: settingspages.py:1076

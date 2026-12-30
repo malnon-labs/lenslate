@@ -1074,7 +1074,7 @@ class SettingsPages:
             menu.clicked.connect(self.toggle_app_menu)
             flow.addWidget(set_role(menu, "secondary"))
         cfg = g.explain(QPushButton(_("Open config.toml")), "Open the settings file in your text editor. Every "
-                        "setting is explained in it; changes apply while lenslate runs.", f)
+                        "setting is explained in it. Most changes apply at once; the debug log needs Stop and Start.", f)
         cfg.clicked.connect(lambda: plat.open_path(cfgmod.CONFIG_PATH))
         info = g.explain(QPushButton(_("Copy debug info")), "Copies what this PC and lenslate are set to, to paste into a bug "
                          "report. Nothing is sent.", f)
