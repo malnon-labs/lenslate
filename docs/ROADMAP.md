@@ -14,7 +14,7 @@ release is **0.7.0** (an early version). Changes per version are in [CHANGELOG.m
 - Nothing switches behind the user's back: when something doesn't fit, lenslate warns and asks.
 - A clean interface: short labels, the explanations on hover.
 - Version 1.0 = KDE Plasma 6 (Wayland) and X11 desktops, with the settings window, command line, installer and
-  config file. Then Hyprland / niri / Sway and GNOME; Windows and macOS after that.
+  config file. Windows 10 / 11 came early, in 0.6. Then Hyprland / niri / Sway and GNOME; macOS after that.
 
 ## Next
 
@@ -136,8 +136,8 @@ Decided against:
   - *What decides whether a language works as a source is the reader:* each script needs a reader model (Arabic, Hebrew,
     Thai, Hindi, Greek ... each to be tried), Arabic and Hebrew cards run right to left, and languages in Latin letters
     cannot be told from English line by line. As a target a language only needs a translator and a font, so targets come first.
-- **Redesign of "How it reads and translates"** (2026-12-17; the whole settings window gets a
-  redesign in the next release). What is decided so far:
+- **Redesign of "How it reads and translates"** (2026-12-17; built in 0.6 and changed again in
+  0.7, where the levels Quick and Detailed are called Fast and Best). What was decided then:
   - Ultrafast is shown only when Japanese (or automatic detection) is among the languages.
   - No "reader only on the GPU": it was slower than the processor (finding the text is 90% of the time). Reading
     is either all on the processor or all on the graphics card.
@@ -245,7 +245,7 @@ read at once only when the same game is in front). Tried on a real Cinnamon desk
 (2026-12-08), also after the window moved; not yet with a real game.
 
 ### Bigger work (2026-12-10)
-- **A big UI redesign and overhaul.** The 0.3 sidebar was a first step; the whole settings window, the picker, the
+- **A big UI redesign and overhaul** (built: one window in 0.6, simpler with tabs on top in 0.7). The 0.3 sidebar was a first step; the whole settings window, the picker, the
   Home page and the cards should get one designed look, made from mock-ups agreed first, not page by
   page.
 - **The name change.** "lenslate" is a working name. Name notes are kept outside the repo; nothing is chosen yet. It

@@ -52,7 +52,7 @@ Any gettext tool works: Poedit, Lokalize, GNOME Translation Editor, Weblate, or 
 - After changing any window text: `python3 popo.py update` (new texts are added empty to every catalog, texts the code
   no longer has are dropped, the `#:` locations are refreshed). A test fails when the catalogs are out of step.
 
-## Weblate (not set up yet: needs the project owner's account)
+## Weblate (not set up yet)
 
 The catalogs are ready for it: Weblate edits the same files the app reads. Hosted Weblate offers free hosting to libre
 projects (check their current terms). Settings for the component:

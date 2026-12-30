@@ -178,7 +178,7 @@ its questions in the terminal instead.
 use it on pixelated fonts: it makes small ordinary text harder to read.
 
 Everything is in `~/.config/lenslate/config.toml`; each setting is explained in the file (the same text the GUI
-shows on hover). Changes apply while lenslate runs. If you edit it and make a mistake, the next start of lenslate
+shows on hover). Most changes apply while lenslate runs; the debug log needs *Stop* and *Start*. If you edit it and make a mistake, the next start of lenslate
 puts back the last settings that worked (kept in `config.toml.good`) and saves your version as `config.toml.broken`.
 
 `lenslate gui` opens lenslate's window, meant to sit beside the game. Before an area is chosen, its first page, **Translate**,

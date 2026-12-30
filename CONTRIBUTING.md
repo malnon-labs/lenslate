@@ -7,9 +7,9 @@ useful thing right now.
 
 [Open an issue](https://github.com/malnon-labs/lenslate/issues/new/choose) and include:
 
-- your Linux distribution and desktop (for example "Fedora 44, KDE Plasma 6, Wayland")
+- your Linux distribution and desktop (for example "Fedora 44, KDE Plasma 6, Wayland"), or your Windows version
 - what *Menu > Help > Copy debug info* gives you (`lenslate debug-info` prints the same): the version, your PC and the main settings
-- how you installed it (release download, AppImage or git)
+- how you installed it (Windows installer, AppImage, the source download or git)
 - the game (or what was on screen), the languages, and the quality or translator you used
 - what you expected and what happened
 

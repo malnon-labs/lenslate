@@ -1,6 +1,6 @@
 # 2. One window: the next UI follows design B (from scratch); design A is the backup
 
-Date: 2026-12-18. Status: accepted (direction chosen; not built yet). Supersedes the "tools get their own windows"
+Date: 2026-12-18. Status: accepted (built in 0.6.0; the layout was simplified in 0.7, ADR 0004). Supersedes the "tools get their own windows"
 part of ADR 0001.
 
 ## Context
