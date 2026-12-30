@@ -157,7 +157,7 @@ class OneWindow(unittest.TestCase):
     def test_view_menu_lists_the_pages_with_alt_keys(self):
         p = self.panel()
         view = [m for m in p.menus if m.title().replace("&", "") == "View"][0]
-        names = ["Translate", "Images", "Saved", "Settings", "Games", "Downloads", "Comics", "Books"]
+        names = ["Translate", "Images", "Saved", "Settings", "Games", "Downloads", "Comics", "Books", "Text"]
         acts = [a for a in view.actions() if a.text() in names]
         self.assertEqual([a.text() for a in acts], names)
         self.assertEqual([a.shortcut().toString() for a in acts], ["Alt+%d" % i for i in range(1, 10)])
